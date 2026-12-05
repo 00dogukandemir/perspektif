@@ -3,6 +3,9 @@ import Parser from 'rss-parser';
 import webpush from 'web-push';
 import { getServiceSupabase } from '../../../../lib/supabase';
 
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
 const RSS_KAYNAKLARI = [
   { url: 'https://feeds.bbci.co.uk/turkce/rss.xml', varsayilanKat: 'Dış Politika' },
   { url: 'https://www.trthaber.com/sondakika_articles.rss', varsayilanKat: 'Türkiye' },
@@ -39,7 +42,7 @@ export async function GET() {
       },
     });
     const supabase = getServiceSupabase();
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
 
     if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
       webpush.setVapidDetails(
