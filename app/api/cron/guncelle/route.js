@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import Parser from 'rss-parser';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import webpush from 'web-push';
 import { getServiceSupabase } from '../../../../lib/supabase';
 
@@ -11,6 +10,27 @@ const RSS_KAYNAKLARI = [
   { url: 'https://www.ntv.com.tr/ekonomi.rss', varsayilanKat: 'Ekonomi' },
 ];
 
+async function geminiAnalizEt(prompt, apiKey) {
+  const res = await fetch(
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+      }),
+    }
+  );
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error?.message || JSON.stringify(data));
+  }
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+}
+
 export async function GET() {
   try {
     const parser = new Parser({
@@ -19,8 +39,7 @@ export async function GET() {
       },
     });
     const supabase = getServiceSupabase();
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
+    const apiKey = process.env.GEMINI_API_KEY;
 
     if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
       webpush.setVapidDetails(
@@ -76,8 +95,7 @@ Ham Haber Başlığı: ${haber.title}
 }`;
 
       try {
-        const result = await model.generateContent(prompt);
-        const rawText = result.response.text().replace(/```json|```/g, '').trim();
+        const rawText = (await geminiAnalizEt(prompt, apiKey)).replace(/```json|```/g, '').trim();
         const analiz = JSON.parse(rawText);
 
         const { error: insertErr } = await supabase.from('haberler').insert({
