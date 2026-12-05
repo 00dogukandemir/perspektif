@@ -7,10 +7,25 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const RSS_KAYNAKLARI = [
-  { url: 'https://feeds.bbci.co.uk/turkce/rss.xml', varsayilanKat: 'Dış Politika' },
-  { url: 'https://www.trthaber.com/sondakika_articles.rss', varsayilanKat: 'Türkiye' },
-  { url: 'https://www.ntv.com.tr/dunya.rss', varsayilanKat: 'Dış Politika' },
-  { url: 'https://www.ntv.com.tr/ekonomi.rss', varsayilanKat: 'Ekonomi' },
+  // Küresel & Avrupa Odağı
+  { url: 'https://tr.euronews.com/rss', varsayilanKat: 'Dış Politika', kaynakAdi: 'Euronews' },
+  { url: 'https://www.politico.eu/feed/', varsayilanKat: 'Dış Politika', kaynakAdi: 'Politico Europe' },
+  { url: 'https://www.france24.com/en/rss', varsayilanKat: 'Dış Politika', kaynakAdi: 'France 24' },
+  { url: 'https://rss.dw.com/xml/rss-tur-all', varsayilanKat: 'Dış Politika', kaynakAdi: 'DW Türkçe' },
+  
+  // Ortadoğu, Avrasya & Küresel Güney
+  { url: 'https://www.aljazeera.com/xml/rss/all.xml', varsayilanKat: 'Ortadoğu & Avrasya', kaynakAdi: 'Al Jazeera' },
+  { url: 'https://www.middleeasteye.net/rss', varsayilanKat: 'Ortadoğu & Avrasya', kaynakAdi: 'Middle East Eye' },
+  { url: 'https://thediplomat.com/feed/', varsayilanKat: 'Ortadoğu & Avrasya', kaynakAdi: 'The Diplomat' },
+
+  // Düşünce Kuruluşları & Strateji
+  { url: 'https://foreignpolicy.com/feed/', varsayilanKat: 'Dış Politika', kaynakAdi: 'Foreign Policy' },
+  { url: 'https://www.chathamhouse.org/rss/all', varsayilanKat: 'Dış Politika', kaynakAdi: 'Chatham House' },
+
+  // Türkiye & Ekonomi
+  { url: 'https://www.aa.com.tr/tr/rss/default?cat=dunya', varsayilanKat: 'Dış Politika', kaynakAdi: 'Anadolu Ajansı' },
+  { url: 'https://www.aa.com.tr/tr/rss/default?cat=ekonomi', varsayilanKat: 'Ekonomi', kaynakAdi: 'AA Ekonomi' },
+  { url: 'https://feeds.bbci.co.uk/turkce/rss.xml', varsayilanKat: 'Dış Politika', kaynakAdi: 'BBC Türkçe' },
 ];
 
 async function geminiAnalizEt(prompt, apiKey) {
@@ -40,6 +55,7 @@ export async function GET() {
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; PerspektifBot/1.0)',
       },
+      timeout: 8000,
     });
     const supabase = getServiceSupabase();
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -63,16 +79,23 @@ export async function GET() {
           content: item.contentSnippet || item.content || '',
           link: item.link,
           kategori: kaynak.varsayilanKat,
+          kaynakAdi: kaynak.kaynakAdi,
+          tarih: item.isoDate ? new Date(item.isoDate).getTime() : Date.now(),
         }));
         hamHaberler.push(...sonHaberler);
       } catch (e) {
-        hatalar.push(`RSS (${kaynak.url}): ${e.message}`);
+        hatalar.push(`RSS (${kaynak.kaynakAdi}): ${e.message}`);
       }
     }
 
+    // Tüm uluslararası ve yerel kaynakları kronolojik olarak en yeniden en eskiye sırala
+    hamHaberler.sort((a, b) => b.tarih - a.tarih);
+
     let eklenenSayisi = 0;
 
-    for (const haber of hamHaberler.slice(0, 5)) {
+    for (const haber of hamHaberler) {
+      if (eklenenSayisi >= 6) break;
+
       const { data: mevcut } = await supabase
         .from('haberler')
         .select('id')
@@ -81,20 +104,22 @@ export async function GET() {
 
       if (mevcut) continue;
 
-      const prompt = `Sen PERSPEKTİF adlı dijital strateji gazetesinin yazı işleri müdürüsün. Aşağıdaki ham haberi analiz et ve SADECE geçerli bir JSON nesnesi döndür (markdown veya kod bloğu kullanma).
+      const prompt = `Sen Uluslararası İlişkiler ve Siyaset Bilimi öğrencileri ile araştırmacıları için yayın yapan PERSPEKTİF adlı stratejik analiz bülteninin baş editörüsün. 
+Aşağıdaki haberi (İngilizce ise profesyonel dış politika terminolojisiyle Türkçeye çevirerek) analiz et ve SADECE geçerli bir JSON nesnesi döndür (markdown veya kod bloğu kullanma).
 
-Ham Haber Başlığı: ${haber.title}
+Kaynak Kurum: ${haber.kaynakAdi}
+Ham Başlık: ${haber.title}
 İçerik: ${haber.content}
 
 İstenen JSON Formatı:
 {
-  "baslik": "Kısa, ciddi ve net gazete manşeti",
-  "net_bilgi": "Yoruma kapalı, kim, ne, nerede sorusunu yanıtlayan en fazla 2 cümlelik net bilgi",
-  "arka_plan": "Olayın geçmişi ve nedenini açıklayan 1-2 cümle",
-  "kilit_aktorler": ["Aktör 1", "Aktör 2"],
-  "olasi_etkiler": ["Beklenen etki 1", "Beklenen etki 2"],
+  "baslik": "Ciddi, analitik ve net bir dış politika / siyaset manşeti (Türkçe)",
+  "net_bilgi": "Magazinden uzak, yoruma kapalı; aktör, eylem ve bağlamı net ortaya koyan en fazla 2 cümlelik olgusal özet",
+  "arka_plan": "Gelişmenin tarihsel, jeopolitik veya kurumsal arka planını açıklayan 2 cümlelik analitik çerçeve",
+  "kilit_aktorler": ["Devlet / Kurum / Lider 1", "Devlet / Kurum / Lider 2"],
+  "olasi_etkiler": ["Bölgesel veya küresel dengelere olası etki 1", "Diplomatik / ekonomik sonuç 2"],
   "kategori": "Türkiye | Dış Politika | Ortadoğu & Avrasya | Ekonomi seçeneklerinden en uygunu",
-  "onem_puani": 1 ile 10 arası tam sayı (Yapısal ve kritik gelişmelere 8-10 ver)
+  "onem_puani": 1 ile 10 arası tam sayı (Yapısal jeopolitik değişimlere, antlaşmalara ve krizlere 8-10 ver)
 }`;
 
       try {
@@ -108,7 +133,7 @@ Ham Haber Başlığı: ${haber.title}
           kilit_aktorler: analiz.kilit_aktorler || [],
           olasi_etkiler: analiz.olasi_etkiler || [],
           kategori: analiz.kategori || haber.kategori,
-          onem_puani: analiz.onem_puani || 5,
+          onem_puani: analiz.onem_puani || 6,
           kaynak_url: haber.link,
         });
 
