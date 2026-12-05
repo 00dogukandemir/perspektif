@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { getServiceSupabase } from '../../../../lib/supabase';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
     const supabase = getServiceSupabase();
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
 
     const yediGunOnce = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
     const { data: sonHaberler } = await supabase
@@ -40,8 +40,23 @@ ${haberMetni}
   "gelecek_hafta": "Önümüzdeki hafta takip edilecek kritik başlıklar"
 }`;
 
-    const result = await model.generateContent(prompt);
-    const rawText = result.response.text().replace(/```json|```/g, '').trim();
+    const res = await fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+        }),
+      }
+    );
+    const data = await res.json();
+    const rawText = (data.candidates?.[0]?.content?.parts?.[0]?.text || '')
+      .replace(/```json|```/g, '')
+      .trim();
     const analiz = JSON.parse(rawText);
 
     await supabase.from('haftalik_analiz').insert({
