@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/guncelle",
+      "schedule": "0 5,11,17 * * *"
+    },
+    {
+      "path": "/api/cron/haftalik",
+      "schedule": "0 16 * * 0"
+    }
+  ]
+}
