@@ -24,7 +24,7 @@ export async function GET() {
       .map((h, i) => `${i + 1}. [${h.kategori}] ${h.baslik}: ${h.net_bilgi}`)
       .join('\n');
 
-    const prompt = `Sen PERSPEKTİF gazetesinin baş editörüsün. Bu hafta öne çıkan aşağıdaki gelişmeleri sentezleyerek Pazar günü yayınlanacak Haftalık Stratejik Analiz dosyasını hazırla. SADECE geçerli JSON döndür.
+    const prompt = `Sen Uluslararası İlişkiler ve Siyaset Bilimi öğrencileri için yayın yapan PERSPEKTİF gazetesinin baş editörüsün. Bu hafta öne çıkan aşağıdaki gelişmeleri sentezleyerek Pazar günü yayınlanacak Haftalık Stratejik Analiz dosyasını hazırla. SADECE geçerli JSON döndür.
 
 Haftanın Gelişmeleri:
 ${haberMetni}
@@ -41,7 +41,7 @@ ${haberMetni}
 }`;
 
     const res = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent',
       {
         method: 'POST',
         headers: {
