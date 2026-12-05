@@ -5,18 +5,22 @@ import webpush from 'web-push';
 import { getServiceSupabase } from '../../../../lib/supabase';
 
 const RSS_KAYNAKLARI = [
-  { url: 'https://www.trthaber.com/sondakika_articles.rss', varsayilanKat: 'Türkiye' },
   { url: 'https://feeds.bbci.co.uk/turkce/rss.xml', varsayilanKat: 'Dış Politika' },
-  { url: 'https://www.aa.com.tr/tr/rss/default?cat=dunya', varsayilanKat: 'Dış Politika' },
-  { url: 'https://www.aa.com.tr/tr/rss/default?cat=ekonomi', varsayilanKat: 'Ekonomi' },
+  { url: 'https://www.trthaber.com/sondakika_articles.rss', varsayilanKat: 'Türkiye' },
+  { url: 'https://www.ntv.com.tr/dunya.rss', varsayilanKat: 'Dış Politika' },
+  { url: 'https://www.ntv.com.tr/ekonomi.rss', varsayilanKat: 'Ekonomi' },
 ];
 
 export async function GET() {
   try {
-    const parser = new Parser();
+    const parser = new Parser({
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; PerspektifBot/1.0)',
+      },
+    });
     const supabase = getServiceSupabase();
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
 
     if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
       webpush.setVapidDetails(
@@ -27,10 +31,12 @@ export async function GET() {
     }
 
     let hamHaberler = [];
+    let hatalar = [];
+
     for (const kaynak of RSS_KAYNAKLARI) {
       try {
         const feed = await parser.parseURL(kaynak.url);
-        const sonHaberler = feed.items.slice(0, 4).map((item) => ({
+        const sonHaberler = feed.items.slice(0, 3).map((item) => ({
           title: item.title,
           content: item.contentSnippet || item.content || '',
           link: item.link,
@@ -38,13 +44,13 @@ export async function GET() {
         }));
         hamHaberler.push(...sonHaberler);
       } catch (e) {
-        console.error('RSS hatası:', kaynak.url, e.message);
+        hatalar.push(`RSS (${kaynak.url}): ${e.message}`);
       }
     }
 
     let eklenenSayisi = 0;
 
-    for (const haber of hamHaberler.slice(0, 8)) {
+    for (const haber of hamHaberler.slice(0, 5)) {
       const { data: mevcut } = await supabase
         .from('haberler')
         .select('id')
@@ -85,32 +91,22 @@ Ham Haber Başlığı: ${haber.title}
           kaynak_url: haber.link,
         });
 
-        if (!insertErr) {
+        if (insertErr) {
+          hatalar.push(`DB Hatası: ${insertErr.message}`);
+        } else {
           eklenenSayisi++;
-
-          // Önem puanı 8 ve üzeriyse abonelere anlık bildirim gönder
-          if (analiz.onem_puani >= 8 && process.env.VAPID_PRIVATE_KEY) {
-            const { data: aboneler } = await supabase.from('aboneler').select('*');
-            if (aboneler && aboneler.length > 0) {
-              const payload = JSON.stringify({
-                title: `PERSPEKTİF | ${analiz.kategori}`,
-                body: analiz.baslik,
-                url: '/',
-              });
-              for (const abone of aboneler) {
-                webpush
-                  .sendNotification({ endpoint: abone.endpoint, keys: abone.keys }, payload)
-                  .catch(() => {});
-              }
-            }
-          }
         }
       } catch (aiErr) {
-        console.error('AI işleme hatası:', aiErr.message);
+        hatalar.push(`AI Hatası: ${aiErr.message}`);
       }
     }
 
-    return NextResponse.json({ success: true, eklenen: eklenenSayisi });
+    return NextResponse.json({
+      success: true,
+      cekilen_ham: hamHaberler.length,
+      eklenen: eklenenSayisi,
+      hatalar: hatalar.slice(0, 3),
+    });
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
