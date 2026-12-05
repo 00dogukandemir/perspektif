@@ -1,34 +1,51 @@
 import { NextResponse } from 'next/server';
 import Parser from 'rss-parser';
-import webpush from 'web-push';
 import { getServiceSupabase } from '../../../../lib/supabase';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const RSS_KAYNAKLARI = [
-  // Küresel & Avrupa Odağı
   { url: 'https://tr.euronews.com/rss', varsayilanKat: 'Dış Politika', kaynakAdi: 'Euronews' },
   { url: 'https://www.politico.eu/feed/', varsayilanKat: 'Dış Politika', kaynakAdi: 'Politico Europe' },
   { url: 'https://www.france24.com/en/rss', varsayilanKat: 'Dış Politika', kaynakAdi: 'France 24' },
   { url: 'https://rss.dw.com/xml/rss-tur-all', varsayilanKat: 'Dış Politika', kaynakAdi: 'DW Türkçe' },
-  
-  // Ortadoğu, Avrasya & Küresel Güney
   { url: 'https://www.aljazeera.com/xml/rss/all.xml', varsayilanKat: 'Ortadoğu & Avrasya', kaynakAdi: 'Al Jazeera' },
   { url: 'https://www.middleeasteye.net/rss', varsayilanKat: 'Ortadoğu & Avrasya', kaynakAdi: 'Middle East Eye' },
   { url: 'https://thediplomat.com/feed/', varsayilanKat: 'Ortadoğu & Avrasya', kaynakAdi: 'The Diplomat' },
-
-  // Düşünce Kuruluşları & Strateji
-  { url: 'https://foreignpolicy.com/feed/', varsayilanKat: 'Dış Politika', kaynakAdi: 'Foreign Policy' },
-  { url: 'https://www.chathamhouse.org/rss/all', varsayilanKat: 'Dış Politika', kaynakAdi: 'Chatham House' },
-
-  // Türkiye & Ekonomi
   { url: 'https://www.aa.com.tr/tr/rss/default?cat=dunya', varsayilanKat: 'Dış Politika', kaynakAdi: 'Anadolu Ajansı' },
   { url: 'https://www.aa.com.tr/tr/rss/default?cat=ekonomi', varsayilanKat: 'Ekonomi', kaynakAdi: 'AA Ekonomi' },
   { url: 'https://feeds.bbci.co.uk/turkce/rss.xml', varsayilanKat: 'Dış Politika', kaynakAdi: 'BBC Türkçe' },
 ];
 
-async function geminiAnalizEt(prompt, apiKey) {
+async function topluGeminiAnalizEt(haberListesi, apiKey) {
+  const haberMetinleri = haberListesi
+    .map(
+      (h, idx) =>
+        `[${idx}] Kaynak: ${h.kaynakAdi} | Başlık: ${h.title} | Özet: ${h.content.slice(0, 350)}`
+    )
+    .join('\n\n');
+
+  const prompt = `Sen Uluslararası İlişkiler ve Siyaset Bilimi öğrencileri için yayın yapan PERSPEKTİF adlı stratejik analiz bülteninin baş editörüsün.
+Aşağıdaki ${haberListesi.length} haberi (İngilizce olanları dış politika terminolojisiyle Türkçeye çevirerek) analiz et ve SADECE geçerli bir JSON dizisi (array) döndür. Markdown veya kod bloğu kullanma.
+
+Haberler:
+${haberMetinleri}
+
+İstenen JSON Formatı (Her haber için bir obje, aynı sırayla):
+[
+  {
+    "index": 0,
+    "baslik": "Ciddi, analitik ve net bir dış politika / siyaset manşeti (Türkçe)",
+    "net_bilgi": "Yoruma kapalı; aktör, eylem ve bağlamı net ortaya koyan en fazla 2 cümlelik olgusal özet",
+    "arka_plan": "Gelişmenin tarihsel, jeopolitik veya kurumsal arka planını açıklayan 2 cümlelik analitik çerçeve",
+    "kilit_aktorler": ["Devlet / Kurum 1", "Devlet / Kurum 2"],
+    "olasi_etkiler": ["Bölgesel veya küresel dengelere olası etki 1", "Diplomatik / ekonomik sonuç 2"],
+    "kategori": "Türkiye | Dış Politika | Ortadoğu & Avrasya | Ekonomi seçeneklerinden en uygunu",
+    "onem_puani": 8
+  }
+]`;
+
   const res = await fetch(
     'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
     {
@@ -46,7 +63,10 @@ async function geminiAnalizEt(prompt, apiKey) {
   if (!res.ok) {
     throw new Error(data.error?.message || JSON.stringify(data));
   }
-  return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  const rawText = (data.candidates?.[0]?.content?.parts?.[0]?.text || '')
+    .replace(/```json|```/g, '')
+    .trim();
+  return JSON.parse(rawText);
 }
 
 export async function GET() {
@@ -55,103 +75,79 @@ export async function GET() {
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; PerspektifBot/1.0)',
       },
-      timeout: 8000,
+      timeout: 3000,
     });
     const supabase = getServiceSupabase();
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
 
-    if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
-      webpush.setVapidDetails(
-        'mailto:editor@perspektif.app',
-        process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
-        process.env.VAPID_PRIVATE_KEY
-      );
-    }
-
-    let hamHaberler = [];
-    let hatalar = [];
-
-    for (const kaynak of RSS_KAYNAKLARI) {
-      try {
+    const sonuclar = await Promise.allSettled(
+      RSS_KAYNAKLARI.map(async (kaynak) => {
         const feed = await parser.parseURL(kaynak.url);
-        const sonHaberler = feed.items.slice(0, 3).map((item) => ({
-          title: item.title,
+        return feed.items.slice(0, 5).map((item) => ({
+          title: item.title || '',
           content: item.contentSnippet || item.content || '',
-          link: item.link,
+          link: item.link || '',
           kategori: kaynak.varsayilanKat,
           kaynakAdi: kaynak.kaynakAdi,
           tarih: item.isoDate ? new Date(item.isoDate).getTime() : Date.now(),
         }));
-        hamHaberler.push(...sonHaberler);
-      } catch (e) {
-        hatalar.push(`RSS (${kaynak.kaynakAdi}): ${e.message}`);
+      })
+    );
+
+    let hamHaberler = [];
+    for (const sonuc of sonuclar) {
+      if (sonuc.status === 'fulfilled') {
+        hamHaberler.push(...sonuc.value);
       }
     }
 
-    // Tüm uluslararası ve yerel kaynakları kronolojik olarak en yeniden en eskiye sırala
     hamHaberler.sort((a, b) => b.tarih - a.tarih);
 
+    const linkler = hamHaberler.slice(0, 50).map((h) => h.link).filter(Boolean);
+    const { data: mevcutlar } = await supabase
+      .from('haberler')
+      .select('kaynak_url')
+      .in('kaynak_url', linkler);
+
+    const mevcutSet = new Set((mevcutlar || []).map((m) => m.kaynak_url));
+    const yeniHaberler = hamHaberler
+      .filter((h) => h.link && !mevcutSet.has(h.link))
+      .slice(0, 10);
+
+    if (yeniHaberler.length === 0) {
+      return NextResponse.json({
+        success: true,
+        cekilen_ham: hamHaberler.length,
+        eklenen: 0,
+        mesaj: 'Tüm güncel haberler zaten yayında.',
+      });
+    }
+
+    const analizler = await topluGeminiAnalizEt(yeniHaberler, apiKey);
+
     let eklenenSayisi = 0;
+    for (const analiz of analizler) {
+      const orijinal = yeniHaberler[analiz.index];
+      if (!orijinal) continue;
 
-    for (const haber of hamHaberler) {
-      if (eklenenSayisi >= 6) break;
+      const { error: insertErr } = await supabase.from('haberler').insert({
+        baslik: analiz.baslik,
+        net_bilgi: analiz.net_bilgi,
+        arka_plan: analiz.arka_plan,
+        kilit_aktorler: analiz.kilit_aktorler || [],
+        olasi_etkiler: analiz.olasi_etkiler || [],
+        kategori: analiz.kategori || orijinal.kategori,
+        onem_puani: analiz.onem_puani || 6,
+        kaynak_url: orijinal.link,
+      });
 
-      const { data: mevcut } = await supabase
-        .from('haberler')
-        .select('id')
-        .eq('kaynak_url', haber.link)
-        .maybeSingle();
-
-      if (mevcut) continue;
-
-      const prompt = `Sen Uluslararası İlişkiler ve Siyaset Bilimi öğrencileri ile araştırmacıları için yayın yapan PERSPEKTİF adlı stratejik analiz bülteninin baş editörüsün. 
-Aşağıdaki haberi (İngilizce ise profesyonel dış politika terminolojisiyle Türkçeye çevirerek) analiz et ve SADECE geçerli bir JSON nesnesi döndür (markdown veya kod bloğu kullanma).
-
-Kaynak Kurum: ${haber.kaynakAdi}
-Ham Başlık: ${haber.title}
-İçerik: ${haber.content}
-
-İstenen JSON Formatı:
-{
-  "baslik": "Ciddi, analitik ve net bir dış politika / siyaset manşeti (Türkçe)",
-  "net_bilgi": "Magazinden uzak, yoruma kapalı; aktör, eylem ve bağlamı net ortaya koyan en fazla 2 cümlelik olgusal özet",
-  "arka_plan": "Gelişmenin tarihsel, jeopolitik veya kurumsal arka planını açıklayan 2 cümlelik analitik çerçeve",
-  "kilit_aktorler": ["Devlet / Kurum / Lider 1", "Devlet / Kurum / Lider 2"],
-  "olasi_etkiler": ["Bölgesel veya küresel dengelere olası etki 1", "Diplomatik / ekonomik sonuç 2"],
-  "kategori": "Türkiye | Dış Politika | Ortadoğu & Avrasya | Ekonomi seçeneklerinden en uygunu",
-  "onem_puani": 1 ile 10 arası tam sayı (Yapısal jeopolitik değişimlere, antlaşmalara ve krizlere 8-10 ver)
-}`;
-
-      try {
-        const rawText = (await geminiAnalizEt(prompt, apiKey)).replace(/```json|```/g, '').trim();
-        const analiz = JSON.parse(rawText);
-
-        const { error: insertErr } = await supabase.from('haberler').insert({
-          baslik: analiz.baslik,
-          net_bilgi: analiz.net_bilgi,
-          arka_plan: analiz.arka_plan,
-          kilit_aktorler: analiz.kilit_aktorler || [],
-          olasi_etkiler: analiz.olasi_etkiler || [],
-          kategori: analiz.kategori || haber.kategori,
-          onem_puani: analiz.onem_puani || 6,
-          kaynak_url: haber.link,
-        });
-
-        if (insertErr) {
-          hatalar.push(`DB Hatası: ${insertErr.message}`);
-        } else {
-          eklenenSayisi++;
-        }
-      } catch (aiErr) {
-        hatalar.push(`AI Hatası: ${aiErr.message}`);
-      }
+      if (!insertErr) eklenenSayisi++;
     }
 
     return NextResponse.json({
       success: true,
       cekilen_ham: hamHaberler.length,
       eklenen: eklenenSayisi,
-      hatalar: hatalar.slice(0, 3),
     });
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
