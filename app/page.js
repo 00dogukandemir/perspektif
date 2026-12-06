@@ -133,7 +133,7 @@ export default function PerspektifGazete() {
     return () => subscription.unsubscribe();
   }, []);
 
-  async function bildirimAc() {
+    async function bildirimAc() {
     if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) {
       uyari('Bu tarayıcı bildirimleri desteklemiyor. iPhone için Ana Ekrana Ekle kullanın.');
       return;
@@ -148,7 +148,7 @@ export default function PerspektifGazete() {
 
       const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!vapidPublicKey) {
-        uyari('VAPID anahtarı eksik.');
+        uyari('VAPID anahtarı eksik (Vercel ayarlarını kontrol edin).');
         return;
       }
 
@@ -167,16 +167,19 @@ export default function PerspektifGazete() {
         body: JSON.stringify({ subscription: sub.toJSON(), userId: kullanici?.id || null }),
       });
 
+      const sonuc = await res.json();
+
       if (res.ok) {
         setBildirimAktif(true);
         uyari('Kritik gelişme bildirimleri bu cihaz için açıldı.');
       } else {
-        uyari('Abonelik kaydedilemedi.');
+        uyari('Hata: ' + (sonuc.error || 'Abonelik kaydedilemedi.'));
       }
     } catch (err) {
       uyari('Bildirim hatası: ' + (err.message || 'Desteklenmiyor'));
     }
   }
+
 
   async function etkilesimleriGetir(haberIds, userId) {
     if (!haberIds || haberIds.length === 0) return;
