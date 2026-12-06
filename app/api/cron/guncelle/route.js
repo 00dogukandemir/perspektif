@@ -44,7 +44,7 @@ ${haberMetinleri}
     "baslik": "Ciddi, analitik ve net bir dış politika / siyaset manşeti (Türkçe)",
     "net_bilgi": "Ana akış kartında görünecek; ne olduğunu net ve olgusal biçimde özetleyen 2 cümlelik spot giriş",
     "arka_plan": "Habere tıklandığında okunacak; olayın tüm detaylarına, perde arkasına, tarafların tezlerine, tarihsel ve jeopolitik bağlamına inen, akıcı bir gazete makalesi üslubunda yazılmış en az 2 uzun paragraf (paragraflar arasına \\n\\n koy)",
-    "kilit_aktorler": ["Aktör 1 (Kısa rolü)", "Aktör 2 (Kısa rolü)"],
+    "kilit_aktorler": ["En fazla 4 aktör; sadece isim ve gerekiyorsa 1-2 kelimelik çok kısa rol: Örn: ABD (Arabulucu), NATO"],
     "olasi_etkiler": ["Bölgesel veya küresel dengelere olası etki 1", "Diplomatik / ekonomik sonuç 2"],
     "kategori": "Türkiye | Dış Politika | Ortadoğu & Avrasya | Ekonomi seçeneklerinden en uygunu",
     "onem_puani": 7
