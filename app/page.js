@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
-  RefreshCw, Share2, Check, ExternalLink, ChevronRight, User, Bookmark,
+  RefreshCw, Check, ExternalLink, ChevronRight, User, Bookmark,
   LogOut, Heart, MessageSquare, Trash2, Bell, BellRing, Search, X,
   Volume2, Square, Download, History, BookOpen, Activity
 } from 'lucide-react';
@@ -97,7 +97,6 @@ export default function PerspektifGazete() {
   const [detay, setDetay] = useState(null);
   const [modalAcik, setModalAcik] = useState(false);
   const [okunanlar, setOkunanlar] = useState([]);
-  const [kopyalandi, setKopyalandi] = useState(false);
   const [mesaj, setMesaj] = useState('');
 
   // Kavram Sözlüğü & Sesli Okuma
@@ -197,7 +196,6 @@ export default function PerspektifGazete() {
           .order('created_at', { ascending: false })
           .limit(30);
 
-        // Aktör dizisi içinde eşleşenleri de yerel listeden birleştir
         const qLower = q.toLowerCase();
         const aktorEslesenler = haberler.filter((h) =>
           (h.kilit_aktorler || []).some((a) => a.toLowerCase().includes(qLower))
@@ -288,7 +286,6 @@ export default function PerspektifGazete() {
       .map((x) => x.haber);
   }, [detay, haberler]);
 
-  // Metin içindeki Kavram Sözlüğü terimlerini etkileşimli hale getirir
   function kavramliMetinRender(metin) {
     const terimler = Object.keys(KAVRAM_SOZLUGU);
     const regex = new RegExp(`\\b(${terimler.join('|')})\\b`, 'gi');
@@ -316,7 +313,6 @@ export default function PerspektifGazete() {
     });
   }
 
-  // Sesli Dinleme Modu
   function sesliOkumaDegistir() {
     if (typeof window === 'undefined' || !('speechSynthesis' in window) || !detay) {
       uyari('Tarayıcınız sesli okumayı desteklemiyor.');
@@ -341,7 +337,6 @@ export default function PerspektifGazete() {
     window.speechSynthesis.speak(utterance);
   }
 
-  // Dosyam Dışa Aktarma (.txt / Markdown çalışma bülteni)
   function dosyamiDisaAktar() {
     if (arsivHaberler.length === 0) return;
 
@@ -858,13 +853,6 @@ export default function PerspektifGazete() {
     setGuncelleniyor(false);
   }
 
-  function linkPaylas() {
-    navigator.clipboard.writeText(window.location.href);
-    setKopyalandi(true);
-    uyari('Bağlantı kopyalandı.');
-    setTimeout(() => setKopyalandi(false), 2000);
-  }
-
   const liste = useMemo(() => {
     if (sekme === 'dosyam') return arsivHaberler;
     if (aramaAcik && aramaMetni.trim().length > 0) {
@@ -906,12 +894,9 @@ export default function PerspektifGazete() {
             >
               {bildirimAktif ? <BellRing className="w-4 h-4 text-blue-700" /> : <Bell className="w-4 h-4" />}
             </button>
-            <button onClick={linkPaylas} title="Paylaş" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition">
-              {kopyalandi ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
-            </button>
             {kullanici ? (
               <button onClick={cikisYap} title="Çıkış Yap" className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition ml-0.5">
-                <span className="max-w-[90px] truncate">{kullaniciAdSoyad || kullanici.email.split('@')[0]}</span>
+                <span className="max-w-[95px] truncate">{kullaniciAdSoyad || kullanici.email.split('@')[0]}</span>
                 <LogOut className="w-3.5 h-3.5 text-slate-500" />
               </button>
             ) : (
@@ -1310,7 +1295,7 @@ export default function PerspektifGazete() {
                   <Bookmark className={`w-3.5 h-3.5 ${kayitlarMap[detay.id]?.kayitli ? 'text-blue-700 fill-blue-700' : ''}`} />
                   <span className="hidden sm:inline">{kayitlarMap[detay.id]?.kayitli ? 'Kayıtlı' : 'Kaydet'}</span>
                 </button>
-                <button onClick={haberiKapat} className="text-xs font-semibold text-slate-500 hover:text-slate-900">✕</button>
+                <button onClick={haberiKapat} className="text-xs font-semibold text-slate-500 hover:text-slate-900">Kapat ✕</button>
               </div>
             </div>
 
