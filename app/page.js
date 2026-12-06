@@ -391,21 +391,31 @@ export default function PerspektifGazete() {
     if (oncekiOy === secim) {
       setKullaniciOngoruOyu(null);
       setOngoruOylari((prev) => ({ ...prev, [secim]: Math.max(0, prev[secim] - 1) }));
-      await supabase
+      const { error } = await supabase
         .from('ongoru_oylari')
         .delete()
         .eq('haber_id', detay.id)
         .eq('user_id', kullanici.id);
+      if (error) {
+        uyari('Oy silinemedi: ' + error.message);
+        ongoruOylariGetir(detay.id, kullanici.id);
+      }
     } else {
       setKullaniciOngoruOyu(secim);
       setOngoruOylari((prev) => ({
         katiliyorum: prev.katiliyorum + (secim === 'katiliyorum' ? 1 : 0) - (oncekiOy === 'katiliyorum' ? 1 : 0),
         gerceklesmez: prev.gerceklesmez + (secim === 'gerceklesmez' ? 1 : 0) - (oncekiOy === 'gerceklesmez' ? 1 : 0),
       }));
-      await supabase.from('ongoru_oylari').upsert(
+      const { error } = await supabase.from('ongoru_oylari').upsert(
         { haber_id: detay.id, user_id: kullanici.id, oy: secim },
         { onConflict: 'haber_id,user_id' }
       );
+      if (error) {
+        uyari('Oy kaydedilemedi: ' + error.message);
+        ongoruOylariGetir(detay.id, kullanici.id);
+      } else {
+        uyari('Öngörü oyunuz kaydedildi.');
+      }
     }
     setOyIsleniyor(false);
   }
