@@ -73,7 +73,10 @@ export default function PerspektifGazete() {
   const [okunanlar, setOkunanlar] = useState([]);
   const [kopyalandi, setKopyalandi] = useState(false);
   const [mesaj, setMesaj] = useState('');
+
   const [bildirimAktif, setBildirimAktif] = useState(false);
+  const [bildirimOnayModal, setBildirimOnayModal] = useState(false);
+  const [bildirimIslemde, setBildirimIslemde] = useState(false);
 
   const [kullanici, setKullanici] = useState(null);
   const [kullaniciAdSoyad, setKullaniciAdSoyad] = useState('');
@@ -103,11 +106,16 @@ export default function PerspektifGazete() {
     verileriGetir();
     if (typeof window !== 'undefined') {
       try { setOkunanlar(JSON.parse(localStorage.getItem('perspektif_okunanlar') || '[]')); } catch {}
-      if ('Notification' in window && Notification.permission === 'granted') {
-        setBildirimAktif(true);
-      }
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
+        navigator.serviceWorker
+          .register('/sw.js')
+          .then(async (reg) => {
+            if ('Notification' in window && Notification.permission === 'granted') {
+              const sub = await reg.pushManager.getSubscription();
+              if (sub) setBildirimAktif(true);
+            }
+          })
+          .catch(() => {});
       }
     }
 
@@ -133,22 +141,34 @@ export default function PerspektifGazete() {
     return () => subscription.unsubscribe();
   }, []);
 
-    async function bildirimAc() {
+  async function bildirimTiklandi() {
+    if (bildirimIslemde) return;
+
+    // Zaten açıksa kapatmak için onay penceresini göster
+    if (bildirimAktif) {
+      setBildirimOnayModal(true);
+      return;
+    }
+
+    // Kapalıysa doğrudan aç
     if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) {
       uyari('Bu tarayıcı bildirimleri desteklemiyor. iPhone için Ana Ekrana Ekle kullanın.');
       return;
     }
 
+    setBildirimIslemde(true);
     try {
       const izin = await Notification.requestPermission();
       if (izin !== 'granted') {
         uyari('Bildirim izni verilmedi. Tarayıcı ayarlarından açabilirsiniz.');
+        setBildirimIslemde(false);
         return;
       }
 
       const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!vapidPublicKey) {
-        uyari('VAPID anahtarı eksik (Vercel ayarlarını kontrol edin).');
+        uyari('VAPID anahtarı eksik.');
+        setBildirimIslemde(false);
         return;
       }
 
@@ -178,8 +198,33 @@ export default function PerspektifGazete() {
     } catch (err) {
       uyari('Bildirim hatası: ' + (err.message || 'Desteklenmiyor'));
     }
+    setBildirimIslemde(false);
   }
 
+  async function bildirimKapatOnaylandi() {
+    setBildirimIslemde(true);
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          const endpoint = sub.endpoint;
+          await sub.unsubscribe();
+          await fetch('/api/bildirim', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint }),
+          });
+        }
+      }
+      setBildirimAktif(false);
+      setBildirimOnayModal(false);
+      uyari('Bildirimler bu cihaz için kapatıldı.');
+    } catch (err) {
+      uyari('Kapatma hatası: ' + (err.message || 'İşlem başarısız.'));
+    }
+    setBildirimIslemde(false);
+  }
 
   async function etkilesimleriGetir(haberIds, userId) {
     if (!haberIds || haberIds.length === 0) return;
@@ -595,7 +640,12 @@ export default function PerspektifGazete() {
             <button onClick={simdiTara} disabled={guncelleniyor} title="Yenile" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition active:scale-95 disabled:opacity-50">
               <RefreshCw className={`w-4 h-4 ${guncelleniyor ? 'animate-spin text-blue-700' : ''}`} />
             </button>
-            <button onClick={bildirimAc} title={bildirimAktif ? 'Bildirimler Aktif' : 'Kritik Gelişme Bildirimlerini Aç'} className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition">
+            <button
+              onClick={bildirimTiklandi}
+              disabled={bildirimIslemde}
+              title={bildirimAktif ? 'Bildirimler Açık (Kapatmak için tıklayın)' : 'Kritik Gelişme Bildirimlerini Aç'}
+              className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition disabled:opacity-50"
+            >
               {bildirimAktif ? <BellRing className="w-4 h-4 text-blue-700" /> : <Bell className="w-4 h-4" />}
             </button>
             <button onClick={linkPaylas} title="Paylaş" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition">
@@ -642,6 +692,37 @@ export default function PerspektifGazete() {
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] bg-slate-950 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl border border-slate-700/80 whitespace-nowrap flex items-center gap-2">
           <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span>{mesaj}</span>
+        </div>
+      )}
+
+      {/* BİLDİRİM KAPATMA ONAY MODALI */}
+      {bildirimOnayModal && (
+        <div onClick={() => !bildirimIslemde && setBildirimOnayModal(false)} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white w-full max-w-xs rounded-2xl p-5 shadow-2xl">
+            <div className="flex items-center gap-2 mb-2.5">
+              <BellRing className="w-4 h-4 text-blue-700" />
+              <h3 style={GAZETE_FONTU} className="text-base font-bold text-slate-950">Bildirim Tercihi</h3>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed mb-4">
+              Bu cihazda kritik gelişme bildirimleri şu an açık. Bildirimleri kapatmak istediğinize emin misiniz?
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                onClick={() => setBildirimOnayModal(false)}
+                disabled={bildirimIslemde}
+                className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition"
+              >
+                Vazgeç
+              </button>
+              <button
+                onClick={bildirimKapatOnaylandi}
+                disabled={bildirimIslemde}
+                className="px-3.5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition disabled:opacity-50"
+              >
+                {bildirimIslemde ? 'Kapatılıyor...' : 'Bildirimleri Kapat'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
