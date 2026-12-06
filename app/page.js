@@ -53,7 +53,6 @@ export default function PerspektifGazete() {
   const [kopyalandi, setKopyalandi] = useState(false);
   const [mesaj, setMesaj] = useState('');
 
-  // Kullanıcı & Kayıtlar
   const [kullanici, setKullanici] = useState(null);
   const [authModal, setAuthModal] = useState(false);
   const [authMod, setAuthMod] = useState('giris');
@@ -66,7 +65,6 @@ export default function PerspektifGazete() {
   const [aktifNot, setAktifNot] = useState('');
   const [notKaydediliyor, setNotKaydediliyor] = useState(false);
 
-  // Beğeni & Yorum State'leri
   const [begeniSayilari, setBegeniSayilari] = useState({});
   const [kullaniciBegenileri, setKullaniciBegenileri] = useState(new Set());
   const [yorumSayilari, setYorumSayilari] = useState({});
@@ -208,7 +206,6 @@ export default function PerspektifGazete() {
     setYeniYorum('');
     requestAnimationFrame(() => setModalAcik(true));
 
-    // Haber yorumlarını getir
     const { data: yData } = await supabase
       .from('haber_yorumlari')
       .select('*')
@@ -270,7 +267,7 @@ export default function PerspektifGazete() {
     if (!metin || !detay || yorumGonderiliyor) return;
 
     setYorumGonderiliyor(true);
-    const yazarAdi = kullanici.email.split('@')[0];
+    const yazarAdi = kullanici.email ? kullanici.email.split('@')[0] : 'Okuyucu';
     const { data, error } = await supabase
       .from('haber_yorumlari')
       .insert({ user_id: kullanici.id, haber_id: detay.id, yazar_adi: yazarAdi, yorum: metin })
@@ -281,7 +278,7 @@ export default function PerspektifGazete() {
       setAktifYorumlar((prev) => [...prev, data]);
       setYorumSayilari((prev) => ({ ...prev, [detay.id]: (prev[detay.id] || 0) + 1 }));
       setYeniYorum('');
-      uyari('Yorumunuz eklendi.');
+      uyari('Yorum başarıyla gönderildi.');
     }
     setYorumGonderiliyor(false);
   }
@@ -329,12 +326,12 @@ export default function PerspektifGazete() {
       setArsivHaberler((prev) => [detay, ...prev]);
     }
 
-    await supabase.from('kullanici_kayitlari').upsert(
+    const { error } = await supabase.from('kullanici_kayitlari').upsert(
       { user_id: kullanici.id, haber_id: detay.id, kayitli: yeniKayitli, okundu: true, kisisel_not: aktifNot },
       { onConflict: 'user_id,haber_id' }
     );
     setNotKaydediliyor(false);
-    uyari('Notunuz kaydedildi.');
+    if (!error) uyari('Not başarıyla kaydedildi.');
   }
 
   async function authIslem(e) {
@@ -451,7 +448,12 @@ export default function PerspektifGazete() {
         </div>
       </header>
 
-      {mesaj && <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">{mesaj}</div>}
+      {mesaj && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap flex items-center gap-1.5">
+          <Check className="w-3.5 h-3.5 text-emerald-400" />
+          <span>{mesaj}</span>
+        </div>
+      )}
 
       <main className="max-w-2xl mx-auto px-3 sm:px-4 pt-3">
         {yukleniyor ? (
@@ -576,7 +578,6 @@ export default function PerspektifGazete() {
         )}
       </main>
 
-      {/* HESAP OLUŞTURMA / GİRİŞ MODALI */}
       {authModal && (
         <div onClick={() => setAuthModal(false)} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl">
@@ -627,7 +628,6 @@ export default function PerspektifGazete() {
         </div>
       )}
 
-      {/* MAKALE DETAY MODALI */}
       {detay && (
         <div
           onClick={haberiKapat}
@@ -714,7 +714,6 @@ export default function PerspektifGazete() {
               </div>
             )}
 
-            {/* KISA & KOMPAKT AKTÖRLER ŞERİDİ */}
             {detay.kilit_aktorler?.length > 0 && (
               <div className="pt-3 border-t border-slate-200 mb-5">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
@@ -732,7 +731,6 @@ export default function PerspektifGazete() {
               </div>
             )}
 
-            {/* OKUYUCU YORUMLARI */}
             <div className="pt-4 border-t border-slate-200 mb-5">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2.5">
                 DEĞERLENDİRME & YORUMLAR ({aktifYorumlar.length})
@@ -786,7 +784,6 @@ export default function PerspektifGazete() {
               )}
             </div>
 
-            {/* KİŞİSEL ARAŞTIRMA NOTU */}
             <div className="pt-4 border-t border-slate-200 mb-4">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2">KİŞİSEL ARAŞTIRMA NOTU</span>
               {kullanici ? (
