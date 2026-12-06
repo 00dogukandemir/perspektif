@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { Bell, BellRing, RefreshCw, Share2, Check, ExternalLink, ChevronRight, Sparkles } from 'lucide-react';
+import { Bell, BellRing, RefreshCw, Share2, Check, ExternalLink, ChevronRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const RENKLER = {
@@ -9,6 +9,8 @@ const RENKLER = {
   'Ortadoğu & Avrasya': { b: 'border-l-amber-700', t: 'bg-amber-50 text-amber-900' },
   'Ekonomi': { b: 'border-l-emerald-800', t: 'bg-emerald-50 text-emerald-900' },
 };
+
+const GAZETE_FONTU = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
 
 export default function PerspektifGazete() {
   const [sekme, setSekme] = useState('gunluk');
@@ -28,9 +30,7 @@ export default function PerspektifGazete() {
   useEffect(() => {
     verileriGetir();
     if (typeof window !== 'undefined') {
-      try {
-        setOkunanlar(JSON.parse(localStorage.getItem('perspektif_okunanlar') || '[]'));
-      } catch {}
+      try { setOkunanlar(JSON.parse(localStorage.getItem('perspektif_okunanlar') || '[]')); } catch {}
       if ('Notification' in window && Notification.permission === 'granted') setBildirim(true);
     }
   }, []);
@@ -87,11 +87,11 @@ export default function PerspektifGazete() {
 
   return (
     <div className="min-h-screen bg-[#F3F4F6] text-slate-900 font-sans antialiased pb-14">
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
         <div className="max-w-2xl mx-auto px-4 h-12 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="font-serif text-xl font-black tracking-tight text-slate-900">PERSPEKTİF</span>
-            <span className="text-[10px] font-semibold text-slate-400 hidden sm:inline">• {new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span>
+          <div className="flex items-baseline gap-2.5">
+            <span style={GAZETE_FONTU} className="text-2xl font-bold tracking-tight text-slate-950">PERSPEKTİF</span>
+            <span className="text-[10px] font-medium text-slate-400 hidden sm:inline">• {new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}</span>
           </div>
           <div className="flex items-center gap-1">
             <button onClick={simdiTara} disabled={guncelleniyor} title="Yenile" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition active:scale-95 disabled:opacity-50">
@@ -133,18 +133,18 @@ export default function PerspektifGazete() {
               const okundu = okunanlar.includes(h.id);
               const stil = RENKLER[h.kategori] || { b: 'border-l-slate-800', t: 'bg-slate-100 text-slate-800' };
               return (
-                <article key={h.id} onClick={() => haberiAc(h)} className={`bg-white rounded-xl p-4 shadow-xs border border-slate-200/70 border-l-4 ${okundu ? 'border-l-slate-300 opacity-60' : stil.b} hover:shadow-md transition-all cursor-pointer active:scale-[0.99]`}>
+                <article key={h.id} onClick={() => haberiAc(h)} className={`bg-white rounded-xl p-4 shadow-xs border border-slate-200/80 border-l-4 ${okundu ? 'border-l-slate-300 opacity-60' : stil.b} hover:shadow-md transition-all cursor-pointer active:scale-[0.99]`}>
                   <div className="flex items-center justify-between mb-2">
                     <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${okundu ? 'bg-slate-100 text-slate-500' : stil.t}`}>{h.kategori}</span>
                     <span className="text-[11px] font-medium text-slate-400">{new Date(h.created_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span>
                   </div>
                   <div className="flex items-start gap-2.5 mb-2">
-                    <span className={`w-2.5 h-2.5 rounded-full shrink-0 mt-1.5 transition-colors ${okundu ? 'bg-slate-300' : 'bg-blue-600 shadow-[0_0_8px_rgba(37,99,235,0.5)]'}`} />
-                    <h2 className={`text-[17px] sm:text-lg font-extrabold leading-snug ${okundu ? 'text-slate-600' : 'text-slate-900'}`}>{h.baslik}</h2>
+                    <span className={`w-2 h-2 rounded-full shrink-0 mt-2 transition-colors ${okundu ? 'bg-slate-300' : 'bg-blue-600'}`} />
+                    <h2 style={GAZETE_FONTU} className={`text-[18px] sm:text-[19px] font-bold leading-snug tracking-tight ${okundu ? 'text-slate-600' : 'text-slate-950'}`}>{h.baslik}</h2>
                   </div>
-                  <p className="text-[13.5px] text-slate-600 leading-relaxed mb-3 pl-5">{h.net_bilgi}</p>
-                  <div className="flex items-center justify-between pt-2.5 pl-5 border-t border-slate-100 text-xs font-bold">
-                    <span className={`flex items-center gap-1 ${okundu ? 'text-slate-400' : 'text-blue-800'}`}><Sparkles className="w-3.5 h-3.5" /><span>Stratejik Analiz & Arka Plan</span></span>
+                  <p className="text-[13.5px] text-slate-600 leading-relaxed mb-3 pl-4.5">{h.net_bilgi}</p>
+                  <div className="flex items-center justify-between pt-2.5 pl-4.5 border-t border-slate-100 text-xs font-semibold">
+                    <span className={okundu ? 'text-slate-400' : 'text-slate-800'}>Analizi Oku</span>
                     <ChevronRight className="w-4 h-4 text-slate-400" />
                   </div>
                 </article>
@@ -152,22 +152,22 @@ export default function PerspektifGazete() {
             })}
           </div>
         ) : haftalik ? (
-          <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/70">
-            <span className="text-[10px] font-black uppercase tracking-widest text-blue-800 bg-blue-50 px-2 py-1 rounded">PAZAR ÖZEL DOSYASI</span>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 leading-tight mt-2.5 mb-2">{haftalik.hafta_basligi}</h2>
-            <p className="text-sm text-slate-600 leading-relaxed mb-5 pb-4 border-b border-slate-100">{haftalik.ozet}</p>
-            <div className="space-y-3.5">
+          <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/80">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">PAZAR DOSYASI</span>
+            <h2 style={GAZETE_FONTU} className="text-2xl font-bold text-slate-950 leading-tight mt-1 mb-3">{haftalik.hafta_basligi}</h2>
+            <p className="text-sm text-slate-700 leading-relaxed pb-4 border-b border-slate-200">{haftalik.ozet}</p>
+            <div className="divide-y divide-slate-100">
               {haftalik.temalar?.map((t, i) => (
-                <div key={i} className="bg-slate-50 p-4 rounded-xl border border-slate-200/50">
-                  <h3 className="font-bold text-sm text-slate-900 mb-1">{t.baslik}</h3>
-                  <p className="text-[13px] text-slate-700 leading-relaxed">{t.detay}</p>
+                <div key={i} className="py-4">
+                  <h3 style={GAZETE_FONTU} className="font-bold text-base text-slate-900 mb-1.5">{t.baslik}</h3>
+                  <p className="text-[13.5px] text-slate-700 leading-relaxed">{t.detay}</p>
                 </div>
               ))}
             </div>
             {haftalik.gelecek_hafta && (
-              <div className="mt-5 bg-slate-900 text-white p-4 rounded-xl">
-                <span className="text-[10px] font-bold tracking-wider text-sky-400 uppercase block mb-1">ÖNÜMÜZDEKİ HAFTA NE İZLENECEK?</span>
-                <p className="text-xs leading-relaxed text-slate-200">{haftalik.gelecek_hafta}</p>
+              <div className="pt-4 border-t border-slate-200">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1">Gelecek Hafta Gündemi</h4>
+                <p className="text-[13.5px] leading-relaxed text-slate-700">{haftalik.gelecek_hafta}</p>
               </div>
             )}
           </div>
@@ -178,48 +178,54 @@ export default function PerspektifGazete() {
 
       {detay && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setDetay(null)}>
-          <div className="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 shadow-2xl max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden" />
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-800 bg-blue-50 px-2.5 py-1 rounded">{detay.kategori}</span>
-              <button onClick={() => setDetay(null)} className="text-xs font-bold text-slate-500 hover:text-slate-900 bg-slate-100 px-3 py-1 rounded-full">Kapat ✕</button>
+          <div className="bg-[#FDFDFC] w-full max-w-xl rounded-t-3xl sm:rounded-2xl p-6 sm:p-8 shadow-2xl max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5 sm:hidden" />
+
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{detay.kategori}</span>
+              <button onClick={() => setDetay(null)} className="text-xs font-semibold text-slate-500 hover:text-slate-900">Kapat ✕</button>
             </div>
-            <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-snug mb-3">{detay.baslik}</h2>
-            <div className="space-y-4">
-              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/60">
-                <span className="text-[10px] font-extrabold tracking-wider text-slate-500 block mb-1 uppercase">NET BİLGİ</span>
-                <p className="text-[13.5px] text-slate-800 leading-relaxed font-medium">{detay.net_bilgi}</p>
-              </div>
+
+            <h2 style={GAZETE_FONTU} className="text-xl sm:text-2xl font-bold text-slate-950 leading-snug tracking-tight mb-4">
+              {detay.baslik}
+            </h2>
+
+            <p className="text-[15px] text-slate-900 font-medium leading-relaxed pb-5 border-b border-slate-200">
+              {detay.net_bilgi}
+            </p>
+
+            <div className="divide-y divide-slate-200/80 text-[14px] text-slate-700 leading-relaxed">
               {detay.arka_plan && (
-                <div>
-                  <span className="text-[10px] font-extrabold tracking-wider text-slate-400 block mb-1 uppercase">ARKA PLAN & NEDEN ÖNEMLİ?</span>
-                  <p className="text-[13.5px] text-slate-700 leading-relaxed">{detay.arka_plan}</p>
+                <div className="py-4">
+                  <h3 style={GAZETE_FONTU} className="text-sm font-bold text-slate-950 mb-1.5">Arka Plan</h3>
+                  <p>{detay.arka_plan}</p>
                 </div>
               )}
+
               {detay.kilit_aktorler?.length > 0 && (
-                <div>
-                  <span className="text-[10px] font-extrabold tracking-wider text-slate-400 block mb-1.5 uppercase">KİLİT AKTÖRLER</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {detay.kilit_aktorler.map((a, i) => <span key={i} className="text-xs bg-slate-100 border border-slate-200/70 px-2.5 py-1 rounded-lg text-slate-800 font-semibold">{a}</span>)}
-                  </div>
+                <div className="py-4">
+                  <h3 style={GAZETE_FONTU} className="text-sm font-bold text-slate-950 mb-1">Kilit Aktörler</h3>
+                  <p className="text-slate-700">{detay.kilit_aktorler.join(' • ')}</p>
                 </div>
               )}
+
               {detay.olasi_etkiler?.length > 0 && (
-                <div>
-                  <span className="text-[10px] font-extrabold tracking-wider text-slate-400 block mb-1.5 uppercase">OLASI ETKİLER</span>
-                  <ul className="space-y-1.5">
-                    {detay.olasi_etkiler.map((e, i) => <li key={i} className="text-[13px] text-slate-700 leading-relaxed pl-3 border-l-2 border-blue-700">{e}</li>)}
+                <div className="py-4">
+                  <h3 style={GAZETE_FONTU} className="text-sm font-bold text-slate-950 mb-1.5">Olası Etkiler</h3>
+                  <ul className="list-disc pl-4 space-y-1.5">
+                    {detay.olasi_etkiler.map((e, i) => <li key={i}>{e}</li>)}
                   </ul>
                 </div>
               )}
-              {detay.kaynak_url && (
-                <div className="pt-2 border-t border-slate-100">
-                  <a href={detay.kaynak_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:underline">
-                    <span>Orijinal Kaynağı Görüntüle</span><ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              )}
             </div>
+
+            {detay.kaynak_url && (
+              <div className="pt-4 mt-2 border-t border-slate-200 flex justify-end">
+                <a href={detay.kaynak_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-950 underline underline-offset-4">
+                  <span>Orijinal Kaynak</span><ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            )}
           </div>
         </div>
       )}
