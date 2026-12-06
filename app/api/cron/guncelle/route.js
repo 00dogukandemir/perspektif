@@ -71,13 +71,34 @@ ${haberMetinleri}
 
 export async function GET() {
   try {
+    const supabase = getServiceSupabase();
+
+    // Sunucu tarafında 5 dakika (300.000 ms) koruma kilidi
+    const { data: sonHaber } = await supabase
+      .from('haberler')
+      .select('created_at')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (sonHaber?.created_at) {
+      const gecenSure = Date.now() - new Date(sonHaber.created_at).getTime();
+      if (gecenSure < 5 * 60 * 1000) {
+        return NextResponse.json({
+          success: true,
+          bekleme: true,
+          eklenen: 0,
+          mesaj: 'Son 5 dakika içinde güncelleme yapıldı, akış güncel.',
+        });
+      }
+    }
+
     const parser = new Parser({
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; PerspektifBot/1.0)',
       },
       timeout: 3000,
     });
-    const supabase = getServiceSupabase();
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
 
     const sonuclar = await Promise.allSettled(
