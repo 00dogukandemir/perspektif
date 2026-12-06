@@ -3,7 +3,8 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   RefreshCw, Check, ExternalLink, ChevronRight, User, Bookmark,
   LogOut, Heart, MessageSquare, Trash2, Bell, BellRing, Search, X,
-  Volume2, Square, Download, History, BookOpen, Activity
+  Volume2, Square, Download, History, BookOpen, Activity,
+  Folder, FolderPlus, Sparkles, Copy, FileText, Filter
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -118,7 +119,17 @@ export default function PerspektifGazete() {
   const [kayitlarMap, setKayitlarMap] = useState({});
   const [arsivHaberler, setArsivHaberler] = useState([]);
   const [aktifNot, setAktifNot] = useState('');
+  const [aktifKlasor, setAktifKlasor] = useState('Genel');
+  const [yeniKlasorInputAcik, setYeniKlasorInputAcik] = useState(false);
+  const [yeniKlasorAdi, setYeniKlasorAdi] = useState('');
   const [notKaydediliyor, setNotKaydediliyor] = useState(false);
+
+  // Dosyam Çalışma Masası State'leri
+  const [dosyamKlasorFiltre, setDosyamKlasorFiltre] = useState('Tümü');
+  const [dosyamDurumFiltre, setDosyamDurumFiltre] = useState('tumu'); // 'tumu' | 'notlu' | 'kritik'
+  const [dosyamArama, setDosyamArama] = useState('');
+  const [sentezYukleniyor, setSentezYukleniyor] = useState(false);
+  const [dosyaSentezRaporu, setDosyaSentezRaporu] = useState(null);
 
   const [begeniSayilari, setBegeniSayilari] = useState({});
   const [kullaniciBegenileri, setKullaniciBegenileri] = useState(new Set());
@@ -162,6 +173,7 @@ export default function PerspektifGazete() {
         setKayitlarMap({});
         setArsivHaberler([]);
         setKullaniciBegenileri(new Set());
+        setDosyaSentezRaporu(null);
       }
     });
 
@@ -254,6 +266,61 @@ export default function PerspektifGazete() {
     return { topAktorler, kritikSayisi };
   }, [haberler]);
 
+  const dosyamKlasorleri = useMemo(() => {
+    const set = new Set(['Genel']);
+    arsivHaberler.forEach((h) => {
+      const k = kayitlarMap[h.id]?.klasor?.trim();
+      if (k) set.add(k);
+    });
+    return Array.from(set);
+  }, [arsivHaberler, kayitlarMap]);
+
+  const dosyamIstatistik = useMemo(() => {
+    if (arsivHaberler.length === 0) return null;
+    let notluSayisi = 0;
+    const aktorSayac = {};
+
+    arsivHaberler.forEach((h) => {
+      if (kayitlarMap[h.id]?.kisisel_not?.trim()) notluSayisi++;
+      (h.kilit_aktorler || []).forEach((a) => {
+        const isim = a.split('(')[0].trim();
+        if (isim.length > 1) {
+          aktorSayac[isim] = (aktorSayac[isim] || 0) + 1;
+        }
+      });
+    });
+
+    const topAktorler = Object.entries(aktorSayac)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([isim, sayi]) => ({ isim, sayi }));
+
+    return {
+      toplam: arsivHaberler.length,
+      notluSayisi,
+      topAktorler,
+    };
+  }, [arsivHaberler, kayitlarMap]);
+
+  const filtrelenmisDosyam = useMemo(() => {
+    return arsivHaberler.filter((h) => {
+      const kayit = kayitlarMap[h.id] || {};
+      const klasor = kayit.klasor || 'Genel';
+
+      if (dosyamKlasorFiltre !== 'Tümü' && klasor !== dosyamKlasorFiltre) return false;
+      if (dosyamDurumFiltre === 'notlu' && !kayit.kisisel_not?.trim()) return false;
+      if (dosyamDurumFiltre === 'kritik' && (h.onem_puani || 0) < 8) return false;
+
+      if (dosyamArama.trim()) {
+        const q = dosyamArama.toLowerCase();
+        const metinHavuzu = `${h.baslik} ${h.net_bilgi} ${kayit.kisisel_not || ''} ${(h.kilit_aktorler || []).join(' ')}`.toLowerCase();
+        if (!metinHavuzu.includes(q)) return false;
+      }
+
+      return true;
+    });
+  }, [arsivHaberler, kayitlarMap, dosyamKlasorFiltre, dosyamDurumFiltre, dosyamArama]);
+
   const iliskiliGecmisHaberler = useMemo(() => {
     if (!detay || haberler.length < 2) return [];
     const hedefAktorler = new Set(
@@ -330,37 +397,118 @@ export default function PerspektifGazete() {
     window.speechSynthesis.speak(utterance);
   }
 
-  function dosyamiDisaAktar() {
-    if (arsivHaberler.length === 0) return;
+  function akademikRaporOlustur() {
+    const hedefListe = filtrelenmisDosyam.length > 0 ? filtrelenmisDosyam : arsivHaberler;
+    if (hedefListe.length === 0) return '';
 
-    const tarihStr = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
-    let icerik = `PERSPEKTİF — KİŞİSEL ARAŞTIRMA VE ANALİZ DOSYASI\nTarih: ${tarihStr} | Toplam Kayıt: ${arsivHaberler.length}\n${'='.repeat(60)}\n\n`;
+    const bugun = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+    const baslikEtiketi = dosyamKlasorFiltre !== 'Tümü' ? `Klasör: ${dosyamKlasorFiltre}` : 'Tüm Araştırma Kayıtları';
 
-    arsivHaberler.forEach((h, i) => {
-      const not = kayitlarMap[h.id]?.kisisel_not?.trim();
-      const tarih = new Date(h.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
-      icerik += `${i + 1}. [${h.kategori.toUpperCase()}] ${h.baslik} (${tarih})\n`;
-      icerik += `Özet: ${h.net_bilgi}\n`;
+    let md = `# PERSPEKTİF — ARAŞTIRMA VE ANALİZ DOSYASI\n`;
+    md += `**Kapsam:** ${baslikEtiketi} | **Tarih:** ${bugun} | **Kayıt Sayısı:** ${hedefListe.length}\n\n---\n\n`;
+
+    if (dosyaSentezRaporu) {
+      md += `## YÖNETİCİ ÖZETİ & YAPAY ZEKA DOSYA SENTEZİ\n`;
+      md += `### ${dosyaSentezRaporu.rapor_basligi}\n\n`;
+      md += `${dosyaSentezRaporu.ana_tez}\n\n`;
+      (dosyaSentezRaporu.tematik_baglantilar || []).forEach((t) => {
+        md += `* **${t.alt_baslik}:** ${t.analiz}\n`;
+      });
+      if (dosyaSentezRaporu.sonuc_ve_ongoru) {
+        md += `\n> **Stratejik Öngörü:** ${dosyaSentezRaporu.sonuc_ve_ongoru}\n`;
+      }
+      md += `\n---\n\n`;
+    }
+
+    md += `## VAKA KAYITLARI VE ARAŞTIRMA NOTLARI\n\n`;
+    hedefListe.forEach((h, i) => {
+      const kayit = kayitlarMap[h.id] || {};
+      const tarih = new Date(h.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+      md += `### ${i + 1}. ${h.baslik}\n`;
+      md += `- **Kategori:** ${h.kategori} | **Klasör:** ${kayit.klasor || 'Genel'} | **Tarih:** ${tarih}\n`;
+      md += `- **Özet:** ${h.net_bilgi}\n`;
       if (h.kilit_aktorler?.length > 0) {
-        icerik += `Aktörler: ${h.kilit_aktorler.join(', ')}\n`;
+        md += `- **Kilit Aktörler:** ${h.kilit_aktorler.join(', ')}\n`;
       }
-      if (not) {
-        icerik += `>> Kişisel Notum: ${not}\n`;
+      if (kayit.kisisel_not?.trim()) {
+        md += `\n> **Araştırmacı Notu:** ${kayit.kisisel_not.trim()}\n`;
       }
-      if (h.kaynak_url) {
-        icerik += `Kaynak: ${h.kaynak_url}\n`;
-      }
-      icerik += `${'-'.repeat(50)}\n\n`;
+      md += `\n`;
     });
 
-    const blob = new Blob([icerik], { type: 'text/plain;charset=utf-8' });
+    md += `---\n\n## KAYNAKÇA\n\n`;
+    hedefListe.forEach((h, i) => {
+      const kurum = kaynakAdiBul(h.kaynak_url) || 'PERSPEKTİF Arşivi';
+      const yayinTarihi = new Date(h.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+      md += `${i + 1}. ${kurum}. (${yayinTarihi}). *${h.baslik}*. Erişim Tarihi: ${bugun}${h.kaynak_url ? `, ${h.kaynak_url}` : ''}\n`;
+    });
+
+    return md;
+  }
+
+  function dosyamiMarkdownIndir() {
+    const icerik = akademikRaporOlustur();
+    if (!icerik) return;
+
+    const blob = new Blob([icerik], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Perspektif-Dosyam-${new Date().toISOString().slice(0, 10)}.txt`;
+    const dosyaAdi = dosyamKlasorFiltre !== 'Tümü'
+      ? `Perspektif-${dosyamKlasorFiltre.replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}.md`
+      : `Perspektif-Arastirma-Dosyasi-${new Date().toISOString().slice(0, 10)}.md`;
+    a.download = dosyaAdi;
     a.click();
     URL.revokeObjectURL(url);
-    uyari('Kişisel dosyanız metin belgesi olarak indirildi.');
+    uyari('Kaynakçalı akademik rapor (.md) indirildi.');
+  }
+
+  async function dosyamiPanoyaKopyala() {
+    const icerik = akademikRaporOlustur();
+    if (!icerik) return;
+    try {
+      await navigator.clipboard.writeText(icerik);
+      uyari('Dosya raporu ve kaynakça panoya kopyalandı.');
+    } catch {
+      uyari('Panoya kopyalama başarısız.');
+    }
+  }
+
+  async function dosyaSenteziUret() {
+    const hedefListe = filtrelenmisDosyam.length > 0 ? filtrelenmisDosyam : arsivHaberler;
+    if (hedefListe.length === 0 || sentezYukleniyor) return;
+
+    setSentezYukleniyor(true);
+    try {
+      const payloadHaberler = hedefListe.slice(0, 15).map((h) => ({
+        kategori: h.kategori,
+        baslik: h.baslik,
+        net_bilgi: h.net_bilgi,
+        arka_plan: h.arka_plan,
+        tarih: new Date(h.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }),
+        kisisel_not: kayitlarMap[h.id]?.kisisel_not || '',
+      }));
+
+      const res = await fetch('/api/dosya-sentez', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          haberler: payloadHaberler,
+          klasorAdi: dosyamKlasorFiltre !== 'Tümü' ? dosyamKlasorFiltre : 'Kişisel Araştırma Dosyası',
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.sentez) {
+        setDosyaSentezRaporu(data.sentez);
+        uyari('Dosya sentezi başarıyla oluşturuldu.');
+      } else {
+        uyari(data.error || 'Sentez oluşturulamadı.');
+      }
+    } catch {
+      uyari('Bağlantı hatası nedeniyle sentez üretilemedi.');
+    }
+    setSentezYukleniyor(false);
   }
 
   async function bildirimTiklandi() {
@@ -505,7 +653,12 @@ export default function PerspektifGazete() {
       const okunanIds = new Set(okunanlar);
       const arsiv = [];
       data.forEach((item) => {
-        map[item.haber_id] = { kayitli: item.kayitli, okundu: item.okundu, kisisel_not: item.kisisel_not || '' };
+        map[item.haber_id] = {
+          kayitli: item.kayitli,
+          okundu: item.okundu,
+          kisisel_not: item.kisisel_not || '',
+          klasor: item.klasor || 'Genel',
+        };
         if (item.okundu) okunanIds.add(item.haber_id);
         if (item.kayitli && item.haberler) arsiv.push(item.haberler);
       });
@@ -624,6 +777,9 @@ export default function PerspektifGazete() {
     setSeciliKavram(null);
     setDetay(h);
     setAktifNot(kayitlarMap[h.id]?.kisisel_not || '');
+    setAktifKlasor(kayitlarMap[h.id]?.klasor || 'Genel');
+    setYeniKlasorInputAcik(false);
+    setYeniKlasorAdi('');
     setAktifYorumlar([]);
     setYeniYorum('');
     requestAnimationFrame(() => setModalAcik(true));
@@ -642,10 +798,17 @@ export default function PerspektifGazete() {
     }
 
     if (kullanici && !kayitlarMap[h.id]?.okundu) {
-      const mevcut = kayitlarMap[h.id] || { kayitli: false, kisisel_not: '' };
+      const mevcut = kayitlarMap[h.id] || { kayitli: false, kisisel_not: '', klasor: 'Genel' };
       setKayitlarMap((prev) => ({ ...prev, [h.id]: { ...mevcut, okundu: true } }));
       await supabase.from('kullanici_kayitlari').upsert(
-        { user_id: kullanici.id, haber_id: h.id, okundu: true, kayitli: mevcut.kayitli, kisisel_not: mevcut.kisisel_not },
+        {
+          user_id: kullanici.id,
+          haber_id: h.id,
+          okundu: true,
+          kayitli: mevcut.kayitli,
+          kisisel_not: mevcut.kisisel_not,
+          klasor: mevcut.klasor || 'Genel',
+        },
         { onConflict: 'user_id,haber_id' }
       );
     }
@@ -730,11 +893,20 @@ export default function PerspektifGazete() {
       uyari('Haberi arşivinize kaydetmek için giriş yapın.');
       return;
     }
-    const mevcut = kayitlarMap[haber.id] || { kayitli: false, okundu: true, kisisel_not: '' };
+    const mevcut = kayitlarMap[haber.id] || { kayitli: false, okundu: true, kisisel_not: '', klasor: 'Genel' };
     const yeniKayitli = !mevcut.kayitli;
+    const hedefKlasor = mevcut.klasor || 'Genel';
 
     const { error } = await supabase.from('kullanici_kayitlari').upsert(
-      { user_id: kullanici.id, haber_id: haber.id, kayitli: yeniKayitli, okundu: true, kisisel_not: mevcut.kisisel_not, updated_at: new Date().toISOString() },
+      {
+        user_id: kullanici.id,
+        haber_id: haber.id,
+        kayitli: yeniKayitli,
+        okundu: true,
+        kisisel_not: mevcut.kisisel_not,
+        klasor: hedefKlasor,
+        updated_at: new Date().toISOString(),
+      },
       { onConflict: 'user_id,haber_id' }
     );
 
@@ -743,24 +915,64 @@ export default function PerspektifGazete() {
       return;
     }
 
-    setKayitlarMap((prev) => ({ ...prev, [haber.id]: { ...mevcut, kayitli: yeniKayitli } }));
+    setKayitlarMap((prev) => ({ ...prev, [haber.id]: { ...mevcut, kayitli: yeniKayitli, klasor: hedefKlasor } }));
     if (yeniKayitli) {
       setArsivHaberler((prev) => [haber, ...prev.filter((x) => x.id !== haber.id)]);
-      uyari('Dosyanıza başarıyla kaydedildi.');
+      uyari(`"${hedefKlasor}" klasörüne kaydedildi.`);
     } else {
       setArsivHaberler((prev) => prev.filter((x) => x.id !== haber.id));
       uyari('Dosyanızdan çıkarıldı.');
     }
   }
 
+  async function klasorDegistir(secilenKlasor) {
+    if (!kullanici || !detay) return;
+    const temizKlasor = secilenKlasor.trim() || 'Genel';
+    setAktifKlasor(temizKlasor);
+
+    const mevcut = kayitlarMap[detay.id] || { kayitli: false, okundu: true, kisisel_not: '' };
+    const { error } = await supabase.from('kullanici_kayitlari').upsert(
+      {
+        user_id: kullanici.id,
+        haber_id: detay.id,
+        kayitli: true,
+        okundu: true,
+        kisisel_not: aktifNot,
+        klasor: temizKlasor,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,haber_id' }
+    );
+
+    if (!error) {
+      setKayitlarMap((prev) => ({
+        ...prev,
+        [detay.id]: { ...mevcut, kayitli: true, kisisel_not: aktifNot, klasor: temizKlasor },
+      }));
+      if (!arsivHaberler.some((x) => x.id === detay.id)) {
+        setArsivHaberler((prev) => [detay, ...prev]);
+      }
+      uyari(`Klasör "${temizKlasor}" olarak güncellendi.`);
+    }
+  }
+
   async function notuKaydet() {
     if (!kullanici || !detay) return;
     setNotKaydediliyor(true);
-    const mevcut = kayitlarMap[detay.id] || { kayitli: false, okundu: true };
+    const mevcut = kayitlarMap[detay.id] || { kayitli: false, okundu: true, klasor: 'Genel' };
     const yeniKayitli = aktifNot.trim().length > 0 ? true : mevcut.kayitli;
+    const hedefKlasor = aktifKlasor || mevcut.klasor || 'Genel';
 
     const { error } = await supabase.from('kullanici_kayitlari').upsert(
-      { user_id: kullanici.id, haber_id: detay.id, kayitli: yeniKayitli, okundu: true, kisisel_not: aktifNot, updated_at: new Date().toISOString() },
+      {
+        user_id: kullanici.id,
+        haber_id: detay.id,
+        kayitli: yeniKayitli,
+        okundu: true,
+        kisisel_not: aktifNot,
+        klasor: hedefKlasor,
+        updated_at: new Date().toISOString(),
+      },
       { onConflict: 'user_id,haber_id' }
     );
 
@@ -770,7 +982,10 @@ export default function PerspektifGazete() {
       return;
     }
 
-    setKayitlarMap((prev) => ({ ...prev, [detay.id]: { ...mevcut, kayitli: yeniKayitli, kisisel_not: aktifNot } }));
+    setKayitlarMap((prev) => ({
+      ...prev,
+      [detay.id]: { ...mevcut, kayitli: yeniKayitli, kisisel_not: aktifNot, klasor: hedefKlasor },
+    }));
     if (yeniKayitli && !arsivHaberler.some((x) => x.id === detay.id)) {
       setArsivHaberler((prev) => [detay, ...prev]);
     }
@@ -827,7 +1042,7 @@ export default function PerspektifGazete() {
     uyari('Çıkış yapıldı.');
   }
 
-    async function simdiTara() {
+  async function simdiTara() {
     if (guncelleniyor) return;
     const son = localStorage.getItem('perspektif_son_tarama');
     if (son && Date.now() - Number(son) < 300000) {
@@ -851,12 +1066,12 @@ export default function PerspektifGazete() {
   }
 
   const liste = useMemo(() => {
-    if (sekme === 'dosyam') return arsivHaberler;
+    if (sekme === 'dosyam') return filtrelenmisDosyam;
     if (aramaAcik && aramaMetni.trim().length > 0) {
       return arsivAramaSonuclari || [];
     }
     return kategori === 'Tümü' ? haberler : haberler.filter((h) => h.kategori === kategori);
-  }, [sekme, arsivHaberler, aramaAcik, aramaMetni, arsivAramaSonuclari, kategori, haberler]);
+  }, [sekme, filtrelenmisDosyam, aramaAcik, aramaMetni, arsivAramaSonuclari, kategori, haberler]);
 
   return (
     <div className="min-h-screen bg-[#F3F4F6] text-slate-900 font-sans antialiased pb-14">
@@ -947,13 +1162,24 @@ export default function PerspektifGazete() {
           )}
 
           {sekme === 'dosyam' && arsivHaberler.length > 0 && (
-            <button
-              onClick={dosyamiDisaAktar}
-              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition shrink-0"
-            >
-              <Download className="w-3 h-3" />
-              <span>Dosyayı İndir</span>
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                onClick={dosyamiPanoyaKopyala}
+                title="Raporu ve Kaynakçayı Kopyala"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-lg transition"
+              >
+                <Copy className="w-3 h-3" />
+                <span className="hidden sm:inline">Kopyala</span>
+              </button>
+              <button
+                onClick={dosyamiMarkdownIndir}
+                title="Kaynakçalı Akademik Rapor İndir (.md)"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition"
+              >
+                <Download className="w-3 h-3" />
+                <span>Rapor İndir</span>
+              </button>
+            </div>
           )}
         </div>
       </header>
@@ -1025,6 +1251,126 @@ export default function PerspektifGazete() {
           </div>
         )}
 
+        {/* DOSYAM ÇALIŞMA MASASI PANELİ */}
+        {!yukleniyor && sekme === 'dosyam' && arsivHaberler.length > 0 && (
+          <div className="mb-3.5 space-y-2.5">
+            {/* Üst Özet, Aktör Haritası ve AI Sentez Tetikleyicisi */}
+            <div className="bg-white border border-slate-200/80 rounded-xl p-3.5 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-100">
+                <div className="flex items-center gap-2 text-[11px] text-slate-600">
+                  <span className="font-bold text-slate-900">{dosyamIstatistik?.toplam} Kayıt</span>
+                  <span>•</span>
+                  <span>{dosyamIstatistik?.notluSayisi} Notlu</span>
+                  {dosyamIstatistik?.topAktorler?.length > 0 && (
+                    <span className="hidden sm:inline text-slate-400">
+                      • Odak: {dosyamIstatistik.topAktorler.map((a) => a.isim).join(', ')}
+                    </span>
+                  )}
+                </div>
+                <button
+                  onClick={dosyaSenteziUret}
+                  disabled={sentezYukleniyor || filtrelenmisDosyam.length === 0}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold rounded-lg transition active:scale-95 disabled:opacity-50"
+                >
+                  <Sparkles className={`w-3.5 h-3.5 text-amber-300 ${sentezYukleniyor ? 'animate-spin' : ''}`} />
+                  <span>{sentezYukleniyor ? 'Sentezleniyor...' : 'AI Dosya Sentezi Üret'}</span>
+                </button>
+              </div>
+
+              {/* Klasör Sekmeleri */}
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2">
+                <Folder className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-0.5" />
+                {['Tümü', ...dosyamKlasorleri].map((k) => (
+                  <button
+                    key={k}
+                    onClick={() => { setDosyamKlasorFiltre(k); setDosyaSentezRaporu(null); }}
+                    className={`text-[11px] px-2.5 py-1 rounded-md font-semibold whitespace-nowrap transition ${
+                      dosyamKlasorFiltre === k ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+
+              {/* Dosya İçi Arama ve Durum Filtresi */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1.5">
+                <div className="flex-1 flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5">
+                  <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <input
+                    type="text"
+                    value={dosyamArama}
+                    onChange={(e) => setDosyamArama(e.target.value)}
+                    placeholder="Kayıtlarda veya kişisel notlarda ara..."
+                    className="flex-1 bg-transparent text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                  />
+                  {dosyamArama && (
+                    <button onClick={() => setDosyamArama('')} className="text-slate-400 hover:text-slate-700">
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Filter className="w-3 h-3 text-slate-400 mr-0.5 hidden sm:inline" />
+                  {[
+                    { id: 'tumu', ad: 'Tümü' },
+                    { id: 'notlu', ad: 'Notlular' },
+                    { id: 'kritik', ad: 'Kritik (8+)' },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      onClick={() => setDosyamDurumFiltre(f.id)}
+                      className={`text-[10.5px] px-2 py-1 rounded-md font-semibold transition ${
+                        dosyamDurumFiltre === f.id ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {f.ad}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Yapay Zeka Dosya Sentez Raporu Kartı */}
+            {dosyaSentezRaporu && (
+              <div className="bg-[#FFFDF9] border border-amber-300/90 rounded-2xl p-5 shadow-sm">
+                <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-amber-200/70">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-800">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                    <span>YAPAY ZEKA DOSYA SENTEZİ ({dosyamKlasorFiltre === 'Tümü' ? 'Tüm Kayıtlar' : dosyamKlasorFiltre})</span>
+                  </span>
+                  <button
+                    onClick={() => setDosyaSentezRaporu(null)}
+                    className="text-xs font-semibold text-slate-400 hover:text-slate-800"
+                  >
+                    Kapat ✕
+                  </button>
+                </div>
+                <h3 style={GAZETE_FONTU} className="text-lg sm:text-xl font-bold text-slate-950 leading-snug mb-2.5">
+                  {dosyaSentezRaporu.rapor_basligi}
+                </h3>
+                <p className="text-[13.5px] text-slate-800 leading-relaxed pb-3.5 mb-3.5 border-b border-amber-200/60">
+                  {dosyaSentezRaporu.ana_tez}
+                </p>
+                <div className="space-y-3 mb-3.5">
+                  {(dosyaSentezRaporu.tematik_baglantilar || []).map((t, i) => (
+                    <div key={i} className="bg-white/80 border border-amber-200/50 rounded-xl p-3">
+                      <h4 style={GAZETE_FONTU} className="text-sm font-bold text-slate-900 mb-1">{t.alt_baslik}</h4>
+                      <p className="text-xs text-slate-700 leading-relaxed">{t.analiz}</p>
+                    </div>
+                  ))}
+                </div>
+                {dosyaSentezRaporu.sonuc_ve_ongoru && (
+                  <div className="pt-2.5 border-t border-amber-200/60 text-xs text-slate-800 leading-relaxed">
+                    <span className="font-bold uppercase tracking-wider text-amber-900 mr-1.5">Stratejik Öngörü:</span>
+                    <span>{dosyaSentezRaporu.sonuc_ve_ongoru}</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {yukleniyor ? (
           <div className="space-y-3">{[1, 2, 3].map((i) => <div key={i} className="bg-white rounded-xl p-4 h-32 animate-pulse border border-slate-200/60" />)}</div>
         ) : sekme === 'gunluk' || sekme === 'dosyam' ? (
@@ -1036,7 +1382,9 @@ export default function PerspektifGazete() {
                 {aramaAcik && aramaMetni.trim()
                   ? `"${aramaMetni}" için eşleşen analiz bulunamadı.`
                   : sekme === 'dosyam'
-                  ? 'Dosyanızda henüz kayıtlı analiz yok.'
+                  ? arsivHaberler.length === 0
+                    ? 'Dosyanızda henüz kayıtlı analiz yok.'
+                    : 'Seçili klasör veya filtre kriterine uyan kayıt bulunamadı.'
                   : 'Bu kategoride henüz haber bulunmuyor.'}
               </div>
             ) : (
@@ -1045,6 +1393,7 @@ export default function PerspektifGazete() {
                   const okundu = sekme === 'gunluk' && okunanlar.includes(h.id);
                   const kritik = (h.onem_puani || 0) >= 8;
                   const kayitliMi = kayitlarMap[h.id]?.kayitli;
+                  const kayitKlasoru = kayitlarMap[h.id]?.klasor || 'Genel';
                   const notVarMi = Boolean(kayitlarMap[h.id]?.kisisel_not?.trim());
                   const onerilenMi = sekme === 'gunluk' && !aramaAcik && ilginiziCekebilirMi(h);
                   const begenildi = kullaniciBegenileri.has(h.id);
@@ -1069,12 +1418,18 @@ export default function PerspektifGazete() {
                           <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${okundu ? 'bg-slate-100 text-slate-500' : stil.t}`}>
                             {h.kategori}
                           </span>
+                          {sekme === 'dosyam' && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-800 bg-blue-50 border border-blue-200/70 px-2 py-0.5 rounded">
+                              <Folder className="w-2.5 h-2.5" />
+                              <span>{kayitKlasoru}</span>
+                            </span>
+                          )}
                           {onerilenMi && (
                             <span className="text-[10px] font-semibold text-indigo-800 bg-indigo-50/90 border border-indigo-200/70 px-2 py-0.5 rounded">
                               İlginizi çekebilir
                             </span>
                           )}
-                          {kayitliMi && <Bookmark className="w-3 h-3 text-blue-700 fill-blue-700" />}
+                          {kayitliMi && sekme !== 'dosyam' && <Bookmark className="w-3 h-3 text-blue-700 fill-blue-700" />}
                         </div>
                         <div className="flex items-center gap-1.5 text-[10.5px] text-slate-400 shrink-0">
                           {kaynak && <span className="font-medium text-slate-400/90">{kaynak}</span>}
@@ -1461,9 +1816,69 @@ export default function PerspektifGazete() {
               )}
             </div>
 
-            {/* Kişisel Araştırma Notu */}
+            {/* Klasör Seçimi ve Kişisel Araştırma Notu */}
             <div className="pt-4 border-t border-slate-200 mb-4">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2">KİŞİSEL ARAŞTIRMA NOTU</span>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">DOSYA KLASÖRÜ & ARAŞTIRMA NOTU</span>
+                {kullanici && (
+                  <div className="flex items-center gap-1.5">
+                    <Folder className="w-3 h-3 text-blue-700" />
+                    <select
+                      value={aktifKlasor}
+                      onChange={(e) => {
+                        if (e.target.value === '__yeni__') {
+                          setYeniKlasorInputAcik(true);
+                        } else {
+                          klasorDegistir(e.target.value);
+                        }
+                      }}
+                      className="text-[11px] font-semibold text-slate-800 bg-slate-100 border border-slate-200 rounded-md px-2 py-0.5 focus:outline-none"
+                    >
+                      {dosyamKlasorleri.map((k) => (
+                        <option key={k} value={k}>{k}</option>
+                      ))}
+                      {!dosyamKlasorleri.includes(aktifKlasor) && (
+                        <option value={aktifKlasor}>{aktifKlasor}</option>
+                      )}
+                      <option value="__yeni__">+ Yeni Klasör Oluştur...</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {kullanici && yeniKlasorInputAcik && (
+                <div className="flex items-center gap-1.5 mb-2.5">
+                  <FolderPlus className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+                  <input
+                    type="text"
+                    value={yeniKlasorAdi}
+                    onChange={(e) => setYeniKlasorAdi(e.target.value)}
+                    placeholder="Örn: Ortadoğu Krizi, Tez Kaynakları..."
+                    className="flex-1 px-2.5 py-1 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (yeniKlasorAdi.trim()) {
+                        klasorDegistir(yeniKlasorAdi.trim());
+                        setYeniKlasorInputAcik(false);
+                        setYeniKlasorAdi('');
+                      }
+                    }}
+                    className="px-2.5 py-1 bg-blue-700 text-white text-[11px] font-bold rounded-lg"
+                  >
+                    Ekle
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setYeniKlasorInputAcik(false)}
+                    className="text-xs text-slate-400 hover:text-slate-700 px-1"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+
               {kullanici ? (
                 <div className="space-y-2">
                   <textarea
