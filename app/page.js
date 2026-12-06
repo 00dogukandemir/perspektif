@@ -1301,57 +1301,30 @@ export default function PerspektifGazete() {
       <header className={`sticky top-0 z-30 backdrop-blur-md border-b transition-colors ${
         karanlik ? 'bg-[#12151C]/95 border-slate-800/90' : 'bg-[#FDFDFB]/95 border-slate-200/90'
       }`}>
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+          {/* SOL: LOGO */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={() => { setSekme('gunluk'); setKategori('Tümü'); setAramaMetni(''); }}
               style={SERIF}
-              className={`text-xl sm:text-2xl font-bold tracking-tight ${karanlik ? 'text-white' : 'text-slate-950'}`}
+              className={`text-lg sm:text-2xl font-bold tracking-tight ${karanlik ? 'text-white' : 'text-slate-950'}`}
             >
               PERSPEKTİF
             </button>
-            <span className={`hidden md:inline-block text-[11px] font-medium border-l pl-3 ${
+            <span className={`hidden lg:inline-block text-[11px] font-medium border-l pl-3 ${
               karanlik ? 'text-slate-400 border-slate-800' : 'text-slate-400 border-slate-200'
             }`}>
               Stratejik İstihbarat & Analiz Bülteni
             </span>
           </div>
 
-          {/* MERKEZ ARAMA ÇUBUĞU */}
-          <div className="flex-1 max-w-md">
-            <div className={`flex items-center gap-2 focus-within:ring-2 border rounded-xl px-3 py-1.5 transition ${
-              karanlik
-                ? 'bg-[#181C25] focus-within:bg-[#1E232E] focus-within:ring-amber-400/20 border-slate-800'
-                : 'bg-slate-100/90 focus-within:bg-white focus-within:ring-slate-900/10 border-slate-200/80'
-            }`}>
-              <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <input
-                ref={aramaInputRef}
-                type="text"
-                value={aramaMetni}
-                onChange={(e) => {
-                  if (sekme !== 'gunluk') setSekme('gunluk');
-                  setAramaMetni(e.target.value);
-                }}
-                placeholder="Arşivde ülke, aktör, kriz veya kavram ara..."
-                className={`w-full bg-transparent text-xs placeholder:text-slate-400 focus:outline-none ${
-                  karanlik ? 'text-slate-100' : 'text-slate-900'
-                }`}
-              />
-              {aramaMetni && (
-                <button onClick={() => setAramaMetni('')} className="text-slate-400 hover:text-slate-600">
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* SAĞ ARAÇLAR */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          {/* SAĞ ARAÇLAR (MOBİLDE ÜST SATIRDA SAĞDA) */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 order-2 sm:order-3">
             <button
+              type="button"
               onClick={temaDegistir}
               title={karanlik ? 'Aydınlık Moda Geç' : 'Karanlık Moda Geç'}
-              className={`p-2 rounded-xl transition ${
+              className={`p-1.5 sm:p-2 rounded-xl transition ${
                 karanlik
                   ? 'text-amber-300 bg-slate-800/90 hover:bg-slate-800'
                   : 'text-slate-600 hover:bg-slate-100'
@@ -1360,20 +1333,22 @@ export default function PerspektifGazete() {
               {karanlik ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
+              type="button"
               onClick={simdiTara}
               disabled={guncelleniyor}
               title="Kaynakları Tara"
-              className={`p-2 rounded-xl transition active:scale-95 disabled:opacity-50 ${
+              className={`p-1.5 sm:p-2 rounded-xl transition active:scale-95 disabled:opacity-50 ${
                 karanlik ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
               <RefreshCw className={`w-4 h-4 ${guncelleniyor ? 'animate-spin text-blue-500' : ''}`} />
             </button>
             <button
+              type="button"
               onClick={bildirimTiklandi}
               disabled={bildirimIslemde}
               title={bildirimAktif ? 'Bildirimler Açık' : 'Bildirimleri Aç'}
-              className={`p-2 rounded-xl transition disabled:opacity-50 ${
+              className={`p-1.5 sm:p-2 rounded-xl transition disabled:opacity-50 ${
                 bildirimAktif
                   ? karanlik
                     ? 'text-blue-400 bg-blue-500/15 hover:bg-blue-500/25'
@@ -1387,21 +1362,23 @@ export default function PerspektifGazete() {
             </button>
             {kullanici ? (
               <button
+                type="button"
                 onClick={cikisYap}
                 title="Çıkış Yap"
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-xl transition ml-0.5 ${
+                className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-[11px] font-semibold rounded-xl transition ${
                   karanlik
                     ? 'text-slate-200 bg-slate-800 hover:bg-slate-700'
                     : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
                 }`}
               >
-                <span className="max-w-[70px] sm:max-w-[110px] truncate">{kullaniciAdSoyad || kullanici.email.split('@')[0]}</span>
+                <span className="max-w-[60px] sm:max-w-[110px] truncate">{kullaniciAdSoyad || kullanici.email.split('@')[0]}</span>
                 <LogOut className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               </button>
             ) : (
               <button
+                type="button"
                 onClick={() => setAuthModal(true)}
-                className={`flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-xl transition ml-0.5 ${
+                className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-xl transition ${
                   karanlik ? 'bg-amber-400 text-slate-950 hover:bg-amber-300' : 'bg-slate-900 text-white hover:bg-slate-800'
                 }`}
               >
@@ -1409,6 +1386,57 @@ export default function PerspektifGazete() {
                 <span>Giriş</span>
               </button>
             )}
+          </div>
+
+          {/* MERKEZ ARAMA ÇUBUĞU (MOBİLDE TAM GENİŞLİKTE 2. SATIRDA) */}
+          <div className="w-full sm:w-auto sm:flex-1 sm:max-w-md order-3 sm:order-2">
+            <div
+              onClick={() => aramaInputRef.current?.focus()}
+              className={`flex items-center gap-2 focus-within:ring-2 border rounded-xl px-3 py-1.5 transition cursor-text ${
+                karanlik
+                  ? 'bg-[#181C25] focus-within:bg-[#1E232E] focus-within:ring-amber-400/20 border-slate-800'
+                  : 'bg-slate-100/90 focus-within:bg-white focus-within:ring-slate-900/10 border-slate-200/80'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  aramaInputRef.current?.focus();
+                }}
+                aria-label="Arama Yap"
+                className="text-slate-400 hover:text-slate-600 shrink-0 p-0.5"
+              >
+                <Search className="w-3.5 h-3.5" />
+              </button>
+              <input
+                ref={aramaInputRef}
+                type="search"
+                enterKeyHint="search"
+                value={aramaMetni}
+                onChange={(e) => {
+                  if (sekme !== 'gunluk') setSekme('gunluk');
+                  setAramaMetni(e.target.value);
+                }}
+                placeholder="Arşivde ülke, aktör, kriz veya kavram ara..."
+                className={`w-full min-w-0 bg-transparent text-xs placeholder:text-slate-400 focus:outline-none ${
+                  karanlik ? 'text-slate-100' : 'text-slate-900'
+                }`}
+              />
+              {aramaMetni && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAramaMetni('');
+                    aramaInputRef.current?.focus();
+                  }}
+                  className="text-slate-400 hover:text-slate-600 shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </header>
