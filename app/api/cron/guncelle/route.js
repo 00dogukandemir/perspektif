@@ -5,16 +5,32 @@ import webpush from 'web-push';
 export const dynamic = 'force-dynamic';
 
 const RSS_KAYNAKLARI = [
-  { ad: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
+  // Türkiye Siyaset, Dış Politika & Ekonomi
+  { ad: 'AA Gündem', url: 'https://www.aa.com.tr/tr/rss/default?cat=guncel' },
+  { ad: 'AA Dünya', url: 'https://www.aa.com.tr/tr/rss/default?cat=dunya' },
+  { ad: 'AA Ekonomi', url: 'https://www.aa.com.tr/tr/rss/default?cat=ekonomi' },
+  { ad: 'BBC Türkçe', url: 'https://feeds.bbci.co.uk/turkce/rss.xml' },
+  { ad: 'DW Türkçe', url: 'https://rss.dw.com/xml/rss-tur-all' },
+
+  // Küresel Ana Akım & Avrupa
   { ad: 'BBC World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
   { ad: 'Politico Europe', url: 'https://www.politico.eu/feed/' },
   { ad: 'Euronews', url: 'https://www.euronews.com/rss?format=mrss&level=theme&name=news' },
   { ad: 'France 24', url: 'https://www.france24.com/en/rss' },
   { ad: 'DW World', url: 'https://rss.dw.com/rdf/rss-en-world' },
-  { ad: 'The Diplomat', url: 'https://thediplomat.com/feed/' },
+  { ad: 'The Guardian World', url: 'https://www.theguardian.com/world/rss' },
+  { ad: 'NPR World', url: 'https://feeds.npr.org/1004/rss.xml' },
+
+  // Jeopolitik, Asya & Ortadoğu
+  { ad: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
   { ad: 'Middle East Eye', url: 'https://www.middleeasteye.net/rss' },
-  { ad: 'AA Gündem', url: 'https://www.aa.com.tr/tr/rss/default?cat=guncel' },
-  { ad: 'AA Dünya', url: 'https://www.aa.com.tr/tr/rss/default?cat=dunya' },
+  { ad: 'The Diplomat', url: 'https://thediplomat.com/feed/' },
+  { ad: 'SCMP Asia', url: 'https://www.scmp.com/rss/91/feed' },
+  { ad: 'TASS World', url: 'https://tass.com/rss/v2.xml' },
+
+  // Küresel Ekonomi & Enerji
+  { ad: 'CNBC World', url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362' },
+  { ad: 'MarketWatch', url: 'https://feeds.content.dowjones.io/public/rss/mw_topstories' },
 ];
 
 const DURAK_KELIMELER = new Set([
@@ -36,8 +52,17 @@ function kelimeSetiCikar(metin) {
   return new Set(kelimeler);
 }
 
+function ozelIsimleriCikar(metin) {
+  if (!metin) return new Set();
+  // Büyük harfle başlayan özel isimleri / kurumları yakala (cümle başı genel kelimeler hariç)
+  const eslesmeler = metin.match(/\b[A-ZÇĞİÖŞÜ][a-zçğıöşüA-ZÇĞİÖŞÜ]{2,}\b/g) || [];
+  const temiz = eslesmeler
+    .map((w) => w.toLowerCase())
+    .filter((w) => !DURAK_KELIMELER.has(w) && w.length > 3);
+  return new Set(temiz);
+}
+
 function benzerlikSkoru(yeniHaber, mevcutHaber) {
-  // Hem başlığı hem de özet/net_bilgi metnini birleştirerek karşılaştır
   const yeniMetin = `${yeniHaber.baslik || ''} ${yeniHaber.net_bilgi || ''}`;
   const mevcutMetin = `${mevcutHaber.baslik || ''} ${mevcutHaber.net_bilgi || ''}`;
 
@@ -50,7 +75,6 @@ function benzerlikSkoru(yeniHaber, mevcutHaber) {
     if (k2.has(k)) ortakKelime++;
   });
 
-  // Sadece başlıklar arası ortaklığı da ayrıca ölç (aynı olayın farklı cümlelerle yazılmasını yakalar)
   const b1 = kelimeSetiCikar(yeniHaber.baslik);
   const b2 = kelimeSetiCikar(mevcutHaber.baslik);
   let ortakBaslik = 0;
@@ -59,32 +83,59 @@ function benzerlikSkoru(yeniHaber, mevcutHaber) {
   });
   const baslikOrani = b1.size > 0 && b2.size > 0 ? ortakBaslik / Math.min(b1.size, b2.size) : 0;
 
+  // Özel isim kesişimi (Örn: "Chuck", "Schumer", "Senato" gibi 3+ özel isim ortaksa aynı haberdir)
+  const o1 = ozelIsimleriCikar(yeniHaber.baslik);
+  const o2 = ozelIsimleriCikar(mevcutHaber.baslik);
+  let ortakOzelIsim = 0;
+  o1.forEach((o) => {
+    if (o2.has(o)) ortakOzelIsim++;
+  });
+  if (ortakOzelIsim >= 3) return 0.85;
+
   const genelOran = ortakKelime / Math.min(k1.size, k2.size);
   return Math.max(genelOran, baslikOrani);
 }
 
 async function rssCek(kaynak) {
   try {
-    const res = await fetch(kaynak.url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(7000) });
+    const res = await fetch(kaynak.url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(6500) });
     if (!res.ok) return [];
     const xml = await res.text();
-    const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 8);
+    const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 4);
     return items.map((m) => {
       const blok = m[0];
       const title = (blok.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>/i)?.[1] ||
                      blok.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || '').trim();
-      const link = (blok.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || '').trim();
+      const link = (blok.match(/<link><!\[CDATA\[([\s\S]*?)\]\]><\/link>/i)?.[1] ||
+                    blok.match(/<link>([\s\S]*?)<\/link>/i)?.[1] || '').trim();
       const desc = (blok.match(/<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>/i)?.[1] ||
                     blok.match(/<description>([\s\S]*?)<\/description>/i)?.[1] || '')
                     .replace(/<[^>]+>/g, ' ')
                     .replace(/\s+/g, ' ')
                     .trim()
-                    .slice(0, 350);
+                    .slice(0, 300);
       return { kaynak: kaynak.ad, title, link, desc };
     }).filter((x) => x.title && x.link);
   } catch {
     return [];
   }
+}
+
+// Tüm kaynaklardan sırayla 1'er tane alarak havuza dengeli dağıtım yapar
+function dengeliHavuzOlustur(kaynakListeleri, mevcutUrller, maxLimit = 57) {
+  const dengeliListe = [];
+  const maxUzunluk = Math.max(...kaynakListeleri.map((l) => l.length), 0);
+
+  for (let i = 0; i < maxUzunluk; i++) {
+    for (const liste of kaynakListeleri) {
+      const haber = liste[i];
+      if (haber && !mevcutUrller.has(haber.link)) {
+        dengeliListe.push(haber);
+        if (dengeliListe.length >= maxLimit) return dengeliListe;
+      }
+    }
+  }
+  return dengeliListe;
 }
 
 export async function GET() {
@@ -117,10 +168,7 @@ export async function GET() {
       .slice(0, 6);
 
     const tumSonuclar = await Promise.all(RSS_KAYNAKLARI.map(rssCek));
-    const hamHaberler = tumSonuclar
-      .flat()
-      .filter((h) => !mevcutUrller.has(h.link))
-      .slice(0, 45);
+    const hamHaberler = dengeliHavuzOlustur(tumSonuclar, mevcutUrller, 57);
 
     if (hamHaberler.length === 0) {
       return NextResponse.json({ ok: true, eklenen: 0, detay: 'RSS kaynaklarında yeni URL bulunamadı.' });
@@ -141,7 +189,8 @@ Aşağıdaki ham haber akışından analize değer en fazla 5 haberi seç ve Tü
 MÜKERRER ÖNLEME KURALI (ÇOK ÖNEMLİ):
 1. Sitede zaten var olan son 60 haberle AYNI OLAYI, AYNI AÇIKLAMAYI veya AYNI GELİŞMEYİ anlatan haberleri KESİNLİKLE SEÇME (farklı bir ajanstan veya farklı kelimelerle gelmiş olsa bile).
 2. Ham listede aynı olayı anlatan birden fazla ajans haberi varsa sadece en kapsamlı 1 tanesini seç.
-3. "kaynak_url" alanına mutlaka ilgili ham haberin URL'sini birebir kopyala.
+3. Seçtiğin 5 haberin farklı coğrafya ve kategorilere dengeli dağılmasına özen göster (hepsi tek bir ülkeden olmasın).
+4. "kaynak_url" alanına mutlaka ilgili ham haberin URL'sini birebir kopyala.
 
 SİTEMİZDE ZATEN VAR OLAN SON HABERLER:
 ${sonBasliklarOzet || '(Henüz kayıt yok)'}
