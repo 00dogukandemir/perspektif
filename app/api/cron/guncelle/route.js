@@ -36,7 +36,6 @@ function kelimeSetiCikar(metin) {
 function benzerlikSkoru(yeniHaber, mevcutHaber) {
   const k1 = kelimeSetiCikar(yeniHaber.baslik);
   const k2 = kelimeSetiCikar(mevcutHaber.baslik);
-
   if (k1.size === 0 || k2.size === 0) return 0;
 
   let ortakKelime = 0;
@@ -44,8 +43,7 @@ function benzerlikSkoru(yeniHaber, mevcutHaber) {
     if (k2.has(k)) ortakKelime++;
   });
 
-  const minBoyut = Math.min(k1.size, k2.size);
-  return ortakKelime / minBoyut;
+  return ortakKelime / Math.min(k1.size, k2.size);
 }
 
 async function rssCek(kaynak) {
@@ -76,16 +74,14 @@ export async function GET() {
   try {
     const supabase = getServiceSupabase();
 
-    // Veritabanındaki son 500 haberin URL ve başlıklarını çek
     const { data: mevcutKayitlar } = await supabase
       .from('haberler')
-      .select('baslik, net_bilgi, kaynak_url, kilit_aktorler, created_at')
+      .select('id, baslik, net_bilgi, kaynak_url, kilit_aktorler, ongoruler, created_at')
       .order('created_at', { ascending: false })
       .limit(500);
 
     const tumMevcutListe = mevcutKayitlar || [];
 
-    // Son 10 dakika içinde tarama yapıldıysa gereksiz API çağrısını önle
     if (tumMevcutListe.length > 0) {
       const enSonTarih = new Date(tumMevcutListe[0].created_at).getTime();
       if (Date.now() - enSonTarih < 10 * 60 * 1000) {
@@ -98,6 +94,11 @@ export async function GET() {
       .slice(0, 30)
       .map((h) => `- ${h.baslik}`)
       .join('\n');
+
+    // Doğrulanmayı bekleyen geçmiş öngörüleri bul (son 20 gün içindeki)
+    const bekleyenOngoruler = tumMevcutListe
+      .filter((h) => h.ongoruler?.tahmin && h.ongoruler?.durum === 'bekliyor')
+      .slice(0, 6);
 
     const tumSonuclar = await Promise.all(RSS_KAYNAKLARI.map(rssCek));
     const hamHaberler = tumSonuclar
@@ -114,33 +115,65 @@ export async function GET() {
       return NextResponse.json({ error: 'GEMINI_API_KEY eksik' }, { status: 500 });
     }
 
-    const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir dış politika editörüsün.
-Aşağıdaki ham haber akışından analize değer en fazla 5 haberi seç ve Türkçe olarak derinlemesine analiz et.
+    const ongorulerMetni = bekleyenOngoruler.length > 0
+      ? bekleyenOngoruler.map((h) => `[ID: ${h.id}] Haber: "${h.baslik}" -> Öngörü: "${h.ongoruler.tahmin}"`).join('\n')
+      : '(Bekleyen öngörü yok)';
+
+    const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
+Aşağıdaki ham haber akışından analize değer en fazla 5 haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
 
 MÜKERRER ÖNLEME KURALI:
-1. Aşağıdaki listede yer alan başlıklarla BİREBİR AYNI haberi tekrar yazma. Ancak aynı bölgede yaşanan YENİ ve FARKLI bir gelişme varsa mutlaka al.
+1. Sitede zaten var olan başlıklarla BİREBİR AYNI haberi tekrar yazma.
 2. Ham listede aynı olayı anlatan birden fazla ajans haberi varsa sadece en kapsamlı 1 tanesini seç.
 3. "kaynak_url" alanına mutlaka ilgili ham haberin URL'sini birebir kopyala.
 
 SİTEMİZDE ZATEN VAR OLAN SON BAŞLIKLAR:
 ${sonBasliklarOzet || '(Henüz kayıt yok)'}
 
+DOĞRULANMAYI BEKLEYEN GEÇMİŞ ÖNGÖRÜLER:
+${ongorulerMetni}
+
 YENİ HAM HABER AKIŞI:
 ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | URL: ${h.link}`).join('\n')}
 
-Çıktıyı SADECE geçerli bir JSON dizisi olarak döndür (başka hiçbir ek alan ekleme):
-[
-  {
-    "kategori": "Türkiye" | "Dış Politika" | "Ortadoğu & Avrasya" | "Ekonomi",
-    "baslik": "Çarpıcı, ciddi gazete manşeti",
-    "net_bilgi": "Olayın ne olduğunu özetleyen 2 net cümle",
-    "arka_plan": "Olayın tarihsel, diplomatik ve jeopolitik arka planını açıklayan 2-3 paragraf (paragraflar arası \\n\\n kullan)",
-    "olasi_etkiler": ["Stratejik sonuç 1", "Stratejik sonuç 2"],
-    "kilit_aktorler": ["İsim/Kurum (Görevi/Rolü)"],
-    "onem_puani": 1-10 arası tam sayı (PUANLAMA KURALI: Standart diplomatik görüşme, rutin açıklama ve olağan ekonomik haberlere 5, 6 veya 7 ver. YALNIZCA savaş/çatışma ilanı, büyük yaptırım kararı, lider suikastı/istifası veya küresel piyasaları sarsan acil kırılma anlarına 8, 9 veya 10 ver. Seçilen haberlerin çoğunluğu 6-7 bandında kalmalıdır),
-    "kaynak_url": "Haberin orijinal URL'si"
-  }
-]`;
+Çıktıyı SADECE geçerli bir JSON objesi olarak döndür:
+{
+  "yeni_haberler": [
+    {
+      "kategori": "Türkiye" | "Dış Politika" | "Ortadoğu & Avrasya" | "Ekonomi",
+      "baslik": "Çarpıcı, ciddi gazete manşeti",
+      "net_bilgi": "Olayın ne olduğunu özetleyen 2 net cümle",
+      "arka_plan": "Olayın tarihsel, diplomatik ve jeopolitik arka planını açıklayan 2 paragraf (paragraflar arası \\n\\n kullan)",
+      "karsit_tezler": {
+        "bati_okumasi": "Washington/Brüksel ve küresel piyasaların bu olayı nasıl okuduğu (1-2 net cümle)",
+        "bolgesel_okuma": "Ankara, Moskova, Pekin veya ilgili bölgesel aktörlerin karşı perspektifi (1-2 net cümle)",
+        "kor_nokta": "Ana akım medyanın manşete taşımadığı asıl pazarlık, zamanlama veya iç siyaset hesabı (1-2 net cümle)"
+      },
+      "somut_etki": {
+        "turkiye_etkisi": "Türkiye'nin dış politikası, ticareti veya piyasalarına doğrudan yansıması (1-2 cümle)",
+        "cuzdan_etkisi": "Sıradan vatandaşın alım gücüne, akaryakıta, dövize veya gündelik hayata olası etkisi (1 cümle)",
+        "kazananlar": ["Kazanan aktör/sektör 1", "Kazanan aktör/sektör 2"],
+        "kaybedenler": ["Kaybeden aktör/sektör 1", "Kaybeden aktör/sektör 2"]
+      },
+      "ongoruler": {
+        "tahmin": "Bu gelişmeye dayanarak önümüzdeki 30 gün içinde gerçekleşmesi beklenen ölçülebilir 1 somut siyasi/ekonomik adım",
+        "durum": "bekliyor",
+        "kanit": ""
+      },
+      "olasi_etkiler": ["Stratejik sonuç 1", "Stratejik sonuç 2"],
+      "kilit_aktorler": ["İsim/Kurum (Görevi/Rolü)"],
+      "onem_puani": 1-10 arası tam sayı (PUANLAMA KURALI: Standart diplomatik görüşme, rutin açıklama ve olağan ekonomik haberlere 5, 6 veya 7 ver. YALNIZCA savaş/çatışma ilanı, büyük yaptırım kararı, lider suikastı/istifası veya küresel piyasaları sarsan acil kırılma anlarına 8, 9 veya 10 ver. Seçilen haberlerin çoğunluğu 6-7 bandında kalmalıdır),
+      "kaynak_url": "Haberin orijinal URL'si"
+    }
+  ],
+  "dogrulanan_ongoruler": [
+    {
+      "id": "Bekleyen öngörünün ID'si (sadece yeni ham haberlerde kesin kanıt varsa ekle, yoksa boş dizi bırak)",
+      "durum": "tuttu" | "degisti",
+      "kanit": "Öngörünün neden tuttuğunu veya senaryonun nasıl değiştiğini açıklayan 1 net cümle"
+    }
+  ]
+}`;
 
     const geminiRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
@@ -163,15 +196,36 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       });
     }
 
-    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
     const temizJson = rawText.replace(/```json|```/g, '').trim();
-    const adayHaberler = JSON.parse(temizJson);
+    const sonucObj = JSON.parse(temizJson);
 
-    if (!Array.isArray(adayHaberler) || adayHaberler.length === 0) {
+    // 1. Doğrulanan geçmiş öngörüleri güncelle
+    if (Array.isArray(sonucObj.dogrulanan_ongoruler) && sonucObj.dogrulanan_ongoruler.length > 0) {
+      for (const dog of sonucObj.dogrulanan_ongoruler) {
+        if (!dog.id || !['tuttu', 'degisti'].includes(dog.durum)) continue;
+        const hedefHaber = bekleyenOngoruler.find((x) => String(x.id) === String(dog.id));
+        if (hedefHaber) {
+          await supabase
+            .from('haberler')
+            .update({
+              ongoruler: {
+                ...hedefHaber.ongoruler,
+                durum: dog.durum,
+                kanit: dog.kanit || '',
+              },
+            })
+            .eq('id', hedefHaber.id);
+        }
+      }
+    }
+
+    const adayHaberler = Array.isArray(sonucObj.yeni_haberler) ? sonucObj.yeni_haberler : [];
+    if (adayHaberler.length === 0) {
       return NextResponse.json({
         ok: true,
         eklenen: 0,
-        detay: `Ham haber: ${hamHaberler.length}, Gemini aday üretmedi.`,
+        detay: `Ham haber: ${hamHaberler.length}, Gemini yeni aday üretmedi.`,
       });
     }
 
@@ -192,6 +246,9 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
           baslik: aday.baslik,
           net_bilgi: aday.net_bilgi,
           arka_plan: aday.arka_plan || '',
+          karsit_tezler: aday.karsit_tezler || {},
+          somut_etki: aday.somut_etki || {},
+          ongoruler: aday.ongoruler || {},
           olasi_etkiler: Array.isArray(aday.olasi_etkiler) ? aday.olasi_etkiler : [],
           kilit_aktorler: Array.isArray(aday.kilit_aktorler) ? aday.kilit_aktorler : [],
           onem_puani: Number(aday.onem_puani) || 5,
@@ -210,7 +267,6 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       });
     }
 
-    // Çakışan URL olsa bile hata fırlatmadan sadece yeni olanları ekler
     const { data: eklenenler, error } = await supabase
       .from('haberler')
       .upsert(onaylananHaberler, { onConflict: 'kaynak_url', ignoreDuplicates: true })
@@ -220,7 +276,6 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // Kritik gelişme (onem_puani >= 8) varsa push bildirimi gönder
     const kritikHaber = (eklenenler || []).find((h) => (h.onem_puani || 0) >= 8);
     if (kritikHaber && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
       webpush.setVapidDetails(
