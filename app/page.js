@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, Share2, Check, ExternalLink, ChevronRight, User, Bookmark, LogOut } from 'lucide-react';
+import { RefreshCw, Share2, Check, ExternalLink, ChevronRight, User, Bookmark, LogOut, Heart, MessageSquare, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const RENKLER = {
@@ -29,6 +29,14 @@ function kaynakAdiBul(url) {
   try { return new URL(url).hostname.replace('www.', '').split('.')[0]; } catch { return ''; }
 }
 
+function aktorKisalt(metin) {
+  const parcalar = metin.split('(');
+  const isim = parcalar[0].trim();
+  let rol = parcalar[1] ? parcalar[1].replace(')', '').trim() : '';
+  if (rol.length > 22) rol = rol.slice(0, 20).trim() + '…';
+  return { isim, rol };
+}
+
 export default function PerspektifGazete() {
   const [sekme, setSekme] = useState('gunluk');
   const [kategori, setKategori] = useState('Tümü');
@@ -45,18 +53,26 @@ export default function PerspektifGazete() {
   const [kopyalandi, setKopyalandi] = useState(false);
   const [mesaj, setMesaj] = useState('');
 
-  // Kullanıcı & Kişisel Dosya State'leri
+  // Kullanıcı & Kayıtlar
   const [kullanici, setKullanici] = useState(null);
   const [authModal, setAuthModal] = useState(false);
-  const [authMod, setAuthMod] = useState('giris'); // 'giris' | 'kayit'
+  const [authMod, setAuthMod] = useState('giris');
   const [email, setEmail] = useState('');
   const [sifre, setSifre] = useState('');
   const [authYukleniyor, setAuthYukleniyor] = useState(false);
 
-  const [kayitlarMap, setKayitlarMap] = useState({}); // { haber_id: { kayitli, okundu, kisisel_not } }
+  const [kayitlarMap, setKayitlarMap] = useState({});
   const [arsivHaberler, setArsivHaberler] = useState([]);
   const [aktifNot, setAktifNot] = useState('');
   const [notKaydediliyor, setNotKaydediliyor] = useState(false);
+
+  // Beğeni & Yorum State'leri
+  const [begeniSayilari, setBegeniSayilari] = useState({});
+  const [kullaniciBegenileri, setKullaniciBegenileri] = useState(new Set());
+  const [yorumSayilari, setYorumSayilari] = useState({});
+  const [aktifYorumlar, setAktifYorumlar] = useState([]);
+  const [yeniYorum, setYeniYorum] = useState('');
+  const [yorumGonderiliyor, setYorumGonderiliyor] = useState(false);
 
   const kategoriler = ['Tümü', 'Türkiye', 'Dış Politika', 'Ortadoğu & Avrasya', 'Ekonomi'];
 
@@ -77,11 +93,42 @@ export default function PerspektifGazete() {
       const u = session?.user || null;
       setKullanici(u);
       if (u) kullaniciVerileriniGetir(u.id);
-      else { setKayitlarMap({}); setArsivHaberler([]); }
+      else { setKayitlarMap({}); setArsivHaberler([]); setKullaniciBegenileri(new Set()); }
     });
 
     return () => subscription.unsubscribe();
   }, []);
+
+  async function etkilesimleriGetir(haberIds, userId) {
+    if (!haberIds || haberIds.length === 0) return;
+
+    const { data: begeniler } = await supabase
+      .from('haber_begenileri')
+      .select('haber_id, user_id')
+      .in('haber_id', haberIds);
+
+    if (begeniler) {
+      const sayilar = {};
+      const benimkiler = new Set();
+      begeniler.forEach((b) => {
+        sayilar[b.haber_id] = (sayilar[b.haber_id] || 0) + 1;
+        if (userId && b.user_id === userId) benimkiler.add(b.haber_id);
+      });
+      setBegeniSayilari((prev) => ({ ...prev, ...sayilar }));
+      if (userId) setKullaniciBegenileri((prev) => new Set([...prev, ...benimkiler]));
+    }
+
+    const { data: yorumlar } = await supabase
+      .from('haber_yorumlari')
+      .select('haber_id')
+      .in('haber_id', haberIds);
+
+    if (yorumlar) {
+      const ySayilar = {};
+      yorumlar.forEach((y) => { ySayilar[y.haber_id] = (ySayilar[y.haber_id] || 0) + 1; });
+      setYorumSayilari((prev) => ({ ...prev, ...ySayilar }));
+    }
+  }
 
   async function kullaniciVerileriniGetir(userId) {
     const { data } = await supabase
@@ -95,11 +142,7 @@ export default function PerspektifGazete() {
       const okunanIds = new Set(okunanlar);
       const arsiv = [];
       data.forEach((item) => {
-        map[item.haber_id] = {
-          kayitli: item.kayitli,
-          okundu: item.okundu,
-          kisisel_not: item.kisisel_not || '',
-        };
+        map[item.haber_id] = { kayitli: item.kayitli, okundu: item.okundu, kisisel_not: item.kisisel_not || '' };
         if (item.okundu) okunanIds.add(item.haber_id);
         if (item.kayitli && item.haberler) arsiv.push(item.haberler);
       });
@@ -107,6 +150,9 @@ export default function PerspektifGazete() {
       setOkunanlar(Array.from(okunanIds));
       setArsivHaberler(arsiv);
     }
+
+    const { data: bData } = await supabase.from('haber_begenileri').select('haber_id').eq('user_id', userId);
+    if (bData) setKullaniciBegenileri(new Set(bData.map((x) => x.haber_id)));
   }
 
   async function verileriGetir() {
@@ -121,12 +167,10 @@ export default function PerspektifGazete() {
       if (hData) {
         setHaberler(hData);
         setDahaFazlaVar(hData.length === SAYFA_BOYUTU);
+        const { data: { session } } = await supabase.auth.getSession();
+        etkilesimleriGetir(hData.map((x) => x.id), session?.user?.id);
       }
-      const { data: wData } = await supabase
-        .from('haftalik_analiz')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(1);
+      const { data: wData } = await supabase.from('haftalik_analiz').select('*').order('created_at', { ascending: false }).limit(1);
       if (wData?.[0]) setHaftalik(wData[0]);
     } catch (e) { console.error(e); }
     setYukleniyor(false);
@@ -149,6 +193,7 @@ export default function PerspektifGazete() {
           return [...onceki, ...eskiData.filter((x) => !mevcutIdler.has(x.id))];
         });
         setDahaFazlaVar(eskiData.length === SAYFA_BOYUTU);
+        etkilesimleriGetir(eskiData.map((x) => x.id), kullanici?.id);
       } else setDahaFazlaVar(false);
     } catch (e) { console.error(e); }
     setDahaFazlaYukleniyor(false);
@@ -159,7 +204,17 @@ export default function PerspektifGazete() {
   async function haberiAc(h) {
     setDetay(h);
     setAktifNot(kayitlarMap[h.id]?.kisisel_not || '');
+    setAktifYorumlar([]);
+    setYeniYorum('');
     requestAnimationFrame(() => setModalAcik(true));
+
+    // Haber yorumlarını getir
+    const { data: yData } = await supabase
+      .from('haber_yorumlari')
+      .select('*')
+      .eq('haber_id', h.id)
+      .order('created_at', { ascending: true });
+    if (yData) setAktifYorumlar(yData);
 
     if (!okunanlar.includes(h.id)) {
       const yeni = [...okunanlar, h.id].slice(-400);
@@ -180,6 +235,63 @@ export default function PerspektifGazete() {
   function haberiKapat() {
     setModalAcik(false);
     setTimeout(() => setDetay(null), 240);
+  }
+
+  async function begeniDegistir(e, haberId) {
+    if (e) e.stopPropagation();
+    if (!kullanici) {
+      setAuthModal(true);
+      uyari('Beğenmek için giriş yapın.');
+      return;
+    }
+
+    const begenilmis = kullaniciBegenileri.has(haberId);
+    const yeniSet = new Set(kullaniciBegenileri);
+    if (begenilmis) yeniSet.delete(haberId);
+    else yeniSet.add(haberId);
+
+    setKullaniciBegenileri(yeniSet);
+    setBegeniSayilari((prev) => ({
+      ...prev,
+      [haberId]: Math.max(0, (prev[haberId] || 0) + (begenilmis ? -1 : 1)),
+    }));
+
+    if (begenilmis) {
+      await supabase.from('haber_begenileri').delete().eq('user_id', kullanici.id).eq('haber_id', haberId);
+    } else {
+      await supabase.from('haber_begenileri').insert({ user_id: kullanici.id, haber_id: haberId });
+    }
+  }
+
+  async function yorumEkle(e) {
+    e.preventDefault();
+    if (!kullanici) { setAuthModal(true); return; }
+    const metin = yeniYorum.trim();
+    if (!metin || !detay || yorumGonderiliyor) return;
+
+    setYorumGonderiliyor(true);
+    const yazarAdi = kullanici.email.split('@')[0];
+    const { data, error } = await supabase
+      .from('haber_yorumlari')
+      .insert({ user_id: kullanici.id, haber_id: detay.id, yazar_adi: yazarAdi, yorum: metin })
+      .select()
+      .single();
+
+    if (!error && data) {
+      setAktifYorumlar((prev) => [...prev, data]);
+      setYorumSayilari((prev) => ({ ...prev, [detay.id]: (prev[detay.id] || 0) + 1 }));
+      setYeniYorum('');
+      uyari('Yorumunuz eklendi.');
+    }
+    setYorumGonderiliyor(false);
+  }
+
+  async function yorumSil(yorumId) {
+    if (!detay) return;
+    await supabase.from('haber_yorumlari').delete().eq('id', yorumId);
+    setAktifYorumlar((prev) => prev.filter((y) => y.id !== yorumId));
+    setYorumSayilari((prev) => ({ ...prev, [detay.id]: Math.max(0, (prev[detay.id] || 1) - 1) }));
+    uyari('Yorum silindi.');
   }
 
   async function arsivDurumuDegistir(haber) {
@@ -348,7 +460,7 @@ export default function PerspektifGazete() {
           <div className="space-y-3">
             {liste.length === 0 ? (
               <div className="bg-white rounded-xl p-8 text-center text-xs text-slate-500 border border-slate-200/60">
-                {sekme === 'dosyam' ? 'Dosyanızda henüz kayıtlı analiz yok. Haberlerin içindeki kaydet simgesini kullanabilirsiniz.' : 'Bu kategoride henüz haber bulunmuyor.'}
+                {sekme === 'dosyam' ? 'Dosyanızda henüz kayıtlı analiz yok.' : 'Bu kategoride henüz haber bulunmuyor.'}
               </div>
             ) : (
               <>
@@ -357,6 +469,9 @@ export default function PerspektifGazete() {
                   const kritik = (h.onem_puani || 0) >= 8;
                   const kayitliMi = kayitlarMap[h.id]?.kayitli;
                   const notVarMi = Boolean(kayitlarMap[h.id]?.kisisel_not?.trim());
+                  const begenildi = kullaniciBegenileri.has(h.id);
+                  const bSayi = begeniSayilari[h.id] || 0;
+                  const ySayi = yorumSayilari[h.id] || 0;
                   const stil = RENKLER[h.kategori] || { b: 'border-l-slate-800', t: 'bg-slate-100 text-slate-800' };
                   const kaynak = kaynakAdiBul(h.kaynak_url);
                   return (
@@ -399,9 +514,24 @@ export default function PerspektifGazete() {
                           Notunuz: {kayitlarMap[h.id].kisisel_not}
                         </div>
                       )}
-                      <div className="flex items-center justify-between pt-2.5 pl-4.5 border-t border-slate-100 text-xs font-semibold">
-                        <span className={okundu ? 'text-slate-400' : 'text-slate-800'}>Haberi ve Analizi Oku</span>
-                        <ChevronRight className="w-4 h-4 text-slate-400" />
+                      <div className="flex items-center justify-between pt-2.5 pl-4.5 border-t border-slate-100 text-xs">
+                        <span className={`font-semibold flex items-center gap-1 ${okundu ? 'text-slate-400' : 'text-slate-800'}`}>
+                          <span>Analizi Oku</span>
+                          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                        </span>
+                        <div className="flex items-center gap-3 text-slate-400">
+                          <button
+                            onClick={(e) => begeniDegistir(e, h.id)}
+                            className={`inline-flex items-center gap-1 transition ${begenildi ? 'text-rose-600 font-semibold' : 'hover:text-slate-700'}`}
+                          >
+                            <Heart className={`w-3.5 h-3.5 ${begenildi ? 'fill-rose-600' : ''}`} />
+                            {bSayi > 0 && <span className="text-[11px]">{bSayi}</span>}
+                          </button>
+                          <span className="inline-flex items-center gap-1">
+                            <MessageSquare className="w-3.5 h-3.5" />
+                            {ySayi > 0 && <span className="text-[11px]">{ySayi}</span>}
+                          </span>
+                        </div>
                       </div>
                     </article>
                   );
@@ -457,7 +587,7 @@ export default function PerspektifGazete() {
               <button onClick={() => setAuthModal(false)} className="text-xs text-slate-400 hover:text-slate-900">✕</button>
             </div>
             <p className="text-xs text-slate-500 mb-4 leading-relaxed">
-              Analizleri kişisel dosyanıza kaydetmek ve her haberin altına kendi strateji notlarınızı eklemek için giriş yapın.
+              Haberleri beğenmek, tartışmalara yorum yapmak ve analizleri kendi dosyanıza kaydetmek için giriş yapın.
             </p>
             <form onSubmit={authIslem} className="space-y-3">
               <input
@@ -521,6 +651,15 @@ export default function PerspektifGazete() {
               </div>
               <div className="flex items-center gap-3">
                 <button
+                  onClick={(e) => begeniDegistir(e, detay.id)}
+                  className={`inline-flex items-center gap-1 text-xs font-semibold transition ${
+                    kullaniciBegenileri.has(detay.id) ? 'text-rose-600' : 'text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  <Heart className={`w-3.5 h-3.5 ${kullaniciBegenileri.has(detay.id) ? 'fill-rose-600' : ''}`} />
+                  <span>{begeniSayilari[detay.id] || 0}</span>
+                </button>
+                <button
                   onClick={() => arsivDurumuDegistir(detay)}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-950"
                 >
@@ -575,24 +714,77 @@ export default function PerspektifGazete() {
               </div>
             )}
 
+            {/* KISA & KOMPAKT AKTÖRLER ŞERİDİ */}
             {detay.kilit_aktorler?.length > 0 && (
-              <div className="pt-3.5 border-t border-slate-200 mb-5">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-slate-600">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">AKTÖRLER:</span>
-                  {detay.kilit_aktorler.map((a, i) => {
-                    const parcalar = a.split('(');
-                    const isim = parcalar[0].trim();
-                    const rol = parcalar[1] ? parcalar[1].replace(')', '').trim() : null;
+              <div className="pt-3 border-t border-slate-200 mb-5">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 mr-0.5">AKTÖRLER:</span>
+                  {detay.kilit_aktorler.slice(0, 4).map((a, i) => {
+                    const { isim, rol } = aktorKisalt(a);
                     return (
-                      <span key={i} className="inline-flex items-baseline bg-slate-100/90 border border-slate-200/70 px-2 py-0.5 rounded">
-                        <span className="font-semibold text-slate-900">{isim}</span>
-                        {rol && <span className="text-[11px] text-slate-500 ml-1">({rol})</span>}
+                      <span key={i} className="inline-flex items-baseline bg-slate-100 px-2 py-0.5 rounded text-slate-800">
+                        <span className="font-semibold">{isim}</span>
+                        {rol && <span className="text-[10px] text-slate-500 ml-1">({rol})</span>}
                       </span>
                     );
                   })}
                 </div>
               </div>
             )}
+
+            {/* OKUYUCU YORUMLARI */}
+            <div className="pt-4 border-t border-slate-200 mb-5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2.5">
+                DEĞERLENDİRME & YORUMLAR ({aktifYorumlar.length})
+              </span>
+
+              {aktifYorumlar.length > 0 && (
+                <div className="space-y-2.5 mb-3">
+                  {aktifYorumlar.map((y) => (
+                    <div key={y.id} className="bg-slate-50/90 border border-slate-200/60 rounded-xl p-3 text-xs">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="font-bold text-slate-800">{y.yazar_adi}</span>
+                        <div className="flex items-center gap-2 text-[10px] text-slate-400">
+                          <span>{new Date(y.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span>
+                          {kullanici?.id === y.user_id && (
+                            <button onClick={() => yorumSil(y.id)} title="Sil" className="text-slate-400 hover:text-rose-600">
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <p className="text-slate-700 leading-relaxed">{y.yorum}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {kullanici ? (
+                <form onSubmit={yorumEkle} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={yeniYorum}
+                    onChange={(e) => setYeniYorum(e.target.value)}
+                    placeholder="Analiz hakkında görüşünüzü yazın..."
+                    className="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900"
+                  />
+                  <button
+                    type="submit"
+                    disabled={yorumGonderiliyor || !yeniYorum.trim()}
+                    className="px-3.5 py-2 bg-slate-900 text-white text-[11px] font-bold rounded-xl hover:bg-slate-800 transition disabled:opacity-40"
+                  >
+                    Gönder
+                  </button>
+                </form>
+              ) : (
+                <button
+                  onClick={() => setAuthModal(true)}
+                  className="text-xs text-slate-500 hover:text-slate-900 underline underline-offset-4"
+                >
+                  Yorum yapmak ve beğenmek için giriş yapın.
+                </button>
+              )}
+            </div>
 
             {/* KİŞİSEL ARAŞTIRMA NOTU */}
             <div className="pt-4 border-t border-slate-200 mb-4">
@@ -603,7 +795,7 @@ export default function PerspektifGazete() {
                     rows={2}
                     value={aktifNot}
                     onChange={(e) => setAktifNot(e.target.value)}
-                    placeholder="Bu gelişmeyle ilgili kendi yorumunuzu veya ders/tez notunuzu ekleyin..."
+                    placeholder="Sadece sizin görebileceğiniz ders veya tez notunuz..."
                     className="w-full p-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900"
                   />
                   <div className="flex justify-end">
@@ -621,7 +813,7 @@ export default function PerspektifGazete() {
                   onClick={() => setAuthModal(true)}
                   className="text-xs text-slate-500 hover:text-slate-900 underline underline-offset-4"
                 >
-                  Bu habere özel not almak ve arşivinize eklemek için giriş yapın.
+                  Bu habere özel not almak için giriş yapın.
                 </button>
               )}
             </div>
