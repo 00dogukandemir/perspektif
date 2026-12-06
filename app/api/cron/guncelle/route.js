@@ -63,19 +63,6 @@ function benzerlikSkoru(yeniHaber, mevcutHaber) {
   return Math.max(genelOran, baslikOrani);
 }
 
-function benzerlikSkoru(yeniHaber, mevcutHaber) {
-  const k1 = kelimeSetiCikar(yeniHaber.baslik);
-  const k2 = kelimeSetiCikar(mevcutHaber.baslik);
-  if (k1.size === 0 || k2.size === 0) return 0;
-
-  let ortakKelime = 0;
-  k1.forEach((k) => {
-    if (k2.has(k)) ortakKelime++;
-  });
-
-  return ortakKelime / Math.min(k1.size, k2.size);
-}
-
 async function rssCek(kaynak) {
   try {
     const res = await fetch(kaynak.url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(7000) });
@@ -206,7 +193,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
 }`;
 
     const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
