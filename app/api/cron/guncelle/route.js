@@ -4,7 +4,6 @@ import webpush from 'web-push';
 
 export const dynamic = 'force-dynamic';
 
-
 const RSS_KAYNAKLARI = [
   { ad: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
   { ad: 'BBC World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
@@ -77,7 +76,7 @@ export async function GET() {
   try {
     const supabase = getServiceSupabase();
 
-    // Veritabanındaki son 500 haberin URL ve başlıklarını çek (eski haberlerin tekrarını önlemek için)
+    // Veritabanındaki son 500 haberin URL ve başlıklarını çek
     const { data: mevcutKayitlar } = await supabase
       .from('haberler')
       .select('baslik, net_bilgi, kaynak_url, kilit_aktorler, created_at')
@@ -129,7 +128,7 @@ ${sonBasliklarOzet || '(Henüz kayıt yok)'}
 YENİ HAM HABER AKIŞI:
 ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | URL: ${h.link}`).join('\n')}
 
-Çıktıyı SADECE geçerli bir JSON dizisi olarak döndür:
+Çıktıyı SADECE geçerli bir JSON dizisi olarak döndür (başka hiçbir ek alan ekleme):
 [
   {
     "kategori": "Türkiye" | "Dış Politika" | "Ortadoğu & Avrasya" | "Ekonomi",
@@ -188,7 +187,16 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       );
 
       if (!cokBenzerVarMi) {
-        onaylananHaberler.push(aday);
+        onaylananHaberler.push({
+          kategori: aday.kategori || 'Dış Politika',
+          baslik: aday.baslik,
+          net_bilgi: aday.net_bilgi,
+          arka_plan: aday.arka_plan || '',
+          olasi_etkiler: Array.isArray(aday.olasi_etkiler) ? aday.olasi_etkiler : [],
+          kilit_aktorler: Array.isArray(aday.kilit_aktorler) ? aday.kilit_aktorler : [],
+          onem_puani: Number(aday.onem_puani) || 5,
+          kaynak_url: aday.kaynak_url || null,
+        });
         karsilastirmaHavuzu.push(aday);
         if (aday.kaynak_url) mevcutUrller.add(aday.kaynak_url);
       }
