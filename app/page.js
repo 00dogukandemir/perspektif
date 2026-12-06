@@ -141,16 +141,14 @@ export default function PerspektifGazete() {
     return () => subscription.unsubscribe();
   }, []);
 
-  async function bildirimTiklandi() {
+    async function bildirimTiklandi() {
     if (bildirimIslemde) return;
 
-    // Zaten açıksa kapatmak için onay penceresini göster
     if (bildirimAktif) {
       setBildirimOnayModal(true);
       return;
     }
 
-    // Kapalıysa doğrudan aç
     if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) {
       uyari('Bu tarayıcı bildirimleri desteklemiyor. iPhone için Ana Ekrana Ekle kullanın.');
       return;
@@ -165,21 +163,23 @@ export default function PerspektifGazete() {
         return;
       }
 
-      const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+      const vapidPublicKey = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '').replace(/['"\s]/g, '');
       if (!vapidPublicKey) {
-        uyari('VAPID anahtarı eksik.');
+        uyari('VAPID anahtarı eksik (Vercel ayarlarını kontrol edin).');
         setBildirimIslemde(false);
         return;
       }
 
       const reg = await navigator.serviceWorker.ready;
-      let sub = await reg.pushManager.getSubscription();
-      if (!sub) {
-        sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-        });
+      const eskiSub = await reg.pushManager.getSubscription();
+      if (eskiSub) {
+        await eskiSub.unsubscribe();
       }
+
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+      });
 
       const res = await fetch('/api/bildirim', {
         method: 'POST',
@@ -200,6 +200,7 @@ export default function PerspektifGazete() {
     }
     setBildirimIslemde(false);
   }
+
 
   async function bildirimKapatOnaylandi() {
     setBildirimIslemde(true);
