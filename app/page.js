@@ -4,17 +4,18 @@ import {
   RefreshCw, Check, ExternalLink, ChevronRight, User, Bookmark,
   LogOut, Heart, MessageSquare, Trash2, Bell, BellRing, Search, X,
   Volume2, Square, Download, History, BookOpen, Activity,
-  Folder, FolderPlus, Sparkles, Copy, Filter, Compass, EyeOff,
+  Folder, FolderPlus, Sparkles, Copy, Filter, EyeOff,
   TrendingUp, TrendingDown, CheckCircle2, AlertCircle, Headphones,
-  ThumbsUp, ThumbsDown, GitCommit
+  ThumbsUp, ThumbsDown, GitCommit, LayoutList, Calendar, ArrowUpRight,
+  Moon, Sun
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
-const RENKLER = {
-  'Türkiye': { b: 'border-l-rose-700', t: 'bg-rose-50 text-rose-800' },
-  'Dış Politika': { b: 'border-l-blue-800', t: 'bg-blue-50 text-blue-900' },
-  'Ortadoğu & Avrasya': { b: 'border-l-amber-700', t: 'bg-amber-50 text-amber-900' },
-  'Ekonomi': { b: 'border-l-emerald-800', t: 'bg-emerald-50 text-emerald-900' },
+const KATEGORI_STIL = {
+  'Türkiye': { dot: 'bg-rose-600', badge: 'bg-rose-50 text-rose-800 border-rose-200/70' },
+  'Dış Politika': { dot: 'bg-blue-700', badge: 'bg-blue-50 text-blue-900 border-blue-200/70' },
+  'Ortadoğu & Avrasya': { dot: 'bg-amber-600', badge: 'bg-amber-50 text-amber-900 border-amber-200/70' },
+  'Ekonomi': { dot: 'bg-emerald-700', badge: 'bg-emerald-50 text-emerald-900 border-emerald-200/70' },
 };
 
 const KAVRAM_SOZLUGU = {
@@ -32,7 +33,7 @@ const KAVRAM_SOZLUGU = {
   'enflasyon': 'Mal ve hizmetlerin genel fiyat düzeyindeki sürekli artış ve buna bağlı olarak ulusal para biriminin alım gücündeki düşüş.',
 };
 
-const GAZETE_FONTU = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
+const SERIF = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
 const SAYFA_BOYUTU = 25;
 
 function kaynakAdiBul(url) {
@@ -81,7 +82,7 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 export default function PerspektifGazete() {
-  const [sekme, setSekme] = useState('gunluk');
+  const [sekme, setSekme] = useState('gunluk'); // 'gunluk' | 'tunel' | 'haftalik' | 'dosyam'
   const [kategori, setKategori] = useState('Tümü');
   const [haberler, setHaberler] = useState([]);
   const [haftalik, setHaftalik] = useState(null);
@@ -89,26 +90,27 @@ export default function PerspektifGazete() {
   const [dahaFazlaYukleniyor, setDahaFazlaYukleniyor] = useState(false);
   const [dahaFazlaVar, setDahaFazlaVar] = useState(true);
   const [guncelleniyor, setGuncelleniyor] = useState(false);
+  const [karanlik, setKaranlik] = useState(false);
 
-  const [aramaAcik, setAramaAcik] = useState(false);
+  // Arama
   const [aramaMetni, setAramaMetni] = useState('');
   const [arsivAramaSonuclari, setArsivAramaSonuclari] = useState(null);
   const [araniyor, setAraniyor] = useState(false);
   const aramaInputRef = useRef(null);
 
+  // Sağdan / Alttan Açılan Analiz Çekmecesi
   const [detay, setDetay] = useState(null);
-  const [perspektifSekme, setPerspektifSekme] = useState('kor_nokta');
   const [modalAcik, setModalAcik] = useState(false);
+  const [aktifBolum, setAktifBolum] = useState('analiz');
   const [okunanlar, setOkunanlar] = useState([]);
   const [mesaj, setMesaj] = useState('');
 
-  // Kriz Zaman Tüneli Modalı
-  const [zamanTuneliAcik, setZamanTuneliAcik] = useState(false);
-  const [zamanTuneliKonu, setZamanTuneliKonu] = useState('');
-  const [zamanTuneliHaberler, setZamanTuneliHaberler] = useState([]);
-  const [zamanTuneliYukleniyor, setZamanTuneliYukleniyor] = useState(false);
+  // Kriz Zaman Tüneli
+  const [tunelKonu, setTunelKonu] = useState('');
+  const [tunelHaberler, setTunelHaberler] = useState([]);
+  const [tunelYukleniyor, setTunelYukleniyor] = useState(false);
 
-  // Öngörü Oylaması State'leri
+  // Öngörü Oylaması
   const [ongoruOylari, setOngoruOylari] = useState({ katiliyorum: 0, gerceklesmez: 0 });
   const [kullaniciOngoruOyu, setKullaniciOngoruOyu] = useState(null);
   const [oyIsleniyor, setOyIsleniyor] = useState(false);
@@ -116,16 +118,18 @@ export default function PerspektifGazete() {
   const [seciliKavram, setSeciliKavram] = useState(null);
   const [sesliOkunuyor, setSesliOkunuyor] = useState(false);
 
-  // Sabah Brifingi State'leri
+  // Sabah Brifingi
   const [brifingYukleniyor, setBrifingYukleniyor] = useState(false);
   const [brifingMetni, setBrifingMetni] = useState('');
   const [brifingAcik, setBrifingAcik] = useState(false);
   const [brifingCalisiyor, setBrifingCalisiyor] = useState(false);
 
+  // Bildirimler
   const [bildirimAktif, setBildirimAktif] = useState(false);
   const [bildirimOnayModal, setBildirimOnayModal] = useState(false);
   const [bildirimIslemde, setBildirimIslemde] = useState(false);
 
+  // Kullanıcı & Auth
   const [kullanici, setKullanici] = useState(null);
   const [kullaniciAdSoyad, setKullaniciAdSoyad] = useState('');
   const [authModal, setAuthModal] = useState(false);
@@ -136,6 +140,7 @@ export default function PerspektifGazete() {
   const [sifre, setSifre] = useState('');
   const [authYukleniyor, setAuthYukleniyor] = useState(false);
 
+  // Dosyam & Klasörler
   const [kayitlarMap, setKayitlarMap] = useState({});
   const [arsivHaberler, setArsivHaberler] = useState([]);
   const [aktifNot, setAktifNot] = useState('');
@@ -150,6 +155,7 @@ export default function PerspektifGazete() {
   const [sentezYukleniyor, setSentezYukleniyor] = useState(false);
   const [dosyaSentezRaporu, setDosyaSentezRaporu] = useState(null);
 
+  // Beğeni & Yorumlar
   const [begeniSayilari, setBegeniSayilari] = useState({});
   const [kullaniciBegenileri, setKullaniciBegenileri] = useState(new Set());
   const [yorumSayilari, setYorumSayilari] = useState({});
@@ -162,9 +168,12 @@ export default function PerspektifGazete() {
   useEffect(() => {
     verileriGetir();
     if (typeof window !== 'undefined') {
-      try { setOkunanlar(JSON.parse(localStorage.getItem('perspektif_okunanlar') || '[]')); } catch {}
+      try {
+        setOkunanlar(JSON.parse(localStorage.getItem('perspektif_okunanlar') || '[]'));
+        const kayitliTema = localStorage.getItem('perspektif_tema');
+        if (kayitliTema === 'dark') setKaranlik(true);
+      } catch {}
 
-      // Sabah 09:00 bildiriminden gelindiyse (?brifing=1) brifingi otomatik hazırla ve aç
       const params = new URLSearchParams(window.location.search);
       if (params.get('brifing') === '1') {
         sabahBrifingiBaslat(true);
@@ -204,13 +213,25 @@ export default function PerspektifGazete() {
       }
     });
 
+    function escKapat(e) {
+      if (e.key === 'Escape') haberiKapat();
+    }
+    window.addEventListener('keydown', escKapat);
+
     return () => {
       subscription.unsubscribe();
+      window.removeEventListener('keydown', escKapat);
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
     };
   }, []);
+
+  function temaDegistir() {
+    const yeni = !karanlik;
+    setKaranlik(yeni);
+    try { localStorage.setItem('perspektif_tema', yeni ? 'dark' : 'light'); } catch {}
+  }
 
   useEffect(() => {
     const q = aramaMetni.trim();
@@ -250,24 +271,6 @@ export default function PerspektifGazete() {
 
     return () => clearTimeout(timer);
   }, [aramaMetni]);
-
-  function aramaAcKapat(opsiyonelSorgu) {
-    if (typeof opsiyonelSorgu === 'string' && opsiyonelSorgu.length > 0) {
-      setSekme('gunluk');
-      setAramaAcik(true);
-      setAramaMetni(opsiyonelSorgu);
-      return;
-    }
-    if (aramaAcik) {
-      setAramaAcik(false);
-      setAramaMetni('');
-      setArsivAramaSonuclari(null);
-    } else {
-      setSekme('gunluk');
-      setAramaAcik(true);
-      setTimeout(() => aramaInputRef.current?.focus(), 60);
-    }
-  }
 
   async function sabahBrifingiBaslat(sadeceMetinAc = false) {
     if (!sadeceMetinAc && (typeof window === 'undefined' || !('speechSynthesis' in window))) {
@@ -328,26 +331,26 @@ export default function PerspektifGazete() {
   }
 
   async function krizZamanTuneliAc(konuEtiketi, kaynakHaber) {
-    if (!konuEtiketi) return;
-    setZamanTuneliKonu(konuEtiketi);
-    setZamanTuneliAcik(true);
-    setZamanTuneliYukleniyor(true);
+    const hedefKonu = konuEtiketi || gununNabzi?.topAktorler?.[0] || 'Türkiye';
+    setSekme('tunel');
+    setTunelKonu(hedefKonu);
+    setTunelYukleniyor(true);
 
     try {
-      const temizKonu = konuEtiketi.split('(')[0].trim();
+      const temizKonu = hedefKonu.split('(')[0].trim();
       const { data } = await supabase
         .from('haberler')
-        .select('id, kategori, baslik, net_bilgi, onem_puani, created_at, ongoruler')
+        .select('*')
         .or(`baslik.ilike.%${temizKonu}%,net_bilgi.ilike.%${temizKonu}%,arka_plan.ilike.%${temizKonu}%`)
         .order('created_at', { ascending: true })
-        .limit(20);
+        .limit(25);
 
       const sonuc = data && data.length > 0 ? data : kaynakHaber ? [kaynakHaber] : [];
-      setZamanTuneliHaberler(sonuc);
+      setTunelHaberler(sonuc);
     } catch {
-      setZamanTuneliHaberler(kaynakHaber ? [kaynakHaber] : []);
+      setTunelHaberler(kaynakHaber ? [kaynakHaber] : []);
     }
-    setZamanTuneliYukleniyor(false);
+    setTunelYukleniyor(false);
   }
 
   async function ongoruOylariGetir(haberId, userId) {
@@ -386,7 +389,6 @@ export default function PerspektifGazete() {
     const oncekiOy = kullaniciOngoruOyu;
 
     if (oncekiOy === secim) {
-      // Oyu geri çek
       setKullaniciOngoruOyu(null);
       setOngoruOylari((prev) => ({ ...prev, [secim]: Math.max(0, prev[secim] - 1) }));
       await supabase
@@ -395,7 +397,6 @@ export default function PerspektifGazete() {
         .eq('haber_id', detay.id)
         .eq('user_id', kullanici.id);
     } else {
-      // Yeni oy ver veya değiştir
       setKullaniciOngoruOyu(secim);
       setOngoruOylari((prev) => ({
         katiliyorum: prev.katiliyorum + (secim === 'katiliyorum' ? 1 : 0) - (oncekiOy === 'katiliyorum' ? 1 : 0),
@@ -427,10 +428,33 @@ export default function PerspektifGazete() {
 
     const topAktorler = Object.entries(aktorSayac)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
+      .slice(0, 5)
       .map(([isim]) => isim);
 
     return { topAktorler, kritikSayisi };
+  }, [haberler]);
+
+  const tahminKarnesi = useMemo(() => {
+    let tuttu = 0;
+    let degisti = 0;
+    let bekliyor = 0;
+    let sonDogrulananHaber = null;
+
+    haberler.forEach((h) => {
+      const durum = h.ongoruler?.durum;
+      if (durum === 'tuttu') {
+        tuttu++;
+        if (!sonDogrulananHaber) sonDogrulananHaber = h;
+      } else if (durum === 'degisti') {
+        degisti++;
+      } else if (h.ongoruler?.tahmin) {
+        bekliyor++;
+      }
+    });
+
+    const sonuclanan = tuttu + degisti;
+    const oran = sonuclanan > 0 ? Math.round((tuttu / sonuclanan) * 100) : null;
+    return { tuttu, degisti, bekliyor, oran, sonDogrulananHaber };
   }, [haberler]);
 
   const dosyamKlasorleri = useMemo(() => {
@@ -445,28 +469,10 @@ export default function PerspektifGazete() {
   const dosyamIstatistik = useMemo(() => {
     if (arsivHaberler.length === 0) return null;
     let notluSayisi = 0;
-    const aktorSayac = {};
-
     arsivHaberler.forEach((h) => {
       if (kayitlarMap[h.id]?.kisisel_not?.trim()) notluSayisi++;
-      (h.kilit_aktorler || []).forEach((a) => {
-        const isim = a.split('(')[0].trim();
-        if (isim.length > 1) {
-          aktorSayac[isim] = (aktorSayac[isim] || 0) + 1;
-        }
-      });
     });
-
-    const topAktorler = Object.entries(aktorSayac)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([isim, sayi]) => ({ isim, sayi }));
-
-    return {
-      toplam: arsivHaberler.length,
-      notluSayisi,
-      topAktorler,
-    };
+    return { toplam: arsivHaberler.length, notluSayisi };
   }, [arsivHaberler, kayitlarMap]);
 
   const filtrelenmisDosyam = useMemo(() => {
@@ -529,7 +535,11 @@ export default function PerspektifGazete() {
               e.stopPropagation();
               setSeciliKavram({ terim: parca, aciklama: KAVRAM_SOZLUGU[kucuk] });
             }}
-            className="underline decoration-dotted decoration-blue-700/80 underline-offset-4 bg-blue-50/60 hover:bg-blue-100/80 text-slate-950 font-medium px-1 rounded-xs transition cursor-help"
+            className={`underline decoration-dotted underline-offset-4 font-medium px-1 rounded-xs transition cursor-help ${
+              karanlik
+                ? 'decoration-amber-400 bg-amber-400/15 hover:bg-amber-400/25 text-amber-200'
+                : 'decoration-blue-700/80 bg-blue-50/70 hover:bg-blue-100 text-slate-950'
+            }`}
             title="Kavram tanımını gör"
           >
             {parca}
@@ -588,15 +598,9 @@ export default function PerspektifGazete() {
       md += `### ${i + 1}. ${h.baslik}\n`;
       md += `- **Kategori:** ${h.kategori} | **Klasör:** ${kayit.klasor || 'Genel'} | **Tarih:** ${tarih}\n`;
       md += `- **Özet:** ${h.net_bilgi}\n`;
-      if (h.karsit_tezler?.kor_nokta) {
-        md += `- **Kör Nokta:** ${h.karsit_tezler.kor_nokta}\n`;
-      }
-      if (h.somut_etki?.turkiye_etkisi) {
-        md += `- **Türkiye Etkisi:** ${h.somut_etki.turkiye_etkisi}\n`;
-      }
-      if (kayit.kisisel_not?.trim()) {
-        md += `\n> **Araştırmacı Notu:** ${kayit.kisisel_not.trim()}\n`;
-      }
+      if (h.karsit_tezler?.kor_nokta) md += `- **Kör Nokta:** ${h.karsit_tezler.kor_nokta}\n`;
+      if (h.somut_etki?.turkiye_etkisi) md += `- **Türkiye Etkisi:** ${h.somut_etki.turkiye_etkisi}\n`;
+      if (kayit.kisisel_not?.trim()) md += `\n> **Araştırmacı Notu:** ${kayit.kisisel_not.trim()}\n`;
       md += `\n`;
     });
 
@@ -677,7 +681,6 @@ export default function PerspektifGazete() {
 
   async function bildirimTiklandi() {
     if (bildirimIslemde) return;
-
     if (bildirimAktif) {
       setBildirimOnayModal(true);
       return;
@@ -699,16 +702,14 @@ export default function PerspektifGazete() {
 
       const vapidPublicKey = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '').replace(/['"\s]/g, '');
       if (!vapidPublicKey) {
-        uyari('VAPID anahtarı eksik (Vercel ayarlarını kontrol edin).');
+        uyari('VAPID anahtarı eksik.');
         setBildirimIslemde(false);
         return;
       }
 
       const reg = await navigator.serviceWorker.ready;
       const eskiSub = await reg.pushManager.getSubscription();
-      if (eskiSub) {
-        await eskiSub.unsubscribe();
-      }
+      if (eskiSub) await eskiSub.unsubscribe();
 
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
@@ -722,7 +723,6 @@ export default function PerspektifGazete() {
       });
 
       const sonuc = await res.json();
-
       if (res.ok) {
         setBildirimAktif(true);
         uyari('Kritik gelişme ve sabah 09:00 brifing bildirimleri açıldı.');
@@ -933,15 +933,34 @@ export default function PerspektifGazete() {
     setTimeout(() => setMesaj(''), 3500);
   }
 
-  async function haberiAc(h) {
+  function bolumeGit(bolumId) {
+    setAktifBolum(bolumId);
+    const el = document.getElementById(`bolum-${bolumId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function cekmeceKaydirildi(e) {
+    const konteyner = e.currentTarget;
+    const bolumler = ['analiz', 'perspektif', 'etki', 'notlar'];
+    for (let i = bolumler.length - 1; i >= 0; i--) {
+      const el = document.getElementById(`bolum-${bolumler[i]}`);
+      if (el && el.offsetTop - konteyner.offsetTop - 90 <= konteyner.scrollTop) {
+        setAktifBolum(bolumler[i]);
+        break;
+      }
+    }
+  }
+
+  async function haberiAc(h, hedefBolum = 'analiz') {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       setSesliOkunuyor(false);
       setBrifingCalisiyor(false);
     }
-    setZamanTuneliAcik(false);
     setSeciliKavram(null);
-    setPerspektifSekme('kor_nokta');
+    setAktifBolum(hedefBolum);
     setDetay(h);
     setAktifNot(kayitlarMap[h.id]?.kisisel_not || '');
     setAktifKlasor(kayitlarMap[h.id]?.klasor || 'Genel');
@@ -949,7 +968,16 @@ export default function PerspektifGazete() {
     setYeniKlasorAdi('');
     setAktifYorumlar([]);
     setYeniYorum('');
-    requestAnimationFrame(() => setModalAcik(true));
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setModalAcik(true);
+      });
+    });
+
+    if (hedefBolum !== 'analiz') {
+      setTimeout(() => bolumeGit(hedefBolum), 330);
+    }
 
     ongoruOylariGetir(h.id, kullanici?.id);
 
@@ -990,7 +1018,7 @@ export default function PerspektifGazete() {
     }
     setSeciliKavram(null);
     setModalAcik(false);
-    setTimeout(() => setDetay(null), 240);
+    setTimeout(() => setDetay(null), 320);
   }
 
   async function begeniDegistir(e, haberId) {
@@ -1041,7 +1069,7 @@ export default function PerspektifGazete() {
       setAktifYorumlar((prev) => [...prev, data]);
       setYorumSayilari((prev) => ({ ...prev, [detay.id]: (prev[detay.id] || 0) + 1 }));
       setYeniYorum('');
-      uyari('Yorum başarıyla gönderildi.');
+      uyari('Değerlendirmeniz eklendi.');
     }
     setYorumGonderiliyor(false);
   }
@@ -1056,7 +1084,8 @@ export default function PerspektifGazete() {
     }
   }
 
-  async function arsivDurumuDegistir(haber) {
+  async function arsivDurumuDegistir(e, haber) {
+    if (e) e.stopPropagation();
     if (!kullanici) {
       setAuthModal(true);
       uyari('Haberi arşivinize kaydetmek için giriş yapın.');
@@ -1158,7 +1187,7 @@ export default function PerspektifGazete() {
     if (yeniKayitli && !arsivHaberler.some((x) => x.id === detay.id)) {
       setArsivHaberler((prev) => [detay, ...prev]);
     }
-    uyari('Notunuz başarıyla kaydedildi.');
+    uyari('Araştırma notunuz kaydedildi.');
   }
 
   async function authIslem(e) {
@@ -1236,148 +1265,164 @@ export default function PerspektifGazete() {
 
   const liste = useMemo(() => {
     if (sekme === 'dosyam') return filtrelenmisDosyam;
-    if (aramaAcik && aramaMetni.trim().length > 0) {
+    if (aramaMetni.trim().length > 0) {
       return arsivAramaSonuclari || [];
     }
     return kategori === 'Tümü' ? haberler : haberler.filter((h) => h.kategori === kategori);
-  }, [sekme, filtrelenmisDosyam, aramaAcik, aramaMetni, arsivAramaSonuclari, kategori, haberler]);
+  }, [sekme, filtrelenmisDosyam, aramaMetni, arsivAramaSonuclari, kategori, haberler]);
 
   const toplamOy = ongoruOylari.katiliyorum + ongoruOylari.gerceklesmez;
-  const katiliyorumYuzde = toplamOy > 0 ? Math.round((ongoruOylari.katiliyorum / toplamOy) * 100) : 0;
-  const gerceklesmezYuzde = toplamOy > 0 ? 100 - katiliyorumYuzde : 0;
+  const katiliyorumYuzde = toplamOy > 0 ? Math.round((ongoruOylari.katiliyorum / toplamOy) * 100) : 50;
+  const gerceklesmezYuzde = 100 - katiliyorumYuzde;
 
   return (
-    <div className="min-h-screen bg-[#F3F4F6] text-slate-900 font-sans antialiased pb-14">
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-2xl mx-auto px-3 sm:px-4 h-12 flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2 shrink-0">
-            <span
-              onClick={() => { setSekme('gunluk'); setKategori('Tümü'); setAramaAcik(false); setAramaMetni(''); }}
-              style={GAZETE_FONTU}
-              className="text-[21px] sm:text-2xl font-bold tracking-tight text-slate-950 cursor-pointer"
+    <div className={`min-h-screen font-sans antialiased pb-16 lg:pb-8 transition-colors duration-200 ${
+      karanlik ? 'bg-[#0C0E12] text-slate-100' : 'bg-[#F5F4F0] text-slate-900'
+    }`}>
+      {/* BİLDİRİM TOAST */}
+      {bildirim && (
+        <div className="fixed bottom-16 lg:bottom-6 right-6 z-[9999] bg-slate-950 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl border border-slate-800 flex items-center gap-2">
+          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <span>{mesaj}</span>
+        </div>
+      )}
+
+      {/* ÜST ÇUBUK */}
+      <header className={`sticky top-0 z-30 backdrop-blur-md border-b transition-colors ${
+        karanlik ? 'bg-[#12151C]/95 border-slate-800/90' : 'bg-[#FDFDFB]/95 border-slate-200/90'
+      }`}>
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              onClick={() => { setSekme('gunluk'); setKategori('Tümü'); setAramaMetni(''); }}
+              style={SERIF}
+              className={`text-xl sm:text-2xl font-bold tracking-tight ${karanlik ? 'text-white' : 'text-slate-950'}`}
             >
               PERSPEKTİF
-            </span>
-            <span className="text-[10px] font-medium text-slate-400 hidden sm:inline">• {new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}</span>
-          </div>
-          <div className="flex items-center gap-0.5 shrink-0">
-            <button
-              onClick={() => aramaAcKapat()}
-              title="Arşivde Ara"
-              className={`p-1.5 sm:p-2 rounded-lg transition ${aramaAcik ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-            >
-              <Search className="w-4 h-4" />
             </button>
-            <button onClick={simdiTara} disabled={guncelleniyor} title="Yenile" className="p-1.5 sm:p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition active:scale-95 disabled:opacity-50">
-              <RefreshCw className={`w-4 h-4 ${guncelleniyor ? 'animate-spin text-blue-700' : ''}`} />
+            <span className={`hidden md:inline-block text-[11px] font-medium border-l pl-3 ${
+              karanlik ? 'text-slate-400 border-slate-800' : 'text-slate-400 border-slate-200'
+            }`}>
+              Stratejik İstihbarat & Analiz Bülteni
+            </span>
+          </div>
+
+          {/* MERKEZ ARAMA ÇUBUĞU */}
+          <div className="flex-1 max-w-md">
+            <div className={`flex items-center gap-2 focus-within:ring-2 border rounded-xl px-3 py-1.5 transition ${
+              karanlik
+                ? 'bg-[#181C25] focus-within:bg-[#1E232E] focus-within:ring-amber-400/20 border-slate-800'
+                : 'bg-slate-100/90 focus-within:bg-white focus-within:ring-slate-900/10 border-slate-200/80'
+            }`}>
+              <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <input
+                ref={aramaInputRef}
+                type="text"
+                value={aramaMetni}
+                onChange={(e) => {
+                  if (sekme !== 'gunluk') setSekme('gunluk');
+                  setAramaMetni(e.target.value);
+                }}
+                placeholder="Arşivde ülke, aktör, kriz veya kavram ara..."
+                className={`w-full bg-transparent text-xs placeholder:text-slate-400 focus:outline-none ${
+                  karanlik ? 'text-slate-100' : 'text-slate-900'
+                }`}
+              />
+              {aramaMetni && (
+                <button onClick={() => setAramaMetni('')} className="text-slate-400 hover:text-slate-600">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* SAĞ ARAÇLAR */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <button
+              onClick={temaDegistir}
+              title={karanlik ? 'Aydınlık Moda Geç' : 'Karanlık Moda Geç'}
+              className={`p-2 rounded-xl transition ${
+                karanlik
+                  ? 'text-amber-300 bg-slate-800/90 hover:bg-slate-800'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              {karanlik ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={simdiTara}
+              disabled={guncelleniyor}
+              title="Kaynakları Tara"
+              className={`p-2 rounded-xl transition active:scale-95 disabled:opacity-50 ${
+                karanlik ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <RefreshCw className={`w-4 h-4 ${guncelleniyor ? 'animate-spin text-blue-500' : ''}`} />
             </button>
             <button
               onClick={bildirimTiklandi}
               disabled={bildirimIslemde}
               title={bildirimAktif ? 'Bildirimler Açık' : 'Bildirimleri Aç'}
-              className="p-1.5 sm:p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition disabled:opacity-50"
+              className={`p-2 rounded-xl transition disabled:opacity-50 ${
+                bildirimAktif
+                  ? karanlik
+                    ? 'text-blue-400 bg-blue-500/15 hover:bg-blue-500/25'
+                    : 'text-blue-700 bg-blue-50/80 hover:bg-blue-100'
+                  : karanlik
+                  ? 'text-slate-300 hover:bg-slate-800'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
             >
-              {bildirimAktif ? <BellRing className="w-4 h-4 text-blue-700" /> : <Bell className="w-4 h-4" />}
+              {bildirimAktif ? <BellRing className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
             </button>
             {kullanici ? (
-              <button onClick={cikisYap} title="Çıkış Yap" className="flex items-center gap-1 px-2 py-1.5 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition ml-0.5">
-                <span className="max-w-[76px] sm:max-w-[110px] truncate">{kullaniciAdSoyad || kullanici.email.split('@')[0]}</span>
-                <LogOut className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <button
+                onClick={cikisYap}
+                title="Çıkış Yap"
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-xl transition ml-0.5 ${
+                  karanlik
+                    ? 'text-slate-200 bg-slate-800 hover:bg-slate-700'
+                    : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
+                }`}
+              >
+                <span className="max-w-[70px] sm:max-w-[110px] truncate">{kullaniciAdSoyad || kullanici.email.split('@')[0]}</span>
+                <LogOut className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               </button>
             ) : (
-              <button onClick={() => setAuthModal(true)} title="Hesap / Giriş" className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition ml-0.5">
+              <button
+                onClick={() => setAuthModal(true)}
+                className={`flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-xl transition ml-0.5 ${
+                  karanlik ? 'bg-amber-400 text-slate-950 hover:bg-amber-300' : 'bg-slate-900 text-white hover:bg-slate-800'
+                }`}
+              >
                 <User className="w-3.5 h-3.5" />
                 <span>Giriş</span>
               </button>
             )}
           </div>
         </div>
-
-        {aramaAcik && (
-          <div className="max-w-2xl mx-auto px-3 sm:px-4 py-2 border-t border-slate-100 bg-slate-50/90 flex items-center gap-2">
-            <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <input
-              ref={aramaInputRef}
-              type="text"
-              value={aramaMetni}
-              onChange={(e) => setAramaMetni(e.target.value)}
-              placeholder="Başlık, ülke, aktör veya kavram ara (örn: NATO, Lagarde, Çin)..."
-              className="flex-1 bg-transparent text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none"
-            />
-            {aramaMetni && (
-              <button onClick={() => setAramaMetni('')} className="text-slate-400 hover:text-slate-700">
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        )}
-
-        <div className="max-w-2xl mx-auto px-3 sm:px-4 border-t border-slate-100 flex items-center justify-between gap-2.5 py-2">
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg shrink-0">
-            <button onClick={() => setSekme('gunluk')} className={`text-xs font-bold px-2.5 py-1 rounded-md transition ${sekme === 'gunluk' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>Akış</button>
-            <button onClick={() => setSekme('haftalik')} className={`text-xs font-bold px-2.5 py-1 rounded-md transition ${sekme === 'haftalik' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>Haftalık</button>
-            <button
-              onClick={() => (kullanici ? setSekme('dosyam') : setAuthModal(true))}
-              className={`text-xs font-bold px-2.5 py-1 rounded-md transition flex items-center gap-1 ${sekme === 'dosyam' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}
-            >
-              <span>Dosyam</span>
-              {arsivHaberler.length > 0 && <span className="text-[10px] text-blue-700">({arsivHaberler.length})</span>}
-            </button>
-          </div>
-
-          {sekme === 'gunluk' && !aramaAcik && (
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-2">
-              {kategoriler.map((k) => (
-                <button key={k} onClick={() => setKategori(k)} className={`text-[11px] px-2.5 py-1 rounded-full font-semibold whitespace-nowrap transition ${kategori === k ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{k}</button>
-              ))}
-            </div>
-          )}
-
-          {sekme === 'dosyam' && arsivHaberler.length > 0 && (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                onClick={dosyamiPanoyaKopyala}
-                title="Raporu ve Kaynakçayı Kopyala"
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-lg transition"
-              >
-                <Copy className="w-3 h-3" />
-                <span className="hidden sm:inline">Kopyala</span>
-              </button>
-              <button
-                onClick={dosyamiMarkdownIndir}
-                title="Kaynakçalı Akademik Rapor İndir (.md)"
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition"
-              >
-                <Download className="w-3 h-3" />
-                <span>Rapor İndir</span>
-              </button>
-            </div>
-          )}
-        </div>
       </header>
 
-      {mesaj && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] bg-slate-950 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl border border-slate-700/80 whitespace-nowrap flex items-center gap-2">
-          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <span>{mesaj}</span>
-        </div>
-      )}
-
+      {/* BİLDİRİM KAPATMA ONAY MODALI */}
       {bildirimOnayModal && (
-        <div onClick={() => !bildirimIslemde && setBildirimOnayModal(false)} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white w-full max-w-xs rounded-2xl p-5 shadow-2xl">
+        <div onClick={() => !bildirimIslemde && setBildirimOnayModal(false)} className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className={`w-full max-w-xs rounded-2xl p-5 shadow-2xl border ${
+            karanlik ? 'bg-[#161A22] border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+          }`}>
             <div className="flex items-center gap-2 mb-2.5">
-              <BellRing className="w-4 h-4 text-blue-700" />
-              <h3 style={GAZETE_FONTU} className="text-base font-bold text-slate-950">Bildirim Tercihi</h3>
+              <BellRing className={`w-4 h-4 ${karanlik ? 'text-blue-400' : 'text-blue-700'}`} />
+              <h3 style={SERIF} className="text-base font-bold">Bildirim Tercihi</h3>
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed mb-4">
+            <p className={`text-xs leading-relaxed mb-4 ${karanlik ? 'text-slate-300' : 'text-slate-600'}`}>
               Bu cihazda kritik gelişme ve sabah 09:00 brifing bildirimleri şu an açık. Kapatmak istediğinize emin misiniz?
             </p>
             <div className="flex items-center justify-end gap-2">
               <button
                 onClick={() => setBildirimOnayModal(false)}
                 disabled={bildirimIslemde}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition"
+                className={`px-3.5 py-2 text-xs font-semibold rounded-xl transition ${
+                  karanlik ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
+                }`}
               >
                 Vazgeç
               </button>
@@ -1393,465 +1438,816 @@ export default function PerspektifGazete() {
         </div>
       )}
 
-      <main className="max-w-2xl mx-auto px-3 sm:px-4 pt-3">
-        {/* GÜNÜN SESLİ BRİFİNGİ & NABIZ ŞERİDİ */}
-        {!yukleniyor && sekme === 'gunluk' && !aramaAcik && haberler.length > 0 && (
-          <div className="mb-3 space-y-2">
-            <div className="bg-slate-900 text-white rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xs">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-400/30 flex items-center justify-center shrink-0">
-                  <Headphones className="w-4 h-4 text-amber-300" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold tracking-tight text-white truncate">Günün Stratejik Sesli Brifingi</div>
-                  <div className="text-[10.5px] text-slate-400 truncate">Son gelişmeler, perde arkası ve Türkiye etkisi (2 dk)</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {brifingMetni && (
-                  <button
-                    onClick={() => setBrifingAcik(!brifingAcik)}
-                    className="px-2 py-1.5 text-[10.5px] font-semibold text-slate-300 hover:text-white bg-slate-800 rounded-lg transition"
-                  >
-                    {brifingAcik ? 'Gizle' : 'Metin'}
-                  </button>
-                )}
+      {/* ANA 3 BÖLGELİ WORKSTATION IZGARASI */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 pt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* 1. SOL NAVİGASYON & ÇALIŞMA KLASÖRLERİ (2 KOLON) */}
+        <aside className="hidden lg:block lg:col-span-2 sticky top-20 space-y-6">
+          <nav className="space-y-1">
+            <div className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              BÜLTEN
+            </div>
+            {[
+              { id: 'gunluk', ad: 'Günlük Akış', ikon: LayoutList },
+              { id: 'tunel', ad: 'Kriz Zaman Tüneli', ikon: GitCommit, onClick: () => krizZamanTuneliAc('', null) },
+              { id: 'haftalik', ad: 'Pazar Dosyası', ikon: Calendar },
+              {
+                id: 'dosyam',
+                ad: 'Çalışma Masam',
+                ikon: Folder,
+                sayi: arsivHaberler.length,
+                onClick: () => (kullanici ? setSekme('dosyam') : setAuthModal(true)),
+              },
+            ].map((item) => {
+              const Ikon = item.ikon;
+              const aktif = sekme === item.id;
+              return (
                 <button
-                  onClick={() => sabahBrifingiBaslat(false)}
-                  disabled={brifingYukleniyor}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition active:scale-95 ${
-                    brifingCalisiyor ? 'bg-rose-600 text-white' : 'bg-amber-400 hover:bg-amber-300 text-slate-950'
+                  key={item.id}
+                  onClick={() => (item.onClick ? item.onClick() : setSekme(item.id))}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition ${
+                    aktif
+                      ? karanlik
+                        ? 'bg-amber-400 text-slate-950 shadow-xs'
+                        : 'bg-slate-900 text-white shadow-xs'
+                      : karanlik
+                      ? 'text-slate-400 hover:bg-[#161A22] hover:text-white'
+                      : 'text-slate-600 hover:bg-white hover:text-slate-950'
                   }`}
                 >
-                  {brifingCalisiyor ? <Square className="w-3 h-3 fill-white" /> : <Volume2 className="w-3.5 h-3.5" />}
-                  <span>{brifingYukleniyor ? 'Hazırlanıyor...' : brifingCalisiyor ? 'Durdur' : 'Dinle'}</span>
-                </button>
-              </div>
-            </div>
-
-            {brifingAcik && brifingMetni && (
-              <div className="bg-white border border-slate-200 rounded-xl p-4 text-xs text-slate-700 leading-relaxed shadow-xs">
-                <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-100">
-                  <span className="font-bold uppercase tracking-wider text-[10px] text-slate-500">YAYIN METNİ</span>
-                  <button onClick={() => setBrifingAcik(false)} className="text-slate-400 hover:text-slate-800 font-bold">✕</button>
-                </div>
-                <p style={GAZETE_FONTU} className="text-[13.5px] text-slate-800 leading-relaxed">{brifingMetni}</p>
-              </div>
-            )}
-
-            {gununNabzi && gununNabzi.topAktorler.length > 0 && (
-              <div className="bg-white border border-slate-200/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
-                <div className="flex items-center gap-1.5 shrink-0 pr-2">
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    <Activity className="w-3 h-3 text-amber-600" />
-                    <span>GÜNDEM:</span>
+                  <span className="flex items-center gap-2.5">
+                    <Ikon className={`w-3.5 h-3.5 ${aktif ? (karanlik ? 'text-slate-950' : 'text-amber-300') : 'text-slate-400'}`} />
+                    <span>{item.ad}</span>
                   </span>
+                  {item.sayi > 0 && (
+                    <span className={`text-[10px] px-1.5 py-0.2 rounded-md ${
+                      aktif
+                        ? karanlik ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-amber-300'
+                        : karanlik ? 'bg-slate-800 text-slate-300' : 'bg-slate-200/70 text-slate-600'
+                    }`}>
+                      {item.sayi}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* KATEGORİ MASALARI */}
+          <div className="space-y-1">
+            <div className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              MASALAR
+            </div>
+            {kategoriler.map((kat) => {
+              const aktif = sekme === 'gunluk' && kategori === kat;
+              const stil = KATEGORI_STIL[kat];
+              return (
+                <button
+                  key={kat}
+                  onClick={() => { setSekme('gunluk'); setKategori(kat); setAramaMetni(''); }}
+                  className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs transition ${
+                    aktif
+                      ? karanlik ? 'bg-[#161A22] font-bold text-white' : 'bg-white font-bold text-slate-950 shadow-2xs'
+                      : karanlik ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-950'
+                  }`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${stil ? stil.dot : 'bg-slate-400'}`} />
+                  <span className="truncate">{kat}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* KLASÖRLERİM */}
+          {kullanici && dosyamKlasorleri.length > 0 && (
+            <div className={`space-y-1 pt-2 border-t ${karanlik ? 'border-slate-800/90' : 'border-slate-200/80'}`}>
+              <div className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                KLASÖRLERİM
+              </div>
+              {dosyamKlasorleri.map((k) => (
+                <button
+                  key={k}
+                  onClick={() => { setSekme('dosyam'); setDosyamKlasorFiltre(k); setDosyaSentezRaporu(null); }}
+                  className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition ${
+                    sekme === 'dosyam' && dosyamKlasorFiltre === k
+                      ? karanlik ? 'bg-blue-500/20 text-blue-300 font-bold' : 'bg-blue-50 text-blue-900 font-bold'
+                      : karanlik ? 'text-slate-400 hover:bg-[#161A22]' : 'text-slate-600 hover:bg-white'
+                  }`}
+                >
+                  <Folder className={`w-3.5 h-3.5 shrink-0 ${karanlik ? 'text-blue-400' : 'text-blue-700'}`} />
+                  <span className="truncate">{k}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </aside>
+
+        {/* 2. ORTA ANA OKUMA ALANI (6 KOLON) */}
+        <main className="lg:col-span-6 space-y-4">
+          {/* MOBİL KATEGORİ ŞERİDİ */}
+          {sekme === 'gunluk' && !aramaMetni && (
+            <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              {kategoriler.map((kat) => (
+                <button
+                  key={kat}
+                  onClick={() => setKategori(kat)}
+                  className={`text-[11px] px-3 py-1.5 rounded-full font-semibold whitespace-nowrap transition ${
+                    kategori === kat
+                      ? karanlik ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 text-white'
+                      : karanlik ? 'bg-[#161A22] text-slate-300 border border-slate-800' : 'bg-white text-slate-600 border border-slate-200/80'
+                  }`}
+                >
+                  {kat}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* DOSYAM ÇALIŞMA MASASI ÜST PANELİ */}
+          {sekme === 'dosyam' && arsivHaberler.length > 0 && (
+            <div className="space-y-3">
+              <div className={`border rounded-2xl p-4 space-y-3 ${
+                karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
+              }`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className={`text-[10px] font-bold uppercase tracking-widest ${karanlik ? 'text-blue-400' : 'text-blue-700'}`}>
+                      ARAŞTIRMA ARŞİVİ • {dosyamIstatistik?.toplam} KAYIT ({dosyamIstatistik?.notluSayisi} NOTLU)
+                    </span>
+                    <h2 style={SERIF} className={`text-lg font-bold ${karanlik ? 'text-white' : 'text-slate-950'}`}>
+                      {dosyamKlasorFiltre === 'Tümü' ? 'Tüm Kayıtlı Analizler' : dosyamKlasorFiltre}
+                    </h2>
+                  </div>
                   <div className="flex items-center gap-1.5">
-                    {gununNabzi.topAktorler.map((aktor) => (
+                    <button
+                      onClick={dosyaSenteziUret}
+                      disabled={sentezYukleniyor || filtrelenmisDosyam.length === 0}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl transition disabled:opacity-50 ${
+                        karanlik ? 'bg-amber-400 text-slate-950 hover:bg-amber-300' : 'bg-slate-900 text-white hover:bg-slate-800'
+                      }`}
+                    >
+                      <Sparkles className={`w-3.5 h-3.5 ${sentezYukleniyor ? 'animate-spin' : ''} ${karanlik ? 'text-slate-950' : 'text-amber-300'}`} />
+                      <span>{sentezYukleniyor ? 'Sentezleniyor...' : 'AI Dosya Sentezi'}</span>
+                    </button>
+                    <button
+                      onClick={dosyamiPanoyaKopyala}
+                      title="Panoya Kopyala"
+                      className={`p-2 rounded-xl transition ${
+                        karanlik ? 'bg-slate-800 text-slate-200 hover:bg-slate-700' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+                      }`}
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={dosyamiMarkdownIndir}
+                      title="Kaynakçalı Rapor İndir (.md)"
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl transition ${
+                        karanlik ? 'bg-slate-800 text-slate-200 hover:bg-slate-700' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+                      }`}
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Rapor</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  <Folder className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-0.5" />
+                  {['Tümü', ...dosyamKlasorleri].map((k) => (
+                    <button
+                      key={k}
+                      onClick={() => { setDosyamKlasorFiltre(k); setDosyaSentezRaporu(null); }}
+                      className={`text-[11px] px-2.5 py-1 rounded-lg font-semibold whitespace-nowrap transition ${
+                        dosyamKlasorFiltre === k
+                          ? 'bg-blue-700 text-white'
+                          : karanlik ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {k}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <div className={`flex-1 flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 ${
+                    karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-slate-50 border-slate-200/80'
+                  }`}>
+                    <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <input
+                      type="text"
+                      value={dosyamArama}
+                      onChange={(e) => setDosyamArama(e.target.value)}
+                      placeholder="Kayıtlarda veya kişisel notlarda ara..."
+                      className={`flex-1 bg-transparent text-xs placeholder:text-slate-400 focus:outline-none ${
+                        karanlik ? 'text-slate-100' : 'text-slate-800'
+                      }`}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {[
+                      { id: 'tumu', ad: 'Tümü' },
+                      { id: 'notlu', ad: 'Notlular' },
+                      { id: 'kritik', ad: 'Kritik (8+)' },
+                    ].map((f) => (
                       <button
-                        key={aktor}
-                        onClick={() => krizZamanTuneliAc(aktor, null)}
-                        title={`${aktor} Kriz Zaman Tünelini Aç`}
-                        className="text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded-md transition whitespace-nowrap"
+                        key={f.id}
+                        onClick={() => setDosyamDurumFiltre(f.id)}
+                        className={`text-[10.5px] px-2.5 py-1 rounded-lg font-semibold transition ${
+                          dosyamDurumFiltre === f.id
+                            ? karanlik ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-white'
+                            : karanlik ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'
+                        }`}
                       >
-                        {aktor}
+                        {f.ad}
                       </button>
                     ))}
                   </div>
                 </div>
-                {gununNabzi.kritikSayisi > 0 && (
-                  <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded shrink-0">
-                    {gununNabzi.kritikSayisi} Kritik
-                  </span>
-                )}
               </div>
-            )}
-          </div>
-        )}
 
-        {/* DOSYAM ÇALIŞMA MASASI PANELİ */}
-        {!yukleniyor && sekme === 'dosyam' && arsivHaberler.length > 0 && (
-          <div className="mb-3.5 space-y-2.5">
-            <div className="bg-white border border-slate-200/80 rounded-xl p-3.5 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-100">
-                <div className="flex items-center gap-2 text-[11px] text-slate-600">
-                  <span className="font-bold text-slate-900">{dosyamIstatistik?.toplam} Kayıt</span>
-                  <span>•</span>
-                  <span>{dosyamIstatistik?.notluSayisi} Notlu</span>
-                  {dosyamIstatistik?.topAktorler?.length > 0 && (
-                    <span className="hidden sm:inline text-slate-400">
-                      • Odak: {dosyamIstatistik.topAktorler.map((a) => a.isim).join(', ')}
+              {dosyaSentezRaporu && (
+                <div className={`border rounded-2xl p-5 space-y-3 shadow-xs ${
+                  karanlik ? 'bg-[#191815] border-amber-500/40' : 'bg-[#FFFDF8] border-amber-300'
+                }`}>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5 ${
+                      karanlik ? 'text-amber-400' : 'text-amber-800'
+                    }`}>
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>YAPAY ZEKA DOSYA SENTEZİ</span>
                     </span>
-                  )}
-                </div>
-                <button
-                  onClick={dosyaSenteziUret}
-                  disabled={sentezYukleniyor || filtrelenmisDosyam.length === 0}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold rounded-lg transition active:scale-95 disabled:opacity-50"
-                >
-                  <Sparkles className={`w-3.5 h-3.5 text-amber-300 ${sentezYukleniyor ? 'animate-spin' : ''}`} />
-                  <span>{sentezYukleniyor ? 'Sentezleniyor...' : 'AI Dosya Sentezi Üret'}</span>
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2">
-                <Folder className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-0.5" />
-                {['Tümü', ...dosyamKlasorleri].map((k) => (
-                  <button
-                    key={k}
-                    onClick={() => { setDosyamKlasorFiltre(k); setDosyaSentezRaporu(null); }}
-                    className={`text-[11px] px-2.5 py-1 rounded-md font-semibold whitespace-nowrap transition ${
-                      dosyamKlasorFiltre === k ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
-                  >
-                    {k}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1.5">
-                <div className="flex-1 flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5">
-                  <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <input
-                    type="text"
-                    value={dosyamArama}
-                    onChange={(e) => setDosyamArama(e.target.value)}
-                    placeholder="Kayıtlarda veya kişisel notlarda ara..."
-                    className="flex-1 bg-transparent text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none"
-                  />
-                  {dosyamArama && (
-                    <button onClick={() => setDosyamArama('')} className="text-slate-400 hover:text-slate-700">
-                      <X className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <Filter className="w-3 h-3 text-slate-400 mr-0.5 hidden sm:inline" />
-                  {[
-                    { id: 'tumu', ad: 'Tümü' },
-                    { id: 'notlu', ad: 'Notlular' },
-                    { id: 'kritik', ad: 'Kritik (8+)' },
-                  ].map((f) => (
-                    <button
-                      key={f.id}
-                      onClick={() => setDosyamDurumFiltre(f.id)}
-                      className={`text-[10.5px] px-2 py-1 rounded-md font-semibold transition ${
-                        dosyamDurumFiltre === f.id ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                    >
-                      {f.ad}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {dosyaSentezRaporu && (
-              <div className="bg-[#FFFDF9] border border-amber-300/90 rounded-2xl p-5 shadow-sm">
-                <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-amber-200/70">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-800">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                    <span>YAPAY ZEKA DOSYA SENTEZİ ({dosyamKlasorFiltre === 'Tümü' ? 'Tüm Kayıtlar' : dosyamKlasorFiltre})</span>
-                  </span>
-                  <button
-                    onClick={() => setDosyaSentezRaporu(null)}
-                    className="text-xs font-semibold text-slate-400 hover:text-slate-800"
-                  >
-                    Kapat ✕
-                  </button>
-                </div>
-                <h3 style={GAZETE_FONTU} className="text-lg sm:text-xl font-bold text-slate-950 leading-snug mb-2.5">
-                  {dosyaSentezRaporu.rapor_basligi}
-                </h3>
-                <p className="text-[13.5px] text-slate-800 leading-relaxed pb-3.5 mb-3.5 border-b border-amber-200/60">
-                  {dosyaSentezRaporu.ana_tez}
-                </p>
-                <div className="space-y-3 mb-3.5">
-                  {(dosyaSentezRaporu.tematik_baglantilar || []).map((t, i) => (
-                    <div key={i} className="bg-white/80 border border-amber-200/50 rounded-xl p-3">
-                      <h4 style={GAZETE_FONTU} className="text-sm font-bold text-slate-900 mb-1">{t.alt_baslik}</h4>
-                      <p className="text-xs text-slate-700 leading-relaxed">{t.analiz}</p>
-                    </div>
-                  ))}
-                </div>
-                {dosyaSentezRaporu.sonuc_ve_ongoru && (
-                  <div className="pt-2.5 border-t border-amber-200/60 text-xs text-slate-800 leading-relaxed">
-                    <span className="font-bold uppercase tracking-wider text-amber-900 mr-1.5">Stratejik Öngörü:</span>
-                    <span>{dosyaSentezRaporu.sonuc_ve_ongoru}</span>
+                    <button onClick={() => setDosyaSentezRaporu(null)} className="text-xs text-slate-400 hover:text-slate-600">✕</button>
                   </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
+                  <h3 style={SERIF} className={`text-lg font-bold ${karanlik ? 'text-white' : 'text-slate-950'}`}>
+                    {dosyaSentezRaporu.rapor_basligi}
+                  </h3>
+                  <p className={`text-xs leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>
+                    {dosyaSentezRaporu.ana_tez}
+                  </p>
+                  <div className="space-y-2">
+                    {(dosyaSentezRaporu.tematik_baglantilar || []).map((t, i) => (
+                      <div key={i} className={`p-3 rounded-xl border ${
+                        karanlik ? 'bg-[#12151C] border-slate-800' : 'bg-white border-amber-200/60'
+                      }`}>
+                        <h4 style={SERIF} className={`text-sm font-bold mb-1 ${karanlik ? 'text-white' : 'text-slate-900'}`}>{t.alt_baslik}</h4>
+                        <p className={`text-xs leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>{t.analiz}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
-        {yukleniyor ? (
-          <div className="space-y-3">{[1, 2, 3].map((i) => <div key={i} className="bg-white rounded-xl p-4 h-32 animate-pulse border border-slate-200/60" />)}</div>
-        ) : sekme === 'gunluk' || sekme === 'dosyam' ? (
-          <div className="space-y-3">
-            {araniyor ? (
-              <div className="bg-white rounded-xl p-8 text-center text-xs text-slate-500 border border-slate-200/60">Arşiv taranıyor...</div>
-            ) : liste.length === 0 ? (
-              <div className="bg-white rounded-xl p-8 text-center text-xs text-slate-500 border border-slate-200/60">
-                {aramaAcik && aramaMetni.trim()
-                  ? `"${aramaMetni}" için eşleşen analiz bulunamadı.`
-                  : sekme === 'dosyam'
-                  ? arsivHaberler.length === 0
-                    ? 'Dosyanızda henüz kayıtlı analiz yok.'
-                    : 'Seçili klasör veya filtre kriterine uyan kayıt bulunamadı.'
-                  : 'Bu kategoride henüz haber bulunmuyor.'}
-              </div>
-            ) : (
-              <>
-                {liste.map((h) => {
-                  const okundu = sekme === 'gunluk' && okunanlar.includes(h.id);
-                  const kritik = (h.onem_puani || 0) >= 8;
-                  const kayitliMi = kayitlarMap[h.id]?.kayitli;
-                  const kayitKlasoru = kayitlarMap[h.id]?.klasor || 'Genel';
-                  const notVarMi = Boolean(kayitlarMap[h.id]?.kisisel_not?.trim());
-                  const onerilenMi = sekme === 'gunluk' && !aramaAcik && ilginiziCekebilirMi(h);
-                  const ongoruDurum = h.ongoruler?.durum;
-                  const begenildi = kullaniciBegenileri.has(h.id);
-                  const bSayi = begeniSayilari[h.id] || 0;
-                  const ySayi = yorumSayilari[h.id] || 0;
-                  const stil = RENKLER[h.kategori] || { b: 'border-l-slate-800', t: 'bg-slate-100 text-slate-800' };
-                  const kaynak = kaynakAdiBul(h.kaynak_url);
-                  return (
-                    <article
-                      key={h.id}
-                      onClick={() => haberiAc(h)}
-                      className={`rounded-xl p-4 transition-all duration-200 cursor-pointer active:scale-[0.985] border-l-4 ${
-                        okundu
-                          ? 'bg-white border border-slate-200/80 border-l-slate-300 opacity-60'
-                          : kritik
-                          ? `bg-[#FFFDF9] border border-amber-300/80 shadow-sm ${stil.b}`
-                          : `bg-white border border-slate-200/80 shadow-xs ${stil.b}`
-                      } hover:shadow-md`}
-                    >
-                      <div className="flex items-center justify-between mb-2 gap-2">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${okundu ? 'bg-slate-100 text-slate-500' : stil.t}`}>
-                            {h.kategori}
-                          </span>
-                          {ongoruDurum === 'tuttu' && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded">
-                              <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
-                              <span>Öngörü Tuttu</span>
+          {/* İÇERİK GÖVDESİ */}
+          {yukleniyor ? (
+            <div className="space-y-3.5">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className={`rounded-2xl p-5 h-40 animate-pulse border ${
+                  karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/60'
+                }`} />
+              ))}
+            </div>
+          ) : sekme === 'gunluk' || sekme === 'dosyam' ? (
+            <div className="space-y-3.5">
+              {araniyor ? (
+                <div className={`rounded-2xl p-8 text-center text-xs border ${
+                  karanlik ? 'bg-[#141820] border-slate-800 text-slate-400' : 'bg-white border-slate-200/60 text-slate-500'
+                }`}>
+                  Arşiv taranıyor...
+                </div>
+              ) : liste.length === 0 ? (
+                <div className={`rounded-2xl p-8 text-center text-xs border ${
+                  karanlik ? 'bg-[#141820] border-slate-800 text-slate-400' : 'bg-white border-slate-200/60 text-slate-500'
+                }`}>
+                  {aramaMetni.trim()
+                    ? `"${aramaMetni}" için eşleşen analiz bulunamadı.`
+                    : sekme === 'dosyam'
+                    ? 'Dosyanızda henüz kayıtlı analiz bulunmuyor.'
+                    : 'Bu kategoride henüz haber bulunmuyor.'}
+                </div>
+              ) : (
+                <>
+                  {liste.map((h) => {
+                    const okundu = sekme === 'gunluk' && okunanlar.includes(h.id);
+                    const kritik = (h.onem_puani || 0) >= 8;
+                    const secili = detay?.id === h.id;
+                    const kayitliMi = kayitlarMap[h.id]?.kayitli;
+                    const kayitKlasoru = kayitlarMap[h.id]?.klasor || 'Genel';
+                    const notVarMi = Boolean(kayitlarMap[h.id]?.kisisel_not?.trim());
+                    const onerilenMi = sekme === 'gunluk' && !aramaMetni && ilginiziCekebilirMi(h);
+                    const ongoruDurum = h.ongoruler?.durum;
+                    const begenildi = kullaniciBegenileri.has(h.id);
+                    const bSayi = begeniSayilari[h.id] || 0;
+                    const ySayi = yorumSayilari[h.id] || 0;
+                    const stil = KATEGORI_STIL[h.kategori] || { dot: 'bg-slate-600', badge: 'bg-slate-100 text-slate-800' };
+                    const kaynak = kaynakAdiBul(h.kaynak_url);
+
+                    return (
+                      <article
+                        key={h.id}
+                        onClick={() => haberiAc(h, 'analiz')}
+                        className={`group rounded-2xl p-4 sm:p-5 transition-all cursor-pointer border ${
+                          secili
+                            ? karanlik
+                              ? 'bg-[#181D27] border-amber-400 ring-2 ring-amber-400/15 shadow-md'
+                              : 'bg-white border-slate-900 ring-2 ring-slate-900/10 shadow-md'
+                            : okundu
+                            ? karanlik
+                              ? 'bg-[#141820]/60 border-slate-800/70 opacity-70 hover:opacity-100'
+                              : 'bg-white/75 border-slate-200/70 opacity-70 hover:opacity-100'
+                            : karanlik
+                            ? 'bg-[#141820] border-slate-800/90 hover:border-slate-700 shadow-2xs'
+                            : 'bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs hover:shadow-sm'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-2.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
+                              karanlik ? 'bg-slate-800/90 text-slate-200 border-slate-700' : stil.badge
+                            }`}>
+                              {h.kategori}
                             </span>
-                          )}
-                          {ongoruDurum === 'degisti' && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
-                              <AlertCircle className="w-2.5 h-2.5 text-slate-500" />
-                              <span>Senaryo Değişti</span>
-                            </span>
-                          )}
-                          {sekme === 'dosyam' && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-800 bg-blue-50 border border-blue-200/70 px-2 py-0.5 rounded">
-                              <Folder className="w-2.5 h-2.5" />
-                              <span>{kayitKlasoru}</span>
-                            </span>
-                          )}
-                          {onerilenMi && (
-                            <span className="text-[10px] font-semibold text-indigo-800 bg-indigo-50/90 border border-indigo-200/70 px-2 py-0.5 rounded">
-                              İlginizi çekebilir
-                            </span>
-                          )}
-                          {kayitliMi && sekme !== 'dosyam' && <Bookmark className="w-3 h-3 text-blue-700 fill-blue-700" />}
-                        </div>
-                        <div className="flex items-center gap-1.5 text-[10.5px] text-slate-400 shrink-0">
-                          {kaynak && <span className="font-medium text-slate-400/90">{kaynak}</span>}
-                          {kaynak && <span>•</span>}
-                          <span>
+                            {kritik && (
+                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                                karanlik ? 'text-amber-300 bg-amber-500/15 border-amber-500/30' : 'text-amber-800 bg-amber-50 border-amber-200/80'
+                              }`}>
+                                Kritik
+                              </span>
+                            )}
+                            {ongoruDurum === 'tuttu' && (
+                              <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                                karanlik ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' : 'text-emerald-800 bg-emerald-50 border-emerald-200'
+                              }`}>
+                                <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                                <span>Öngörü Tuttu</span>
+                              </span>
+                            )}
+                            {ongoruDurum === 'degisti' && (
+                              <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
+                                karanlik ? 'text-slate-300 bg-slate-800 border-slate-700' : 'text-slate-600 bg-slate-100 border-slate-200'
+                              }`}>
+                                <AlertCircle className="w-3 h-3" />
+                                <span>Senaryo Değişti</span>
+                              </span>
+                            )}
+                            {sekme === 'dosyam' && (
+                              <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                                karanlik ? 'text-blue-300 bg-blue-500/20' : 'text-blue-800 bg-blue-50'
+                              }`}>
+                                <Folder className="w-2.5 h-2.5" />
+                                <span>{kayitKlasoru}</span>
+                              </span>
+                            )}
+                            {onerilenMi && (
+                              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                                karanlik ? 'text-indigo-300 bg-indigo-500/20' : 'text-indigo-800 bg-indigo-50'
+                              }`}>
+                                İlginizi çekebilir
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[11px] text-slate-400 shrink-0">
+                            {kaynak && `${kaynak} • `}
                             {new Date(h.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}{' '}
                             {new Date(h.created_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
-                      </div>
-                      <div className="flex items-start gap-2 mb-2">
-                        <span className={`w-2 h-2 rounded-full shrink-0 mt-2 transition-colors ${okundu ? 'bg-slate-300' : kritik ? 'bg-amber-600' : 'bg-blue-600'}`} />
-                        <h2 style={GAZETE_FONTU} className={`text-[18px] sm:text-[19px] font-bold leading-snug tracking-tight ${okundu ? 'text-slate-600' : 'text-slate-950'}`}>
+
+                        <h2 style={SERIF} className={`text-[18.5px] sm:text-[20px] font-bold leading-snug tracking-tight mb-2 transition ${
+                          karanlik ? 'text-white group-hover:text-amber-200' : 'text-slate-950 group-hover:text-blue-950'
+                        }`}>
                           {h.baslik}
                         </h2>
-                      </div>
-                      <p className="text-[13.5px] text-slate-600 leading-relaxed mb-3 pl-4">{h.net_bilgi}</p>
-                      {notVarMi && (
-                        <div className="ml-4 mb-3 px-2.5 py-1.5 bg-slate-50 border-l-2 border-slate-400 text-[12px] text-slate-700 italic">
-                          Notunuz: {kayitlarMap[h.id].kisisel_not}
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between pt-2.5 pl-4 border-t border-slate-100 text-xs">
-                        <span className={`font-semibold flex items-center gap-1 ${okundu ? 'text-slate-400' : 'text-slate-800'}`}>
-                          <span>Çoklu Perspektif & Etki</span>
-                          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-                        </span>
-                        <div className="flex items-center gap-3 text-slate-400">
-                          <button
-                            onClick={(e) => begeniDegistir(e, h.id)}
-                            className={`inline-flex items-center gap-1 transition ${begenildi ? 'text-rose-600 font-semibold' : 'hover:text-slate-700'}`}
-                          >
-                            <Heart className={`w-3.5 h-3.5 ${begenildi ? 'fill-rose-600' : ''}`} />
-                            {bSayi > 0 && <span className="text-[11px]">{bSayi}</span>}
-                          </button>
-                          <span className="inline-flex items-center gap-1">
-                            <MessageSquare className="w-3.5 h-3.5" />
-                            {ySayi > 0 && <span className="text-[11px]">{ySayi}</span>}
-                          </span>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
+                        <p className={`text-[13.5px] leading-relaxed mb-3.5 ${karanlik ? 'text-slate-300' : 'text-slate-600'}`}>
+                          {h.net_bilgi}
+                        </p>
 
-                {sekme === 'gunluk' && !aramaAcik && dahaFazlaVar && (
-                  <div className="pt-2 pb-4 flex justify-center">
-                    <button
-                      onClick={eskiHaberleriGetir}
-                      disabled={dahaFazlaYukleniyor}
-                      className="w-full sm:w-auto px-6 py-2.5 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold border border-slate-300/90 rounded-xl shadow-xs transition active:scale-98 disabled:opacity-50"
-                    >
-                      {dahaFazlaYukleniyor ? 'Arşiv Yükleniyor...' : 'Daha Eski Haberleri Gör'}
-                    </button>
+                        {h.karsit_tezler?.kor_nokta && (
+                          <div className={`mb-3.5 px-3 py-2 rounded-xl border flex items-start gap-2 ${
+                            karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/70'
+                          }`}>
+                            <EyeOff className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${karanlik ? 'text-amber-400' : 'text-amber-700'}`} />
+                            <p className={`text-[11.5px] leading-snug line-clamp-2 ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>
+                              <span className={`font-bold mr-1 ${karanlik ? 'text-amber-300' : 'text-slate-900'}`}>Kör Nokta:</span>
+                              {h.karsit_tezler.kor_nokta}
+                            </p>
+                          </div>
+                        )}
+
+                        {notVarMi && (
+                          <div className={`mb-3.5 px-3 py-1.5 border-l-2 text-xs italic ${
+                            karanlik ? 'border-blue-400 bg-blue-500/10 text-slate-300' : 'border-blue-700 bg-blue-50/40 text-slate-700'
+                          }`}>
+                            Not: {kayitlarMap[h.id].kisisel_not}
+                          </div>
+                        )}
+
+                        <div className={`flex items-center justify-between pt-3 border-t text-xs ${
+                          karanlik ? 'border-slate-800/80' : 'border-slate-100'
+                        }`}>
+                          <div className="flex items-center gap-1.5">
+                            <span className={`font-bold inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform ${
+                              karanlik ? 'text-slate-100' : 'text-slate-900'
+                            }`}>
+                              <span>Dosyayı Aç</span>
+                              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                            </span>
+                            {h.karsit_tezler?.bati_okumasi && (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); haberiAc(h, 'perspektif'); }}
+                                className={`text-[11px] font-semibold px-2 py-0.5 rounded transition ${
+                                  karanlik ? 'text-slate-300 bg-slate-800 hover:bg-slate-700' : 'text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200'
+                                }`}
+                              >
+                                Karşıt Tezler
+                              </button>
+                            )}
+                            {h.somut_etki?.turkiye_etkisi && (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); haberiAc(h, 'etki'); }}
+                                className={`hidden sm:inline-block text-[11px] font-semibold px-2 py-0.5 rounded transition ${
+                                  karanlik ? 'text-slate-300 bg-slate-800 hover:bg-slate-700' : 'text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200'
+                                }`}
+                              >
+                                Etki & Öngörü
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-3 text-slate-400">
+                            <button
+                              onClick={(e) => begeniDegistir(e, h.id)}
+                              className={`inline-flex items-center gap-1 transition ${
+                                begenildi ? 'text-rose-500 font-bold' : karanlik ? 'hover:text-slate-200' : 'hover:text-slate-700'
+                              }`}
+                            >
+                              <Heart className={`w-3.5 h-3.5 ${begenildi ? 'fill-rose-500' : ''}`} />
+                              {bSayi > 0 && <span className="text-[11px]">{bSayi}</span>}
+                            </button>
+                            <span className="inline-flex items-center gap-1">
+                              <MessageSquare className="w-3.5 h-3.5" />
+                              {ySayi > 0 && <span className="text-[11px]">{ySayi}</span>}
+                            </span>
+                            <button
+                              onClick={(e) => arsivDurumuDegistir(e, h)}
+                              className={`transition ${
+                                kayitliMi ? (karanlik ? 'text-blue-400' : 'text-blue-700') : karanlik ? 'hover:text-slate-200' : 'hover:text-slate-700'
+                              }`}
+                            >
+                              <Bookmark className={`w-3.5 h-3.5 ${kayitliMi ? (karanlik ? 'fill-blue-400' : 'fill-blue-700') : ''}`} />
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+
+                  {sekme === 'gunluk' && !aramaMetni && dahaFazlaVar && (
+                    <div className="pt-2 pb-4 flex justify-center">
+                      <button
+                        onClick={eskiHaberleriGetir}
+                        disabled={dahaFazlaYukleniyor}
+                        className={`w-full sm:w-auto px-6 py-2.5 text-xs font-bold border rounded-xl transition disabled:opacity-50 ${
+                          karanlik
+                            ? 'bg-[#141820] hover:bg-[#181D27] text-slate-200 border-slate-800'
+                            : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300/90 shadow-2xs'
+                        }`}
+                      >
+                        {dahaFazlaYukleniyor ? 'Arşiv Yükleniyor...' : 'Daha Eski Haberleri Gör'}
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          ) : sekme === 'tunel' ? (
+            /* KRİZ & OLAY ÖRGÜSÜ ZAMAN TÜNELİ */
+            <div className={`border rounded-2xl p-6 space-y-6 ${
+              karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
+            }`}>
+              <div className={`border-b pb-4 ${karanlik ? 'border-slate-800' : 'border-slate-100'}`}>
+                <span className={`text-[10px] font-bold uppercase tracking-widest ${karanlik ? 'text-blue-400' : 'text-blue-700'}`}>
+                  KRONOLOJİK OLAY ÖRGÜSÜ
+                </span>
+                <h2 style={SERIF} className={`text-xl font-bold mt-0.5 ${karanlik ? 'text-white' : 'text-slate-950'}`}>
+                  {tunelKonu}
+                </h2>
+                {gununNabzi?.topAktorler?.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    {gununNabzi.topAktorler.map((a) => (
+                      <button
+                        key={a}
+                        onClick={() => krizZamanTuneliAc(a, null)}
+                        className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg transition ${
+                          tunelKonu === a
+                            ? karanlik ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 text-white'
+                            : karanlik ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {a}
+                      </button>
+                    ))}
                   </div>
                 )}
-              </>
-            )}
-          </div>
-        ) : haftalik ? (
-          <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/80">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">PAZAR DOSYASI</span>
-            <h2 style={GAZETE_FONTU} className="text-2xl font-bold text-slate-950 leading-tight mt-1 mb-3">{haftalik.hafta_basligi}</h2>
-            <p className="text-sm text-slate-700 leading-relaxed pb-4 border-b border-slate-200">{haftalik.ozet}</p>
-            <div className="divide-y divide-slate-100">
-              {haftalik.temalar?.map((t, i) => (
-                <div key={i} className="py-4">
-                  <h3 style={GAZETE_FONTU} className="font-bold text-base text-slate-900 mb-1.5">{t.baslik}</h3>
-                  <p className="text-[13.5px] text-slate-700 leading-relaxed">{t.detay}</p>
-                </div>
-              ))}
-            </div>
-            {haftalik.gelecek_hafta && (
-              <div className="pt-4 border-t border-slate-200">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1">Gelecek Hafta Gündemi</h4>
-                <p className="text-[13.5px] leading-relaxed text-slate-700">{haftalik.gelecek_hafta}</p>
               </div>
-            )}
-          </div>
-        ) : (
-          <div className="bg-white rounded-xl p-8 text-center text-xs text-slate-500 border border-slate-200/60">Haftalık analiz henüz yayınlanmadı.</div>
-        )}
-      </main>
 
-      {/* KRİZ & GÜNDEM ZAMAN TÜNELİ MODALI */}
-      {zamanTuneliAcik && (
-        <div onClick={() => setZamanTuneliAcik(false)} className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-[#FDFDFC] w-full max-w-xl rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
-              <div className="flex items-center gap-2">
-                <GitCommit className="w-4 h-4 text-blue-700" />
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">KRİZ & OLAY ÖRGÜSÜ ZAMAN TÜNELİ</span>
-                  <h3 style={GAZETE_FONTU} className="text-lg font-bold text-slate-950">{zamanTuneliKonu}</h3>
-                </div>
-              </div>
-              <button onClick={() => setZamanTuneliAcik(false)} className="text-xs font-semibold text-slate-500 hover:text-slate-900">Kapat ✕</button>
-            </div>
-
-            {zamanTuneliYukleniyor ? (
-              <div className="py-10 text-center text-xs text-slate-500">Kronolojik akış oluşturuluyor...</div>
-            ) : zamanTuneliHaberler.length === 0 ? (
-              <div className="py-10 text-center text-xs text-slate-500">Bu başlık için kronolojik kayıt bulunamadı.</div>
-            ) : (
-              <div className="relative border-l-2 border-slate-300 ml-3 pl-5 space-y-5 py-1">
-                {zamanTuneliHaberler.map((zh, idx) => (
-                  <div
-                    key={zh.id}
-                    onClick={() => {
-                      setZamanTuneliAcik(false);
-                      haberiAc(zh);
-                    }}
-                    className="relative cursor-pointer group"
-                  >
-                    <span
-                      className={`w-3 h-3 rounded-full absolute -left-[27px] top-1.5 ring-4 ring-white ${
-                        idx === zamanTuneliHaberler.length - 1 ? 'bg-amber-600' : 'bg-blue-700'
-                      }`}
-                    />
-                    <div className="flex items-center gap-2 text-[10.5px] text-slate-400 mb-0.5">
-                      <span className="font-semibold text-slate-600">
-                        {new Date(zh.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}
-                      </span>
-                      <span>•</span>
-                      <span>{zh.kategori}</span>
-                      {idx === zamanTuneliHaberler.length - 1 && (
-                        <span className="text-[9.5px] font-bold uppercase bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded">Son Durum</span>
-                      )}
+              {tunelYukleniyor ? (
+                <div className="py-10 text-center text-xs text-slate-400">Kronolojik akış oluşturuluyor...</div>
+              ) : tunelHaberler.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">Bu başlık için kronolojik kayıt bulunamadı.</div>
+              ) : (
+                <div className={`relative border-l-2 ml-3 pl-6 space-y-6 ${karanlik ? 'border-slate-800' : 'border-slate-200'}`}>
+                  {tunelHaberler.map((zh, idx) => (
+                    <div
+                      key={zh.id}
+                      onClick={() => haberiAc(zh, 'analiz')}
+                      className="relative cursor-pointer group"
+                    >
+                      <span
+                        className={`w-3 h-3 rounded-full absolute -left-[31px] top-1.5 ring-4 ${
+                          karanlik ? 'ring-[#141820]' : 'ring-white'
+                        } ${idx === tunelHaberler.length - 1 ? 'bg-amber-500' : 'bg-blue-600'}`}
+                      />
+                      <div className="flex items-center gap-2 text-[11px] text-slate-400 mb-1">
+                        <span className={`font-bold ${karanlik ? 'text-slate-200' : 'text-slate-700'}`}>
+                          {new Date(zh.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                        </span>
+                        <span>•</span>
+                        <span>{zh.kategori}</span>
+                        {idx === tunelHaberler.length - 1 && (
+                          <span className={`text-[10px] font-bold px-2 py-0.2 rounded ${
+                            karanlik ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-900'
+                          }`}>Son Durum</span>
+                        )}
+                      </div>
+                      <h3 style={SERIF} className={`text-base font-bold mb-1 transition ${
+                        karanlik ? 'text-white group-hover:text-amber-300' : 'text-slate-950 group-hover:text-blue-800'
+                      }`}>
+                        {zh.baslik}
+                      </h3>
+                      <p className={`text-xs leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-600'}`}>{zh.net_bilgi}</p>
                     </div>
-                    <h4 style={GAZETE_FONTU} className="text-sm font-bold text-slate-900 group-hover:text-blue-800 transition mb-1">
-                      {zh.baslik}
-                    </h4>
-                    <p className="text-xs text-slate-600 leading-relaxed">{zh.net_bilgi}</p>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : haftalik ? (
+            /* PAZAR DOSYASI */
+            <div className={`border rounded-2xl p-6 sm:p-8 space-y-5 ${
+              karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
+            }`}>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">PAZAR DOSYASI • HAFTALIK SENTEZ</span>
+                <h2 style={SERIF} className={`text-2xl font-bold leading-snug mt-1 ${karanlik ? 'text-white' : 'text-slate-950'}`}>
+                  {haftalik.hafta_basligi}
+                </h2>
+              </div>
+              <p className={`text-sm leading-relaxed pb-4 border-b ${
+                karanlik ? 'text-slate-300 border-slate-800' : 'text-slate-700 border-slate-200'
+              }`}>
+                {haftalik.ozet}
+              </p>
+              <div className="space-y-4">
+                {haftalik.temalar?.map((t, i) => (
+                  <div key={i} className={`p-4 rounded-xl border ${
+                    karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/70'
+                  }`}>
+                    <h3 style={SERIF} className={`font-bold text-base mb-1.5 ${karanlik ? 'text-white' : 'text-slate-950'}`}>{t.baslik}</h3>
+                    <p className={`text-[13.5px] leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>{t.detay}</p>
                   </div>
                 ))}
               </div>
+              {haftalik.gelecek_hafta && (
+                <div className={`pt-4 border-t ${karanlik ? 'border-slate-800' : 'border-slate-200'}`}>
+                  <h4 className={`text-xs font-bold uppercase tracking-wider mb-1 ${karanlik ? 'text-amber-300' : 'text-slate-900'}`}>Gelecek Hafta Gündemi</h4>
+                  <p className={`text-[13.5px] leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>{haftalik.gelecek_hafta}</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className={`rounded-2xl p-8 text-center text-xs border ${
+              karanlik ? 'bg-[#141820] border-slate-800 text-slate-400' : 'bg-white border-slate-200/60 text-slate-500'
+            }`}>
+              Haftalık analiz henüz yayınlanmadı.
+            </div>
+          )}
+        </main>
+
+        {/* 3. SAĞ İSTİHBARAT & BRİFİNG PANELİ (4 KOLON) */}
+        <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
+          {/* GÜNÜN 2 DAKİKALIK SESLİ BRİFİNGİ */}
+          <div className={`rounded-2xl p-5 shadow-sm space-y-3.5 border ${
+            karanlik ? 'bg-[#161B24] border-slate-800 text-white' : 'bg-slate-900 border-slate-900 text-white'
+          }`}>
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center shrink-0">
+                <Headphones className="w-4 h-4 text-amber-300" />
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300 block">
+                  SABAH BRİFİNGİ • 09:00
+                </span>
+                <h3 style={SERIF} className="text-base font-bold text-white leading-snug">
+                  Günün Stratejik Özeti
+                </h3>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Son 24 saatin en kritik gelişmelerini, perde arkasındaki kör noktaları ve Türkiye piyasalarına etkisini 2 dakikada dinleyin.
+            </p>
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                onClick={() => sabahBrifingiBaslat(false)}
+                disabled={brifingYukleniyor}
+                className={`flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold transition ${
+                  brifingCalisiyor
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-amber-400 hover:bg-amber-300 text-slate-950'
+                }`}
+              >
+                {brifingCalisiyor ? <Square className="w-3.5 h-3.5 fill-white" /> : <Volume2 className="w-4 h-4" />}
+                <span>{brifingYukleniyor ? 'Hazırlanıyor...' : brifingCalisiyor ? 'Yayını Durdur' : 'Brifingi Dinle'}</span>
+              </button>
+              {brifingMetni && (
+                <button
+                  onClick={() => setBrifingAcik(!brifingAcik)}
+                  className="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition"
+                >
+                  {brifingAcik ? 'Gizle' : 'Metin'}
+                </button>
+              )}
+            </div>
+
+            {brifingAcik && brifingMetni && (
+              <div className="pt-3 border-t border-slate-800 text-xs text-slate-300 leading-relaxed max-h-56 overflow-y-auto">
+                {brifingMetni}
+              </div>
             )}
           </div>
-        </div>
-      )}
+
+          {/* GÜNDEM NABZI & AKTÖR TAKİBİ */}
+          {gununNabzi && gununNabzi.topAktorler.length > 0 && (
+            <div className={`border rounded-2xl p-5 space-y-3.5 ${
+              karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
+            }`}>
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-widest text-slate-400">
+                  <Activity className="w-3.5 h-3.5 text-amber-500" />
+                  <span>GÜNDEM NABZI</span>
+                </span>
+                {gununNabzi.kritikSayisi > 0 && (
+                  <span className={`text-[10.5px] font-bold px-2 py-0.5 rounded-md ${
+                    karanlik ? 'text-amber-300 bg-amber-500/15' : 'text-amber-800 bg-amber-50'
+                  }`}>
+                    {gununNabzi.kritikSayisi} Kritik Eşik
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {gununNabzi.topAktorler.map((aktor) => (
+                  <button
+                    key={aktor}
+                    onClick={() => krizZamanTuneliAc(aktor, null)}
+                    title={`${aktor} Kriz Zaman Tünelini Aç`}
+                    className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg transition ${
+                      karanlik ? 'text-slate-200 bg-slate-800/90 hover:bg-slate-800' : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
+                    }`}
+                  >
+                    <span>{aktor}</span>
+                    <ArrowUpRight className="w-3 h-3 text-slate-400" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAHMİN KARNESİ ÖZETİ */}
+          <div className={`border rounded-2xl p-5 space-y-3 ${
+            karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
+          }`}>
+            <div className="flex items-center justify-between">
+              <span className="text-[10.5px] font-bold uppercase tracking-widest text-slate-400">
+                TAHMİN KARNESİ (30 GÜN)
+              </span>
+              {tahminKarnesi.oran !== null ? (
+                <span className={`text-xs font-bold ${karanlik ? 'text-emerald-400' : 'text-emerald-700'}`}>
+                  %{tahminKarnesi.oran} İsabet
+                </span>
+              ) : (
+                <span className={`text-xs font-bold ${karanlik ? 'text-amber-300' : 'text-amber-800'}`}>
+                  {tahminKarnesi.bekliyor} Takipte
+                </span>
+              )}
+            </div>
+            <p className={`text-xs leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-600'}`}>
+              {tahminKarnesi.tuttu + tahminKarnesi.degisti > 0
+                ? `Son 30 günde sonuçlanan ${tahminKarnesi.tuttu + tahminKarnesi.degisti} öngörüden ${tahminKarnesi.tuttu} tanesi gerçekleşti; ${tahminKarnesi.bekliyor} öngörü takip ediliyor.`
+                : `Sistem şu an ${tahminKarnesi.bekliyor} aktif 30 günlük stratejik öngörüyü yeni gelişmelerle otomatik karşılaştırıyor.`}
+            </p>
+            {tahminKarnesi.sonDogrulananHaber && (
+              <button
+                onClick={() => haberiAc(tahminKarnesi.sonDogrulananHaber, 'etki')}
+                className={`w-full py-2 text-xs font-bold rounded-xl transition ${
+                  karanlik ? 'text-slate-200 bg-slate-800 hover:bg-slate-700' : 'text-slate-800 bg-slate-100 hover:bg-slate-200'
+                }`}
+              >
+                Son Doğrulanan Öngörüyü İncele →
+              </button>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      {/* MOBİL ALT NAVİGASYON BAR */}
+      <nav className={`fixed bottom-0 inset-x-0 z-30 lg:hidden backdrop-blur-md border-t flex items-center justify-around h-14 px-2 ${
+        karanlik ? 'bg-[#12151C]/95 border-slate-800' : 'bg-white/95 border-slate-200'
+      }`}>
+        {[
+          { id: 'gunluk', ad: 'Akış', ikon: LayoutList },
+          { id: 'tunel', ad: 'Tünel', ikon: GitCommit, onClick: () => krizZamanTuneliAc('', null) },
+          { id: 'haftalik', ad: 'Haftalık', ikon: Calendar },
+          { id: 'dosyam', ad: 'Dosyam', ikon: Folder, onClick: () => (kullanici ? setSekme('dosyam') : setAuthModal(true)) },
+        ].map((item) => {
+          const Ikon = item.ikon;
+          const aktif = sekme === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => (item.onClick ? item.onClick() : setSekme(item.id))}
+              className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-lg text-[10px] font-bold transition ${
+                aktif ? (karanlik ? 'text-white' : 'text-slate-950') : 'text-slate-500'
+              }`}
+            >
+              <Ikon className={`w-4 h-4 ${aktif ? (karanlik ? 'text-amber-400' : 'text-blue-700') : ''}`} />
+              <span>{item.ad}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* HESAP OLUŞTURMA / GİRİŞ MODALI */}
       {authModal && (
-        <div onClick={() => setAuthModal(false)} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl">
+        <div onClick={() => setAuthModal(false)} className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className={`w-full max-w-sm rounded-2xl p-6 shadow-2xl border ${
+            karanlik ? 'bg-[#161A22] border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+          }`}>
             <div className="flex items-center justify-between mb-4">
-              <span style={GAZETE_FONTU} className="text-xl font-bold text-slate-950">
+              <span style={SERIF} className="text-xl font-bold">
                 {authMod === 'giris' ? 'Okuyucu Girişi' : 'Hesap Oluştur'}
               </span>
-              <button onClick={() => setAuthModal(false)} className="text-xs text-slate-400 hover:text-slate-900">✕</button>
+              <button onClick={() => setAuthModal(false)} className="text-xs text-slate-400 hover:text-slate-600">✕</button>
             </div>
-            <p className="text-xs text-slate-500 mb-4 leading-relaxed">
+            <p className={`text-xs mb-4 leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-500'}`}>
               {authMod === 'giris'
-                ? 'Kişisel dosyanıza erişmek, beğenmek ve yorum yapmak için giriş yapın.'
-                : 'Size özel analiz önerileri almak ve kişisel arşivinizi oluşturmak için bilgilerinizi girin.'}
+                ? 'Kişisel dosyanıza erişmek, öngörü oylamak ve yorum yapmak için giriş yapın.'
+                : 'Size özel analiz önerileri almak ve araştırma arşivinizi oluşturmak için bilgilerinizi girin.'}
             </p>
             <form onSubmit={authIslem} className="space-y-3">
               {authMod === 'kayit' && (
                 <>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">İsim Soyisim</label>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">İsim Soyisim</label>
                     <input
                       type="text"
                       required
                       placeholder="Örn: Ahmet Yılmaz"
                       value={adSoyad}
                       onChange={(e) => setAdSoyad(e.target.value)}
-                      className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900"
+                      className={`w-full px-3.5 py-2 text-sm border rounded-xl focus:outline-none ${
+                        karanlik ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'border-slate-200 focus:border-slate-900'
+                      }`}
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Doğum Tarihi</label>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">Doğum Tarihi</label>
                     <input
                       type="date"
                       required
                       value={dogumTarihi}
                       onChange={(e) => setDogumTarihi(e.target.value)}
-                      className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900 text-slate-700"
+                      className={`w-full px-3.5 py-2 text-sm border rounded-xl focus:outline-none ${
+                        karanlik ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'border-slate-200 focus:border-slate-900 text-slate-700'
+                      }`}
                     />
                   </div>
                 </>
               )}
               <div>
-                {authMod === 'kayit' && <label className="block text-[11px] font-semibold text-slate-600 mb-1">E-posta</label>}
                 <input
                   type="email"
                   required
                   placeholder="E-posta adresiniz"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900"
+                  className={`w-full px-3.5 py-2 text-sm border rounded-xl focus:outline-none ${
+                    karanlik ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'border-slate-200 focus:border-slate-900'
+                  }`}
                 />
               </div>
               <div>
-                {authMod === 'kayit' && <label className="block text-[11px] font-semibold text-slate-600 mb-1">Şifre</label>}
                 <input
                   type="password"
                   required
@@ -1859,21 +2255,25 @@ export default function PerspektifGazete() {
                   placeholder="Şifreniz (en az 6 karakter)"
                   value={sifre}
                   onChange={(e) => setSifre(e.target.value)}
-                  className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900"
+                  className={`w-full px-3.5 py-2 text-sm border rounded-xl focus:outline-none ${
+                    karanlik ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'border-slate-200 focus:border-slate-900'
+                  }`}
                 />
               </div>
               <button
                 type="submit"
                 disabled={authYukleniyor}
-                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition disabled:opacity-50 mt-1"
+                className={`w-full py-2.5 text-xs font-bold rounded-xl transition disabled:opacity-50 mt-1 ${
+                  karanlik ? 'bg-amber-400 text-slate-950 hover:bg-amber-300' : 'bg-slate-900 hover:bg-slate-800 text-white'
+                }`}
               >
                 {authYukleniyor ? 'İşleniyor...' : authMod === 'giris' ? 'Giriş Yap' : 'Kayıt Ol'}
               </button>
             </form>
-            <div className="mt-4 pt-3 border-t border-slate-100 text-center">
+            <div className={`mt-4 pt-3 border-t text-center ${karanlik ? 'border-slate-800' : 'border-slate-100'}`}>
               <button
                 onClick={() => setAuthMod(authMod === 'giris' ? 'kayit' : 'giris')}
-                className="text-xs font-semibold text-slate-600 hover:text-slate-950"
+                className={`text-xs font-semibold ${karanlik ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-950'}`}
               >
                 {authMod === 'giris' ? 'Hesabınız yok mu? Hemen oluşturun' : 'Zaten hesabınız var mı? Giriş yapın'}
               </button>
@@ -1882,495 +2282,691 @@ export default function PerspektifGazete() {
         </div>
       )}
 
-      {/* MAKALE DETAY MODALI */}
+      {/* SAĞDAN / ALTTAN ANİMASYONLU AÇILAN KESİNTİSİZ ANALİZ ÇEKMECESİ */}
       {detay && (
         <div
           onClick={haberiKapat}
-          className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 transition-all duration-300 ${
-            modalAcik ? 'bg-slate-900/50 backdrop-blur-xs opacity-100' : 'bg-slate-900/0 backdrop-blur-none opacity-0'
+          className={`fixed inset-0 z-50 flex items-end sm:items-stretch justify-end transition-all duration-300 ${
+            modalAcik
+              ? 'bg-slate-950/65 backdrop-blur-xs opacity-100'
+              : 'bg-slate-950/0 backdrop-blur-none opacity-0 pointer-events-none'
           }`}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             style={{ transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)' }}
-            className={`bg-[#FDFDFC] w-full max-w-xl rounded-t-3xl sm:rounded-2xl p-6 sm:p-8 shadow-2xl max-h-[88vh] overflow-y-auto transition-all duration-300 ${
-              modalAcik ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-6'
+            className={`w-full sm:max-w-2xl h-[91vh] sm:h-full rounded-t-[28px] sm:rounded-none shadow-2xl border-t sm:border-t-0 sm:border-l flex flex-col overflow-hidden transition-transform duration-300 will-change-transform ${
+              modalAcik
+                ? 'translate-y-0 sm:translate-x-0'
+                : 'translate-y-full sm:translate-y-0 sm:translate-x-full'
+            } ${
+              karanlik ? 'bg-[#12151C] border-slate-800 text-slate-100' : 'bg-[#FDFDFB] border-slate-200/90 text-slate-900'
             }`}
           >
-            <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5 sm:hidden" />
+            {/* Mobil Tutma Çubuğu */}
+            <div className={`sm:hidden pt-2.5 pb-1 flex justify-center shrink-0 ${karanlik ? 'bg-[#161A22]' : 'bg-white'}`}>
+              <div className={`w-10 h-1 rounded-full ${karanlik ? 'bg-slate-700' : 'bg-slate-300/90'}`} />
+            </div>
 
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200 gap-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-slate-500 truncate">
+            {/* Çekmece Üst Araç Çubuğu */}
+            <div className={`px-5 sm:px-6 h-12 sm:h-14 border-b flex items-center justify-between gap-2 shrink-0 ${
+              karanlik ? 'bg-[#161A22] border-slate-800' : 'bg-white border-slate-200/80'
+            }`}>
+              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 truncate">
                 <span>{detay.kategori}</span>
                 {kaynakAdiBul(detay.kaynak_url) && <span>• {kaynakAdiBul(detay.kaynak_url)}</span>}
               </div>
-              <div className="flex items-center gap-2.5 shrink-0">
+
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <button
                   onClick={sesliOkumaDegistir}
-                  title={sesliOkunuyor ? 'Dinlemeyi Durdur' : 'Analizi Sesli Dinle'}
-                  className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-lg transition ${
-                    sesliOkunuyor ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    sesliOkunuyor
+                      ? 'bg-blue-600 text-white'
+                      : karanlik ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
-                  {sesliOkunuyor ? <Square className="w-3 h-3 fill-blue-700" /> : <Volume2 className="w-3.5 h-3.5" />}
-                  <span>{sesliOkunuyor ? 'Durdur' : 'Dinle'}</span>
+                  {sesliOkunuyor ? <Square className="w-3 h-3 fill-white" /> : <Volume2 className="w-3.5 h-3.5" />}
+                  <span className="hidden sm:inline">{sesliOkunuyor ? 'Durdur' : 'Dinle'}</span>
                 </button>
                 <button
                   onClick={(e) => begeniDegistir(e, detay.id)}
-                  className={`inline-flex items-center gap-1 text-xs font-semibold transition ${
-                    kullaniciBegenileri.has(detay.id) ? 'text-rose-600' : 'text-slate-500 hover:text-slate-900'
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    kullaniciBegenileri.has(detay.id)
+                      ? 'bg-rose-500/15 text-rose-500'
+                      : karanlik ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
-                  <Heart className={`w-3.5 h-3.5 ${kullaniciBegenileri.has(detay.id) ? 'fill-rose-600' : ''}`} />
+                  <Heart className={`w-3.5 h-3.5 ${kullaniciBegenileri.has(detay.id) ? 'fill-rose-500' : ''}`} />
                   <span>{begeniSayilari[detay.id] || 0}</span>
                 </button>
                 <button
-                  onClick={() => arsivDurumuDegistir(detay)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-950"
+                  onClick={(e) => arsivDurumuDegistir(e, detay)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    kayitlarMap[detay.id]?.kayitli
+                      ? karanlik ? 'bg-blue-500/20 text-blue-300' : 'bg-blue-50 text-blue-700'
+                      : karanlik ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
                 >
-                  <Bookmark className={`w-3.5 h-3.5 ${kayitlarMap[detay.id]?.kayitli ? 'text-blue-700 fill-blue-700' : ''}`} />
+                  <Bookmark className={`w-3.5 h-3.5 ${kayitlarMap[detay.id]?.kayitli ? (karanlik ? 'fill-blue-300' : 'fill-blue-700') : ''}`} />
                   <span className="hidden sm:inline">{kayitlarMap[detay.id]?.kayitli ? 'Kayıtlı' : 'Kaydet'}</span>
                 </button>
-                <button onClick={haberiKapat} className="text-xs font-semibold text-slate-500 hover:text-slate-900">Kapat ✕</button>
+                <button
+                  onClick={haberiKapat}
+                  className={`p-1.5 rounded-lg transition ${
+                    karanlik ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-500 hover:text-slate-950 hover:bg-slate-100'
+                  }`}
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
-            {seciliKavram && (
-              <div className="mb-4 p-3.5 bg-blue-50/80 border border-blue-200/80 rounded-xl text-xs relative">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="inline-flex items-center gap-1.5 font-bold text-blue-950 uppercase tracking-wide">
-                    <BookOpen className="w-3.5 h-3.5 text-blue-700" />
-                    <span>{seciliKavram.terim}</span>
-                  </span>
-                  <button onClick={() => setSeciliKavram(null)} className="text-blue-700 hover:text-blue-950 font-bold">✕</button>
-                </div>
-                <p className="text-slate-700 leading-relaxed">{seciliKavram.aciklama}</p>
-              </div>
-            )}
+            {/* Sabit Başlık & Bölüme Atlama Şeridi */}
+            <div className={`px-5 sm:px-6 pt-4 pb-0 border-b shrink-0 ${
+              karanlik ? 'bg-[#0E1117] border-slate-800' : 'bg-[#F8F7F4] border-slate-200'
+            }`}>
+              <h2 style={SERIF} className={`text-lg sm:text-2xl font-bold leading-snug mb-3 ${
+                karanlik ? 'text-white' : 'text-slate-950'
+              }`}>
+                {detay.baslik}
+              </h2>
 
-            <h2 style={GAZETE_FONTU} className="text-xl sm:text-2xl font-bold text-slate-950 leading-snug tracking-tight mb-3">
-              {detay.baslik}
-            </h2>
-
-            <p style={GAZETE_FONTU} className="text-[15px] text-slate-800 italic leading-relaxed pb-5 mb-5 border-b border-slate-200">
-              {detay.net_bilgi}
-            </p>
-
-            {/* ÇOKLU PERSPEKTİF & KÖR NOKTA KUTUSU */}
-            {detay.karsit_tezler && (detay.karsit_tezler.bati_okumasi || detay.karsit_tezler.bolgesel_okuma || detay.karsit_tezler.kor_nokta) && (
-              <div className="mb-6 bg-slate-900 text-white rounded-2xl p-4 shadow-xs">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-300">
-                    <Compass className="w-3.5 h-3.5" />
-                    <span>ÇOKLU PERSPEKTİF & PERDE ARKASI</span>
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-1 bg-slate-800 p-1 rounded-xl mb-3">
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                {[
+                  { id: 'analiz', ad: '01. Analiz & Arka Plan' },
+                  { id: 'perspektif', ad: '02. Çoklu Perspektif' },
+                  { id: 'etki', ad: '03. Somut Etki & Öngörü' },
+                  { id: 'notlar', ad: `04. Notlar & Tartışma (${aktifYorumlar.length})` },
+                ].map((tab) => (
                   <button
-                    type="button"
-                    onClick={() => setPerspektifSekme('kor_nokta')}
-                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 ${
-                      perspektifSekme === 'kor_nokta' ? 'bg-amber-400 text-slate-950' : 'text-slate-300 hover:text-white'
+                    key={tab.id}
+                    onClick={() => bolumeGit(tab.id)}
+                    className={`px-3 py-2 text-xs font-bold whitespace-nowrap border-b-2 transition ${
+                      aktifBolum === tab.id
+                        ? karanlik
+                          ? 'border-amber-400 text-amber-300 bg-[#12151C] rounded-t-lg'
+                          : 'border-slate-950 text-slate-950 bg-white rounded-t-lg'
+                        : 'border-transparent text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    <EyeOff className="w-3 h-3 shrink-0" />
-                    <span>Kör Nokta</span>
+                    {tab.ad}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setPerspektifSekme('bati_okumasi')}
-                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition ${
-                      perspektifSekme === 'bati_okumasi' ? 'bg-white text-slate-950' : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    Batı Okuması
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPerspektifSekme('bolgesel_okuma')}
-                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition ${
-                      perspektifSekme === 'bolgesel_okuma' ? 'bg-white text-slate-950' : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    Karşı Blok
-                  </button>
-                </div>
-                <p className="text-[13px] text-slate-100 leading-relaxed">
-                  {perspektifSekme === 'kor_nokta' && (detay.karsit_tezler.kor_nokta || 'Bu gelişme için özel kör nokta notu bulunmuyor.')}
-                  {perspektifSekme === 'bati_okumasi' && (detay.karsit_tezler.bati_okumasi || 'Batı bloku okuması mevcut değil.')}
-                  {perspektifSekme === 'bolgesel_okuma' && (detay.karsit_tezler.bolgesel_okuma || 'Bölgesel/karşı blok okuması mevcut değil.')}
-                </p>
+                ))}
               </div>
-            )}
+            </div>
 
-            {detay.arka_plan && (
-              <div className="space-y-4 text-[14.5px] text-slate-800 leading-[1.75] mb-6">
-                {detay.arka_plan.split('\n\n').map((paragraf, idx) => {
-                  const temiz = paragraf.trim();
-                  if (idx === 0 && temiz.length > 0) {
-                    return (
-                      <p key={idx}>
-                        <span
-                          style={GAZETE_FONTU}
-                          className="float-left text-[44px] leading-[0.82] font-bold text-slate-950 mr-2.5 mt-1 select-none"
-                        >
-                          {temiz.charAt(0)}
-                        </span>
-                        {kavramliMetinRender(temiz.slice(1))}
-                      </p>
-                    );
-                  }
-                  return <p key={idx}>{kavramliMetinRender(temiz)}</p>;
-                })}
-              </div>
-            )}
-
-            {/* SOMUT ETKİ & KAZANAN/KAYBEDEN MATRİSİ */}
-            {detay.somut_etki && (detay.somut_etki.turkiye_etkisi || detay.somut_etki.cuzdan_etkisi) && (
-              <div className="mb-6 bg-slate-50 border border-slate-200/90 rounded-2xl p-4 space-y-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 block">
-                  SOMUT ETKİ ANALİZİ
-                </span>
-                {detay.somut_etki.turkiye_etkisi && (
-                  <div className="text-xs leading-relaxed">
-                    <span className="font-bold text-rose-800 mr-1.5">Türkiye & Piyasalar:</span>
-                    <span className="text-slate-800">{detay.somut_etki.turkiye_etkisi}</span>
-                  </div>
-                )}
-                {detay.somut_etki.cuzdan_etkisi && (
-                  <div className="text-xs leading-relaxed">
-                    <span className="font-bold text-emerald-800 mr-1.5">Cüzdan & Gündelik Hayat:</span>
-                    <span className="text-slate-800">{detay.somut_etki.cuzdan_etkisi}</span>
-                  </div>
-                )}
-                {(detay.somut_etki.kazananlar?.length > 0 || detay.somut_etki.kaybedenler?.length > 0) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-200/70">
-                    {detay.somut_etki.kazananlar?.length > 0 && (
-                      <div className="bg-emerald-50/70 border border-emerald-200/70 rounded-xl p-2.5">
-                        <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-800 mb-1">
-                          <TrendingUp className="w-3 h-3" />
-                          <span>Kazananlar</span>
-                        </div>
-                        <ul className="text-[11.5px] text-slate-800 space-y-0.5">
-                          {detay.somut_etki.kazananlar.map((k, idx) => <li key={idx}>• {k}</li>)}
-                        </ul>
-                      </div>
-                    )}
-                    {detay.somut_etki.kaybedenler?.length > 0 && (
-                      <div className="bg-rose-50/70 border border-rose-200/70 rounded-xl p-2.5">
-                        <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-rose-800 mb-1">
-                          <TrendingDown className="w-3 h-3" />
-                          <span>Kaybedenler</span>
-                        </div>
-                        <ul className="text-[11.5px] text-slate-800 space-y-0.5">
-                          {detay.somut_etki.kaybedenler.map((k, idx) => <li key={idx}>• {k}</li>)}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 30 GÜNLÜK ÖNGÖRÜ & OKUYUCU OYLAMASI */}
-            {detay.ongoruler?.tahmin && (
-              <div className="mb-6 bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-amber-900">
-                    30 GÜNLÜK STRATEJİK ÖNGÖRÜ
+            {/* Kesintisiz Kaydırılabilir Okuma Alanı */}
+            <div
+              onScroll={cekmeceKaydirildi}
+              className="flex-1 overflow-y-auto p-5 sm:p-8 space-y-10 scroll-smooth"
+            >
+              {/* BÖLÜM 01: ANALİZ & ARKA PLAN */}
+              <section id="bolum-analiz" className="scroll-mt-4 space-y-5">
+                <div className="flex items-center gap-3">
+                  <span className={`text-[11px] font-black tracking-widest uppercase px-2.5 py-1 rounded ${
+                    karanlik ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 text-white'
+                  }`}>
+                    01
                   </span>
-                  {detay.ongoruler.durum === 'tuttu' && (
-                    <span className="text-[10px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-full">Öngörü Tuttu</span>
-                  )}
-                  {detay.ongoruler.durum === 'degisti' && (
-                    <span className="text-[10px] font-bold bg-slate-700 text-white px-2 py-0.5 rounded-full">Senaryo Değişti</span>
-                  )}
-                  {(!detay.ongoruler.durum || detay.ongoruler.durum === 'bekliyor') && (
-                    <span className="text-[10px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">Takipte</span>
-                  )}
-                </div>
-                <p className="text-xs font-medium text-slate-900 leading-relaxed mb-3">{detay.ongoruler.tahmin}</p>
-
-                {/* Okuyucu Oylama Çubuğu */}
-                <div className="pt-2.5 border-t border-amber-200/60">
-                  <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 mb-1.5">
-                    <span>OKUYUCU NABZI</span>
-                    <span>{toplamOy > 0 ? `${toplamOy} oy` : 'İlk oyu sen ver'}</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => ongoruOyVer('katiliyorum')}
-                      disabled={oyIsleniyor}
-                      className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold border transition ${
-                        kullaniciOngoruOyu === 'katiliyorum'
-                          ? 'bg-emerald-700 text-white border-emerald-700'
-                          : 'bg-white text-slate-800 border-amber-200 hover:bg-emerald-50'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-1.5">
-                        <ThumbsUp className="w-3.5 h-3.5" />
-                        <span>Katılıyorum</span>
-                      </span>
-                      {toplamOy > 0 && <span className="text-[11px]">%{katiliyorumYuzde}</span>}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => ongoruOyVer('gerceklesmez')}
-                      disabled={oyIsleniyor}
-                      className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold border transition ${
-                        kullaniciOngoruOyu === 'gerceklesmez'
-                          ? 'bg-rose-700 text-white border-rose-700'
-                          : 'bg-white text-slate-800 border-amber-200 hover:bg-rose-50'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-1.5">
-                        <ThumbsDown className="w-3.5 h-3.5" />
-                        <span>Gerçekleşmez</span>
-                      </span>
-                      {toplamOy > 0 && <span className="text-[11px]">%{gerceklesmezYuzde}</span>}
-                    </button>
-                  </div>
+                  <span className={`text-xs font-bold uppercase tracking-widest ${karanlik ? 'text-slate-200' : 'text-slate-900'}`}>
+                    Analiz & Jeopolitik Arka Plan
+                  </span>
+                  <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
                 </div>
 
-                {detay.ongoruler.kanit && (
-                  <p className="text-[11.5px] text-slate-700 mt-2.5 pt-2 border-t border-amber-200/70 italic">
-                    Doğrulama Notu: {detay.ongoruler.kanit}
+                <div className={`border rounded-xl p-4 ${
+                  karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/80'
+                }`}>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block mb-1">
+                    NET BİLGİ / ÖZET
+                  </span>
+                  <p style={SERIF} className={`text-[15px] italic leading-relaxed ${karanlik ? 'text-slate-100' : 'text-slate-900'}`}>
+                    {detay.net_bilgi}
                   </p>
+                </div>
+
+                {seciliKavram && (
+                  <div className={`p-4 border rounded-xl text-xs ${
+                    karanlik ? 'bg-amber-500/10 border-amber-500/30' : 'bg-blue-50/90 border-blue-200'
+                  }`}>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className={`font-bold uppercase tracking-wider flex items-center gap-1.5 ${
+                        karanlik ? 'text-amber-300' : 'text-blue-950'
+                      }`}>
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>Kavram Sözlüğü: {seciliKavram.terim}</span>
+                      </span>
+                      <button onClick={() => setSeciliKavram(null)} className="font-bold">✕</button>
+                    </div>
+                    <p className={`leading-relaxed ${karanlik ? 'text-slate-200' : 'text-slate-700'}`}>{seciliKavram.aciklama}</p>
+                  </div>
                 )}
-              </div>
-            )}
 
-            {detay.olasi_etkiler?.length > 0 && (
-              <div className="pt-4 border-t border-slate-200 mb-5">
-                <h3 style={GAZETE_FONTU} className="text-sm font-bold text-slate-950 mb-2">Stratejik Yansımalar</h3>
-                <ul className="space-y-1.5 text-[13.5px] text-slate-700 leading-relaxed">
-                  {detay.olasi_etkiler.map((e, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <span className="text-slate-400 font-bold">—</span>
-                      <span>{e}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+                {detay.arka_plan && (
+                  <div className={`space-y-4 text-[15px] leading-[1.8] ${karanlik ? 'text-slate-300' : 'text-slate-800'}`}>
+                    {detay.arka_plan.split('\n\n').map((paragraf, idx) => {
+                      const temiz = paragraf.trim();
+                      return (
+                        <p key={idx}>
+                          {idx === 0 && temiz.length > 0 && (
+                            <span style={SERIF} className={`float-left text-[46px] leading-[0.82] font-bold mr-3 mt-1 select-none ${
+                              karanlik ? 'text-white' : 'text-slate-950'
+                            }`}>
+                              {temiz.charAt(0)}
+                            </span>
+                          )}
+                          {kavramliMetinRender(idx === 0 ? temiz.slice(1) : temiz)}
+                        </p>
+                      );
+                    })}
+                  </div>
+                )}
 
-            {/* Aktörler ve Kriz Zaman Tüneli Tetikleyicisi */}
-            {detay.kilit_aktorler?.length > 0 && (
-              <div className="pt-3 border-t border-slate-200 mb-5">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">AKTÖRLER & DOSYA ZAMAN TÜNELİ:</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
-                  {detay.kilit_aktorler.slice(0, 4).map((a, i) => {
-                    const { isim, rol } = aktorKisalt(a);
-                    return (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => krizZamanTuneliAc(isim, detay)}
-                        title={`${isim} kronolojik zaman tünelini aç`}
-                        className="inline-flex items-center gap-1 bg-slate-100 hover:bg-blue-50 hover:text-blue-900 px-2.5 py-1 rounded-lg text-slate-800 transition cursor-pointer"
-                      >
-                        <GitCommit className="w-3 h-3 text-blue-700 shrink-0" />
-                        <span className="font-semibold">{isim}</span>
-                        {rol && <span className="text-[10px] text-slate-500">({rol})</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+                {detay.olasi_etkiler?.length > 0 && (
+                  <div className="pt-2">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block mb-2">
+                      STRATEJİK YANSIMALAR
+                    </span>
+                    <ul className={`space-y-1.5 text-[13.5px] leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>
+                      {detay.olasi_etkiler.map((e, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="text-slate-400 font-bold">—</span>
+                          <span>{e}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-            {iliskiliGecmisHaberler.length > 0 && (
-              <div className="pt-4 border-t border-slate-200 mb-5">
-                <div className="flex items-center justify-between mb-2.5">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    <History className="w-3.5 h-3.5 text-slate-400" />
-                    <span>SÜRECİN ÖNCEKİ ADIMLARI</span>
+                {detay.kilit_aktorler?.length > 0 && (
+                  <div className="pt-2">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block mb-2">
+                      KİLİT AKTÖRLER (ZAMAN TÜNELİNİ AÇMAK İÇİN TIKLAYIN)
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {detay.kilit_aktorler.slice(0, 5).map((a, i) => {
+                        const { isim, rol } = aktorKisalt(a);
+                        return (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => {
+                              haberiKapat();
+                              krizZamanTuneliAc(isim, detay);
+                            }}
+                            className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition ${
+                              karanlik
+                                ? 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                                : 'bg-slate-100 hover:bg-blue-50 hover:text-blue-900 text-slate-800'
+                            }`}
+                          >
+                            <GitCommit className="w-3 h-3 text-blue-500" />
+                            <span>{isim}</span>
+                            {rol && <span className="text-[10.5px] text-slate-400">({rol})</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* BÖLÜM 02: ÇOKLU PERSPEKTİF & KÖR NOKTA */}
+              {detay.karsit_tezler && (detay.karsit_tezler.bati_okumasi || detay.karsit_tezler.bolgesel_okuma || detay.karsit_tezler.kor_nokta) && (
+                <section id="bolum-perspektif" className={`scroll-mt-4 pt-6 border-t-2 space-y-4 ${
+                  karanlik ? 'border-slate-800' : 'border-slate-200/80'
+                }`}>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[11px] font-black tracking-widest uppercase px-2.5 py-1 rounded bg-amber-400 text-slate-950">
+                      02
+                    </span>
+                    <span className={`text-xs font-bold uppercase tracking-widest ${karanlik ? 'text-slate-200' : 'text-slate-900'}`}>
+                      Çoklu Perspektif & Medyanın Kör Noktası
+                    </span>
+                    <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
+                  </div>
+
+                  {detay.karsit_tezler.kor_nokta && (
+                    <div className={`rounded-2xl p-5 sm:p-6 space-y-2.5 border ${
+                      karanlik ? 'bg-[#181D27] border-amber-500/30 text-white' : 'bg-slate-900 border-slate-900 text-white'
+                    }`}>
+                      <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-widest text-amber-300">
+                        <EyeOff className="w-4 h-4" />
+                        <span>MEDYANIN KÖR NOKTASI — PERDE ARKASI</span>
+                      </span>
+                      <p style={SERIF} className="text-[15px] sm:text-base text-slate-100 leading-relaxed">
+                        {detay.karsit_tezler.kor_nokta}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {detay.karsit_tezler.bati_okumasi && (
+                      <div className={`p-4 rounded-2xl border space-y-1.5 ${
+                        karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/90'
+                      }`}>
+                        <div className={`text-[10.5px] font-bold uppercase tracking-wider ${
+                          karanlik ? 'text-blue-400' : 'text-blue-900'
+                        }`}>
+                          Batı & Küresel Piyasa Okuması
+                        </div>
+                        <p className={`text-xs sm:text-[13px] leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>
+                          {detay.karsit_tezler.bati_okumasi}
+                        </p>
+                      </div>
+                    )}
+                    {detay.karsit_tezler.bolgesel_okuma && (
+                      <div className={`p-4 rounded-2xl border space-y-1.5 ${
+                        karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/90'
+                      }`}>
+                        <div className={`text-[10.5px] font-bold uppercase tracking-wider ${
+                          karanlik ? 'text-amber-300' : 'text-amber-900'
+                        }`}>
+                          Bölgesel & Karşı Blok Perspektifi
+                        </div>
+                        <p className={`text-xs sm:text-[13px] leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>
+                          {detay.karsit_tezler.bolgesel_okuma}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {/* BÖLÜM 03: SOMUT ETKİ & 30 GÜNLÜK ÖNGÖRÜ */}
+              <section id="bolum-etki" className={`scroll-mt-4 pt-6 border-t-2 space-y-4 ${
+                karanlik ? 'border-slate-800' : 'border-slate-200/80'
+              }`}>
+                <div className="flex items-center gap-3">
+                  <span className="text-[11px] font-black tracking-widest uppercase px-2.5 py-1 rounded bg-rose-700 text-white">
+                    03
                   </span>
-                  {detay.kilit_aktorler?.[0] && (
+                  <span className={`text-xs font-bold uppercase tracking-widest ${karanlik ? 'text-slate-200' : 'text-slate-900'}`}>
+                    Somut Etki Analizi & 30 Günlük Öngörü
+                  </span>
+                  <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
+                </div>
+
+                {detay.somut_etki && (detay.somut_etki.turkiye_etkisi || detay.somut_etki.cuzdan_etkisi) && (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      {detay.somut_etki.turkiye_etkisi && (
+                        <div className={`p-4 rounded-2xl border ${
+                          karanlik ? 'bg-rose-500/10 border-rose-500/25' : 'bg-rose-50/60 border-rose-200/80'
+                        }`}>
+                          <span className={`text-[10.5px] font-bold uppercase tracking-wider block mb-1.5 ${
+                            karanlik ? 'text-rose-300' : 'text-rose-800'
+                          }`}>
+                            TÜRKİYE & DIŞ POLİTİKA ETKİSİ
+                          </span>
+                          <p className={`text-xs sm:text-[13px] leading-relaxed ${karanlik ? 'text-slate-200' : 'text-slate-800'}`}>
+                            {detay.somut_etki.turkiye_etkisi}
+                          </p>
+                        </div>
+                      )}
+                      {detay.somut_etki.cuzdan_etkisi && (
+                        <div className={`p-4 rounded-2xl border ${
+                          karanlik ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-emerald-50/60 border-emerald-200/80'
+                        }`}>
+                          <span className={`text-[10.5px] font-bold uppercase tracking-wider block mb-1.5 ${
+                            karanlik ? 'text-emerald-300' : 'text-emerald-800'
+                          }`}>
+                            CÜZDAN & GÜNDELİK HAYAT YANSIMASI
+                          </span>
+                          <p className={`text-xs sm:text-[13px] leading-relaxed ${karanlik ? 'text-slate-200' : 'text-slate-800'}`}>
+                            {detay.somut_etki.cuzdan_etkisi}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {(detay.somut_etki.kazananlar?.length > 0 || detay.somut_etki.kaybedenler?.length > 0) && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {detay.somut_etki.kazananlar?.length > 0 && (
+                          <div className={`p-4 rounded-2xl border ${
+                            karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-white border-slate-200/90'
+                          }`}>
+                            <div className={`flex items-center gap-1.5 text-xs font-bold mb-2 ${
+                              karanlik ? 'text-emerald-400' : 'text-emerald-800'
+                            }`}>
+                              <TrendingUp className="w-4 h-4" />
+                              <span>Kazananlar</span>
+                            </div>
+                            <ul className={`space-y-1.5 text-xs ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>
+                              {detay.somut_etki.kazananlar.map((k, i) => (
+                                <li key={i} className="flex items-start gap-2">
+                                  <span className="text-emerald-500 font-bold">+</span>
+                                  <span>{k}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {detay.somut_etki.kaybedenler?.length > 0 && (
+                          <div className={`p-4 rounded-2xl border ${
+                            karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-white border-slate-200/90'
+                          }`}>
+                            <div className={`flex items-center gap-1.5 text-xs font-bold mb-2 ${
+                              karanlik ? 'text-rose-400' : 'text-rose-800'
+                            }`}>
+                              <TrendingDown className="w-4 h-4" />
+                              <span>Kaybedenler</span>
+                            </div>
+                            <ul className={`space-y-1.5 text-xs ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>
+                              {detay.somut_etki.kaybedenler.map((k, i) => (
+                                <li key={i} className="flex items-start gap-2">
+                                  <span className="text-rose-500 font-bold">−</span>
+                                  <span>{k}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {detay.ongoruler?.tahmin && (
+                  <div className={`p-5 rounded-2xl border space-y-4 ${
+                    karanlik ? 'bg-[#1A1916] border-amber-500/35' : 'bg-[#FFFDF9] border-amber-300/90'
+                  }`}>
+                    <div className="flex items-center justify-between">
+                      <span className={`text-[10.5px] font-bold uppercase tracking-widest ${
+                        karanlik ? 'text-amber-300' : 'text-amber-900'
+                      }`}>
+                        30 GÜNLÜK STRATEJİK ÖNGÖRÜ
+                      </span>
+                      <span className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full ${
+                        detay.ongoruler.durum === 'tuttu'
+                          ? 'bg-emerald-600 text-white'
+                          : detay.ongoruler.durum === 'degisti'
+                          ? 'bg-slate-700 text-white'
+                          : karanlik ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-900'
+                      }`}>
+                        {detay.ongoruler.durum === 'tuttu' ? 'Öngörü Tuttu' : detay.ongoruler.durum === 'degisti' ? 'Senaryo Değişti' : 'Takipte'}
+                      </span>
+                    </div>
+
+                    <p style={SERIF} className={`text-[15px] font-bold leading-relaxed ${karanlik ? 'text-white' : 'text-slate-950'}`}>
+                      “{detay.ongoruler.tahmin}”
+                    </p>
+
+                    <div className={`pt-3 border-t space-y-2.5 ${karanlik ? 'border-slate-800' : 'border-amber-200/70'}`}>
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400">
+                        <span>OKUYUCU NABZI OYLAMASI</span>
+                        <span>{toplamOy > 0 ? `${toplamOy} oy` : 'İlk oyu sen ver'}</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => ongoruOyVer('katiliyorum')}
+                          disabled={oyIsleniyor}
+                          className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold border transition ${
+                            kullaniciOngoruOyu === 'katiliyorum'
+                              ? 'bg-emerald-700 text-white border-emerald-700'
+                              : karanlik
+                              ? 'bg-[#12151C] text-slate-200 border-slate-700 hover:border-emerald-500/50'
+                              : 'bg-white text-slate-800 border-amber-200 hover:bg-emerald-50'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <ThumbsUp className="w-3.5 h-3.5" />
+                            <span>Katılıyorum</span>
+                          </span>
+                          {toplamOy > 0 && <span>%{katiliyorumYuzde}</span>}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => ongoruOyVer('gerceklesmez')}
+                          disabled={oyIsleniyor}
+                          className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold border transition ${
+                            kullaniciOngoruOyu === 'gerceklesmez'
+                              ? 'bg-rose-700 text-white border-rose-700'
+                              : karanlik
+                              ? 'bg-[#12151C] text-slate-200 border-slate-700 hover:border-rose-500/50'
+                              : 'bg-white text-slate-800 border-amber-200 hover:bg-rose-50'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <ThumbsDown className="w-3.5 h-3.5" />
+                            <span>Gerçekleşmez</span>
+                          </span>
+                          {toplamOy > 0 && <span>%{gerceklesmezYuzde}</span>}
+                        </button>
+                      </div>
+                    </div>
+
+                    {detay.ongoruler.kanit && (
+                      <p className={`text-xs pt-2 border-t italic ${
+                        karanlik ? 'border-slate-800 text-slate-300' : 'border-amber-200/70 text-slate-700'
+                      }`}>
+                        Doğrulama Notu: {detay.ongoruler.kanit}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {iliskiliGecmisHaberler.length > 0 && (
+                  <div className="pt-2">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                      <History className="w-3.5 h-3.5" />
+                      <span>SÜRECİN ÖNCEKİ ADIMLARI</span>
+                    </span>
+                    <div className={`space-y-2 border-l-2 pl-3 ml-1 ${karanlik ? 'border-slate-800' : 'border-slate-200'}`}>
+                      {iliskiliGecmisHaberler.map((gh) => (
+                        <div key={gh.id} onClick={() => haberiAc(gh, 'analiz')} className="cursor-pointer group">
+                          <span className="text-[10px] text-slate-400 block">
+                            {new Date(gh.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} • {gh.kategori}
+                          </span>
+                          <p style={SERIF} className={`text-xs font-bold transition ${
+                            karanlik ? 'text-slate-200 group-hover:text-amber-300' : 'text-slate-800 group-hover:text-blue-800'
+                          }`}>
+                            {gh.baslik}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* BÖLÜM 04: ARAŞTIRMA NOTU, KLASÖR & TARTIŞMA */}
+              <section id="bolum-notlar" className={`scroll-mt-4 pt-6 border-t-2 space-y-5 ${
+                karanlik ? 'border-slate-800' : 'border-slate-200/80'
+              }`}>
+                <div className="flex items-center gap-3">
+                  <span className="text-[11px] font-black tracking-widest uppercase px-2.5 py-1 rounded bg-blue-700 text-white">
+                    04
+                  </span>
+                  <span className={`text-xs font-bold uppercase tracking-widest ${karanlik ? 'text-slate-200' : 'text-slate-900'}`}>
+                    Araştırma Notu & Okuyucu Tartışması
+                  </span>
+                  <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
+                </div>
+
+                {/* Kişisel Araştırma Notu & Klasör */}
+                <div className={`p-5 rounded-2xl border space-y-3 ${
+                  karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/90'
+                }`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10.5px] font-bold uppercase tracking-widest text-slate-400">
+                      KİŞİSEL ARAŞTIRMA NOTU & KLASÖR
+                    </span>
+                    {kullanici && (
+                      <div className="flex items-center gap-1.5">
+                        <Folder className={`w-3.5 h-3.5 ${karanlik ? 'text-blue-400' : 'text-blue-700'}`} />
+                        <select
+                          value={aktifKlasor}
+                          onChange={(e) => {
+                            if (e.target.value === '__yeni__') {
+                              setYeniKlasorInputAcik(true);
+                            } else {
+                              klasorDegistir(e.target.value);
+                            }
+                          }}
+                          className={`text-xs font-bold border rounded-lg px-2.5 py-1 focus:outline-none ${
+                            karanlik ? 'bg-[#12151C] border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800'
+                          }`}
+                        >
+                          {dosyamKlasorleri.map((k) => (
+                            <option key={k} value={k}>{k}</option>
+                          ))}
+                          {!dosyamKlasorleri.includes(aktifKlasor) && (
+                            <option value={aktifKlasor}>{aktifKlasor}</option>
+                          )}
+                          <option value="__yeni__">+ Yeni Klasör...</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+
+                  {kullanici && yeniKlasorInputAcik && (
+                    <div className="flex items-center gap-1.5">
+                      <FolderPlus className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                      <input
+                        type="text"
+                        value={yeniKlasorAdi}
+                        onChange={(e) => setYeniKlasorAdi(e.target.value)}
+                        placeholder="Örn: Ortadoğu Krizi, Tez Kaynakları..."
+                        className={`flex-1 px-2.5 py-1 text-xs border rounded-lg focus:outline-none ${
+                          karanlik ? 'bg-[#12151C] border-slate-700 text-white' : 'bg-white border-slate-300'
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (yeniKlasorAdi.trim()) {
+                            klasorDegistir(yeniKlasorAdi.trim());
+                            setYeniKlasorInputAcik(false);
+                            setYeniKlasorAdi('');
+                          }
+                        }}
+                        className="px-2.5 py-1 bg-blue-700 text-white text-[11px] font-bold rounded-lg"
+                      >
+                        Ekle
+                      </button>
+                      <button type="button" onClick={() => setYeniKlasorInputAcik(false)} className="text-xs text-slate-400 px-1">✕</button>
+                    </div>
+                  )}
+
+                  {kullanici ? (
+                    <>
+                      <textarea
+                        rows={3}
+                        value={aktifNot}
+                        onChange={(e) => setAktifNot(e.target.value)}
+                        placeholder="Bu analizle ilgili tez, makale veya ders notunuzu buraya yazın..."
+                        className={`w-full p-3 text-xs sm:text-[13px] border rounded-xl focus:outline-none ${
+                          karanlik
+                            ? 'bg-[#12151C] border-slate-700 text-slate-100 focus:border-amber-400'
+                            : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
+                        }`}
+                      />
+                      <div className="flex justify-end">
+                        <button
+                          onClick={notuKaydet}
+                          disabled={notKaydediliyor}
+                          className={`px-4 py-2 text-xs font-bold rounded-xl transition ${
+                            karanlik ? 'bg-amber-400 text-slate-950 hover:bg-amber-300' : 'bg-slate-900 hover:bg-slate-800 text-white'
+                          }`}
+                        >
+                          {notKaydediliyor ? 'Kaydediliyor...' : 'Notu Kaydet'}
+                        </button>
+                      </div>
+                    </>
+                  ) : (
                     <button
-                      type="button"
-                      onClick={() => krizZamanTuneliAc(detay.kilit_aktorler[0].split('(')[0].trim(), detay)}
-                      className="text-[10.5px] font-bold text-blue-700 hover:underline"
+                      onClick={() => setAuthModal(true)}
+                      className="text-xs text-slate-400 hover:text-amber-400 underline underline-offset-4"
                     >
-                      Tam Zaman Tüneli →
+                      Bu habere özel not almak ve klasörlemek için giriş yapın.
                     </button>
                   )}
                 </div>
-                <div className="space-y-2 border-l-2 border-slate-200 pl-3 ml-1">
-                  {iliskiliGecmisHaberler.map((gh) => (
-                    <div
-                      key={gh.id}
-                      onClick={() => haberiAc(gh)}
-                      className="cursor-pointer group"
-                    >
-                      <span className="text-[10px] text-slate-400 block">
-                        {new Date(gh.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} • {gh.kategori}
-                      </span>
-                      <p style={GAZETE_FONTU} className="text-xs font-bold text-slate-800 group-hover:text-blue-800 transition">
-                        {gh.baslik}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
-            {/* Yorumlar */}
-            <div className="pt-4 border-t border-slate-200 mb-5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2.5">
-                DEĞERLENDİRME & YORUMLAR ({aktifYorumlar.length})
-              </span>
+                {/* Yorumlar */}
+                <div className="space-y-3 pb-4">
+                  <span className="text-[10.5px] font-bold uppercase tracking-widest text-slate-400 block">
+                    OKUYUCU DEĞERLENDİRMELERİ ({aktifYorumlar.length})
+                  </span>
 
-              {aktifYorumlar.length > 0 && (
-                <div className="space-y-2.5 mb-3">
-                  {aktifYorumlar.map((y) => (
-                    <div key={y.id} className="bg-slate-50/90 border border-slate-200/60 rounded-xl p-3 text-xs">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="font-bold text-slate-800">{y.yazar_adi}</span>
-                        <div className="flex items-center gap-2 text-[10px] text-slate-400">
-                          <span>{new Date(y.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span>
-                          {kullanici?.id === y.user_id && (
-                            <button onClick={() => yorumSil(y.id)} title="Sil" className="text-slate-400 hover:text-rose-600">
-                              <Trash2 className="w-3 h-3" />
-                            </button>
-                          )}
+                  <div className="space-y-2.5">
+                    {aktifYorumlar.length === 0 ? (
+                      <p className="text-xs text-slate-500 py-1">Henüz değerlendirme yapılmamış. İlk yorumu siz ekleyin.</p>
+                    ) : (
+                      aktifYorumlar.map((y) => (
+                        <div key={y.id} className={`p-3.5 rounded-xl border text-xs space-y-1 ${
+                          karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-white border-slate-200/80'
+                        }`}>
+                          <div className="flex items-center justify-between">
+                            <span className={`font-bold ${karanlik ? 'text-white' : 'text-slate-900'}`}>{y.yazar_adi}</span>
+                            <div className="flex items-center gap-2 text-[10.5px] text-slate-400">
+                              <span>{new Date(y.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span>
+                              {kullanici?.id === y.user_id && (
+                                <button onClick={() => yorumSil(y.id)} title="Sil" className="text-slate-400 hover:text-rose-500">
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <p className={`leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>{y.yorum}</p>
                         </div>
-                      </div>
-                      <p className="text-slate-700 leading-relaxed">{y.yorum}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
+                      ))
+                    )}
+                  </div>
 
-              {kullanici ? (
-                <form onSubmit={yorumEkle} className="flex gap-2">
-                  <input
-                    type="text"
-                    value={yeniYorum}
-                    onChange={(e) => setYeniYorum(e.target.value)}
-                    placeholder="Analiz hakkında görüşünüzü yazın..."
-                    className="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900"
-                  />
-                  <button
-                    type="submit"
-                    disabled={yorumGonderiliyor || !yeniYorum.trim()}
-                    className="px-3.5 py-2 bg-slate-900 text-white text-[11px] font-bold rounded-xl hover:bg-slate-800 transition disabled:opacity-40"
-                  >
-                    Gönder
-                  </button>
-                </form>
-              ) : (
-                <button
-                  onClick={() => setAuthModal(true)}
-                  className="text-xs text-slate-500 hover:text-slate-900 underline underline-offset-4"
-                >
-                  Yorum yapmak ve beğenmek için giriş yapın.
-                </button>
-              )}
-            </div>
-
-            {/* Klasör Seçimi ve Kişisel Araştırma Notu */}
-            <div className="pt-4 border-t border-slate-200 mb-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">DOSYA KLASÖRÜ & ARAŞTIRMA NOTU</span>
-                {kullanici && (
-                  <div className="flex items-center gap-1.5">
-                    <Folder className="w-3 h-3 text-blue-700" />
-                    <select
-                      value={aktifKlasor}
-                      onChange={(e) => {
-                        if (e.target.value === '__yeni__') {
-                          setYeniKlasorInputAcik(true);
-                        } else {
-                          klasorDegistir(e.target.value);
-                        }
-                      }}
-                      className="text-[11px] font-semibold text-slate-800 bg-slate-100 border border-slate-200 rounded-md px-2 py-0.5 focus:outline-none"
+                  {kullanici ? (
+                    <form onSubmit={yorumEkle} className="flex gap-2 pt-2">
+                      <input
+                        type="text"
+                        value={yeniYorum}
+                        onChange={(e) => setYeniYorum(e.target.value)}
+                        placeholder="Analiz hakkında görüşünüzü paylaşın..."
+                        className={`flex-1 px-3.5 py-2.5 text-xs border rounded-xl focus:outline-none ${
+                          karanlik
+                            ? 'bg-[#181C25] border-slate-700 text-slate-100 focus:border-amber-400'
+                            : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
+                        }`}
+                      />
+                      <button
+                        type="submit"
+                        disabled={yorumGonderiliyor || !yeniYorum.trim()}
+                        className={`px-4 py-2.5 text-xs font-bold rounded-xl transition disabled:opacity-40 ${
+                          karanlik ? 'bg-amber-400 text-slate-950 hover:bg-amber-300' : 'bg-slate-900 text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        Gönder
+                      </button>
+                    </form>
+                  ) : (
+                    <button
+                      onClick={() => setAuthModal(true)}
+                      className="text-xs text-slate-400 hover:text-amber-400 underline underline-offset-4"
                     >
-                      {dosyamKlasorleri.map((k) => (
-                        <option key={k} value={k}>{k}</option>
-                      ))}
-                      {!dosyamKlasorleri.includes(aktifKlasor) && (
-                        <option value={aktifKlasor}>{aktifKlasor}</option>
-                      )}
-                      <option value="__yeni__">+ Yeni Klasör Oluştur...</option>
-                    </select>
+                      Yorum yapmak ve beğenmek için giriş yapın.
+                    </button>
+                  )}
+                </div>
+
+                {detay.kaynak_url && (
+                  <div className={`pt-4 border-t flex justify-end ${karanlik ? 'border-slate-800' : 'border-slate-200'}`}>
+                    <a
+                      href={detay.kaynak_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-1.5 text-xs font-semibold underline underline-offset-4 ${
+                        karanlik ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-950'
+                      }`}
+                    >
+                      <span>Orijinal Kaynak</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
                   </div>
                 )}
-              </div>
-
-              {kullanici && yeniKlasorInputAcik && (
-                <div className="flex items-center gap-1.5 mb-2.5">
-                  <FolderPlus className="w-3.5 h-3.5 text-blue-700 shrink-0" />
-                  <input
-                    type="text"
-                    value={yeniKlasorAdi}
-                    onChange={(e) => setYeniKlasorAdi(e.target.value)}
-                    placeholder="Örn: Ortadoğu Krizi, Tez Kaynakları..."
-                    className="flex-1 px-2.5 py-1 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (yeniKlasorAdi.trim()) {
-                        klasorDegistir(yeniKlasorAdi.trim());
-                        setYeniKlasorInputAcik(false);
-                        setYeniKlasorAdi('');
-                      }
-                    }}
-                    className="px-2.5 py-1 bg-blue-700 text-white text-[11px] font-bold rounded-lg"
-                  >
-                    Ekle
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setYeniKlasorInputAcik(false)}
-                    className="text-xs text-slate-400 hover:text-slate-700 px-1"
-                  >
-                    ✕
-                  </button>
-                </div>
-              )}
-
-              {kullanici ? (
-                <div className="space-y-2">
-                  <textarea
-                    rows={2}
-                    value={aktifNot}
-                    onChange={(e) => setAktifNot(e.target.value)}
-                    placeholder="Sadece sizin görebileceğiniz ders veya tez notunuz..."
-                    className="w-full p-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900"
-                  />
-                  <div className="flex justify-end">
-                    <button
-                      onClick={notuKaydet}
-                      disabled={notKaydediliyor}
-                      className="px-3.5 py-1.5 bg-slate-900 text-white text-[11px] font-bold rounded-lg hover:bg-slate-800 transition"
-                    >
-                      {notKaydediliyor ? 'Kaydediliyor...' : 'Notu Kaydet'}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  onClick={() => setAuthModal(true)}
-                  className="text-xs text-slate-500 hover:text-slate-900 underline underline-offset-4"
-                >
-                  Bu habere özel not almak için giriş yapın.
-                </button>
-              )}
+              </section>
             </div>
-
-            {detay.kaynak_url && (
-              <div className="pt-3 border-t border-slate-200 flex justify-end">
-                <a href={detay.kaynak_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-950 underline underline-offset-4">
-                  <span>Orijinal Kaynak</span><ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-            )}
           </div>
         </div>
       )}
