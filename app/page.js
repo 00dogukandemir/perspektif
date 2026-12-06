@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useMemo } from 'react';
-import { RefreshCw, Share2, Check, ExternalLink, ChevronRight, User, Bookmark, LogOut, Heart, MessageSquare, Trash2 } from 'lucide-react';
+import { RefreshCw, Share2, Check, ExternalLink, ChevronRight, User, Bookmark, LogOut, Heart, MessageSquare, Trash2, Bell, BellRing } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const RENKLER = {
@@ -47,6 +47,17 @@ function kelimeCikar(metin) {
     .filter((k) => k.length > 3 && !durakKelimeler.has(k));
 }
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
 export default function PerspektifGazete() {
   const [sekme, setSekme] = useState('gunluk');
   const [kategori, setKategori] = useState('Tümü');
@@ -62,8 +73,8 @@ export default function PerspektifGazete() {
   const [okunanlar, setOkunanlar] = useState([]);
   const [kopyalandi, setKopyalandi] = useState(false);
   const [mesaj, setMesaj] = useState('');
+  const [bildirimAktif, setBildirimAktif] = useState(false);
 
-  // Kullanıcı & Kayıt Formu State'leri
   const [kullanici, setKullanici] = useState(null);
   const [kullaniciAdSoyad, setKullaniciAdSoyad] = useState('');
   const [authModal, setAuthModal] = useState(false);
@@ -92,6 +103,12 @@ export default function PerspektifGazete() {
     verileriGetir();
     if (typeof window !== 'undefined') {
       try { setOkunanlar(JSON.parse(localStorage.getItem('perspektif_okunanlar') || '[]')); } catch {}
+      if ('Notification' in window && Notification.permission === 'granted') {
+        setBildirimAktif(true);
+      }
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
     }
 
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -115,6 +132,51 @@ export default function PerspektifGazete() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  async function bildirimAc() {
+    if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) {
+      uyari('Bu tarayıcı bildirimleri desteklemiyor. iPhone için Ana Ekrana Ekle kullanın.');
+      return;
+    }
+
+    try {
+      const izin = await Notification.requestPermission();
+      if (izin !== 'granted') {
+        uyari('Bildirim izni verilmedi. Tarayıcı ayarlarından açabilirsiniz.');
+        return;
+      }
+
+      const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+      if (!vapidPublicKey) {
+        uyari('VAPID anahtarı eksik.');
+        return;
+      }
+
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+        });
+      }
+
+      const res = await fetch('/api/bildirim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription: sub.toJSON(), userId: kullanici?.id || null }),
+      });
+
+      if (res.ok) {
+        setBildirimAktif(true);
+        uyari('Kritik gelişme bildirimleri bu cihaz için açıldı.');
+      } else {
+        uyari('Abonelik kaydedilemedi.');
+      }
+    } catch (err) {
+      uyari('Bildirim hatası: ' + (err.message || 'Desteklenmiyor'));
+    }
+  }
 
   async function etkilesimleriGetir(haberIds, userId) {
     if (!haberIds || haberIds.length === 0) return;
@@ -150,7 +212,6 @@ export default function PerspektifGazete() {
   async function kullaniciVerileriniGetir(userObj) {
     const userId = userObj.id;
 
-    // Profil adını çek
     const { data: profil } = await supabase
       .from('profiller')
       .select('ad_soyad')
@@ -187,7 +248,6 @@ export default function PerspektifGazete() {
     if (bData) setKullaniciBegenileri(new Set(bData.map((x) => x.haber_id)));
   }
 
-  // Kullanıcının beğendiği ve kaydettiği haberlerden ilgi profili çıkarır
   const ilgiProfili = useMemo(() => {
     const ilgilenilenIdler = new Set([...kullaniciBegenileri]);
     Object.entries(kayitlarMap).forEach(([id, val]) => {
@@ -219,7 +279,6 @@ export default function PerspektifGazete() {
 
   function ilginiziCekebilirMi(haber) {
     if (!kullanici || !ilgiProfili.aktif) return false;
-    // Zaten beğendiyse, kaydettiyse veya okuduysa tekrar önerme
     if (ilgiProfili.ilgilenilenIdler.has(haber.id) || okunanlar.includes(haber.id)) return false;
 
     let skor = 0;
@@ -533,12 +592,15 @@ export default function PerspektifGazete() {
             <button onClick={simdiTara} disabled={guncelleniyor} title="Yenile" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition active:scale-95 disabled:opacity-50">
               <RefreshCw className={`w-4 h-4 ${guncelleniyor ? 'animate-spin text-blue-700' : ''}`} />
             </button>
+            <button onClick={bildirimAc} title={bildirimAktif ? 'Bildirimler Aktif' : 'Kritik Gelişme Bildirimlerini Aç'} className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition">
+              {bildirimAktif ? <BellRing className="w-4 h-4 text-blue-700" /> : <Bell className="w-4 h-4" />}
+            </button>
             <button onClick={linkPaylas} title="Paylaş" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition">
               {kopyalandi ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
             </button>
             {kullanici ? (
               <button onClick={cikisYap} title="Çıkış Yap" className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
-                <span className="max-w-[110px] truncate">{kullaniciAdSoyad || kullanici.email.split('@')[0]}</span>
+                <span className="max-w-[100px] truncate">{kullaniciAdSoyad || kullanici.email.split('@')[0]}</span>
                 <LogOut className="w-3.5 h-3.5 text-slate-500" />
               </button>
             ) : (
@@ -709,7 +771,6 @@ export default function PerspektifGazete() {
         )}
       </main>
 
-      {/* HESAP OLUŞTURMA / GİRİŞ MODALI */}
       {authModal && (
         <div onClick={() => setAuthModal(false)} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl">
@@ -793,7 +854,6 @@ export default function PerspektifGazete() {
         </div>
       )}
 
-      {/* MAKALE DETAY MODALI */}
       {detay && (
         <div
           onClick={haberiKapat}
