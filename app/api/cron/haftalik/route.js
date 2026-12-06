@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../../lib/supabase';
+import { NextResponse } from 'next/server';
+import { getServiceSupabase } from '../../../../lib/supabase';
+
+export const dynamic = 'force-dynamic';
+
 
 export async function GET() {
   try {
