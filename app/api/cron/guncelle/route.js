@@ -137,7 +137,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
     "arka_plan": "Olayın tarihsel, diplomatik ve jeopolitik arka planını açıklayan 2-3 paragraf (paragraflar arası \\n\\n kullan)",
     "olasi_etkiler": ["Stratejik sonuç 1", "Stratejik sonuç 2"],
     "kilit_aktorler": ["İsim/Kurum (Görevi/Rolü)"],
-    "onem_puani": 1-10 arası tam sayı (8 ve üzeri kritik gelişme),
+    "onem_puani": 1-10 arası tam sayı (PUANLAMA KURALI: Standart diplomatik görüşme, rutin açıklama ve olağan ekonomik haberlere 5, 6 veya 7 ver. YALNIZCA savaş/çatışma ilanı, büyük yaptırım kararı, lider suikastı/istifası veya küresel piyasaları sarsan acil kırılma anlarına 8, 9 veya 10 ver. Seçilen haberlerin çoğunluğu 6-7 bandında kalmalıdır),
     "kaynak_url": "Haberin orijinal URL'si"
   }
 ]`;
