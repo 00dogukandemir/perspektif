@@ -322,7 +322,7 @@ export default function PerspektifGazete() {
     const okunacakMetin = `${detay.baslik}. ${detay.net_bilgi}. ${detay.arka_plan || ''}`;
     const utterance = new SpeechSynthesisUtterance(okunacakMetin);
     utterance.lang = 'tr-TR';
-    utterance.rate = 1.02;
+    utterance.rate = 1.35;
     utterance.onend = () => setSesliOkunuyor(false);
     utterance.onerror = () => setSesliOkunuyor(false);
 
