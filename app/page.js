@@ -227,6 +227,21 @@ export default function PerspektifGazete() {
     };
   }, []);
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (detay) {
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
+    };
+  }, [detay]);
+
   function temaDegistir() {
     const yeni = !karanlik;
     setKaranlik(yeni);
@@ -2324,7 +2339,7 @@ export default function PerspektifGazete() {
       {detay && (
         <div
           onClick={haberiKapat}
-          className={`fixed inset-0 z-50 flex items-end sm:items-stretch justify-end transition-all duration-300 ${
+          className={`fixed inset-0 z-50 flex items-end sm:items-stretch justify-end overscroll-none transition-all duration-300 ${
             modalAcik
               ? 'bg-slate-950/65 backdrop-blur-xs opacity-100'
               : 'bg-slate-950/0 backdrop-blur-none opacity-0 pointer-events-none'
@@ -2437,7 +2452,7 @@ export default function PerspektifGazete() {
             {/* Kesintisiz Kaydırılabilir Okuma Alanı */}
             <div
               onScroll={cekmeceKaydirildi}
-              className="flex-1 overflow-y-auto p-5 sm:p-8 space-y-10 scroll-smooth"
+              className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-8 space-y-10 scroll-smooth"
             >
               {/* BÖLÜM 01: ANALİZ & ARKA PLAN */}
               <section id="bolum-analiz" className="scroll-mt-4 space-y-5">
