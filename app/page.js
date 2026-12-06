@@ -236,26 +236,39 @@ export default function PerspektifGazete() {
               {detay.baslik}
             </h2>
 
-            <p style={GAZETE_FONTU} className="text-[15.5px] text-slate-800 italic leading-relaxed pb-5 mb-5 border-b border-slate-200">
+            <p style={GAZETE_FONTU} className="text-[15px] text-slate-800 italic leading-relaxed pb-5 mb-5 border-b border-slate-200">
               {detay.net_bilgi}
             </p>
 
+            {/* SERİF DROP CAP (GAZETE BAŞ HARFİ) İLE AKICI PARAGRAFLAR */}
             {detay.arka_plan && (
               <div className="space-y-4 text-[14.5px] text-slate-800 leading-[1.75] mb-6">
-                {detay.arka_plan.split('\n\n').map((paragraf, idx) => (
-                  <p key={idx} className={idx === 0 ? 'first-letter:text-3xl first-letter:font-bold first-letter:mr-1.5 first-letter:float-left first-letter:text-slate-950' : ''}>
-                    {paragraf}
-                  </p>
-                ))}
+                {detay.arka_plan.split('\n\n').map((paragraf, idx) => {
+                  const temiz = paragraf.trim();
+                  if (idx === 0 && temiz.length > 0) {
+                    return (
+                      <p key={idx}>
+                        <span
+                          style={GAZETE_FONTU}
+                          className="float-left text-[44px] leading-[0.82] font-bold text-slate-950 mr-2.5 mt-1 select-none"
+                        >
+                          {temiz.charAt(0)}
+                        </span>
+                        {temiz.slice(1)}
+                      </p>
+                    );
+                  }
+                  return <p key={idx}>{temiz}</p>;
+                })}
               </div>
             )}
 
             {detay.olasi_etkiler?.length > 0 && (
-              <div className="pt-5 border-t border-slate-200 mb-6">
-                <h3 style={GAZETE_FONTU} className="text-sm font-bold text-slate-950 mb-2.5">Stratejik Yansımalar</h3>
-                <ul className="space-y-2 text-[14px] text-slate-700 leading-relaxed">
+              <div className="pt-4 border-t border-slate-200 mb-5">
+                <h3 style={GAZETE_FONTU} className="text-sm font-bold text-slate-950 mb-2">Stratejik Yansımalar</h3>
+                <ul className="space-y-1.5 text-[13.5px] text-slate-700 leading-relaxed">
                   {detay.olasi_etkiler.map((e, i) => (
-                    <li key={i} className="flex items-start gap-2.5">
+                    <li key={i} className="flex items-start gap-2">
                       <span className="text-slate-400 font-bold">—</span>
                       <span>{e}</span>
                     </li>
@@ -264,19 +277,20 @@ export default function PerspektifGazete() {
               </div>
             )}
 
+            {/* KOMPAKT VE STABİL AKTÖRLER KÜNYESİ */}
             {detay.kilit_aktorler?.length > 0 && (
-              <div className="pt-4 border-t border-slate-200 mb-4">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block mb-2.5">DOSYADAKİ AKTÖRLER</span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+              <div className="pt-3.5 border-t border-slate-200 mb-4">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-slate-600">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">AKTÖRLER:</span>
                   {detay.kilit_aktorler.map((a, i) => {
                     const parcalar = a.split('(');
                     const isim = parcalar[0].trim();
                     const rol = parcalar[1] ? parcalar[1].replace(')', '').trim() : null;
                     return (
-                      <div key={i} className="border-l-2 border-slate-300 pl-3 py-0.5">
-                        <div style={GAZETE_FONTU} className="text-[13.5px] font-bold text-slate-900">{isim}</div>
-                        {rol && <div className="text-[11.5px] text-slate-500 italic">{rol}</div>}
-                      </div>
+                      <span key={i} className="inline-flex items-baseline bg-slate-100/90 border border-slate-200/70 px-2 py-0.5 rounded">
+                        <span className="font-semibold text-slate-900">{isim}</span>
+                        {rol && <span className="text-[11px] text-slate-500 ml-1">({rol})</span>}
+                      </span>
                     );
                   })}
                 </div>
@@ -284,7 +298,7 @@ export default function PerspektifGazete() {
             )}
 
             {detay.kaynak_url && (
-              <div className="pt-4 border-t border-slate-200 flex justify-end">
+              <div className="pt-3.5 border-t border-slate-200 flex justify-end">
                 <a href={detay.kaynak_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-950 underline underline-offset-4">
                   <span>Orijinal Kaynak</span><ExternalLink className="w-3.5 h-3.5" />
                 </a>
