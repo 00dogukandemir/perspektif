@@ -10,7 +10,6 @@ export async function POST(req) {
 
     const supabase = getServiceSupabase();
 
-    // Önce aynı endpoint varsa silip temizce ekleyelim (upsert çakışmasını önler)
     await supabase
       .from('bildirim_abonelikleri')
       .delete()
@@ -26,6 +25,25 @@ export async function POST(req) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return NextResponse.json({ error: err.message || 'Sunucu hatası' }, { status: 500 });
+  }
+}
+
+export async function DELETE(req) {
+  try {
+    const { endpoint } = await req.json();
+    if (!endpoint) {
+      return NextResponse.json({ error: 'Endpoint eksik' }, { status: 400 });
+    }
+
+    const supabase = getServiceSupabase();
+    await supabase
+      .from('bildirim_abonelikleri')
+      .delete()
+      .eq('endpoint', endpoint);
 
     return NextResponse.json({ ok: true });
   } catch (err) {
