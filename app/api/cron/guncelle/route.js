@@ -29,6 +29,11 @@ async function topluGeminiAnalizEt(haberListesi, apiKey) {
   const prompt = `Sen Uluslararası İlişkiler ve Siyaset Bilimi öğrencileri için yayın yapan PERSPEKTİF adlı dijital strateji gazetesinin baş editörüsün.
 Aşağıdaki ${haberListesi.length} haberi (İngilizce olanları dış politika terminolojisiyle Türkçeye çevirerek) analiz et ve SADECE geçerli bir JSON dizisi (array) döndür. Markdown veya kod bloğu kullanma.
 
+ÖNEM PUANI KURALLARI (Çok Titiz Uygula):
+- 1-5: Rutin yerel asayiş, magazin, spor, sıradan açıklamalar veya düşük etkili gelişmeler (bunlar elenecek).
+- 6-7: Uluslararası İlişkiler, diplomasi, dış politika veya makroekonomi açısından takip edilmesi gereken kayda değer gelişmeler.
+- 8-10: Savaş/çatışma kırılmaları, kritik antlaşmalar, yaptırımlar, liderler zirvesi, rejim değişiklikleri veya küresel dengeleri etkileyen yüksek öncelikli gelişmeler.
+
 Haberler:
 ${haberMetinleri}
 
@@ -42,7 +47,7 @@ ${haberMetinleri}
     "kilit_aktorler": ["Aktör 1 (Kısa rolü)", "Aktör 2 (Kısa rolü)"],
     "olasi_etkiler": ["Bölgesel veya küresel dengelere olası etki 1", "Diplomatik / ekonomik sonuç 2"],
     "kategori": "Türkiye | Dış Politika | Ortadoğu & Avrasya | Ekonomi seçeneklerinden en uygunu",
-    "onem_puani": 8
+    "onem_puani": 7
   }
 ]`;
 
@@ -101,7 +106,7 @@ export async function GET() {
     const sonuclar = await Promise.allSettled(
       RSS_KAYNAKLARI.map(async (kaynak) => {
         const feed = await parser.parseURL(kaynak.url);
-        return feed.items.slice(0, 5).map((item) => ({
+        return feed.items.slice(0, 6).map((item) => ({
           title: item.title || '',
           content: item.contentSnippet || item.content || '',
           link: item.link || '',
@@ -119,16 +124,17 @@ export async function GET() {
 
     hamHaberler.sort((a, b) => b.tarih - a.tarih);
 
-    const linkler = hamHaberler.slice(0, 50).map((h) => h.link).filter(Boolean);
+    const linkler = hamHaberler.slice(0, 60).map((h) => h.link).filter(Boolean);
     const { data: mevcutlar } = await supabase
       .from('haberler')
       .select('kaynak_url')
       .in('kaynak_url', linkler);
 
     const mevcutSet = new Set((mevcutlar || []).map((m) => m.kaynak_url));
+    // Önemsizler eleneceği için 14 aday gönderip 6+ puan alanları seçiyoruz
     const yeniHaberler = hamHaberler
       .filter((h) => h.link && !mevcutSet.has(h.link))
-      .slice(0, 10);
+      .slice(0, 14);
 
     if (yeniHaberler.length === 0) {
       return NextResponse.json({
@@ -142,9 +148,17 @@ export async function GET() {
     const analizler = await topluGeminiAnalizEt(yeniHaberler, apiKey);
 
     let eklenenSayisi = 0;
+    let elenenSayisi = 0;
+
     for (const analiz of analizler) {
       const orijinal = yeniHaberler[analiz.index];
       if (!orijinal) continue;
+
+      const puan = Number(analiz.onem_puani) || 5;
+      if (puan < 6) {
+        elenenSayisi++;
+        continue;
+      }
 
       const { error: insertErr } = await supabase.from('haberler').insert({
         baslik: analiz.baslik,
@@ -153,7 +167,7 @@ export async function GET() {
         kilit_aktorler: analiz.kilit_aktorler || [],
         olasi_etkiler: analiz.olasi_etkiler || [],
         kategori: analiz.kategori || orijinal.kategori,
-        onem_puani: analiz.onem_puani || 6,
+        onem_puani: puan,
         kaynak_url: orijinal.link,
       });
 
@@ -164,6 +178,7 @@ export async function GET() {
       success: true,
       cekilen_ham: hamHaberler.length,
       eklenen: eklenenSayisi,
+      elenen_dusuk_onem: elenenSayisi,
     });
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
