@@ -87,7 +87,6 @@ export default function PerspektifGazete() {
   const [dahaFazlaVar, setDahaFazlaVar] = useState(true);
   const [guncelleniyor, setGuncelleniyor] = useState(false);
 
-  // Arama & Aktör Filtresi
   const [aramaAcik, setAramaAcik] = useState(false);
   const [aramaMetni, setAramaMetni] = useState('');
   const [arsivAramaSonuclari, setArsivAramaSonuclari] = useState(null);
@@ -99,16 +98,13 @@ export default function PerspektifGazete() {
   const [okunanlar, setOkunanlar] = useState([]);
   const [mesaj, setMesaj] = useState('');
 
-  // Kavram Sözlüğü & Sesli Okuma
   const [seciliKavram, setSeciliKavram] = useState(null);
   const [sesliOkunuyor, setSesliOkunuyor] = useState(false);
 
-  // Bildirim
   const [bildirimAktif, setBildirimAktif] = useState(false);
   const [bildirimOnayModal, setBildirimOnayModal] = useState(false);
   const [bildirimIslemde, setBildirimIslemde] = useState(false);
 
-  // Kullanıcı
   const [kullanici, setKullanici] = useState(null);
   const [kullaniciAdSoyad, setKullaniciAdSoyad] = useState('');
   const [authModal, setAuthModal] = useState(false);
@@ -177,7 +173,6 @@ export default function PerspektifGazete() {
     };
   }, []);
 
-  // Veritabanı destekli canlı arama (debounce)
   useEffect(() => {
     const q = aramaMetni.trim();
     if (!q) {
@@ -235,7 +230,6 @@ export default function PerspektifGazete() {
     }
   }
 
-  // Günün Nabzı (Öne çıkan aktörler & kritik gelişme istatistiği)
   const gununNabzi = useMemo(() => {
     if (!haberler || haberler.length === 0) return null;
     const sonHaberler = haberler.slice(0, 20);
@@ -260,7 +254,6 @@ export default function PerspektifGazete() {
     return { topAktorler, kritikSayisi };
   }, [haberler]);
 
-  // Açık makale için Kronolojik Olay Örgüsü ("Sürecin Önceki Adımları")
   const iliskiliGecmisHaberler = useMemo(() => {
     if (!detay || haberler.length < 2) return [];
     const hedefAktorler = new Set(
@@ -302,7 +295,7 @@ export default function PerspektifGazete() {
               e.stopPropagation();
               setSeciliKavram({ terim: parca, aciklama: KAVRAM_SOZLUGU[kucuk] });
             }}
-            className="border-b border-dotted border-blue-700 text-slate-950 font-medium hover:bg-blue-50/80 px-0.5 rounded-xs transition cursor-help"
+            className="underline decoration-dotted decoration-blue-700/80 underline-offset-4 bg-blue-50/60 hover:bg-blue-100/80 text-slate-950 font-medium px-1 rounded-xs transition cursor-help"
             title="Kavram tanımını gör"
           >
             {parca}
@@ -864,40 +857,40 @@ export default function PerspektifGazete() {
   return (
     <div className="min-h-screen bg-[#F3F4F6] text-slate-900 font-sans antialiased pb-14">
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-2xl mx-auto px-4 h-12 flex items-center justify-between">
-          <div className="flex items-baseline gap-2.5">
+        <div className="max-w-2xl mx-auto px-3 sm:px-4 h-12 flex items-center justify-between gap-2">
+          <div className="flex items-baseline gap-2 shrink-0">
             <span
               onClick={() => { setSekme('gunluk'); setKategori('Tümü'); setAramaAcik(false); setAramaMetni(''); }}
               style={GAZETE_FONTU}
-              className="text-2xl font-bold tracking-tight text-slate-950 cursor-pointer"
+              className="text-[21px] sm:text-2xl font-bold tracking-tight text-slate-950 cursor-pointer"
             >
               PERSPEKTİF
             </span>
             <span className="text-[10px] font-medium text-slate-400 hidden sm:inline">• {new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}</span>
           </div>
-          <div className="flex items-center gap-0.5 sm:gap-1">
+          <div className="flex items-center gap-0.5 shrink-0">
             <button
               onClick={() => aramaAcKapat()}
               title="Arşivde Ara"
-              className={`p-2 rounded-lg transition ${aramaAcik ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+              className={`p-1.5 sm:p-2 rounded-lg transition ${aramaAcik ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
             >
               <Search className="w-4 h-4" />
             </button>
-            <button onClick={simdiTara} disabled={guncelleniyor} title="Yenile" className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition active:scale-95 disabled:opacity-50">
+            <button onClick={simdiTara} disabled={guncelleniyor} title="Yenile" className="p-1.5 sm:p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition active:scale-95 disabled:opacity-50">
               <RefreshCw className={`w-4 h-4 ${guncelleniyor ? 'animate-spin text-blue-700' : ''}`} />
             </button>
             <button
               onClick={bildirimTiklandi}
               disabled={bildirimIslemde}
               title={bildirimAktif ? 'Bildirimler Açık' : 'Bildirimleri Aç'}
-              className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition disabled:opacity-50"
+              className="p-1.5 sm:p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition disabled:opacity-50"
             >
               {bildirimAktif ? <BellRing className="w-4 h-4 text-blue-700" /> : <Bell className="w-4 h-4" />}
             </button>
             {kullanici ? (
-              <button onClick={cikisYap} title="Çıkış Yap" className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition ml-0.5">
-                <span className="max-w-[95px] truncate">{kullaniciAdSoyad || kullanici.email.split('@')[0]}</span>
-                <LogOut className="w-3.5 h-3.5 text-slate-500" />
+              <button onClick={cikisYap} title="Çıkış Yap" className="flex items-center gap-1 px-2 py-1.5 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition ml-0.5">
+                <span className="max-w-[76px] sm:max-w-[110px] truncate">{kullaniciAdSoyad || kullanici.email.split('@')[0]}</span>
+                <LogOut className="w-3.5 h-3.5 text-slate-500 shrink-0" />
               </button>
             ) : (
               <button onClick={() => setAuthModal(true)} title="Hesap / Giriş" className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition ml-0.5">
@@ -910,7 +903,7 @@ export default function PerspektifGazete() {
 
         {/* Arama Çubuğu */}
         {aramaAcik && (
-          <div className="max-w-2xl mx-auto px-4 py-2 border-t border-slate-100 bg-slate-50/90 flex items-center gap-2">
+          <div className="max-w-2xl mx-auto px-3 sm:px-4 py-2 border-t border-slate-100 bg-slate-50/90 flex items-center gap-2">
             <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <input
               ref={aramaInputRef}
@@ -928,7 +921,7 @@ export default function PerspektifGazete() {
           </div>
         )}
 
-        <div className="max-w-2xl mx-auto px-4 border-t border-slate-100 flex items-center justify-between gap-3 py-2">
+        <div className="max-w-2xl mx-auto px-3 sm:px-4 border-t border-slate-100 flex items-center justify-between gap-2.5 py-2">
           <div className="flex items-center bg-slate-100 p-0.5 rounded-lg shrink-0">
             <button onClick={() => setSekme('gunluk')} className={`text-xs font-bold px-2.5 py-1 rounded-md transition ${sekme === 'gunluk' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>Akış</button>
             <button onClick={() => setSekme('haftalik')} className={`text-xs font-bold px-2.5 py-1 rounded-md transition ${sekme === 'haftalik' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>Haftalık</button>
@@ -942,7 +935,7 @@ export default function PerspektifGazete() {
           </div>
 
           {sekme === 'gunluk' && !aramaAcik && (
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-2">
               {kategoriler.map((k) => (
                 <button key={k} onClick={() => setKategori(k)} className={`text-[11px] px-2.5 py-1 rounded-full font-semibold whitespace-nowrap transition ${kategori === k ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{k}</button>
               ))}
@@ -1002,8 +995,8 @@ export default function PerspektifGazete() {
       <main className="max-w-2xl mx-auto px-3 sm:px-4 pt-3">
         {/* GÜNÜN NABZI ŞERİDİ */}
         {!yukleniyor && sekme === 'gunluk' && !aramaAcik && gununNabzi && gununNabzi.topAktorler.length > 0 && (
-          <div className="mb-3 bg-white border border-slate-200/80 rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
-            <div className="flex items-center gap-2 shrink-0">
+          <div className="mb-3 bg-white border border-slate-200/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1.5 shrink-0 pr-2">
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 <Activity className="w-3 h-3 text-amber-600" />
                 <span>GÜNDEM:</span>
@@ -1013,7 +1006,7 @@ export default function PerspektifGazete() {
                   <button
                     key={aktor}
                     onClick={() => aramaAcKapat(aktor)}
-                    className="text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded-md transition"
+                    className="text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded-md transition whitespace-nowrap"
                   >
                     {aktor}
                   </button>
@@ -1022,7 +1015,7 @@ export default function PerspektifGazete() {
             </div>
             {gununNabzi.kritikSayisi > 0 && (
               <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded shrink-0">
-                {gununNabzi.kritikSayisi} Kritik Gelişme
+                {gununNabzi.kritikSayisi} Kritik
               </span>
             )}
           </div>
@@ -1088,19 +1081,19 @@ export default function PerspektifGazete() {
                           </span>
                         </div>
                       </div>
-                      <div className="flex items-start gap-2.5 mb-2">
+                      <div className="flex items-start gap-2 mb-2">
                         <span className={`w-2 h-2 rounded-full shrink-0 mt-2 transition-colors ${okundu ? 'bg-slate-300' : kritik ? 'bg-amber-600' : 'bg-blue-600'}`} />
                         <h2 style={GAZETE_FONTU} className={`text-[18px] sm:text-[19px] font-bold leading-snug tracking-tight ${okundu ? 'text-slate-600' : 'text-slate-950'}`}>
                           {h.baslik}
                         </h2>
                       </div>
-                      <p className="text-[13.5px] text-slate-600 leading-relaxed mb-3 pl-4.5">{h.net_bilgi}</p>
+                      <p className="text-[13.5px] text-slate-600 leading-relaxed mb-3 pl-4">{h.net_bilgi}</p>
                       {notVarMi && (
-                        <div className="ml-4.5 mb-3 px-2.5 py-1.5 bg-slate-50 border-l-2 border-slate-400 text-[12px] text-slate-700 italic">
+                        <div className="ml-4 mb-3 px-2.5 py-1.5 bg-slate-50 border-l-2 border-slate-400 text-[12px] text-slate-700 italic">
                           Notunuz: {kayitlarMap[h.id].kisisel_not}
                         </div>
                       )}
-                      <div className="flex items-center justify-between pt-2.5 pl-4.5 border-t border-slate-100 text-xs">
+                      <div className="flex items-center justify-between pt-2.5 pl-4 border-t border-slate-100 text-xs">
                         <span className={`font-semibold flex items-center gap-1 ${okundu ? 'text-slate-400' : 'text-slate-800'}`}>
                           <span>Analizi Oku</span>
                           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
