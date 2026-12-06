@@ -1280,7 +1280,7 @@ export default function PerspektifGazete() {
       karanlik ? 'bg-[#0C0E12] text-slate-100' : 'bg-[#F5F4F0] text-slate-900'
     }`}>
       {/* BİLDİRİM TOAST */}
-      {bildirim && (
+      {mesaj && (
         <div className="fixed bottom-16 lg:bottom-6 right-6 z-[9999] bg-slate-950 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl border border-slate-800 flex items-center gap-2">
           <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span>{mesaj}</span>
