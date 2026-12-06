@@ -20,8 +20,11 @@ const RSS_KAYNAKLARI = [
 const DURAK_KELIMELER = new Set([
   've', 'ile', 'için', 'bir', 'bu', 'da', 'de', 'olan', 'olarak', 'göre',
   'daha', 'yeni', 'son', 'üzerine', 'karşı', 'arasında', 'karar', 'açıklama',
-  'the', 'and', 'for', 'with', 'from', 'that', 'after', 'over', 'into', 'says'
+  'the', 'and', 'for', 'with', 'from', 'that', 'after', 'over', 'into', 'says',
+  'türkiye', 'dünya', 'haberi', 'son dakika', 'gündem', 'ülke', 'bakanı', 'başkanı'
 ]);
+
+const GECERLI_KONU_EKSENLERI = new Set(['siyaset', 'ekonomi', 'guvenlik', 'enerji']);
 
 function kelimeSetiCikar(metin) {
   if (!metin) return new Set();
@@ -29,8 +32,35 @@ function kelimeSetiCikar(metin) {
     .toLowerCase()
     .replace(/[^\p{L}\s]/gu, ' ')
     .split(/\s+/)
-    .filter((k) => k.length > 3 && !DURAK_KELIMELER.has(k));
+    .filter((k) => k.length > 2 && !DURAK_KELIMELER.has(k));
   return new Set(kelimeler);
+}
+
+function benzerlikSkoru(yeniHaber, mevcutHaber) {
+  // Hem başlığı hem de özet/net_bilgi metnini birleştirerek karşılaştır
+  const yeniMetin = `${yeniHaber.baslik || ''} ${yeniHaber.net_bilgi || ''}`;
+  const mevcutMetin = `${mevcutHaber.baslik || ''} ${mevcutHaber.net_bilgi || ''}`;
+
+  const k1 = kelimeSetiCikar(yeniMetin);
+  const k2 = kelimeSetiCikar(mevcutMetin);
+  if (k1.size === 0 || k2.size === 0) return 0;
+
+  let ortakKelime = 0;
+  k1.forEach((k) => {
+    if (k2.has(k)) ortakKelime++;
+  });
+
+  // Sadece başlıklar arası ortaklığı da ayrıca ölç (aynı olayın farklı cümlelerle yazılmasını yakalar)
+  const b1 = kelimeSetiCikar(yeniHaber.baslik);
+  const b2 = kelimeSetiCikar(mevcutHaber.baslik);
+  let ortakBaslik = 0;
+  b1.forEach((k) => {
+    if (b2.has(k)) ortakBaslik++;
+  });
+  const baslikOrani = b1.size > 0 && b2.size > 0 ? ortakBaslik / Math.min(b1.size, b2.size) : 0;
+
+  const genelOran = ortakKelime / Math.min(k1.size, k2.size);
+  return Math.max(genelOran, baslikOrani);
 }
 
 function benzerlikSkoru(yeniHaber, mevcutHaber) {
@@ -91,11 +121,10 @@ export async function GET() {
 
     const mevcutUrller = new Set(tumMevcutListe.map((h) => h.kaynak_url).filter(Boolean));
     const sonBasliklarOzet = tumMevcutListe
-      .slice(0, 30)
-      .map((h) => `- ${h.baslik}`)
+      .slice(0, 60)
+      .map((h) => `- ${h.baslik} (${h.net_bilgi?.slice(0, 80) || ''})`)
       .join('\n');
 
-    // Doğrulanmayı bekleyen geçmiş öngörüleri bul (son 20 gün içindeki)
     const bekleyenOngoruler = tumMevcutListe
       .filter((h) => h.ongoruler?.tahmin && h.ongoruler?.durum === 'bekliyor')
       .slice(0, 6);
@@ -122,12 +151,12 @@ export async function GET() {
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
 Aşağıdaki ham haber akışından analize değer en fazla 5 haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
 
-MÜKERRER ÖNLEME KURALI:
-1. Sitede zaten var olan başlıklarla BİREBİR AYNI haberi tekrar yazma.
+MÜKERRER ÖNLEME KURALI (ÇOK ÖNEMLİ):
+1. Sitede zaten var olan son 60 haberle AYNI OLAYI, AYNI AÇIKLAMAYI veya AYNI GELİŞMEYİ anlatan haberleri KESİNLİKLE SEÇME (farklı bir ajanstan veya farklı kelimelerle gelmiş olsa bile).
 2. Ham listede aynı olayı anlatan birden fazla ajans haberi varsa sadece en kapsamlı 1 tanesini seç.
 3. "kaynak_url" alanına mutlaka ilgili ham haberin URL'sini birebir kopyala.
 
-SİTEMİZDE ZATEN VAR OLAN SON BAŞLIKLAR:
+SİTEMİZDE ZATEN VAR OLAN SON HABERLER:
 ${sonBasliklarOzet || '(Henüz kayıt yok)'}
 
 DOĞRULANMAYI BEKLEYEN GEÇMİŞ ÖNGÖRÜLER:
@@ -141,6 +170,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
   "yeni_haberler": [
     {
       "kategori": "Türkiye" | "Dış Politika" | "Ortadoğu & Avrasya" | "Ekonomi",
+      "konu_ekseni": "siyaset" | "ekonomi" | "guvenlik" | "enerji",
       "baslik": "Çarpıcı, ciddi gazete manşeti",
       "net_bilgi": "Olayın ne olduğunu özetleyen 2 net cümle",
       "arka_plan": "Olayın tarihsel, diplomatik ve jeopolitik arka planını açıklayan 2 paragraf (paragraflar arası \\n\\n kullan)",
@@ -176,7 +206,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
 }`;
 
     const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -230,19 +260,26 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
     }
 
     const onaylananHaberler = [];
-    const karsilastirmaHavuzu = tumMevcutListe.slice(0, 60);
+    const karsilastirmaHavuzu = tumMevcutListe.slice(0, 120);
 
     for (const aday of adayHaberler) {
       if (!aday.baslik || !aday.net_bilgi) continue;
       if (aday.kaynak_url && mevcutUrller.has(aday.kaynak_url)) continue;
 
       const cokBenzerVarMi = karsilastirmaHavuzu.some(
-        (mevcut) => benzerlikSkoru(aday, mevcut) >= 0.62
+        (mevcut) => benzerlikSkoru(aday, mevcut) >= 0.45
       );
 
       if (!cokBenzerVarMi) {
+        const kategori = aday.kategori || 'Dış Politika';
+        let konuEkseni = (aday.konu_ekseni || '').toLowerCase().trim();
+        if (!GECERLI_KONU_EKSENLERI.has(konuEkseni)) {
+          konuEkseni = kategori === 'Ekonomi' ? 'ekonomi' : 'siyaset';
+        }
+
         onaylananHaberler.push({
-          kategori: aday.kategori || 'Dış Politika',
+          kategori,
+          konu_ekseni: konuEkseni,
           baslik: aday.baslik,
           net_bilgi: aday.net_bilgi,
           arka_plan: aday.arka_plan || '',
