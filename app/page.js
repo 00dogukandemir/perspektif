@@ -827,7 +827,7 @@ export default function PerspektifGazete() {
     uyari('Çıkış yapıldı.');
   }
 
-  async function simdiTara() {
+    async function simdiTara() {
     if (guncelleniyor) return;
     const son = localStorage.getItem('perspektif_son_tarama');
     if (son && Date.now() - Number(son) < 300000) {
@@ -839,9 +839,13 @@ export default function PerspektifGazete() {
     try {
       const res = await fetch('/api/cron/guncelle');
       const data = await res.json();
-      localStorage.setItem('perspektif_son_tarama', String(Date.now()));
-      if (data.bekleme) uyari(data.mesaj || 'Akış zaten güncel.');
-      else { await verileriGetir(); uyari(data.eklenen > 0 ? `${data.eklenen} yeni önemli analiz eklendi.` : 'Yeni kritik gelişme bulunamadı.'); }
+      if (data.bekleme) {
+        uyari(data.mesaj || 'Akış zaten güncel.');
+      } else {
+        localStorage.setItem('perspektif_son_tarama', String(Date.now()));
+        await verileriGetir();
+        uyari(data.eklenen > 0 ? `${data.eklenen} yeni önemli analiz eklendi.` : 'Yeni kritik gelişme bulunamadı.');
+      }
     } catch { uyari('Bağlantı kontrol ediliyor...'); }
     setGuncelleniyor(false);
   }
