@@ -197,7 +197,10 @@ export default function PerspektifGazete() {
     setDahaFazlaYukleniyor(false);
   }
 
-  function uyari(m) { setMesaj(m); setTimeout(() => setMesaj(''), 3000); }
+  function uyari(m) {
+    setMesaj(m);
+    setTimeout(() => setMesaj(''), 3500);
+  }
 
   async function haberiAc(h) {
     setDetay(h);
@@ -254,9 +257,11 @@ export default function PerspektifGazete() {
     }));
 
     if (begenilmis) {
-      await supabase.from('haber_begenileri').delete().eq('user_id', kullanici.id).eq('haber_id', haberId);
+      const { error } = await supabase.from('haber_begenileri').delete().eq('user_id', kullanici.id).eq('haber_id', haberId);
+      if (error) uyari('Beğeni güncellenemedi: ' + error.message);
     } else {
-      await supabase.from('haber_begenileri').insert({ user_id: kullanici.id, haber_id: haberId });
+      const { error } = await supabase.from('haber_begenileri').insert({ user_id: kullanici.id, haber_id: haberId });
+      if (error) uyari('Beğeni kaydedilemedi: ' + error.message);
     }
   }
 
@@ -274,7 +279,9 @@ export default function PerspektifGazete() {
       .select()
       .single();
 
-    if (!error && data) {
+    if (error) {
+      uyari('Yorum eklenemedi: ' + error.message);
+    } else if (data) {
       setAktifYorumlar((prev) => [...prev, data]);
       setYorumSayilari((prev) => ({ ...prev, [detay.id]: (prev[detay.id] || 0) + 1 }));
       setYeniYorum('');
@@ -285,10 +292,12 @@ export default function PerspektifGazete() {
 
   async function yorumSil(yorumId) {
     if (!detay) return;
-    await supabase.from('haber_yorumlari').delete().eq('id', yorumId);
-    setAktifYorumlar((prev) => prev.filter((y) => y.id !== yorumId));
-    setYorumSayilari((prev) => ({ ...prev, [detay.id]: Math.max(0, (prev[detay.id] || 1) - 1) }));
-    uyari('Yorum silindi.');
+    const { error } = await supabase.from('haber_yorumlari').delete().eq('id', yorumId);
+    if (!error) {
+      setAktifYorumlar((prev) => prev.filter((y) => y.id !== yorumId));
+      setYorumSayilari((prev) => ({ ...prev, [detay.id]: Math.max(0, (prev[detay.id] || 1) - 1) }));
+      uyari('Yorum silindi.');
+    }
   }
 
   async function arsivDurumuDegistir(haber) {
@@ -300,19 +309,24 @@ export default function PerspektifGazete() {
     const mevcut = kayitlarMap[haber.id] || { kayitli: false, okundu: true, kisisel_not: '' };
     const yeniKayitli = !mevcut.kayitli;
 
+    const { error } = await supabase.from('kullanici_kayitlari').upsert(
+      { user_id: kullanici.id, haber_id: haber.id, kayitli: yeniKayitli, okundu: true, kisisel_not: mevcut.kisisel_not, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id,haber_id' }
+    );
+
+    if (error) {
+      uyari('Kayıt hatası: ' + error.message);
+      return;
+    }
+
     setKayitlarMap((prev) => ({ ...prev, [haber.id]: { ...mevcut, kayitli: yeniKayitli } }));
     if (yeniKayitli) {
       setArsivHaberler((prev) => [haber, ...prev.filter((x) => x.id !== haber.id)]);
-      uyari('Dosyanıza kaydedildi.');
+      uyari('Dosyanıza başarıyla kaydedildi.');
     } else {
       setArsivHaberler((prev) => prev.filter((x) => x.id !== haber.id));
       uyari('Dosyanızdan çıkarıldı.');
     }
-
-    await supabase.from('kullanici_kayitlari').upsert(
-      { user_id: kullanici.id, haber_id: haber.id, kayitli: yeniKayitli, okundu: true, kisisel_not: mevcut.kisisel_not },
-      { onConflict: 'user_id,haber_id' }
-    );
   }
 
   async function notuKaydet() {
@@ -321,17 +335,22 @@ export default function PerspektifGazete() {
     const mevcut = kayitlarMap[detay.id] || { kayitli: false, okundu: true };
     const yeniKayitli = aktifNot.trim().length > 0 ? true : mevcut.kayitli;
 
+    const { error } = await supabase.from('kullanici_kayitlari').upsert(
+      { user_id: kullanici.id, haber_id: detay.id, kayitli: yeniKayitli, okundu: true, kisisel_not: aktifNot, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id,haber_id' }
+    );
+
+    setNotKaydediliyor(false);
+    if (error) {
+      uyari('Not kaydedilemedi: ' + error.message);
+      return;
+    }
+
     setKayitlarMap((prev) => ({ ...prev, [detay.id]: { ...mevcut, kayitli: yeniKayitli, kisisel_not: aktifNot } }));
     if (yeniKayitli && !arsivHaberler.some((x) => x.id === detay.id)) {
       setArsivHaberler((prev) => [detay, ...prev]);
     }
-
-    const { error } = await supabase.from('kullanici_kayitlari').upsert(
-      { user_id: kullanici.id, haber_id: detay.id, kayitli: yeniKayitli, okundu: true, kisisel_not: aktifNot },
-      { onConflict: 'user_id,haber_id' }
-    );
-    setNotKaydediliyor(false);
-    if (!error) uyari('Not başarıyla kaydedildi.');
+    uyari('Notunuz başarıyla kaydedildi.');
   }
 
   async function authIslem(e) {
@@ -449,8 +468,8 @@ export default function PerspektifGazete() {
       </header>
 
       {mesaj && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap flex items-center gap-1.5">
-          <Check className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] bg-slate-950 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl border border-slate-700/80 whitespace-nowrap flex items-center gap-2">
+          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span>{mesaj}</span>
         </div>
       )}
