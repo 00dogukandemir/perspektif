@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getServiceSupabase } from '../../../lib/supabase';
+import { getServiceSupabase } from '../../../../lib/supabase';
 import webpush from 'web-push';
 
 const RSS_KAYNAKLARI = [
