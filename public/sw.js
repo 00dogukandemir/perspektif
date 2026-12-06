@@ -1,17 +1,13 @@
 self.addEventListener('push', function (event) {
-  if (event.data) {
-    const data = event.data.json();
-    const options = {
-      body: data.body,
-      icon: '/icon.svg',
-      badge: '/icon.svg',
-      vibrate: [100, 50, 100],
-      data: {
-        url: data.url || '/',
-      },
-    };
-    event.waitUntil(self.registration.showNotification(data.title, options));
-  }
+  if (!event.data) return;
+  const data = event.data.json();
+
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'PERSPEKTİF', {
+      body: data.body || 'Yeni bir kritik analiz yayınlandı.',
+      data: { url: data.url || '/' },
+    })
+  );
 });
 
 self.addEventListener('notificationclick', function (event) {
