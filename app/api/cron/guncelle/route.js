@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../../lib/supabase';
 import webpush from 'web-push';
+import { NextResponse } from 'next/server';
+import { getServiceSupabase } from '../../../../lib/supabase';
+import webpush from 'web-push';
+
+export const dynamic = 'force-dynamic';
+
 
 const RSS_KAYNAKLARI = [
   { ad: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
