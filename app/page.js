@@ -36,6 +36,34 @@ const KAVRAM_SOZLUGU = {
 const SERIF = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
 const SAYFA_BOYUTU = 25;
 
+// Haberin metin ve aktörlerinden otomatik olarak ikincil Tematik Eksen çıkaran sınıflandırıcı
+const TEMATIK_EKSENLER = [
+  { id: 'Tümü', ad: 'Tüm Konular' },
+  { id: 'siyaset', ad: 'Siyaset & Diplomasi' },
+  { id: 'ekonomi', ad: 'Ekonomi & Finans' },
+  { id: 'guvenlik', ad: 'Savunma & Güvenlik' },
+  { id: 'enerji', ad: 'Enerji & Koridorlar' },
+];
+
+function haberTemasiBul(haber) {
+  const metin = `${haber.baslik || ''} ${haber.net_bilgi || ''} ${haber.arka_plan || ''} ${(haber.kilit_aktorler || []).join(' ')}`.toLowerCase();
+
+  const ekonomiSkor = ['faiz', 'enflasyon', 'tcmb', 'merkez bankası', 'dolar', 'euro', 'borsa', 'bütçe', 'vergi', 'ihracat', 'ithalat', 'kredi', 'ekonomi', 'piyasa', 'cari açık', 'yatırım', 'ücret', 'asgari'].filter((k) => metin.includes(k)).length;
+  const guvenlikSkor = ['savunma', 'nato', 'askeri', 'ordu', 'siha', 'iha', 'füze', 'terör', 'sınır ötesi', 'operasyon', 'istihbarat', 'güvenlik', 'çatışma', 'ateşkes', 'silah'].filter((k) => metin.includes(k)).length;
+  const enerjiSkor = ['enerji', 'doğalgaz', 'petrol', 'lng', 'boru hattı', 'nükleer', 'koridor', 'liman', 'lojistik', 'ticaret yolu', 'elektrik', 'maden'].filter((k) => metin.includes(k)).length;
+
+  if (haber.kategori === 'Ekonomi' || (ekonomiSkor >= 2 && ekonomiSkor >= guvenlikSkor && ekonomiSkor >= enerjiSkor)) {
+    return { id: 'ekonomi', ad: 'Ekonomi & Finans' };
+  }
+  if (enerjiSkor >= 2 && enerjiSkor > guvenlikSkor) {
+    return { id: 'enerji', ad: 'Enerji & Koridorlar' };
+  }
+  if (guvenlikSkor >= 2) {
+    return { id: 'guvenlik', ad: 'Savunma & Güvenlik' };
+  }
+  return { id: 'siyaset', ad: 'Siyaset & Diplomasi' };
+}
+
 function kaynakAdiBul(url) {
   if (!url) return '';
   const u = url.toLowerCase();
@@ -84,6 +112,9 @@ function urlBase64ToUint8Array(base64String) {
 export default function PerspektifGazete() {
   const [sekme, setSekme] = useState('gunluk'); // 'gunluk' | 'tunel' | 'haftalik' | 'dosyam'
   const [kategori, setKategori] = useState('Tümü');
+  const [tematikEksen, setTematikEksen] = useState('Tümü');
+  const [sadeceKritik, setSadeceKritik] = useState(false);
+  const [turkiyeEkonomiHaric, setTurkiyeEkonomiHaric] = useState(false);
   const [haberler, setHaberler] = useState([]);
   const [haftalik, setHaftalik] = useState(null);
   const [yukleniyor, setYukleniyor] = useState(true);
@@ -1293,8 +1324,26 @@ export default function PerspektifGazete() {
     if (aramaMetni.trim().length > 0) {
       return arsivAramaSonuclari || [];
     }
-    return kategori === 'Tümü' ? haberler : haberler.filter((h) => h.kategori === kategori);
-  }, [sekme, filtrelenmisDosyam, aramaMetni, arsivAramaSonuclari, kategori, haberler]);
+
+    return haberler.filter((h) => {
+      // 1. Ana Masa (Coğrafya / Kurumsal Odak) Filtresi
+      if (kategori !== 'Tümü' && h.kategori !== kategori) return false;
+
+      // 2. Tematik Eksen (İçerik Türü) Analizi & Filtresi
+      const tema = haberTemasiBul(h);
+      if (tematikEksen !== 'Tümü' && tema.id !== tematikEksen) return false;
+
+      // 3. "Türkiye" masasında saf ekonomi haberlerini dışlama seçeneği
+      if (kategori === 'Türkiye' && turkiyeEkonomiHaric && tema.id === 'ekonomi') {
+        return false;
+      }
+
+      // 4. Kritik Önem Eşiği Filtresi
+      if (sadeceKritik && (h.onem_puani || 0) < 8) return false;
+
+      return true;
+    });
+  }, [sekme, filtrelenmisDosyam, aramaMetni, arsivAramaSonuclari, kategori, tematikEksen, turkiyeEkonomiHaric, sadeceKritik, haberler]);
 
   const toplamOy = ongoruOylari.katiliyorum + ongoruOylari.gerceklesmez;
   const katiliyorumYuzde = toplamOy > 0 ? Math.round((ongoruOylari.katiliyorum / toplamOy) * 100) : 50;
@@ -1320,7 +1369,7 @@ export default function PerspektifGazete() {
           {/* SOL: LOGO */}
           <div className="flex items-center gap-3 shrink-0">
             <button
-              onClick={() => { setSekme('gunluk'); setKategori('Tümü'); setAramaMetni(''); }}
+              onClick={() => { setSekme('gunluk'); setKategori('Tümü'); setTematikEksen('Tümü'); setSadeceKritik(false); setTurkiyeEkonomiHaric(false); setAramaMetni(''); }}
               style={SERIF}
               className={`text-lg sm:text-2xl font-bold tracking-tight ${karanlik ? 'text-white' : 'text-slate-950'}`}
             >
@@ -1548,7 +1597,7 @@ export default function PerspektifGazete() {
           {/* KATEGORİ MASALARI */}
           <div className="space-y-1">
             <div className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-              MASALAR
+              MASALAR (COĞRAFYA)
             </div>
             {kategoriler.map((kat) => {
               const aktif = sekme === 'gunluk' && kategori === kat;
@@ -1565,6 +1614,30 @@ export default function PerspektifGazete() {
                 >
                   <span className={`w-1.5 h-1.5 rounded-full ${stil ? stil.dot : 'bg-slate-400'}`} />
                   <span className="truncate">{kat}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* TEMATİK EKSEN FİLTRELERİ (SOL MENÜ) */}
+          <div className={`space-y-1 pt-2 border-t ${karanlik ? 'border-slate-800/90' : 'border-slate-200/80'}`}>
+            <div className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              KONU EKSENİ
+            </div>
+            {TEMATIK_EKSENLER.map((eksen) => {
+              const aktif = sekme === 'gunluk' && tematikEksen === eksen.id;
+              return (
+                <button
+                  key={eksen.id}
+                  onClick={() => { setSekme('gunluk'); setTematikEksen(eksen.id); setAramaMetni(''); }}
+                  className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs transition ${
+                    aktif
+                      ? karanlik ? 'bg-amber-400/15 text-amber-300 font-bold' : 'bg-amber-50 text-amber-950 font-bold'
+                      : karanlik ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-950'
+                  }`}
+                >
+                  <span className="truncate">{eksen.ad}</span>
+                  {aktif && <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />}
                 </button>
               );
             })}
@@ -1596,22 +1669,111 @@ export default function PerspektifGazete() {
 
         {/* 2. ORTA ANA OKUMA ALANI (6 KOLON) */}
         <main className="lg:col-span-6 space-y-4">
-          {/* MOBİL KATEGORİ ŞERİDİ */}
+          {/* ÇOK BOYUTLU KATEGORİ & FİLTRE KONTROL ÇUBUĞU */}
           {sekme === 'gunluk' && !aramaMetni && (
-            <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-              {kategoriler.map((kat) => (
-                <button
-                  key={kat}
-                  onClick={() => setKategori(kat)}
-                  className={`text-[11px] px-3 py-1.5 rounded-full font-semibold whitespace-nowrap transition ${
-                    kategori === kat
-                      ? karanlik ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 text-white'
-                      : karanlik ? 'bg-[#161A22] text-slate-300 border border-slate-800' : 'bg-white text-slate-600 border border-slate-200/80'
-                  }`}
-                >
-                  {kat}
-                </button>
-              ))}
+            <div className={`rounded-2xl p-3 border space-y-2.5 ${
+              karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
+            }`}>
+              {/* Mobil Masa Seçici */}
+              <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 border-b border-slate-200/60 dark:border-slate-800">
+                {kategoriler.map((kat) => (
+                  <button
+                    key={kat}
+                    onClick={() => setKategori(kat)}
+                    className={`text-[11px] px-3 py-1 rounded-full font-semibold whitespace-nowrap transition ${
+                      kategori === kat
+                        ? karanlik ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 text-white'
+                        : karanlik ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {kat}
+                  </button>
+                ))}
+              </div>
+
+              {/* İkinci Boyut: Konu Ekseni + Akıllı Ayrıştırıcılar */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                  <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-1" />
+                  {TEMATIK_EKSENLER.map((eksen) => (
+                    <button
+                      key={eksen.id}
+                      onClick={() => setTematikEksen(eksen.id)}
+                      className={`text-[11px] px-2.5 py-1 rounded-lg font-semibold whitespace-nowrap transition ${
+                        tematikEksen === eksen.id
+                          ? karanlik
+                            ? 'bg-amber-400 text-slate-950'
+                            : 'bg-slate-900 text-white'
+                          : karanlik
+                          ? 'bg-slate-800/80 text-slate-300 hover:bg-slate-800'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {eksen.ad}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {kategori === 'Türkiye' && tematikEksen === 'Tümü' && (
+                    <button
+                      onClick={() => setTurkiyeEkonomiHaric(!turkiyeEkonomiHaric)}
+                      className={`text-[10.5px] px-2.5 py-1 rounded-lg font-bold border transition ${
+                        turkiyeEkonomiHaric
+                          ? karanlik
+                            ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
+                            : 'bg-blue-50 text-blue-800 border-blue-200'
+                          : karanlik
+                          ? 'border-slate-700 text-slate-400 hover:text-slate-200'
+                          : 'border-slate-200 text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      {turkiyeEkonomiHaric ? '✓ Ekonomi Hariç' : 'Ekonomiyi Gizle'}
+                    </button>
+                  )}
+
+                  <button
+                    onClick={() => setSadeceKritik(!sadeceKritik)}
+                    className={`text-[10.5px] px-2.5 py-1 rounded-lg font-bold border transition ${
+                      sadeceKritik
+                        ? karanlik
+                          ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                          : 'bg-amber-50 text-amber-900 border-amber-300'
+                        : karanlik
+                        ? 'border-slate-700 text-slate-400 hover:text-slate-200'
+                        : 'border-slate-200 text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    {sadeceKritik ? '✓ Sadece Kritik (8+)' : 'Kritik (8+)'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Aktif Filtre Özeti & Sıfırlama */}
+              {(kategori !== 'Tümü' || tematikEksen !== 'Tümü' || sadeceKritik || turkiyeEkonomiHaric) && (
+                <div className={`pt-2 border-t flex items-center justify-between text-[11px] ${
+                  karanlik ? 'border-slate-800 text-slate-400' : 'border-slate-100 text-slate-500'
+                }`}>
+                  <span>
+                    Gösterilen: <strong className={karanlik ? 'text-slate-200' : 'text-slate-800'}>{kategori}</strong>
+                    {tematikEksen !== 'Tümü' && <> • <strong>{TEMATIK_EKSENLER.find((x) => x.id === tematikEksen)?.ad}</strong></>}
+                    {turkiyeEkonomiHaric && <> • <strong>Saf Ekonomi Hariç</strong></>}
+                    {sadeceKritik && <> • <strong>Kritik Eşik</strong></>}
+                    {' '}({liste.length} analiz)
+                  </span>
+                  <button
+                    onClick={() => {
+                      setKategori('Tümü');
+                      setTematikEksen('Tümü');
+                      setSadeceKritik(false);
+                      setTurkiyeEkonomiHaric(false);
+                    }}
+                    className={`font-bold underline underline-offset-2 ${karanlik ? 'text-amber-400' : 'text-blue-700'}`}
+                  >
+                    Filtreleri Temizle
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -1794,6 +1956,7 @@ export default function PerspektifGazete() {
                     const ySayi = yorumSayilari[h.id] || 0;
                     const stil = KATEGORI_STIL[h.kategori] || { dot: 'bg-slate-600', badge: 'bg-slate-100 text-slate-800' };
                     const kaynak = kaynakAdiBul(h.kaynak_url);
+                    const tema = haberTemasiBul(h);
 
                     return (
                       <article
@@ -1820,6 +1983,24 @@ export default function PerspektifGazete() {
                             }`}>
                               {h.kategori}
                             </span>
+                            {h.kategori !== 'Ekonomi' && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSekme('gunluk');
+                                  setTematikEksen(tema.id);
+                                }}
+                                title="Bu konu eksenindeki tüm haberleri filtrele"
+                                className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border transition ${
+                                  karanlik
+                                    ? 'bg-[#0F1218] text-slate-300 border-slate-700/80 hover:border-amber-400/50'
+                                    : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:border-slate-400'
+                                }`}
+                              >
+                                {tema.ad}
+                              </button>
+                            )}
                             {kritik && (
                               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
                                 karanlik ? 'text-amber-300 bg-amber-500/15 border-amber-500/30' : 'text-amber-800 bg-amber-50 border-amber-200/80'
