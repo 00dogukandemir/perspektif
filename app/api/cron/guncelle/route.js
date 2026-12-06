@@ -74,27 +74,26 @@ export async function GET() {
   try {
     const supabase = getServiceSupabase();
 
-    // Son 36 saatteki mevcut haberleri çek
-    const otuzAltiSaatOnce = new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString();
-    const { data: sonHaberler } = await supabase
+    // Veritabanındaki son 500 haberin URL ve başlıklarını çek (eski haberlerin tekrarını önlemek için)
+    const { data: mevcutKayitlar } = await supabase
       .from('haberler')
       .select('baslik, net_bilgi, kaynak_url, kilit_aktorler, created_at')
-      .gte('created_at', otuzAltiSaatOnce)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(500);
 
-    const mevcutHaberListesi = sonHaberler || [];
+    const tumMevcutListe = mevcutKayitlar || [];
 
     // Son 10 dakika içinde tarama yapıldıysa gereksiz API çağrısını önle
-    if (mevcutHaberListesi.length > 0) {
-      const enSonTarih = new Date(mevcutHaberListesi[0].created_at).getTime();
+    if (tumMevcutListe.length > 0) {
+      const enSonTarih = new Date(tumMevcutListe[0].created_at).getTime();
       if (Date.now() - enSonTarih < 10 * 60 * 1000) {
         return NextResponse.json({ bekleme: true, mesaj: 'Akış zaten güncel (son 10 dk içinde tarandı).' });
       }
     }
 
-    const mevcutUrller = new Set(mevcutHaberListesi.map((h) => h.kaynak_url).filter(Boolean));
-    const mevcutBasliklarOzet = mevcutHaberListesi
-      .slice(0, 25)
+    const mevcutUrller = new Set(tumMevcutListe.map((h) => h.kaynak_url).filter(Boolean));
+    const sonBasliklarOzet = tumMevcutListe
+      .slice(0, 30)
       .map((h) => `- ${h.baslik}`)
       .join('\n');
 
@@ -119,9 +118,10 @@ Aşağıdaki ham haber akışından analize değer en fazla 5 haberi seç ve Tü
 MÜKERRER ÖNLEME KURALI:
 1. Aşağıdaki listede yer alan başlıklarla BİREBİR AYNI haberi tekrar yazma. Ancak aynı bölgede yaşanan YENİ ve FARKLI bir gelişme varsa mutlaka al.
 2. Ham listede aynı olayı anlatan birden fazla ajans haberi varsa sadece en kapsamlı 1 tanesini seç.
+3. "kaynak_url" alanına mutlaka ilgili ham haberin URL'sini birebir kopyala.
 
 SİTEMİZDE ZATEN VAR OLAN SON BAŞLIKLAR:
-${mevcutBasliklarOzet || '(Henüz kayıt yok)'}
+${sonBasliklarOzet || '(Henüz kayıt yok)'}
 
 YENİ HAM HABER AKIŞI:
 ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | URL: ${h.link}`).join('\n')}
@@ -139,9 +139,10 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
     "kaynak_url": "Haberin orijinal URL'si"
   }
 ]`;
-       const geminiRes = await fetch(
+
+    const geminiRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
-          {
+      {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -172,9 +173,8 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       });
     }
 
-    // Yalnızca başlık kelimeleri %62 ve üzeri birebir örtüşen kopyaları ele
     const onaylananHaberler = [];
-    const karsilastirmaHavuzu = [...mevcutHaberListesi];
+    const karsilastirmaHavuzu = tumMevcutListe.slice(0, 60);
 
     for (const aday of adayHaberler) {
       if (!aday.baslik || !aday.net_bilgi) continue;
@@ -199,9 +199,10 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       });
     }
 
+    // Çakışan URL olsa bile hata fırlatmadan sadece yeni olanları ekler
     const { data: eklenenler, error } = await supabase
       .from('haberler')
-      .insert(onaylananHaberler)
+      .upsert(onaylananHaberler, { onConflict: 'kaynak_url', ignoreDuplicates: true })
       .select();
 
     if (error) {
@@ -247,4 +248,3 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
     return NextResponse.json({ error: err.message || 'Tarama hatası' }, { status: 500 });
   }
 }
-
