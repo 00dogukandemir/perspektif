@@ -216,16 +216,9 @@ export default function PerspektifGazete() {
                       } hover:shadow-md`}
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${okundu ? 'bg-slate-100 text-slate-500' : stil.t}`}>
-                            {h.kategori}
-                          </span>
-                          {kritik && !okundu && (
-                            <span className="text-[9.5px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-900 text-amber-300">
-                              ÖNE ÇIKAN
-                            </span>
-                          )}
-                        </div>
+                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${okundu ? 'bg-slate-100 text-slate-500' : stil.t}`}>
+                          {h.kategori}
+                        </span>
                         <div className="flex items-center gap-1.5 text-[10.5px] text-slate-400">
                           {kaynak && <span className="font-medium text-slate-400/90">{kaynak}</span>}
                           {kaynak && <span>•</span>}
