@@ -22,11 +22,11 @@ async function topluGeminiAnalizEt(haberListesi, apiKey) {
   const haberMetinleri = haberListesi
     .map(
       (h, idx) =>
-        `[${idx}] Kaynak: ${h.kaynakAdi} | Başlık: ${h.title} | Özet: ${h.content.slice(0, 350)}`
+        `[${idx}] Kaynak: ${h.kaynakAdi} | Başlık: ${h.title} | İçerik: ${h.content.slice(0, 600)}`
     )
     .join('\n\n');
 
-  const prompt = `Sen Uluslararası İlişkiler ve Siyaset Bilimi öğrencileri için yayın yapan PERSPEKTİF adlı stratejik analiz bülteninin baş editörüsün.
+  const prompt = `Sen Uluslararası İlişkiler ve Siyaset Bilimi öğrencileri için yayın yapan PERSPEKTİF adlı dijital strateji gazetesinin baş editörüsün.
 Aşağıdaki ${haberListesi.length} haberi (İngilizce olanları dış politika terminolojisiyle Türkçeye çevirerek) analiz et ve SADECE geçerli bir JSON dizisi (array) döndür. Markdown veya kod bloğu kullanma.
 
 Haberler:
@@ -37,9 +37,9 @@ ${haberMetinleri}
   {
     "index": 0,
     "baslik": "Ciddi, analitik ve net bir dış politika / siyaset manşeti (Türkçe)",
-    "net_bilgi": "Yoruma kapalı; aktör, eylem ve bağlamı net ortaya koyan en fazla 2 cümlelik olgusal özet",
-    "arka_plan": "Gelişmenin tarihsel, jeopolitik veya kurumsal arka planını açıklayan 2 cümlelik analitik çerçeve",
-    "kilit_aktorler": ["Devlet / Kurum 1", "Devlet / Kurum 2"],
+    "net_bilgi": "Ana akış kartında görünecek; ne olduğunu net ve olgusal biçimde özetleyen 2 cümlelik spot giriş",
+    "arka_plan": "Habere tıklandığında okunacak; olayın tüm detaylarına, perde arkasına, tarafların tezlerine, tarihsel ve jeopolitik bağlamına inen, akıcı bir gazete makalesi üslubunda yazılmış en az 2 uzun paragraf (paragraflar arasına \\n\\n koy)",
+    "kilit_aktorler": ["Aktör 1 (Kısa rolü)", "Aktör 2 (Kısa rolü)"],
     "olasi_etkiler": ["Bölgesel veya küresel dengelere olası etki 1", "Diplomatik / ekonomik sonuç 2"],
     "kategori": "Türkiye | Dış Politika | Ortadoğu & Avrasya | Ekonomi seçeneklerinden en uygunu",
     "onem_puani": 8
@@ -73,7 +73,6 @@ export async function GET() {
   try {
     const supabase = getServiceSupabase();
 
-    // Sunucu tarafında 5 dakika (300.000 ms) koruma kilidi
     const { data: sonHaber } = await supabase
       .from('haberler')
       .select('created_at')
@@ -94,9 +93,7 @@ export async function GET() {
     }
 
     const parser = new Parser({
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; PerspektifBot/1.0)',
-      },
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PerspektifBot/1.0)' },
       timeout: 3000,
     });
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -117,9 +114,7 @@ export async function GET() {
 
     let hamHaberler = [];
     for (const sonuc of sonuclar) {
-      if (sonuc.status === 'fulfilled') {
-        hamHaberler.push(...sonuc.value);
-      }
+      if (sonuc.status === 'fulfilled') hamHaberler.push(...sonuc.value);
     }
 
     hamHaberler.sort((a, b) => b.tarih - a.tarih);
