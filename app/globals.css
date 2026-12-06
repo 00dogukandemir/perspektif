@@ -1,9 +1,25 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+}
 
-@layer base {
-  body {
-    font-family: Inter, system-ui, -apple-system, sans-serif;
+/* Mobil tarayıcıların input/textarea odaklandığında otomatik zoom yapmasını engeller */
+@media screen and (max-width: 768px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
   }
+}
+
+/* Yatay kaydırma çubuklarını gizler */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
