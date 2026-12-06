@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { RefreshCw, Share2, Check, ExternalLink, ChevronRight, User, Bookmark, LogOut, Heart, MessageSquare, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -37,6 +37,16 @@ function aktorKisalt(metin) {
   return { isim, rol };
 }
 
+function kelimeCikar(metin) {
+  if (!metin) return [];
+  const durakKelimeler = new Set(['ve', 'ile', 'için', 'bir', 'bu', 'da', 'de', 'olan', 'olarak', 'göre', 'daha', 'yeni', 'son', 'üzerine', 'karşı', 'arasında']);
+  return metin
+    .toLowerCase()
+    .replace(/[^\p{L}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((k) => k.length > 3 && !durakKelimeler.has(k));
+}
+
 export default function PerspektifGazete() {
   const [sekme, setSekme] = useState('gunluk');
   const [kategori, setKategori] = useState('Tümü');
@@ -53,9 +63,13 @@ export default function PerspektifGazete() {
   const [kopyalandi, setKopyalandi] = useState(false);
   const [mesaj, setMesaj] = useState('');
 
+  // Kullanıcı & Kayıt Formu State'leri
   const [kullanici, setKullanici] = useState(null);
+  const [kullaniciAdSoyad, setKullaniciAdSoyad] = useState('');
   const [authModal, setAuthModal] = useState(false);
   const [authMod, setAuthMod] = useState('giris');
+  const [adSoyad, setAdSoyad] = useState('');
+  const [dogumTarihi, setDogumTarihi] = useState('');
   const [email, setEmail] = useState('');
   const [sifre, setSifre] = useState('');
   const [authYukleniyor, setAuthYukleniyor] = useState(false);
@@ -83,15 +97,20 @@ export default function PerspektifGazete() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
         setKullanici(session.user);
-        kullaniciVerileriniGetir(session.user.id);
+        kullaniciVerileriniGetir(session.user);
       }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       const u = session?.user || null;
       setKullanici(u);
-      if (u) kullaniciVerileriniGetir(u.id);
-      else { setKayitlarMap({}); setArsivHaberler([]); setKullaniciBegenileri(new Set()); }
+      if (u) kullaniciVerileriniGetir(u);
+      else {
+        setKullaniciAdSoyad('');
+        setKayitlarMap({});
+        setArsivHaberler([]);
+        setKullaniciBegenileri(new Set());
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -128,7 +147,22 @@ export default function PerspektifGazete() {
     }
   }
 
-  async function kullaniciVerileriniGetir(userId) {
+  async function kullaniciVerileriniGetir(userObj) {
+    const userId = userObj.id;
+
+    // Profil adını çek
+    const { data: profil } = await supabase
+      .from('profiller')
+      .select('ad_soyad')
+      .eq('id', userId)
+      .maybeSingle();
+
+    const gorunenAd =
+      profil?.ad_soyad ||
+      userObj.user_metadata?.ad_soyad ||
+      (userObj.email ? userObj.email.split('@')[0] : 'Okuyucu');
+    setKullaniciAdSoyad(gorunenAd);
+
     const { data } = await supabase
       .from('kullanici_kayitlari')
       .select('*, haberler(*)')
@@ -151,6 +185,57 @@ export default function PerspektifGazete() {
 
     const { data: bData } = await supabase.from('haber_begenileri').select('haber_id').eq('user_id', userId);
     if (bData) setKullaniciBegenileri(new Set(bData.map((x) => x.haber_id)));
+  }
+
+  // Kullanıcının beğendiği ve kaydettiği haberlerden ilgi profili çıkarır
+  const ilgiProfili = useMemo(() => {
+    const ilgilenilenIdler = new Set([...kullaniciBegenileri]);
+    Object.entries(kayitlarMap).forEach(([id, val]) => {
+      if (val.kayitli || (val.kisisel_not && val.kisisel_not.trim().length > 0)) {
+        ilgilenilenIdler.add(id);
+      }
+    });
+
+    if (ilgilenilenIdler.size === 0) return { aktif: false, kategoriler: {}, kelimeler: new Set(), aktorler: new Set(), ilgilenilenIdler };
+
+    const tumKaynakHaberler = [...haberler, ...arsivHaberler];
+    const kategoriSayac = {};
+    const kelimeler = new Set();
+    const aktorler = new Set();
+
+    tumKaynakHaberler.forEach((h) => {
+      if (ilgilenilenIdler.has(h.id)) {
+        kategoriSayac[h.kategori] = (kategoriSayac[h.kategori] || 0) + 1;
+        kelimeCikar(h.baslik).forEach((k) => kelimeler.add(k));
+        (h.kilit_aktorler || []).forEach((a) => {
+          const isim = a.split('(')[0].trim().toLowerCase();
+          if (isim.length > 2) aktorler.add(isim);
+        });
+      }
+    });
+
+    return { aktif: true, kategoriler: kategoriSayac, kelimeler, aktorler, ilgilenilenIdler };
+  }, [kullaniciBegenileri, kayitlarMap, haberler, arsivHaberler]);
+
+  function ilginiziCekebilirMi(haber) {
+    if (!kullanici || !ilgiProfili.aktif) return false;
+    // Zaten beğendiyse, kaydettiyse veya okuduysa tekrar önerme
+    if (ilgiProfili.ilgilenilenIdler.has(haber.id) || okunanlar.includes(haber.id)) return false;
+
+    let skor = 0;
+    if ((ilgiProfili.kategoriler[haber.kategori] || 0) >= 2) skor += 1;
+
+    const baslikKelimeleri = kelimeCikar(haber.baslik);
+    let ortakKelime = 0;
+    baslikKelimeleri.forEach((k) => {
+      if (ilgiProfili.kelimeler.has(k)) ortakKelime++;
+    });
+    if (ortakKelime >= 1) skor += 2;
+
+    const haberAktorleri = (haber.kilit_aktorler || []).map((a) => a.split('(')[0].trim().toLowerCase());
+    if (haberAktorleri.some((a) => ilgiProfili.aktorler.has(a))) skor += 2;
+
+    return skor >= 2;
   }
 
   async function verileriGetir() {
@@ -272,7 +357,7 @@ export default function PerspektifGazete() {
     if (!metin || !detay || yorumGonderiliyor) return;
 
     setYorumGonderiliyor(true);
-    const yazarAdi = kullanici.email ? kullanici.email.split('@')[0] : 'Okuyucu';
+    const yazarAdi = kullaniciAdSoyad || (kullanici.email ? kullanici.email.split('@')[0] : 'Okuyucu');
     const { data, error } = await supabase
       .from('haber_yorumlari')
       .insert({ user_id: kullanici.id, haber_id: detay.id, yazar_adi: yazarAdi, yorum: metin })
@@ -358,9 +443,28 @@ export default function PerspektifGazete() {
     setAuthYukleniyor(true);
     try {
       if (authMod === 'kayit') {
-        const { error } = await supabase.auth.signUp({ email, password: sifre });
+        const temizAd = adSoyad.trim();
+        if (!temizAd) throw new Error('Lütfen isim ve soyisminizi girin.');
+
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password: sifre,
+          options: {
+            data: { ad_soyad: temizAd, dogum_tarihi: dogumTarihi || null },
+          },
+        });
         if (error) throw error;
-        uyari('Hesabınız oluşturuldu ve giriş yapıldı.');
+
+        if (data?.user) {
+          await supabase.from('profiller').upsert({
+            id: data.user.id,
+            ad_soyad: temizAd,
+            dogum_tarihi: dogumTarihi || null,
+          });
+          setKullaniciAdSoyad(temizAd);
+        }
+
+        uyari(`Hoş geldiniz, ${temizAd}. Hesabınız oluşturuldu.`);
         setAuthModal(false);
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password: sifre });
@@ -368,6 +472,8 @@ export default function PerspektifGazete() {
         uyari('Hoş geldiniz.');
         setAuthModal(false);
       }
+      setAdSoyad('');
+      setDogumTarihi('');
       setEmail('');
       setSifre('');
     } catch (err) {
@@ -431,8 +537,8 @@ export default function PerspektifGazete() {
               {kopyalandi ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
             </button>
             {kullanici ? (
-              <button onClick={cikisYap} title={`Çıkış Yap (${kullanici.email})`} className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
-                <span className="max-w-[80px] truncate">{kullanici.email.split('@')[0]}</span>
+              <button onClick={cikisYap} title="Çıkış Yap" className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                <span className="max-w-[110px] truncate">{kullaniciAdSoyad || kullanici.email.split('@')[0]}</span>
                 <LogOut className="w-3.5 h-3.5 text-slate-500" />
               </button>
             ) : (
@@ -490,6 +596,7 @@ export default function PerspektifGazete() {
                   const kritik = (h.onem_puani || 0) >= 8;
                   const kayitliMi = kayitlarMap[h.id]?.kayitli;
                   const notVarMi = Boolean(kayitlarMap[h.id]?.kisisel_not?.trim());
+                  const onerilenMi = sekme === 'gunluk' && ilginiziCekebilirMi(h);
                   const begenildi = kullaniciBegenileri.has(h.id);
                   const bSayi = begeniSayilari[h.id] || 0;
                   const ySayi = yorumSayilari[h.id] || 0;
@@ -507,14 +614,19 @@ export default function PerspektifGazete() {
                           : `bg-white border border-slate-200/80 shadow-xs ${stil.b}`
                       } hover:shadow-md`}
                     >
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-1.5">
+                      <div className="flex items-center justify-between mb-2 gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${okundu ? 'bg-slate-100 text-slate-500' : stil.t}`}>
                             {h.kategori}
                           </span>
+                          {onerilenMi && (
+                            <span className="text-[10px] font-semibold text-indigo-800 bg-indigo-50/90 border border-indigo-200/70 px-2 py-0.5 rounded">
+                              İlginizi çekebilir
+                            </span>
+                          )}
                           {kayitliMi && <Bookmark className="w-3 h-3 text-blue-700 fill-blue-700" />}
                         </div>
-                        <div className="flex items-center gap-1.5 text-[10.5px] text-slate-400">
+                        <div className="flex items-center gap-1.5 text-[10.5px] text-slate-400 shrink-0">
                           {kaynak && <span className="font-medium text-slate-400/90">{kaynak}</span>}
                           {kaynak && <span>•</span>}
                           <span>
@@ -597,6 +709,7 @@ export default function PerspektifGazete() {
         )}
       </main>
 
+      {/* HESAP OLUŞTURMA / GİRİŞ MODALI */}
       {authModal && (
         <div onClick={() => setAuthModal(false)} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl">
@@ -607,30 +720,63 @@ export default function PerspektifGazete() {
               <button onClick={() => setAuthModal(false)} className="text-xs text-slate-400 hover:text-slate-900">✕</button>
             </div>
             <p className="text-xs text-slate-500 mb-4 leading-relaxed">
-              Haberleri beğenmek, tartışmalara yorum yapmak ve analizleri kendi dosyanıza kaydetmek için giriş yapın.
+              {authMod === 'giris'
+                ? 'Kişisel dosyanıza erişmek, beğenmek ve yorum yapmak için giriş yapın.'
+                : 'Size özel analiz önerileri almak ve kişisel arşivinizi oluşturmak için bilgilerinizi girin.'}
             </p>
             <form onSubmit={authIslem} className="space-y-3">
-              <input
-                type="email"
-                required
-                placeholder="E-posta adresiniz"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900"
-              />
-              <input
-                type="password"
-                required
-                minLength={6}
-                placeholder="Şifreniz (en az 6 karakter)"
-                value={sifre}
-                onChange={(e) => setSifre(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900"
-              />
+              {authMod === 'kayit' && (
+                <>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">İsim Soyisim</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Örn: Ahmet Yılmaz"
+                      value={adSoyad}
+                      onChange={(e) => setAdSoyad(e.target.value)}
+                      className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Doğum Tarihi</label>
+                    <input
+                      type="date"
+                      required
+                      value={dogumTarihi}
+                      onChange={(e) => setDogumTarihi(e.target.value)}
+                      className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900 text-slate-700"
+                    />
+                  </div>
+                </>
+              )}
+              <div>
+                {authMod === 'kayit' && <label className="block text-[11px] font-semibold text-slate-600 mb-1">E-posta</label>}
+                <input
+                  type="email"
+                  required
+                  placeholder="E-posta adresiniz"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900"
+                />
+              </div>
+              <div>
+                {authMod === 'kayit' && <label className="block text-[11px] font-semibold text-slate-600 mb-1">Şifre</label>}
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder="Şifreniz (en az 6 karakter)"
+                  value={sifre}
+                  onChange={(e) => setSifre(e.target.value)}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-slate-900"
+                />
+              </div>
               <button
                 type="submit"
                 disabled={authYukleniyor}
-                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition disabled:opacity-50"
+                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition disabled:opacity-50 mt-1"
               >
                 {authYukleniyor ? 'İşleniyor...' : authMod === 'giris' ? 'Giriş Yap' : 'Kayıt Ol'}
               </button>
@@ -647,6 +793,7 @@ export default function PerspektifGazete() {
         </div>
       )}
 
+      {/* MAKALE DETAY MODALI */}
       {detay && (
         <div
           onClick={haberiKapat}
