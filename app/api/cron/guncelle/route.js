@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import Parser from 'rss-parser';
+import webpush from 'web-push';
 import { getServiceSupabase } from '../../../../lib/supabase';
 
 export const dynamic = 'force-dynamic';
@@ -74,6 +75,45 @@ ${haberMetinleri}
   return JSON.parse(rawText);
 }
 
+async function kritikBildirimGonder(supabase, kritikHaber) {
+  const pubKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const privKey = process.env.VAPID_PRIVATE_KEY;
+  if (!pubKey || !privKey || !kritikHaber) return 0;
+
+  webpush.setVapidDetails('mailto:editor@perspektif.app', pubKey, privKey);
+
+  const { data: aboneler } = await supabase.from('bildirim_abonelikleri').select('*');
+  if (!aboneler || aboneler.length === 0) return 0;
+
+  const payload = JSON.stringify({
+    title: `PERSPEKTİF • ${kritikHaber.kategori}`,
+    body: kritikHaber.baslik,
+    url: '/',
+  });
+
+  let gonderilen = 0;
+  await Promise.allSettled(
+    aboneler.map(async (abone) => {
+      try {
+        await webpush.sendNotification(
+          {
+            endpoint: abone.endpoint,
+            keys: { p256dh: abone.p256dh, auth: abone.auth },
+          },
+          payload
+        );
+        gonderilen++;
+      } catch (err) {
+        if (err.statusCode === 404 || err.statusCode === 410) {
+          await supabase.from('bildirim_abonelikleri').delete().eq('id', abone.id);
+        }
+      }
+    })
+  );
+
+  return gonderilen;
+}
+
 export async function GET() {
   try {
     const supabase = getServiceSupabase();
@@ -131,7 +171,6 @@ export async function GET() {
       .in('kaynak_url', linkler);
 
     const mevcutSet = new Set((mevcutlar || []).map((m) => m.kaynak_url));
-    // Önemsizler eleneceği için 14 aday gönderip 6+ puan alanları seçiyoruz
     const yeniHaberler = hamHaberler
       .filter((h) => h.link && !mevcutSet.has(h.link))
       .slice(0, 14);
@@ -149,6 +188,7 @@ export async function GET() {
 
     let eklenenSayisi = 0;
     let elenenSayisi = 0;
+    let enKritikHaber = null;
 
     for (const analiz of analizler) {
       const orijinal = yeniHaberler[analiz.index];
@@ -160,7 +200,7 @@ export async function GET() {
         continue;
       }
 
-      const { error: insertErr } = await supabase.from('haberler').insert({
+      const kayitObjesi = {
         baslik: analiz.baslik,
         net_bilgi: analiz.net_bilgi,
         arka_plan: analiz.arka_plan,
@@ -169,9 +209,21 @@ export async function GET() {
         kategori: analiz.kategori || orijinal.kategori,
         onem_puani: puan,
         kaynak_url: orijinal.link,
-      });
+      };
 
-      if (!insertErr) eklenenSayisi++;
+      const { error: insertErr } = await supabase.from('haberler').insert(kayitObjesi);
+
+      if (!insertErr) {
+        eklenenSayisi++;
+        if (puan >= 8 && (!enKritikHaber || puan > enKritikHaber.onem_puani)) {
+          enKritikHaber = kayitObjesi;
+        }
+      }
+    }
+
+    let bildirimGonderilen = 0;
+    if (enKritikHaber) {
+      bildirimGonderilen = await kritikBildirimGonder(supabase, enKritikHaber);
     }
 
     return NextResponse.json({
@@ -179,6 +231,7 @@ export async function GET() {
       cekilen_ham: hamHaberler.length,
       eklenen: eklenenSayisi,
       elenen_dusuk_onem: elenenSayisi,
+      bildirim_gonderilen: bildirimGonderilen,
     });
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
