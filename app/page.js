@@ -11,6 +11,7 @@ const RENKLER = {
 };
 
 const GAZETE_FONTU = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
+const SAYFA_BOYUTU = 25;
 
 function kaynakAdiBul(url) {
   if (!url) return '';
@@ -38,6 +39,8 @@ export default function PerspektifGazete() {
   const [haberler, setHaberler] = useState([]);
   const [haftalik, setHaftalik] = useState(null);
   const [yukleniyor, setYukleniyor] = useState(true);
+  const [dahaFazlaYukleniyor, setDahaFazlaYukleniyor] = useState(false);
+  const [dahaFazlaVar, setDahaFazlaVar] = useState(true);
   const [guncelleniyor, setGuncelleniyor] = useState(false);
   const [detay, setDetay] = useState(null);
   const [modalAcik, setModalAcik] = useState(false);
@@ -59,12 +62,49 @@ export default function PerspektifGazete() {
   async function verileriGetir() {
     setYukleniyor(true);
     try {
-      const { data: hData } = await supabase.from('haberler').select('*').order('created_at', { ascending: false }).limit(40);
-      if (hData) setHaberler(hData);
-      const { data: wData } = await supabase.from('haftalik_analiz').select('*').order('created_at', { ascending: false }).limit(1);
+      const { data: hData } = await supabase
+        .from('haberler')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .range(0, SAYFA_BOYUTU - 1);
+
+      if (hData) {
+        setHaberler(hData);
+        setDahaFazlaVar(hData.length === SAYFA_BOYUTU);
+      }
+      const { data: wData } = await supabase
+        .from('haftalik_analiz')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(1);
       if (wData?.[0]) setHaftalik(wData[0]);
     } catch (e) { console.error(e); }
     setYukleniyor(false);
+  }
+
+  async function eskiHaberleriGetir() {
+    if (dahaFazlaYukleniyor || !dahaFazlaVar) return;
+    setDahaFazlaYukleniyor(true);
+    try {
+      const baslangic = haberler.length;
+      const { data: eskiData } = await supabase
+        .from('haberler')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .range(baslangic, baslangic + SAYFA_BOYUTU - 1);
+
+      if (eskiData && eskiData.length > 0) {
+        setHaberler((onceki) => {
+          const mevcutIdler = new Set(onceki.map((x) => x.id));
+          const benzersiz = eskiData.filter((x) => !mevcutIdler.has(x.id));
+          return [...onceki, ...benzersiz];
+        });
+        setDahaFazlaVar(eskiData.length === SAYFA_BOYUTU);
+      } else {
+        setDahaFazlaVar(false);
+      }
+    } catch (e) { console.error(e); }
+    setDahaFazlaYukleniyor(false);
   }
 
   function uyari(m) { setMesaj(m); setTimeout(() => setMesaj(''), 3000); }
@@ -73,7 +113,7 @@ export default function PerspektifGazete() {
     setDetay(h);
     requestAnimationFrame(() => setModalAcik(true));
     if (!okunanlar.includes(h.id)) {
-      const yeni = [...okunanlar, h.id].slice(-200);
+      const yeni = [...okunanlar, h.id].slice(-400);
       setOkunanlar(yeni);
       localStorage.setItem('perspektif_okunanlar', JSON.stringify(yeni));
     }
@@ -98,7 +138,7 @@ export default function PerspektifGazete() {
       const data = await res.json();
       localStorage.setItem('perspektif_son_tarama', String(Date.now()));
       if (data.bekleme) uyari(data.mesaj || 'Akış zaten güncel.');
-      else { await verileriGetir(); uyari(data.eklenen > 0 ? `${data.eklenen} yeni analiz eklendi.` : 'Yeni gelişme bulunamadı.'); }
+      else { await verileriGetir(); uyari(data.eklenen > 0 ? `${data.eklenen} yeni önemli analiz eklendi.` : 'Yeni kritik gelişme bulunamadı.'); }
     } catch { uyari('Bağlantı kontrol ediliyor...'); }
     setGuncelleniyor(false);
   }
@@ -156,32 +196,73 @@ export default function PerspektifGazete() {
           <div className="space-y-3">
             {liste.length === 0 ? (
               <div className="bg-white rounded-xl p-8 text-center text-xs text-slate-500 border border-slate-200/60">Bu kategoride henüz haber bulunmuyor.</div>
-            ) : liste.map((h) => {
-              const okundu = okunanlar.includes(h.id);
-              const stil = RENKLER[h.kategori] || { b: 'border-l-slate-800', t: 'bg-slate-100 text-slate-800' };
-              const kaynak = kaynakAdiBul(h.kaynak_url);
-              return (
-                <article key={h.id} onClick={() => haberiAc(h)} className={`bg-white rounded-xl p-4 shadow-xs border border-slate-200/80 border-l-4 ${okundu ? 'border-l-slate-300 opacity-60' : stil.b} hover:shadow-md transition-all duration-200 cursor-pointer active:scale-[0.985]`}>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${okundu ? 'bg-slate-100 text-slate-500' : stil.t}`}>{h.kategori}</span>
-                    <div className="flex items-center gap-1.5 text-[10.5px] text-slate-400">
-                      {kaynak && <span className="font-medium text-slate-400/90">{kaynak}</span>}
-                      {kaynak && <span>•</span>}
-                      <span>{new Date(h.created_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span>
-                    </div>
+            ) : (
+              <>
+                {liste.map((h) => {
+                  const okundu = okunanlar.includes(h.id);
+                  const kritik = (h.onem_puani || 0) >= 8;
+                  const stil = RENKLER[h.kategori] || { b: 'border-l-slate-800', t: 'bg-slate-100 text-slate-800' };
+                  const kaynak = kaynakAdiBul(h.kaynak_url);
+                  return (
+                    <article
+                      key={h.id}
+                      onClick={() => haberiAc(h)}
+                      className={`rounded-xl p-4 transition-all duration-200 cursor-pointer active:scale-[0.985] border-l-4 ${
+                        okundu
+                          ? 'bg-white border border-slate-200/80 border-l-slate-300 opacity-60'
+                          : kritik
+                          ? `bg-[#FFFDF9] border border-amber-300/80 shadow-sm ${stil.b}`
+                          : `bg-white border border-slate-200/80 shadow-xs ${stil.b}`
+                      } hover:shadow-md`}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${okundu ? 'bg-slate-100 text-slate-500' : stil.t}`}>
+                            {h.kategori}
+                          </span>
+                          {kritik && !okundu && (
+                            <span className="text-[9.5px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-900 text-amber-300">
+                              ÖNE ÇIKAN
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[10.5px] text-slate-400">
+                          {kaynak && <span className="font-medium text-slate-400/90">{kaynak}</span>}
+                          {kaynak && <span>•</span>}
+                          <span>
+                            {new Date(h.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}{' '}
+                            {new Date(h.created_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2.5 mb-2">
+                        <span className={`w-2 h-2 rounded-full shrink-0 mt-2 transition-colors ${okundu ? 'bg-slate-300' : kritik ? 'bg-amber-600' : 'bg-blue-600'}`} />
+                        <h2 style={GAZETE_FONTU} className={`text-[18px] sm:text-[19px] font-bold leading-snug tracking-tight ${okundu ? 'text-slate-600' : 'text-slate-950'}`}>
+                          {h.baslik}
+                        </h2>
+                      </div>
+                      <p className="text-[13.5px] text-slate-600 leading-relaxed mb-3 pl-4.5">{h.net_bilgi}</p>
+                      <div className="flex items-center justify-between pt-2.5 pl-4.5 border-t border-slate-100 text-xs font-semibold">
+                        <span className={okundu ? 'text-slate-400' : 'text-slate-800'}>Haberi ve Analizi Oku</span>
+                        <ChevronRight className="w-4 h-4 text-slate-400" />
+                      </div>
+                    </article>
+                  );
+                })}
+
+                {dahaFazlaVar && (
+                  <div className="pt-2 pb-4 flex justify-center">
+                    <button
+                      onClick={eskiHaberleriGetir}
+                      disabled={dahaFazlaYukleniyor}
+                      className="w-full sm:w-auto px-6 py-2.5 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold border border-slate-300/90 rounded-xl shadow-xs transition active:scale-98 disabled:opacity-50"
+                    >
+                      {dahaFazlaYukleniyor ? 'Arşiv Yükleniyor...' : 'Daha Eski Haberleri Gör'}
+                    </button>
                   </div>
-                  <div className="flex items-start gap-2.5 mb-2">
-                    <span className={`w-2 h-2 rounded-full shrink-0 mt-2 transition-colors ${okundu ? 'bg-slate-300' : 'bg-blue-600'}`} />
-                    <h2 style={GAZETE_FONTU} className={`text-[18px] sm:text-[19px] font-bold leading-snug tracking-tight ${okundu ? 'text-slate-600' : 'text-slate-950'}`}>{h.baslik}</h2>
-                  </div>
-                  <p className="text-[13.5px] text-slate-600 leading-relaxed mb-3 pl-4.5">{h.net_bilgi}</p>
-                  <div className="flex items-center justify-between pt-2.5 pl-4.5 border-t border-slate-100 text-xs font-semibold">
-                    <span className={okundu ? 'text-slate-400' : 'text-slate-800'}>Haberi ve Analizi Oku</span>
-                    <ChevronRight className="w-4 h-4 text-slate-400" />
-                  </div>
-                </article>
-              );
-            })}
+                )}
+              </>
+            )}
           </div>
         ) : haftalik ? (
           <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/80">
@@ -240,7 +321,6 @@ export default function PerspektifGazete() {
               {detay.net_bilgi}
             </p>
 
-            {/* SERİF DROP CAP (GAZETE BAŞ HARFİ) İLE AKICI PARAGRAFLAR */}
             {detay.arka_plan && (
               <div className="space-y-4 text-[14.5px] text-slate-800 leading-[1.75] mb-6">
                 {detay.arka_plan.split('\n\n').map((paragraf, idx) => {
@@ -277,7 +357,6 @@ export default function PerspektifGazete() {
               </div>
             )}
 
-            {/* KOMPAKT VE STABİL AKTÖRLER KÜNYESİ */}
             {detay.kilit_aktorler?.length > 0 && (
               <div className="pt-3.5 border-t border-slate-200 mb-4">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-slate-600">
