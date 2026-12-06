@@ -1,31 +1,34 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-);
+import { getServiceSupabase } from '../../../lib/supabase';
 
 export async function POST(req) {
   try {
     const { subscription, userId } = await req.json();
     if (!subscription?.endpoint) {
-      return NextResponse.json({ error: 'Geçersiz abonelik' }, { status: 400 });
+      return NextResponse.json({ error: 'Geçersiz cihaz aboneliği' }, { status: 400 });
     }
 
-    const { error } = await supabase.from('bildirim_abonelikleri').upsert(
-      {
-        user_id: userId || null,
-        endpoint: subscription.endpoint,
-        p256dh: subscription.keys?.p256dh || '',
-        auth: subscription.keys?.auth || '',
-      },
-      { onConflict: 'endpoint' }
-    );
+    const supabase = getServiceSupabase();
 
-    if (error) throw error;
+    // Önce aynı endpoint varsa silip temizce ekleyelim (upsert çakışmasını önler)
+    await supabase
+      .from('bildirim_abonelikleri')
+      .delete()
+      .eq('endpoint', subscription.endpoint);
+
+    const { error } = await supabase.from('bildirim_abonelikleri').insert({
+      user_id: userId || null,
+      endpoint: subscription.endpoint,
+      p256dh: subscription.keys?.p256dh || '',
+      auth: subscription.keys?.auth || '',
+    });
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: err.message || 'Sunucu hatası' }, { status: 500 });
   }
 }
