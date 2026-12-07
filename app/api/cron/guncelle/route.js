@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../../lib/supabase';
-import webpush from 'web-push'; 
+import webpush from 'web-push';
 
 export const dynamic = 'force-dynamic';
 
@@ -142,7 +142,7 @@ async function rssCek(kaynak) {
     const res = await fetch(kaynak.url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(6500) });
     if (!res.ok) return [];
     const xml = await res.text();
-    const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 4);
+    const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 3);
     return items.map((m) => {
       const blok = m.at(0);
       const title = (blok.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>/i)?.at(1) ||
@@ -154,7 +154,7 @@ async function rssCek(kaynak) {
                     .replace(/<[^>]+>/g, ' ')
                     .replace(/\s+/g, ' ')
                     .trim()
-                    .slice(0, 320);
+                    .slice(0, 260);
       return { kaynak: kaynak.ad, title, link, desc };
     }).filter((x) => x.title && x.link);
   } catch {
@@ -162,7 +162,7 @@ async function rssCek(kaynak) {
   }
 }
 
-function dengeliHavuzOlustur(kaynakListeleri, mevcutUrller, maxLimit = 57) {
+function dengeliHavuzOlustur(kaynakListeleri, mevcutUrller, maxLimit = 25) {
   const dengeliListe = [];
   const maxUzunluk = Math.max(...kaynakListeleri.map((l) => l.length), 0);
 
@@ -183,10 +183,9 @@ async function geminiYedekliCagir(apiKey, prompt) {
     'gemini-3.5-flash-lite',
     'gemini-3.5-flash',
     'gemini-3.0-flash',
-    'gemini-2.0-flash',
   ];
 
-  // API anahtarının o an erişebildiği aktif modelleri Google'dan dinamik çek
+  // API anahtarının erişebildiği metin/JSON destekli aktif modelleri çek
   try {
     const listeRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`
@@ -209,7 +208,6 @@ async function geminiYedekliCagir(apiKey, prompt) {
         .map((m) => m.name.replace('models/', ''));
 
       if (uygunModeller.length > 0) {
-        // Önce en güncel Flash modellerini, ardından varsa Gemma 3 modellerini sıraya diz
         const sirali = [
           ...uygunModeller.filter((ad) => ad.includes('flash-lite')),
           ...uygunModeller.filter((ad) => ad.includes('flash') && !ad.includes('flash-lite')),
@@ -219,7 +217,7 @@ async function geminiYedekliCagir(apiKey, prompt) {
       }
     }
   } catch {
-    // Liste çekilemezse varsayılan yedek listeyle devam et
+    // Liste alınamazsa varsayılan modellerle devam et
   }
 
   let sonHataMesaji = 'Gemini API hatası';
@@ -227,61 +225,37 @@ async function geminiYedekliCagir(apiKey, prompt) {
   for (const modelAdi of modeller) {
     const gemmaMi = modelAdi.startsWith('gemma');
 
-    for (let deneme = 0; deneme < 2; deneme++) {
-      try {
-        const generationConfig = {
-          temperature: 0.25,
-          maxOutputTokens: 8192,
-        };
+    try {
+      const generationConfig = {
+        temperature: 0.25,
+        maxOutputTokens: 8192,
+      };
 
-        if (!gemmaMi) {
-          generationConfig.responseMimeType = 'application/json';
-        }
-
-        const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${apiKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig,
-            }),
-          }
-        );
-
-        const geminiData = await geminiRes.json();
-
-        if (geminiRes.ok) {
-          return { ok: true, data: geminiData };
-        }
-
-        sonHataMesaji = `[${modelAdi}] ${geminiData?.error?.message || `HTTP ${geminiRes.status}`}`;
-        const kucukHata = sonHataMesaji.toLowerCase();
-
-        const geciciMi =
-          geminiRes.status === 503 ||
-          geminiRes.status === 429 ||
-          geminiRes.status === 500 ||
-          geminiRes.status === 404 ||
-          geminiRes.status === 403 ||
-          kucukHata.includes('high demand') ||
-          kucukHata.includes('overloaded') ||
-          kucukHata.includes('unavailable') ||
-          kucukHata.includes('no longer available') ||
-          kucukHata.includes('not found') ||
-          kucukHata.includes('quota');
-
-        if (!geciciMi) {
-          return { ok: false, hata: sonHataMesaji };
-        }
-
-        if (deneme === 0) {
-          await new Promise((r) => setTimeout(r, 1500));
-        }
-      } catch (err) {
-        sonHataMesaji = `[${modelAdi}] ${err?.message || 'Bağlantı hatası'}`;
+      if (!gemmaMi) {
+        generationConfig.responseMimeType = 'application/json';
       }
+
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig,
+          }),
+        }
+      );
+
+      const geminiData = await geminiRes.json();
+
+      if (geminiRes.ok) {
+        return { ok: true, data: geminiData };
+      }
+
+      sonHataMesaji = `[${modelAdi}] ${geminiData?.error?.message || `HTTP ${geminiRes.status}`}`;
+    } catch (err) {
+      sonHataMesaji = `[${modelAdi}] ${err?.message || 'Bağlantı hatası'}`;
     }
   }
 
@@ -296,7 +270,7 @@ export async function GET() {
       .from('haberler')
       .select('id, kategori, baslik, net_bilgi, kaynak_url, kilit_aktorler, ongoruler, created_at')
       .order('created_at', { ascending: false })
-      .limit(500);
+      .limit(300);
 
     const tumMevcutListe = mevcutKayitlar || [];
 
@@ -309,20 +283,18 @@ export async function GET() {
 
     const mevcutUrller = new Set(tumMevcutListe.map((h) => h.kaynak_url).filter(Boolean));
 
+    // Token limitini korumak için prompt'a en güncel 35 haberi gönderiyoruz (kod içinde 150 haber zaten taranıyor)
     const sonBasliklarOzet = tumMevcutListe
-      .slice(0, 80)
-      .map((h) => {
-        const aktorler = (h.kilit_aktorler || []).slice(0, 3).join(', ');
-        return `- [${h.kategori}] ${h.baslik} | Özet: ${h.net_bilgi?.slice(0, 120) || ''} ${aktorler ? `| Aktörler: ${aktorler}` : ''}`;
-      })
+      .slice(0, 35)
+      .map((h) => `- [${h.kategori}] ${h.baslik}`)
       .join('\n');
 
     const bekleyenOngoruler = tumMevcutListe
       .filter((h) => h.ongoruler?.tahmin && h.ongoruler?.durum === 'bekliyor')
-      .slice(0, 6);
+      .slice(0, 5);
 
     const tumSonuclar = await Promise.all(RSS_KAYNAKLARI.map(rssCek));
-    const hamHaberler = dengeliHavuzOlustur(tumSonuclar, mevcutUrller, 57);
+    const hamHaberler = dengeliHavuzOlustur(tumSonuclar, mevcutUrller, 25);
 
     if (hamHaberler.length === 0) {
       return NextResponse.json({ ok: true, eklenen: 0, detay: 'RSS kaynaklarında yeni URL bulunamadı.' });
@@ -338,17 +310,16 @@ export async function GET() {
       : '(Bekleyen öngörü yok)';
 
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
-Aşağıdaki ham haber akışından analize değer en fazla 8 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
+Aşağıdaki ham haber akışından analize değer en fazla 6 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
 
-MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI (EN KRİTİK KURAL):
-1. Aşağıdaki "SİTEMİZDE ZATEN VAR OLAN SON 80 HABER" listesini (TÜM KATEGORİLER DAHİL) dikkatle tara.
-2. Örneğin 10:00'da AA'dan "Dış Politika" kategorisinde giren bir haberi, 11:30'da France 24 veya BBC'den farklı bir açı veya "Ekonomi" kategorisi altında KESİNLİKLE TEKRAR EKLEME.
-3. Dili (İngilizce/Türkçe), kaynağı veya kategorisi farklı olsa bile AYNI OLAYI, AYNI AÇIKLAMAYI, AYNI ZİRVEYİ veya AYNI KARARI konu alan hiçbir haberi seçme.
-4. Yeni ham haber listesinin kendi içinde de aynı olayı anlatan 2 farklı ajans haberi varsa sadece 1 tanesini seç.
-5. Seçtiğin haberlerin farklı coğrafya ve kategorilere dengeli dağılmasına özen göster.
-6. "kaynak_url" alanına mutlaka ilgili ham haberin URL'sini birebir kopyala.
+MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI:
+1. Aşağıdaki "SİTEMİZDE ZATEN VAR OLAN SON HABERLER" listesini (TÜM KATEGORİLER DAHİL) dikkatle tara.
+2. Dili, kaynağı veya kategorisi farklı olsa bile AYNI OLAYI, AYNI AÇIKLAMAYI veya AYNI KARARI konu alan hiçbir haberi tekrar seçme.
+3. Yeni ham haber listesinin kendi içinde de aynı olayı anlatan 2 farklı ajans haberi varsa sadece 1 tanesini seç.
+4. Seçtiğin haberlerin farklı coğrafya ve kategorilere dengeli dağılmasına özen göster.
+5. "kaynak_url" alanına mutlaka ilgili ham haberin URL'sini birebir kopyala.
 
-SİTEMİZDE ZATEN VAR OLAN SON 80 HABER (TÜM KATEGORİLER):
+SİTEMİZDE ZATEN VAR OLAN SON HABERLER:
 ${sonBasliklarOzet || '(Henüz kayıt yok)'}
 
 DOĞRULANMAYI BEKLEYEN GEÇMİŞ ÖNGÖRÜLER:
