@@ -189,6 +189,65 @@ function dengeliHavuzOlustur(kaynakListeleri, mevcutUrller, maxLimit = 57) {
   return dengeliListe;
 }
 
+// Önce gemini-3.5-flash-lite dener; yoğunluk/503/429 hatasında otomatik yedek modellere geçer
+async function geminiYedekliCagir(apiKey, prompt) {
+  const modeller = [
+    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash-lite',
+    'gemini-2.5-flash',
+  ];
+
+  let sonHataMesaji = 'Gemini API hatası';
+
+  for (const modelAdi of modeller) {
+    try {
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.25,
+              maxOutputTokens: 8192,
+              responseMimeType: 'application/json',
+            },
+          }),
+        }
+      );
+
+      const geminiData = await geminiRes.json();
+
+      if (geminiRes.ok) {
+        return { ok: true, data: geminiData };
+      }
+
+      sonHataMesaji = geminiData?.error?.message || `HTTP ${geminiRes.status}`;
+      const kucukHata = sonHataMesaji.toLowerCase();
+
+      // Yoğunluk, geçici sunucu hatası veya kota durumunda bir sonraki modele geç
+      const geciciMi =
+        geminiRes.status === 503 ||
+        geminiRes.status === 429 ||
+        geminiRes.status === 500 ||
+        geminiRes.status === 404 ||
+        kucukHata.includes('high demand') ||
+        kucukHata.includes('overloaded') ||
+        kucukHata.includes('unavailable') ||
+        kucukHata.includes('quota');
+
+      if (!geciciMi) {
+        return { ok: false, hata: sonHataMesaji };
+      }
+    } catch (err) {
+      sonHataMesaji = err?.message || 'Bağlantı hatası';
+    }
+  }
+
+  return { ok: false, hata: sonHataMesaji };
+}
+
 export async function GET() {
   try {
     const supabase = getServiceSupabase();
@@ -271,7 +330,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       "net_bilgi": "Olayın ne olduğunu özetleyen 2 net cümle",
       "arka_plan": "Olayın tarihsel, diplomatik ve jeopolitik arka planını açıklayan 2 paragraf (paragraflar arası \\n\\n kullan)",
       "karsit_tezler": {
-        "bati_okumasi": "Washington/Brüksel ve küresel piyasaların bu olayı nasıl okuduğu (1-2 net cümle)",
+        "bati_okumasi": "Washington/Brüksel ve küresel piyasaların olaya nasıl okuduğu (1-2 net cümle)",
         "bolgesel_okuma": "Ankara, Moskova, Pekin veya ilgili bölgesel aktörlerin karşı perspektifi (1-2 net cümle)",
         "kor_nokta": "Ana akım medyanın manşete taşımadığı asıl pazarlık, zamanlama veya iç siyaset hesabı (1-2 net cümle)"
       },
@@ -301,31 +360,16 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
   ]
 }`;
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.25,
-            maxOutputTokens: 8192,
-            responseMimeType: 'application/json',
-          },
-        }),
-      }
-    );
-
-    const geminiData = await geminiRes.json();
-    if (!geminiRes.ok) {
+    const geminiSonuc = await geminiYedekliCagir(apiKey, prompt);
+    if (!geminiSonuc.ok) {
       return NextResponse.json({
         ok: false,
         eklenen: 0,
-        hata: geminiData?.error?.message || 'Gemini API hatası',
+        hata: geminiSonuc.hata,
       });
     }
 
+    const geminiData = geminiSonuc.data;
     const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
     const temizJson = rawText
       .replace(/```json|```/g, '')
