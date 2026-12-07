@@ -223,6 +223,7 @@ async function geminiYedekliCagir(apiKey, prompt) {
         kucukHata.includes('overloaded') ||
         kucukHata.includes('unavailable') ||
         kucukHata.includes('no longer available') ||
+        kucukHata.includes('not found') ||
         kucukHata.includes('quota');
 
       if (!geciciMi) {
