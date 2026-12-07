@@ -139,7 +139,7 @@ function benzerlikSkoru(yeniHaber, mevcutHaber) {
 
 async function rssCek(kaynak) {
   try {
-    const res = await fetch(kaynak.url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(6500) });
+    const res = await fetch(kaynak.url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(65000) });
     if (!res.ok) return [];
     const xml = await res.text();
     const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 3);
