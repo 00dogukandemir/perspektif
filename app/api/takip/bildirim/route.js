@@ -5,6 +5,26 @@ import { abonelereBildirimGonder, vapidHazirla } from '../../../../lib/webpush';
 
 export const dynamic = 'force-dynamic';
 
+// Çift tıklama veya ağ tekrarı aynı şerh için takipçilere ikinci kez bildirim
+// göndermesin. Örnek (instance) ömürlü olduğu için garanti değildir; ama
+// gerçek çift gönderimin oluştuğu kısa aralığı kapatır.
+const SON_BILDIRIMLER = new Map();
+const BILDIRIM_ARALIGI_MS = 90 * 1000;
+
+function bildirimGonderilebilirMi(anahtar) {
+  const simdi = Date.now();
+
+  for (const [k, zaman] of SON_BILDIRIMLER) {
+    if (simdi - zaman > BILDIRIM_ARALIGI_MS) SON_BILDIRIMLER.delete(k);
+  }
+
+  const onceki = SON_BILDIRIMLER.get(anahtar);
+  if (onceki && simdi - onceki < BILDIRIM_ARALIGI_MS) return false;
+
+  SON_BILDIRIMLER.set(anahtar, simdi);
+  return true;
+}
+
 /**
  * Bildirim teşhisi: kaç takipçi var, kaçında push aboneliği açık ve
  * VAPID anahtarları yapılandırılmış mı?
@@ -28,15 +48,17 @@ export async function GET(req) {
       ...new Set((takipciler || []).map((t) => t.takip_eden_id).filter(Boolean)),
     ];
 
+    // Yalnızca gerçekten gönderilebilir abonelikleri say: p256dh/auth boş olan
+    // kayıtlar push servisinde 400 dönüyor, sayıya dahil edilirse ekrandaki
+    // "bildirimi açık cihaz" rakamı şişer.
     let abonelikSayisi = 0;
     if (idler.length > 0) {
-      const { count } = await supabase
+      const { data: abonelikler } = await supabase
         .from('bildirim_abonelikleri')
-        .select('id', { count: 'exact', head: true })
-        .in('user_id', idler)
-        .then((sonuc) => sonuc)
-        .catch(() => ({ count: 0 }));
-      abonelikSayisi = count || 0;
+        .select('id, p256dh, auth')
+        .in('user_id', idler);
+
+      abonelikSayisi = (abonelikler || []).filter((a) => a.p256dh && a.auth).length;
     }
 
     const vapid = vapidHazirla();
@@ -130,6 +152,18 @@ export async function POST(req) {
       });
     }
 
+    const bildirimAnahtari = `${kullanici.id}:${haberId}`;
+    if (!bildirimGonderilebilirMi(bildirimAnahtari)) {
+      return NextResponse.json({
+        ok: true,
+        atlandi: true,
+        gonderilen: 0,
+        takipci: takipciIdleri.length,
+        abonelik: abonelikler.length,
+        hata: null,
+      });
+    }
+
     const yazar = profil?.ad_soyad || 'Takip ettiğiniz uzman';
     const unvan = profil?.unvan ? ` (${profil.unvan})` : '';
 
@@ -142,6 +176,12 @@ export async function POST(req) {
     const sonuc = await abonelereBildirimGonder({ supabase, abonelikler, payload });
 
     const hatalar = sonuc.hatalar || [];
+
+    // Gönderim tamamen başarısız olduysa kilidi bırak; kullanıcı yeniden
+    // deneyebilsin.
+    if (sonuc.gonderilen === 0 && hatalar.length > 0) {
+      SON_BILDIRIMLER.delete(bildirimAnahtari);
+    }
 
     return NextResponse.json({
       ok: sonuc.ok,

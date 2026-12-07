@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../../lib/supabase';
 import { istekYetkiliMi } from '../../../../lib/yetki';
 import { abonelereBildirimGonder } from '../../../../lib/webpush';
+import { geminiCagir } from '../../../../lib/gemini';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -91,9 +92,20 @@ function kelimeSetiCikar(metin) {
   return new Set(kelimeler);
 }
 
+// Model 0 veya sayı olmayan bir değer döndürürse varsayılan 5 kullanılır;
+// aksi halde 1-10 aralığına kırpılır.
+function onemPuaniHesapla(deger) {
+  if (deger === null || deger === undefined || deger === '') return 5;
+  const sayi = Number(deger);
+  if (!Number.isFinite(sayi)) return 5;
+  return Math.min(10, Math.max(1, Math.round(sayi)));
+}
+
 function aktorSetiCikar(aktorListesi) {
   const set = new Set();
-  (aktorListesi || []).forEach((a) => {
+  if (!Array.isArray(aktorListesi)) return set;
+  aktorListesi.forEach((a) => {
+    if (typeof a !== 'string') return;
     const temiz = a.split('(').at(0).trim();
     kelimeSetiCikar(temiz).forEach((k) => set.add(k));
   });
@@ -200,95 +212,6 @@ function dengeliHavuzOlustur(kaynakListeleri, mevcutUrller, maxLimit = 36) {
     }
   }
   return dengeliListe;
-}
-
-async function geminiYedekliCagir(apiKey, prompt) {
-  let modeller = [
-    'gemini-3.1-flash-lite-preview',
-    'gemini-3-flash-preview',
-    'gemma-3-27b-it',
-  ];
-
-  try {
-    const listeRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`
-    );
-    if (listeRes.ok) {
-      const listeData = await listeRes.json();
-      const uygunModeller = (listeData.models || [])
-        .filter(
-          (m) =>
-            m.supportedGenerationMethods?.includes('generateContent') &&
-            !m.name.includes('pro') &&
-            !m.name.includes('tts') &&
-            !m.name.includes('audio') &&
-            !m.name.includes('image') &&
-            !m.name.includes('vision') &&
-            !m.name.includes('thinking') &&
-            !m.name.includes('exp') &&
-            !m.name.includes('embedding') &&
-            !m.name.includes('aqa')
-        )
-        .map((m) => m.name.replace('models/', ''));
-
-      if (uygunModeller.length > 0) {
-        const liteModel = uygunModeller.find((ad) => ad.includes('3.1-flash-lite')) || uygunModeller.find((ad) => ad.includes('flash-lite'));
-        const flashModel = uygunModeller.find((ad) => ad.includes('3-flash')) || uygunModeller.find((ad) => ad.includes('flash') && !ad.includes('flash-lite'));
-        const gemmaModel = uygunModeller.find((ad) => ad.includes('gemma') && ad.includes('27b')) || uygunModeller.find((ad) => ad.includes('gemma'));
-
-        const secilenler = [liteModel, flashModel, gemmaModel].filter(Boolean);
-        if (secilenler.length > 0) {
-          modeller = [...new Set(secilenler)];
-        }
-      }
-    }
-  } catch {}
-
-  let sonHataMesaji = 'Gemini API hatası';
-
-  for (let i = 0; i < modeller.length; i++) {
-    const modelAdi = modeller[i];
-    const gemmaMi = modelAdi.startsWith('gemma');
-
-    try {
-      const generationConfig = {
-        temperature: 0.2,
-        maxOutputTokens: 12288,
-      };
-
-      if (!gemmaMi) {
-        generationConfig.responseMimeType = 'application/json';
-      }
-
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig,
-          }),
-        }
-      );
-
-      const geminiData = await geminiRes.json();
-
-      if (geminiRes.ok) {
-        return { ok: true, data: geminiData, model: modelAdi };
-      }
-
-      sonHataMesaji = `[${modelAdi}] ${geminiData?.error?.message || `HTTP ${geminiRes.status}`}`;
-
-      if (i < modeller.length - 1) {
-        await new Promise((r) => setTimeout(r, 1000));
-      }
-    } catch (err) {
-      sonHataMesaji = `[${modelAdi}] ${err?.message || 'Bağlantı hatası'}`;
-    }
-  }
-
-  return { ok: false, hata: `${sonHataMesaji} (Denenen: ${modeller.join(', ')})` };
 }
 
 export async function GET(request) {
@@ -402,7 +325,17 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
   ]
 }`;
 
-    const geminiSonuc = await geminiYedekliCagir(apiKey, prompt);
+    // Toplam süre bütçesi: route maxDuration = 60 sn. Model yavaşlarsa
+    // fonksiyon kesilip hiçbir şey yazılmadan çıkmayalım; kalan sürede
+    // kayıt ve bildirim adımları tamamlansın.
+    const geminiSonuc = await geminiCagir({
+      apiKey,
+      prompt,
+      json: true,
+      temperature: 0.2,
+      maxOutputTokens: 12288,
+      butceMs: 38000,
+    });
     if (!geminiSonuc.ok) {
       return NextResponse.json({
         ok: false,
@@ -411,10 +344,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       });
     }
 
-    const geminiData = geminiSonuc.data;
-    // Düşünme (thought: true) parçasını atlayıp asıl JSON çıktısını alıyoruz
-    const parcalar = geminiData?.candidates?.at(0)?.content?.parts || [];
-    const rawText = (parcalar.find((p) => !p.thought && p.text) || parcalar.at(-1))?.text || '{}';
+    const rawText = geminiSonuc.metin;
 
     const temizJson = rawText
       .replace(/```json|```/g, '')
@@ -502,7 +432,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
           ongoruler: aday.ongoruler || {},
           olasi_etkiler: Array.isArray(aday.olasi_etkiler) ? aday.olasi_etkiler : [],
           kilit_aktorler: Array.isArray(aday.kilit_aktorler) ? aday.kilit_aktorler : [],
-          onem_puani: Number(aday.onem_puani) || 5,
+          onem_puani: onemPuaniHesapla(aday.onem_puani),
           kaynak_url: aday.kaynak_url || null,
         };
 
