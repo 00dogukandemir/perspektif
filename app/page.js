@@ -163,7 +163,7 @@ export default function PerspektifGazete() {
 
   const [seciliKavram, setSeciliKavram] = useState(null);
 
-  // Cümle İndeks Tabanlı Ses Oynatıcı (Sabah Brifingi + Haber Dinleme)
+  // Cümle & 10 Kelimelik Öbek İndeks Tabanlı Ses Oynatıcı (Sabah Brifingi + Haber Dinleme)
   const [sesDurumu, setSesDurumu] = useState({
     aktif: false,
     duraklatildi: false,
@@ -389,13 +389,28 @@ export default function PerspektifGazete() {
     return () => { iptal = true; };
   }, [kategori, tematikEksen, sadeceKritik, sekme, aramaMetni]);
 
-  // CÜMLE İNDEKS TABANLI KESİNTİSİZ SES OYNATICI
+  // CÜMLE & KELİME ÖBEĞİ İNDEKS TABANLI KESİNTİSİZ SES OYNATICI
   function metniCumlelereBol(metin) {
-    return metin
-      .replace(/([.!?…]+)\s+/g, '$1|')
+    const hamParcalar = metin
+      .replace(/\n+/g, '. ')
+      .replace(/([.!?…;:]+)\s*/g, '$1|')
       .split('|')
       .map((s) => s.trim())
       .filter((s) => s.length > 0);
+
+    const kucukParcalar = [];
+    hamParcalar.forEach((parca) => {
+      const kelimeler = parca.split(/\s+/);
+      if (kelimeler.length <= 12) {
+        kucukParcalar.push(parca);
+      } else {
+        for (let i = 0; i < kelimeler.length; i += 10) {
+          kucukParcalar.push(kelimeler.slice(i, i + 10).join(' '));
+        }
+      }
+    });
+
+    return kucukParcalar;
   }
 
   function sesliMetinOku(metin, tur, baslik, ozelHiz = okumaHizi, baslangicIndeks = 0) {
@@ -412,8 +427,9 @@ export default function PerspektifGazete() {
     const cumleler = metniCumlelereBol(metin);
     if (cumleler.length === 0) return;
 
+    const guvenliIndeks = Math.min(Math.max(0, baslangicIndeks), cumleler.length - 1);
     sesCumlelerRef.current = cumleler;
-    sesIndeksRef.current = baslangicIndeks;
+    sesIndeksRef.current = guvenliIndeks;
 
     setSesDurumu({
       aktif: true,
@@ -524,7 +540,7 @@ export default function PerspektifGazete() {
     if (brifingMetni && !zorlaYenile) {
       setBrifingAcik(true);
       if (!sadeceMetinAc) {
-        sesliMetinOku(brifingMetni, 'brifing', brifingKisiselMi ? 'Kişisel Sabah Brifingi' : 'Sabah Brifingi (09:00)');
+        sesliMetinOku(brifingMetni, 'brifing', brifingKisiselMi ? 'Kişisel Sabah Brifingi' : 'Sabah Brifingi (09:00)', okumaHizi, 0);
       }
       return;
     }
@@ -565,7 +581,9 @@ export default function PerspektifGazete() {
           sesliMetinOku(
             data.metin,
             'brifing',
-            data.kisisellestirildi ? 'Kişisel Sabah Brifingi' : 'Sabah Brifingi (09:00)'
+            data.kisisellestirildi ? 'Kişisel Sabah Brifingi' : 'Sabah Brifingi (09:00)',
+            okumaHizi,
+            0
           );
         }
       } else {
@@ -878,7 +896,7 @@ export default function PerspektifGazete() {
     const korNoktaMetin = detay.karsit_tezler?.kor_nokta ? `Perde arkası kör nokta: ${detay.karsit_tezler.kor_nokta}. ` : '';
     const turkiyeMetin = detay.somut_etki?.turkiye_etkisi ? `Türkiye'ye etkisi: ${detay.somut_etki.turkiye_etkisi}. ` : '';
     const okunacakMetin = `${detay.baslik}. ${detay.net_bilgi}. ${detay.arka_plan || ''}. ${korNoktaMetin}${turkiyeMetin}`;
-    sesliMetinOku(okunacakMetin, 'haber', detay.baslik);
+    sesliMetinOku(okunacakMetin, 'haber', detay.baslik, okumaHizi, 0);
   }
 
   function akademikRaporOlustur() {
