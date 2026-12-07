@@ -251,7 +251,7 @@ async function geminiYedekliCagir(apiKey, prompt) {
       const geminiData = await geminiRes.json();
 
       if (geminiRes.ok) {
-        return { ok: true, data: geminiData };
+        return { ok: true, data: geminiData, model: modelAdi };
       }
 
       sonHataMesaji = `[${modelAdi}] ${geminiData?.error?.message || `HTTP ${geminiRes.status}`}`;
@@ -288,7 +288,6 @@ export async function GET() {
 
     const mevcutUrller = new Set(tumMevcutListe.map((h) => h.kaynak_url).filter(Boolean));
 
-    // Token limitini korumak için prompt'a en güncel 35 haberi gönderiyoruz (kod içinde 150 haber zaten taranıyor)
     const sonBasliklarOzet = tumMevcutListe
       .slice(0, 35)
       .map((h) => `- [${h.kategori}] ${h.baslik}`)
@@ -383,7 +382,10 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
     }
 
     const geminiData = geminiSonuc.data;
-    const rawText = geminiData?.candidates?.at(0)?.content?.parts?.at(0)?.text || '{}';
+    // Düşünme (thought: true) parçasını atlayıp asıl JSON çıktısını alıyoruz
+    const parcalar = geminiData?.candidates?.at(0)?.content?.parts || [];
+    const rawText = (parcalar.find((p) => !p.thought && p.text) || parcalar.at(-1))?.text || '{}';
+
     const temizJson = rawText
       .replace(/```json|```/g, '')
       .replace(/,\s*([}\]])/g, '$1')
@@ -422,15 +424,16 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       }
     }
 
- const adayHaberler = Array.isArray(sonucObj.yeni_haberler) ? sonucObj.yeni_haberler : [];
-if (adayHaberler.length === 0) {
-  return NextResponse.json({
-    ok: true,
-    eklenen: 0,
-    detay: `Ham haber: ${hamHaberler.length}, model yeni aday üretmedi.`,
-    ornekCikti: temizJson.slice(0, 300),
-  });
-}
+    const adayHaberler = Array.isArray(sonucObj.yeni_haberler) ? sonucObj.yeni_haberler : [];
+    if (adayHaberler.length === 0) {
+      return NextResponse.json({
+        ok: true,
+        eklenen: 0,
+        model: geminiSonuc.model,
+        detay: `Ham haber: ${hamHaberler.length}, model yeni aday üretmedi.`,
+        ornekCikti: temizJson.slice(0, 300),
+      });
+    }
 
     const onaylananHaberler = [];
     const karsilastirmaHavuzu = tumMevcutListe.slice(0, 150);
@@ -476,7 +479,8 @@ if (adayHaberler.length === 0) {
       return NextResponse.json({
         ok: true,
         eklenen: 0,
-        detay: `Gemini ${adayHaberler.length} aday üretti ama hepsi mevcut başlıklarla benzer bulundu.`,
+        model: geminiSonuc.model,
+        detay: `Model ${adayHaberler.length} aday üretti ama hepsi mevcut başlıklarla benzer bulundu.`,
       });
     }
 
@@ -522,7 +526,7 @@ if (adayHaberler.length === 0) {
       }
     }
 
-    return NextResponse.json({ ok: true, eklenen: eklenenler?.length || 0 });
+    return NextResponse.json({ ok: true, eklenen: eklenenler?.length || 0, model: geminiSonuc.model });
   } catch (err) {
     return NextResponse.json({ error: err.message || 'Tarama hatası' }, { status: 500 });
   }
