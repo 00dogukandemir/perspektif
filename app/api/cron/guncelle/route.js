@@ -179,13 +179,44 @@ function dengeliHavuzOlustur(kaynakListeleri, mevcutUrller, maxLimit = 57) {
 }
 
 async function geminiYedekliCagir(apiKey, prompt) {
-  const modeller = [
+  let modeller = [
     'gemini-3.5-flash-lite',
     'gemini-3.5-flash',
     'gemini-3.0-flash',
-    'gemma-3-27b-it',
-    'gemma-3-12b-it',
+    'gemini-2.0-flash',
   ];
+
+  // API anahtarının o an erişebildiği aktif modelleri Google'dan dinamik çek
+  try {
+    const listeRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`
+    );
+    if (listeRes.ok) {
+      const listeData = await listeRes.json();
+      const uygunModeller = (listeData.models || [])
+        .filter(
+          (m) =>
+            m.supportedGenerationMethods?.includes('generateContent') &&
+            (m.name.includes('flash') || m.name.includes('gemma-3')) &&
+            !m.name.includes('vision') &&
+            !m.name.includes('thinking') &&
+            !m.name.includes('8b')
+        )
+        .map((m) => m.name.replace('models/', ''));
+
+      if (uygunModeller.length > 0) {
+        // Önce en güncel Flash modellerini, ardından varsa Gemma 3 modellerini sıraya diz
+        const sirali = [
+          ...uygunModeller.filter((ad) => ad.includes('flash-lite')),
+          ...uygunModeller.filter((ad) => ad.includes('flash') && !ad.includes('flash-lite')),
+          ...uygunModeller.filter((ad) => ad.includes('gemma-3')),
+        ];
+        modeller = [...new Set(sirali)];
+      }
+    }
+  } catch {
+    // Liste çekilemezse varsayılan yedek listeyle devam et
+  }
 
   let sonHataMesaji = 'Gemini API hatası';
 
@@ -199,7 +230,6 @@ async function geminiYedekliCagir(apiKey, prompt) {
           maxOutputTokens: 8192,
         };
 
-        // Gemma modelleri responseMimeType parametresini desteklemediği için sadece Gemini'de gönderiyoruz
         if (!gemmaMi) {
           generationConfig.responseMimeType = 'application/json';
         }
@@ -222,7 +252,7 @@ async function geminiYedekliCagir(apiKey, prompt) {
           return { ok: true, data: geminiData };
         }
 
-        sonHataMesaji = geminiData?.error?.message || `HTTP ${geminiRes.status}`;
+        sonHataMesaji = `[${modelAdi}] ${geminiData?.error?.message || `HTTP ${geminiRes.status}`}`;
         const kucukHata = sonHataMesaji.toLowerCase();
 
         const geciciMi =
@@ -246,7 +276,7 @@ async function geminiYedekliCagir(apiKey, prompt) {
           await new Promise((r) => setTimeout(r, 1500));
         }
       } catch (err) {
-        sonHataMesaji = err?.message || 'Bağlantı hatası';
+        sonHataMesaji = `[${modelAdi}] ${err?.message || 'Bağlantı hatası'}`;
       }
     }
   }
