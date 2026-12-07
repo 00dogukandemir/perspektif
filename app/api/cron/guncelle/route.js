@@ -59,10 +59,23 @@ const ESANLAMLI_HARITA = {
 
 const GECERLI_KONU_EKSENLERI = new Set(['siyaset', 'ekonomi', 'guvenlik', 'enerji']);
 
+// Türkçe metni karşılaştırma için sadeleştirir. toLowerCase() "İ" harfini
+// "i" + birleşik nokta (U+0307) olarak parçalıyor, büyük "I" ise "ı" oluyor;
+// bu yüzden "İran" ile "IRAN" hiç eşleşmiyordu. Türkçe küçük harfe çevirip
+// ı'yı i'ye katlıyor, aksanları (ç, ğ, ö, ş, ü) ASCII tabanına indiriyoruz.
+function metniSadelestir(metin) {
+  return (metin || '')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i')
+    .normalize('NFD')
+    .replace(/\p{Mn}/gu, '');
+}
+
+const DURAK_KELIMELER_NORM = new Set([...DURAK_KELIMELER].map(metniSadelestir));
+
 function metinNormalizeEt(metin) {
   if (!metin) return '';
-  return metin
-    .toLowerCase()
+  return metniSadelestir(metin)
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .split(/\s+/)
     .map((k) => ESANLAMLI_HARITA[k] || k)
@@ -74,7 +87,7 @@ function kelimeSetiCikar(metin) {
   if (!norm) return new Set();
   const kelimeler = norm
     .split(/\s+/)
-    .filter((k) => k.length > 2 && !DURAK_KELIMELER.has(k));
+    .filter((k) => k.length > 2 && !DURAK_KELIMELER_NORM.has(k));
   return new Set(kelimeler);
 }
 
@@ -89,10 +102,15 @@ function aktorSetiCikar(aktorListesi) {
 
 function ozelIsimleriCikar(metin) {
   if (!metin) return new Set();
-  const eslesmeler = metin.match(/\b[A-ZÇĞİÖŞÜ][a-zçğıöşüA-ZÇĞİÖŞÜ]{2,}\b/g) || [];
+  // \b yalnızca ASCII harfleri kelime karakteri saydığı için "İran", "Çin",
+  // "Şam", "Ürdün" gibi jeopolitik haberlerin özel isimleri hiç yakalanmıyordu.
+  const eslesmeler = (metin.match(/[\p{L}\p{N}]+/gu) || []).filter(
+    (w) => /^\p{Lu}/u.test(w) && w.length > 2
+  );
   const temiz = eslesmeler
-    .map((w) => ESANLAMLI_HARITA[w.toLowerCase()] || w.toLowerCase())
-    .filter((w) => !DURAK_KELIMELER.has(w) && w.length > 2);
+    .map(metniSadelestir)
+    .map((w) => ESANLAMLI_HARITA[w] || w)
+    .filter((w) => !DURAK_KELIMELER_NORM.has(w) && w.length > 2);
   return new Set(temiz);
 }
 
