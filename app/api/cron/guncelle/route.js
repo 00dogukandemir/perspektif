@@ -180,12 +180,11 @@ function dengeliHavuzOlustur(kaynakListeleri, mevcutUrller, maxLimit = 25) {
 
 async function geminiYedekliCagir(apiKey, prompt) {
   let modeller = [
-    'gemini-3.8-flash-lite',
-    'gemini-3.5-flash-lite',
-    'gemini-3.0-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-flash-latest',
+    'gemma-3-27b-it',
   ];
 
-  // API anahtarının erişebildiği az token/yüksek limitli modelleri çek
   try {
     const listeRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`
@@ -196,42 +195,44 @@ async function geminiYedekliCagir(apiKey, prompt) {
         .filter(
           (m) =>
             m.supportedGenerationMethods?.includes('generateContent') &&
-            (m.name.includes('flash') || m.name.includes('gemma')) &&
-            !m.name.includes('pro') && // Ağır ve düşük limitli Pro modelleri hariç
+            (m.name.includes('flash') || m.name.includes('gemma-3')) &&
+            !m.name.includes('pro') &&
             !m.name.includes('tts') &&
             !m.name.includes('audio') &&
             !m.name.includes('image') &&
             !m.name.includes('vision') &&
             !m.name.includes('thinking') &&
             !m.name.includes('exp') &&
-            !m.name.includes('8b')
+            !m.name.includes('8b') &&
+            !m.name.includes('2.0') &&
+            !m.name.includes('2.5')
         )
         .map((m) => m.name.replace('models/', ''));
 
       if (uygunModeller.length > 0) {
-        // 1. Öncelik: flash-lite (En az token/maliyet, en yüksek ücretsiz limit)
-        // 2. Öncelik: standart flash
-        // 3. Öncelik: gemma
-        const sirali = [
-          ...uygunModeller.filter((ad) => ad.includes('flash-lite')),
-          ...uygunModeller.filter((ad) => ad.includes('flash') && !ad.includes('flash-lite')),
-          ...uygunModeller.filter((ad) => ad.includes('gemma')),
-        ];
-        // Tek seferde çok fazla istek atmamak için en iyi 3 adayla sınırla
-        modeller = [...new Set(sirali)].slice(0, 3);
+        // Her sunucu havuzundan yalnızca 1 temsilci seç (Aynı modelin alias'larını tekrar deneme)
+        const liteModel = uygunModeller.find((ad) => ad.includes('flash-lite'));
+        const flashModel = uygunModeller.find((ad) => ad.includes('flash') && !ad.includes('flash-lite'));
+        const gemmaModel = uygunModeller.find((ad) => ad.includes('gemma-3-27b')) || uygunModeller.find((ad) => ad.includes('gemma-3'));
+
+        const secilenler = [liteModel, flashModel, gemmaModel].filter(Boolean);
+        if (secilenler.length > 0) {
+          modeller = [...new Set(secilenler)];
+        }
       }
     }
   } catch {}
 
   let sonHataMesaji = 'Gemini API hatası';
 
-  for (const modelAdi of modeller) {
+  for (let i = 0; i < modeller.length; i++) {
+    const modelAdi = modeller[i];
     const gemmaMi = modelAdi.startsWith('gemma');
 
     try {
       const generationConfig = {
         temperature: 0.2,
-        maxOutputTokens: 4096, // Çıktı token limitini de optimize ettik
+        maxOutputTokens: 4096,
       };
 
       if (!gemmaMi) {
@@ -257,6 +258,11 @@ async function geminiYedekliCagir(apiKey, prompt) {
       }
 
       sonHataMesaji = `[${modelAdi}] ${geminiData?.error?.message || `HTTP ${geminiRes.status}`}`;
+
+      // Sıradaki farklı havuza geçmeden önce anlık yükü dağıtmak için 1 sn bekle
+      if (i < modeller.length - 1) {
+        await new Promise((r) => setTimeout(r, 1000));
+      }
     } catch (err) {
       sonHataMesaji = `[${modelAdi}] ${err?.message || 'Bağlantı hatası'}`;
     }
