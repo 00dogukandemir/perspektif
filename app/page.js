@@ -358,6 +358,41 @@ export default function PerspektifGazete() {
     };
   }, []);
 
+  // Eski push aboneliklerinde user_id boş kalmış olabilir; giriş yapıldığında
+  // aboneliği tekrar kaydederek kullanıcıya bağla (takipçi bildirimi için şart).
+  useEffect(() => {
+    if (!kullanici) return;
+    if (
+      typeof window === 'undefined' ||
+      !('serviceWorker' in navigator) ||
+      !('Notification' in window) ||
+      Notification.permission !== 'granted'
+    ) {
+      return;
+    }
+
+    let iptal = false;
+    (async () => {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (!sub || iptal) return;
+
+        await fetch('/api/bildirim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
+          body: JSON.stringify({ subscription: sub.toJSON() }),
+        });
+      } catch {
+        // Abonelik yeniden bağlanamasa da uygulama çalışmaya devam eder.
+      }
+    })();
+
+    return () => {
+      iptal = true;
+    };
+  }, [kullanici]);
+
   useEffect(() => {
     if (typeof document === 'undefined') return;
     if (detay) {
