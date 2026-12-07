@@ -180,12 +180,12 @@ function dengeliHavuzOlustur(kaynakListeleri, mevcutUrller, maxLimit = 25) {
 
 async function geminiYedekliCagir(apiKey, prompt) {
   let modeller = [
+    'gemini-3.8-flash-lite',
     'gemini-3.5-flash-lite',
-    'gemini-3.5-flash',
-    'gemini-3.0-flash',
+    'gemini-3.0-flash-lite',
   ];
 
-  // API anahtarının erişebildiği metin/JSON destekli aktif modelleri çek
+  // API anahtarının erişebildiği az token/yüksek limitli modelleri çek
   try {
     const listeRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`
@@ -196,7 +196,8 @@ async function geminiYedekliCagir(apiKey, prompt) {
         .filter(
           (m) =>
             m.supportedGenerationMethods?.includes('generateContent') &&
-            (m.name.includes('flash') || m.name.includes('gemma-3')) &&
+            (m.name.includes('flash') || m.name.includes('gemma')) &&
+            !m.name.includes('pro') && // Ağır ve düşük limitli Pro modelleri hariç
             !m.name.includes('tts') &&
             !m.name.includes('audio') &&
             !m.name.includes('image') &&
@@ -208,17 +209,19 @@ async function geminiYedekliCagir(apiKey, prompt) {
         .map((m) => m.name.replace('models/', ''));
 
       if (uygunModeller.length > 0) {
+        // 1. Öncelik: flash-lite (En az token/maliyet, en yüksek ücretsiz limit)
+        // 2. Öncelik: standart flash
+        // 3. Öncelik: gemma
         const sirali = [
           ...uygunModeller.filter((ad) => ad.includes('flash-lite')),
           ...uygunModeller.filter((ad) => ad.includes('flash') && !ad.includes('flash-lite')),
-          ...uygunModeller.filter((ad) => ad.includes('gemma-3')),
+          ...uygunModeller.filter((ad) => ad.includes('gemma')),
         ];
-        modeller = [...new Set(sirali)];
+        // Tek seferde çok fazla istek atmamak için en iyi 3 adayla sınırla
+        modeller = [...new Set(sirali)].slice(0, 3);
       }
     }
-  } catch {
-    // Liste alınamazsa varsayılan modellerle devam et
-  }
+  } catch {}
 
   let sonHataMesaji = 'Gemini API hatası';
 
@@ -227,8 +230,8 @@ async function geminiYedekliCagir(apiKey, prompt) {
 
     try {
       const generationConfig = {
-        temperature: 0.25,
-        maxOutputTokens: 8192,
+        temperature: 0.2,
+        maxOutputTokens: 4096, // Çıktı token limitini de optimize ettik
       };
 
       if (!gemmaMi) {
@@ -259,7 +262,7 @@ async function geminiYedekliCagir(apiKey, prompt) {
     }
   }
 
-  return { ok: false, hata: sonHataMesaji };
+  return { ok: false, hata: `${sonHataMesaji} (Denenen: ${modeller.join(', ')})` };
 }
 
 export async function GET() {
