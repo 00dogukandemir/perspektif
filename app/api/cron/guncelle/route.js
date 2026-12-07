@@ -182,55 +182,55 @@ async function geminiYedekliCagir(apiKey, prompt) {
   const modeller = [
     'gemini-3.5-flash-lite',
     'gemini-3.5-flash',
+    'gemini-3.0-flash',
+    'gemma-3-27b-it',
+    'gemma-3-12b-it',
   ];
 
   let sonHataMesaji = 'Gemini API hatası';
 
   for (const modelAdi of modeller) {
-    try {
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.25,
-              maxOutputTokens: 8192,
-              responseMimeType: 'application/json',
-            },
-          }),
+    const gemmaMi = modelAdi.startsWith('gemma');
+
+    for (let deneme = 0; deneme < 2; deneme++) {
+      try {
+        const generationConfig = {
+          temperature: 0.25,
+          maxOutputTokens: 8192,
+        };
+
+        // Gemma modelleri responseMimeType parametresini desteklemediği için sadece Gemini'de gönderiyoruz
+        if (!gemmaMi) {
+          generationConfig.responseMimeType = 'application/json';
         }
-      );
 
-      const geminiData = await geminiRes.json();
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig, }), } );  const geminiData = await geminiRes.json();  if (geminiRes.ok) { return { ok: true, data: geminiData }; }  sonHataMesaji = geminiData?.error?.message \vert{}\vert{} `HTTP ${geminiRes.status}`;
+        const kucukHata = sonHataMesaji.toLowerCase();
 
-      if (geminiRes.ok) {
-        return { ok: true, data: geminiData };
+        const geciciMi =
+          geminiRes.status === 503 ||
+          geminiRes.status === 429 ||
+          geminiRes.status === 500 ||
+          geminiRes.status === 404 ||
+          geminiRes.status === 403 ||
+          kucukHata.includes('high demand') ||
+          kucukHata.includes('overloaded') ||
+          kucukHata.includes('unavailable') ||
+          kucukHata.includes('no longer available') ||
+          kucukHata.includes('not found') ||
+          kucukHata.includes('quota');
+
+        if (!geciciMi) {
+          return { ok: false, hata: sonHataMesaji };
+        }
+
+        if (deneme === 0) {
+          await new Promise((r) => setTimeout(r, 1500));
+        }
+      } catch (err) {
+        sonHataMesaji = err?.message || 'Bağlantı hatası';
       }
-
-      sonHataMesaji = geminiData?.error?.message || `HTTP ${geminiRes.status}`;
-      const kucukHata = sonHataMesaji.toLowerCase();
-
-      const geciciMi =
-        geminiRes.status === 503 ||
-        geminiRes.status === 429 ||
-        geminiRes.status === 500 ||
-        geminiRes.status === 404 ||
-        geminiRes.status === 403 ||
-        kucukHata.includes('high demand') ||
-        kucukHata.includes('overloaded') ||
-        kucukHata.includes('unavailable') ||
-        kucukHata.includes('no longer available') ||
-        kucukHata.includes('not found') ||
-        kucukHata.includes('quota');
-
-      if (!geciciMi) {
-        return { ok: false, hata: sonHataMesaji };
-      }
-    } catch (err) {
-      sonHataMesaji = err?.message || 'Bağlantı hatası';
     }
   }
 
