@@ -2,6 +2,80 @@ import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
+async function geminiYedekliCagir(apiKey, prompt) {
+  const modeller = [
+    'gemini-2.5-flash-lite',
+    'gemini-2.5-flash',
+    'gemini-3.5-flash-lite',
+  ];
+
+  let sonHataMesaji = 'Gemini API hatası';
+
+  for (const modelAdi of modeller) {
+    try {
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.35,
+              responseMimeType: 'application/json',
+            },
+          }),
+        }
+      );
+
+      const geminiData = await geminiRes.json();
+
+      if (geminiRes.ok) {
+        const rawText = geminiData?.candidates?.at(0)?.content?.parts?.at(0)?.text;
+        if (rawText) {
+          return { ok: true, rawText, kullanilanModel: modelAdi };
+        }
+        sonHataMesaji = `${modelAdi} boş yanıt döndürdü.`;
+        continue;
+      }
+
+      const apiHata = geminiData?.error?.message || `HTTP ${geminiRes.status}`;
+      sonHataMesaji = `${modelAdi}: ${apiHata}`;
+
+      if (
+        geminiRes.status === 503 ||
+        geminiRes.status === 429 ||
+        geminiRes.status === 500 ||
+        geminiRes.status === 404 ||
+        apiHata.toLowerCase().includes('high demand') ||
+        apiHata.toLowerCase().includes('overloaded') ||
+        apiHata.toLowerCase().includes('not found')
+      ) {
+        continue;
+      }
+
+      return { ok: false, hata: sonHataMesaji };
+    } catch (err) {
+      sonHataMesaji = `${modelAdi} bağlantı hatası: ${err.message}`;
+    }
+  }
+
+  return { ok: false, hata: sonHataMesaji };
+}
+
+function guvenliJsonParse(rawText) {
+  const temizJson = (rawText || '{}').replace(/```json|```/g, '').trim();
+  try {
+    return JSON.parse(temizJson);
+  } catch {
+    const jsonMatch = temizJson.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      throw new Error('Yapay zeka geçerli JSON üretemedi.');
+    }
+    return JSON.parse(jsonMatch.at(0));
+  }
+}
+
 export async function POST(request) {
   try {
     const { haberler, klasorAdi } = await request.json();
@@ -10,7 +84,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Sentez için en az 1 analiz seçmelisiniz.' }, { status: 400 });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
     if (!apiKey) {
       return NextResponse.json({ error: 'GEMINI_API_KEY eksik' }, { status: 500 });
     }
@@ -51,31 +125,17 @@ ${icerikListesi}
   "sonuc_ve_ongoru": "Kısa ve orta vadeli stratejik öngörü ve takip edilmesi gereken kritik göstergeler (2-3 cümle)"
 }`;
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.35, responseMimeType: 'application/json' },
-        }),
-      }
-    );
-
-    const geminiData = await geminiRes.json();
-    if (!geminiRes.ok) {
+    const geminiSonuc = await geminiYedekliCagir(apiKey, prompt);
+    if (!geminiSonuc.ok) {
       return NextResponse.json(
-        { error: geminiData?.error?.message || 'Gemini API hatası' },
+        { error: geminiSonuc.hata },
         { status: 500 }
       );
     }
 
-    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-    const temizJson = rawText.replace(/```json|```/g, '').trim();
-    const sentez = JSON.parse(temizJson);
+    const sentez = guvenliJsonParse(geminiSonuc.rawText);
 
-    return NextResponse.json({ ok: true, sentez });
+    return NextResponse.json({ ok: true, sentez, model: geminiSonuc.kullanilanModel });
   } catch (err) {
     return NextResponse.json({ error: err.message || 'Sentez oluşturulamadı.' }, { status: 500 });
   }
