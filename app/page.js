@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   RefreshCw, Check, ExternalLink, ChevronRight, ChevronDown, User, Bookmark,
   LogOut, Heart, MessageSquare, Trash2, Bell, BellRing, Search, X,
-  Volume2, Square, Pause, Play, Download, History, BookOpen, Activity,
+  Volume2, Pause, Play, Download, History, BookOpen, Activity,
   Folder, FolderPlus, Sparkles, Copy, Filter, EyeOff,
   TrendingUp, TrendingDown, CheckCircle2, AlertCircle, Headphones,
   ThumbsUp, ThumbsDown, GitCommit, LayoutList, Calendar, ArrowUpRight,
@@ -163,7 +163,7 @@ export default function PerspektifGazete() {
 
   const [seciliKavram, setSeciliKavram] = useState(null);
 
-  // Gelişmiş Ses Oynatıcı (Sabah Brifingi + Haber Dinleme)
+  // Cümle İndeks Tabanlı Ses Oynatıcı (Sabah Brifingi + Haber Dinleme)
   const [sesDurumu, setSesDurumu] = useState({
     aktif: false,
     duraklatildi: false,
@@ -172,6 +172,9 @@ export default function PerspektifGazete() {
     metin: '',
   });
   const [okumaHizi, setOkumaHizi] = useState(1.25);
+  const sesOturumRef = useRef(0);
+  const sesCumlelerRef = useRef([]);
+  const sesIndeksRef = useRef(0);
 
   // Sabah Brifingi
   const [brifingYukleniyor, setBrifingYukleniyor] = useState(false);
@@ -277,6 +280,7 @@ export default function PerspektifGazete() {
     return () => {
       subscription.unsubscribe();
       window.removeEventListener('keydown', escKapat);
+      sesOturumRef.current += 1;
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
@@ -385,24 +389,31 @@ export default function PerspektifGazete() {
     return () => { iptal = true; };
   }, [kategori, tematikEksen, sadeceKritik, sekme, aramaMetni]);
 
-  // GELİŞMİŞ SES OYNATICI FONKSİYONLARI
-  function sesliMetinOku(metin, tur, baslik, ozelHiz = okumaHizi) {
+  // CÜMLE İNDEKS TABANLI KESİNTİSİZ SES OYNATICI
+  function metniCumlelereBol(metin) {
+    return metin
+      .replace(/([.!?…]+)\s+/g, '$1|')
+      .split('|')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+  }
+
+  function sesliMetinOku(metin, tur, baslik, ozelHiz = okumaHizi, baslangicIndeks = 0) {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       uyari('Tarayıcınız sesli okumayı desteklemiyor.');
       return;
     }
 
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(metin);
-    utterance.lang = 'tr-TR';
-    utterance.rate = ozelHiz;
+    sesOturumRef.current += 1;
+    const aktifOturum = sesOturumRef.current;
 
-    utterance.onend = () => {
-      setSesDurumu({ aktif: false, duraklatildi: false, tur: null, baslik: '', metin: '' });
-    };
-    utterance.onerror = () => {
-      setSesDurumu({ aktif: false, duraklatildi: false, tur: null, baslik: '', metin: '' });
-    };
+    window.speechSynthesis.cancel();
+
+    const cumleler = metniCumlelereBol(metin);
+    if (cumleler.length === 0) return;
+
+    sesCumlelerRef.current = cumleler;
+    sesIndeksRef.current = baslangicIndeks;
 
     setSesDurumu({
       aktif: true,
@@ -412,21 +423,72 @@ export default function PerspektifGazete() {
       metin,
     });
 
-    window.speechSynthesis.speak(utterance);
+    const sesler = window.speechSynthesis.getVoices();
+    const turkceSes =
+      sesler.find((v) => v.lang.toLowerCase().includes('tr') && v.localService) ||
+      sesler.find((v) => v.lang.toLowerCase().includes('tr'));
+
+    function siradakiCumleyiOku() {
+      if (sesOturumRef.current !== aktifOturum) return;
+
+      const suAnkiIndeks = sesIndeksRef.current;
+      if (suAnkiIndeks >= sesCumlelerRef.current.length) {
+        sesCumlelerRef.current = [];
+        sesIndeksRef.current = 0;
+        setSesDurumu({ aktif: false, duraklatildi: false, tur: null, baslik: '', metin: '' });
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(sesCumlelerRef.current[suAnkiIndeks]);
+      utterance.lang = 'tr-TR';
+      if (turkceSes) utterance.voice = turkceSes;
+      utterance.rate = ozelHiz;
+
+      utterance.onend = () => {
+        if (sesOturumRef.current !== aktifOturum) return;
+        sesIndeksRef.current += 1;
+        siradakiCumleyiOku();
+      };
+
+      utterance.onerror = (event) => {
+        if (sesOturumRef.current !== aktifOturum) return;
+        if (event.error === 'interrupted' || event.error === 'canceled') return;
+        sesIndeksRef.current += 1;
+        siradakiCumleyiOku();
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    setTimeout(() => {
+      if (sesOturumRef.current === aktifOturum) {
+        siradakiCumleyiOku();
+      }
+    }, 60);
   }
 
   function sesDuraklatDevam() {
     if (typeof window === 'undefined' || !('speechSynthesis' in window) || !sesDurumu.aktif) return;
+
     if (sesDurumu.duraklatildi) {
-      window.speechSynthesis.resume();
-      setSesDurumu((prev) => ({ ...prev, duraklatildi: false }));
+      sesliMetinOku(
+        sesDurumu.metin,
+        sesDurumu.tur,
+        sesDurumu.baslik,
+        okumaHizi,
+        sesIndeksRef.current
+      );
     } else {
-      window.speechSynthesis.pause();
+      sesOturumRef.current += 1;
+      window.speechSynthesis.cancel();
       setSesDurumu((prev) => ({ ...prev, duraklatildi: true }));
     }
   }
 
   function sesTamamenDurdur() {
+    sesOturumRef.current += 1;
+    sesCumlelerRef.current = [];
+    sesIndeksRef.current = 0;
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -437,8 +499,14 @@ export default function PerspektifGazete() {
     const hizlar = [1, 1.25, 1.5];
     const sonrakiHiz = hizlar[(hizlar.indexOf(okumaHizi) + 1) % hizlar.length];
     setOkumaHizi(sonrakiHiz);
-    if (sesDurumu.aktif && sesDurumu.metin) {
-      sesliMetinOku(sesDurumu.metin, sesDurumu.tur, sesDurumu.baslik, sonrakiHiz);
+    if (sesDurumu.aktif && sesDurumu.metin && !sesDurumu.duraklatildi) {
+      sesliMetinOku(
+        sesDurumu.metin,
+        sesDurumu.tur,
+        sesDurumu.baslik,
+        sonrakiHiz,
+        sesIndeksRef.current
+      );
     }
   }
 
@@ -2382,7 +2450,6 @@ export default function PerspektifGazete() {
           ) : sekme === 'tunel' ? (
             /* AKTÖR PROFİL KARTI, İKİLİ KIYAS & KRİZ ZAMAN TÜNELİ */
             <div className="space-y-4">
-              {/* Aktör Profil & İlişki Özeti Kartı */}
               <div className={`border rounded-2xl p-5 sm:p-6 space-y-4 ${
                 karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
               }`}>
@@ -2409,7 +2476,6 @@ export default function PerspektifGazete() {
                     </div>
                   </div>
 
-                  {/* İkinci Aktör Kıyaslama Butonu */}
                   <div className="flex items-center gap-1.5">
                     {tunelIkinciAktor ? (
                       <button
@@ -2439,7 +2505,6 @@ export default function PerspektifGazete() {
                   </div>
                 </div>
 
-                {/* İkinci Aktör Seçici Çekmecesi */}
                 {kiyasSeciciAcik && !tunelIkinciAktor && (
                   <div className={`p-3 rounded-xl border space-y-2 ${
                     karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-slate-50 border-slate-200'
@@ -2466,7 +2531,6 @@ export default function PerspektifGazete() {
                   </div>
                 )}
 
-                {/* Sayısal İstatistik Şeridi */}
                 {aktorProfilAnalizi && (
                   <div className="grid grid-cols-3 gap-2.5">
                     <div className={`p-3 rounded-xl border ${karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/80'}`}>
@@ -2490,7 +2554,6 @@ export default function PerspektifGazete() {
                   </div>
                 )}
 
-                {/* Bağlantılı Aktörler (Birlikte Geçenler) */}
                 {aktorProfilAnalizi?.baglantiliAktorler?.length > 0 && (
                   <div className="space-y-1.5">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">
@@ -2517,7 +2580,6 @@ export default function PerspektifGazete() {
                   </div>
                 )}
 
-                {/* Hızlı Aktör Geçiş Etiketleri */}
                 {gununNabzi?.topAktorler?.length > 0 && (
                   <div className={`pt-3 border-t flex flex-wrap items-center gap-1.5 ${karanlik ? 'border-slate-800' : 'border-slate-100'}`}>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">GÜNDEM:</span>
@@ -2538,7 +2600,6 @@ export default function PerspektifGazete() {
                 )}
               </div>
 
-              {/* Kronolojik Zaman Tüneli */}
               <div className={`border rounded-2xl p-6 space-y-5 ${
                 karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
               }`}>
@@ -2822,9 +2883,7 @@ export default function PerspektifGazete() {
       {/* ALTTA SABİT MİNİ PODCAST / SES OYNATICI ÇUBUĞU */}
       {sesDurumu.aktif && (
         <div
-          className={`fixed inset-x-0 z-40 border-t backdrop-blur-md shadow-2xl transition-all ${
-            sesDurumu.aktif ? 'bottom-14 lg:bottom-0' : 'bottom-0'
-          } ${
+          className={`fixed inset-x-0 z-40 border-t backdrop-blur-md shadow-2xl transition-all bottom-14 lg:bottom-0 ${
             karanlik
               ? 'bg-[#161B24]/95 border-slate-800 text-slate-100'
               : 'bg-slate-900/95 border-slate-800 text-white'
@@ -2846,7 +2905,6 @@ export default function PerspektifGazete() {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {/* Hız Kontrolü */}
               <button
                 type="button"
                 onClick={sesHiziDegistir}
@@ -2856,7 +2914,6 @@ export default function PerspektifGazete() {
                 {okumaHizi}x
               </button>
 
-              {/* Duraklat / Devam Et */}
               <button
                 type="button"
                 onClick={sesDuraklatDevam}
@@ -2875,7 +2932,6 @@ export default function PerspektifGazete() {
                 )}
               </button>
 
-              {/* Tamamen Durdur */}
               <button
                 type="button"
                 onClick={sesTamamenDurdur}
