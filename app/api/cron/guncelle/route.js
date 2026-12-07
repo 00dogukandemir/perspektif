@@ -4,6 +4,7 @@ import webpush from 'web-push';
 
 export const dynamic = 'force-dynamic';
 
+// Küresel ve yerel RSS haber kaynakları
 const RSS_KAYNAKLARI = [
   // Türkiye Siyaset, Dış Politika & Ekonomi
   { ad: 'AA Gündem', url: 'https://www.aa.com.tr/tr/rss/default?cat=guncel' },
@@ -33,6 +34,7 @@ const RSS_KAYNAKLARI = [
   { ad: 'MarketWatch', url: 'https://feeds.content.dowjones.io/public/rss/mw_topstories' },
 ];
 
+// Anlam ayrımına katkısı olmayan durak kelimeler
 const DURAK_KELIMELER = new Set([
   've', 'ile', 'için', 'bir', 'bu', 'da', 'de', 'olan', 'olarak', 'göre',
   'daha', 'yeni', 'son', 'üzerine', 'karşı', 'arasında', 'karar', 'açıklama',
@@ -41,6 +43,7 @@ const DURAK_KELIMELER = new Set([
   'hükümeti', 'devlet', 'uluslararası', 'küresel', 'bölgesel', 'önemli', 'kritik'
 ]);
 
+// Sadece kurum/örgüt bazlı normalizasyon (ülke isimleri hariç tutularak farklı olayların elenmesi önlenir)
 const ESANLAMLI_HARITA = {
   'fed': 'merkezbankasi',
   'tcmb': 'merkezbankasi',
@@ -49,20 +52,14 @@ const ESANLAMLI_HARITA = {
   'eu': 'avrupabirligi',
   'bm': 'birlesmismilletler',
   'un': 'birlesmismilletler',
-  'abd': 'amerika',
-  'usa': 'amerika',
-  'washington': 'amerika',
-  'moskova': 'rusya',
-  'kremlin': 'rusya',
-  'pekin': 'cin',
-  'brüksel': 'avrupabirligi',
-  'tahran': 'iran',
-  'tel': 'israil',
-  'ankara': 'turkiye',
+  'nato': 'nato',
+  'imf': 'imf',
+  'opec': 'opec',
 };
 
 const GECERLI_KONU_EKSENLERI = new Set(['siyaset', 'ekonomi', 'guvenlik', 'enerji']);
 
+// Metni küçük harfe çevirip kurum kısaltmalarını ortak köke indirger
 function metinNormalizeEt(metin) {
   if (!metin) return '';
   return metin
@@ -73,6 +70,7 @@ function metinNormalizeEt(metin) {
     .join(' ');
 }
 
+// Durak kelimelerden arındırılmış kelime kümesi döndürür
 function kelimeSetiCikar(metin) {
   const norm = metinNormalizeEt(metin);
   if (!norm) return new Set();
@@ -82,6 +80,7 @@ function kelimeSetiCikar(metin) {
   return new Set(kelimeler);
 }
 
+// Kilit aktörler dizisindeki isimleri normalize edilmiş kelime kümesine dönüştürür
 function aktorSetiCikar(aktorListesi) {
   const set = new Set();
   (aktorListesi || []).forEach((a) => {
@@ -91,6 +90,7 @@ function aktorSetiCikar(aktorListesi) {
   return set;
 }
 
+// Metindeki büyük harfle başlayan özel isimleri ayıklar
 function ozelIsimleriCikar(metin) {
   if (!metin) return new Set();
   const eslesmeler = metin.match(/\b[A-ZÇĞİÖŞÜ][a-zçğıöşüA-ZÇĞİÖŞÜ]{2,}\b/g) || [];
@@ -100,6 +100,7 @@ function ozelIsimleriCikar(metin) {
   return new Set(temiz);
 }
 
+// İki haber arasındaki anlamsal, aktör bazlı ve kelime bazlı benzerlik skorunu (0-1) hesaplar
 function benzerlikSkoru(yeniHaber, mevcutHaber) {
   const yeniMetin = `${yeniHaber.baslik || ''} ${yeniHaber.net_bilgi || ''}`;
   const mevcutMetin = `${mevcutHaber.baslik || ''} ${mevcutHaber.net_bilgi || ''}`;
@@ -122,7 +123,7 @@ function benzerlikSkoru(yeniHaber, mevcutHaber) {
   });
   const baslikOrani = b1.size > 0 && b2.size > 0 ? ortakBaslik / Math.min(b1.size, b2.size) : 0;
 
-  // Özel isim kesişimi (2+ özel isim ortaksa yüksek şüphe)
+  // Özel isim kesişimi kontrolü
   const o1 = ozelIsimleriCikar(`${yeniHaber.baslik} ${yeniHaber.net_bilgi}`);
   const o2 = ozelIsimleriCikar(`${mevcutHaber.baslik} ${mevcutHaber.net_bilgi}`);
   let ortakOzelIsim = 0;
@@ -131,7 +132,7 @@ function benzerlikSkoru(yeniHaber, mevcutHaber) {
   });
   if (ortakOzelIsim >= 3) return 0.9;
 
-  // Kilit aktör kesişimi
+  // Kilit aktör kesişimi kontrolü
   const a1 = aktorSetiCikar(yeniHaber.kilit_aktorler);
   const a2 = aktorSetiCikar(mevcutHaber.kilit_aktorler);
   let ortakAktor = 0;
@@ -139,13 +140,13 @@ function benzerlikSkoru(yeniHaber, mevcutHaber) {
     if (a2.has(a)) ortakAktor++;
   });
 
-  // Aktör + başlık/özet kelimesi birleşik skoru
   if (ortakAktor >= 2 && ortakKelime >= 3) return 0.85;
   if (ortakOzelIsim >= 2 && ortakKelime >= 4) return 0.8;
 
   return Math.max(genelOran, baslikOrani);
 }
 
+// Tekil RSS kaynağından son 4 haberi çeker ve ayrıştırır
 async function rssCek(kaynak) {
   try {
     const res = await fetch(kaynak.url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(6500) });
@@ -171,6 +172,7 @@ async function rssCek(kaynak) {
   }
 }
 
+// Her ajanstan sırayla 1'er haber alarak dengeli bir aday havuzu oluşturur
 function dengeliHavuzOlustur(kaynakListeleri, mevcutUrller, maxLimit = 57) {
   const dengeliListe = [];
   const maxUzunluk = Math.max(...kaynakListeleri.map((l) => l.length), 0);
@@ -191,7 +193,7 @@ export async function GET() {
   try {
     const supabase = getServiceSupabase();
 
-    // Kategori fark etmeksizin son haberleri çek
+    // Kategori ayrımı olmadan son 500 kaydı veritabanından çek
     const { data: mevcutKayitlar } = await supabase
       .from('haberler')
       .select('id, kategori, baslik, net_bilgi, kaynak_url, kilit_aktorler, ongoruler, created_at')
@@ -200,6 +202,7 @@ export async function GET() {
 
     const tumMevcutListe = mevcutKayitlar || [];
 
+    // Son 10 dakika içinde tarama yapıldıysa gereksiz API çağrısını engelle
     if (tumMevcutListe.length > 0) {
       const enSonTarih = new Date(tumMevcutListe[0].created_at).getTime();
       if (Date.now() - enSonTarih < 10 * 60 * 1000) {
@@ -209,7 +212,7 @@ export async function GET() {
 
     const mevcutUrller = new Set(tumMevcutListe.map((h) => h.kaynak_url).filter(Boolean));
 
-    // Son 80 haberi tüm kategorilerden (Ekonomi, Dış Politika, Türkiye vb.) aktörleriyle birlikte listele
+    // Son 80 haberi tüm kategorilerden aktörleriyle birlikte özetle
     const sonBasliklarOzet = tumMevcutListe
       .slice(0, 80)
       .map((h) => {
@@ -239,7 +242,7 @@ export async function GET() {
       : '(Bekleyen öngörü yok)';
 
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
-Aşağıdaki ham haber akışından analize değer en fazla 5 haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
+Aşağıdaki ham haber akışından analize değer en fazla 8 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
 
 MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI (EN KRİTİK KURAL):
 1. Aşağıdaki "SİTEMİZDE ZATEN VAR OLAN SON 80 HABER" listesini (TÜM KATEGORİLER DAHİL) dikkatle tara.
@@ -357,11 +360,13 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
     const karsilastirmaHavuzu = tumMevcutListe.slice(0, 150);
 
     for (const aday of adayHaberler) {
+      if (onaylananHaberler.length >= 5) break;
       if (!aday.baslik || !aday.net_bilgi) continue;
       if (aday.kaynak_url && mevcutUrller.has(aday.kaynak_url)) continue;
 
+      // Kalibre edilmiş 0.42 benzerlik eşiği ile çapraz kategori kontrolü
       const cokBenzerVarMi = karsilastirmaHavuzu.some(
-        (mevcut) => benzerlikSkoru(aday, mevcut) >= 0.36
+        (mevcut) => benzerlikSkoru(aday, mevcut) >= 0.42
       );
 
       if (!cokBenzerVarMi) {
@@ -387,7 +392,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
         };
 
         onaylananHaberler.push(yeniKayit);
-        // Aynı turda seçilen diğer adaylarla da çarpışmaması için havuza ekle
+        // Aynı turdaki diğer adaylarla çarpışmaması için havuza ekle
         karsilastirmaHavuzu.push(yeniKayit);
         if (aday.kaynak_url) mevcutUrller.add(aday.kaynak_url);
       }
@@ -410,6 +415,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    // Önem puanı 8 ve üzeri kritik haber varsa abonelere Web Push bildirimi gönder
     const kritikHaber = (eklenenler || []).find((h) => (h.onem_puani || 0) >= 8);
     if (kritikHaber && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
       webpush.setVapidDetails(
