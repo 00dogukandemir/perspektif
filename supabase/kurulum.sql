@@ -1,0 +1,104 @@
+-- PERSPEKTİF — takip / profil / uzman şerhi politikaları
+-- Supabase → SQL Editor içinde bir kez çalıştırın.
+-- Mevcut verileri silmez; yalnızca eksik tablo ve politikaları ekler.
+
+-- ---------------------------------------------------------------
+-- 1) Takip ilişkileri
+-- ---------------------------------------------------------------
+create table if not exists public.takip_iliskileri (
+  id bigserial primary key,
+  takip_eden_id uuid not null references auth.users (id) on delete cascade,
+  takip_edilen_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (takip_eden_id, takip_edilen_id)
+);
+
+alter table public.takip_iliskileri enable row level security;
+
+drop policy if exists "Takip listesi herkese acik" on public.takip_iliskileri;
+create policy "Takip listesi herkese acik"
+  on public.takip_iliskileri for select
+  using (true);
+
+drop policy if exists "Kullanici kendi takibini ekler" on public.takip_iliskileri;
+create policy "Kullanici kendi takibini ekler"
+  on public.takip_iliskileri for insert
+  with check (auth.uid() = takip_eden_id);
+
+drop policy if exists "Kullanici kendi takibini siler" on public.takip_iliskileri;
+create policy "Kullanici kendi takibini siler"
+  on public.takip_iliskileri for delete
+  using (auth.uid() = takip_eden_id);
+
+-- ---------------------------------------------------------------
+-- 2) Profiller (Kişiler & Uzmanlar paneli için okunabilir olmalı)
+-- ---------------------------------------------------------------
+alter table public.profiller enable row level security;
+
+drop policy if exists "Profiller herkese acik" on public.profiller;
+create policy "Profiller herkese acik"
+  on public.profiller for select
+  using (true);
+
+drop policy if exists "Kullanici kendi profilini yazar" on public.profiller;
+create policy "Kullanici kendi profilini yazar"
+  on public.profiller for insert
+  with check (auth.uid() = id);
+
+drop policy if exists "Kullanici kendi profilini gunceller" on public.profiller;
+create policy "Kullanici kendi profilini gunceller"
+  on public.profiller for update
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+-- ---------------------------------------------------------------
+-- 3) Araştırma kayıtları / uzman şerhleri
+--    Herkes yalnızca yayınlanmış (herkese_acik = true) şerhleri görür,
+--    kullanıcı kendi kayıtlarının tamamını görür.
+-- ---------------------------------------------------------------
+alter table public.kullanici_kayitlari enable row level security;
+
+drop policy if exists "Yayinlanan serhler veya kendi kayitlari" on public.kullanici_kayitlari;
+create policy "Yayinlanan serhler veya kendi kayitlari"
+  on public.kullanici_kayitlari for select
+  using (herkese_acik = true or auth.uid() = user_id);
+
+drop policy if exists "Kullanici kendi kaydini ekler" on public.kullanici_kayitlari;
+create policy "Kullanici kendi kaydini ekler"
+  on public.kullanici_kayitlari for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Kullanici kendi kaydini gunceller" on public.kullanici_kayitlari;
+create policy "Kullanici kendi kaydini gunceller"
+  on public.kullanici_kayitlari for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Kullanici kendi kaydini siler" on public.kullanici_kayitlari;
+create policy "Kullanici kendi kaydini siler"
+  on public.kullanici_kayitlari for delete
+  using (auth.uid() = user_id);
+
+-- ---------------------------------------------------------------
+-- 4) Yorumlar (silmeyi yalnızca yorum sahibi yapabilir)
+-- ---------------------------------------------------------------
+alter table public.haber_yorumlari enable row level security;
+
+drop policy if exists "Yorumlar herkese acik" on public.haber_yorumlari;
+create policy "Yorumlar herkese acik"
+  on public.haber_yorumlari for select
+  using (true);
+
+drop policy if exists "Kullanici kendi yorumunu yazar" on public.haber_yorumlari;
+create policy "Kullanici kendi yorumunu yazar"
+  on public.haber_yorumlari for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Kullanici kendi yorumunu siler" on public.haber_yorumlari;
+create policy "Kullanici kendi yorumunu siler"
+  on public.haber_yorumlari for delete
+  using (auth.uid() = user_id);
+
+-- Not: Uzman şerhi yayınlama yetkisi uygulama tarafında akademisyen
+-- kimliğiyle sınırlandırıldı. Veritabanı seviyesinde de zorunlu kılmak
+-- isterseniz, yayınlama işlemini bir Edge Function üzerinden yapmanız gerekir.

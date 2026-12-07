@@ -15,6 +15,7 @@ import {
   Users,
   MessageSquare,
   Award,
+  EyeOff,
 } from 'lucide-react';
 
 export const MESLEK_SECENEKLERI = [
@@ -51,11 +52,33 @@ export const UZMANLIK_ETIKETLERI = [
   'Uluslararası Hukuk',
 ];
 
+export const AKADEMIK_UNVANLAR = ['Prof. Dr.', 'Doç. Dr.', 'Dr. Öğr. Üyesi', 'Öğr. Gör.', 'Arş. Gör.'];
+
 export function akademisyenMiKontrol(profil) {
   if (!profil) return false;
   if (profil.meslek === 'Akademisyen') return true;
-  const akademikUnvanlar = ['Prof. Dr.', 'Doç. Dr.', 'Dr. Öğr. Üyesi', 'Öğr. Gör.', 'Arş. Gör.'];
-  return akademikUnvanlar.includes(profil.unvan);
+  return AKADEMIK_UNVANLAR.includes(profil.unvan);
+}
+
+/** Seçilen mesleğe ait geçerli unvanlar. */
+export function meslekUnvanlari(meslek) {
+  return MESLEK_UNVAN_HARITASI[meslek] || [];
+}
+
+/** Unvan gerçekten o mesleğe ait mi? (Öğrenci + Arş. Gör. gibi tutarsızlıkları yakalar.) */
+export function unvanMeslegeUygunMu(meslek, unvan) {
+  if (!unvan) return true;
+  const izinli = meslekUnvanlari(meslek);
+  if (izinli.length === 0) return false;
+  return izinli.includes(unvan);
+}
+
+/** Kayıtlı profildeki tutarsız unvanı mesleğe uygun hale getirir. */
+export function profiliNormallestir(profil) {
+  if (!profil) return profil;
+  if (unvanMeslegeUygunMu(profil.meslek, profil.unvan)) return profil;
+  const izinli = meslekUnvanlari(profil.meslek);
+  return { ...profil, unvan: izinli[0] || '' };
 }
 
 export function AkademikKimlikFormu({
@@ -73,6 +96,13 @@ export function AkademikKimlikFormu({
     if (!meslek) return [];
     return MESLEK_UNVAN_HARITASI[meslek] || ['Okuyucu'];
   }, [meslek]);
+
+  // Kayıttan gelen unvan o mesleğe ait değilse (ör. Öğrenci + Arş. Gör.) düzelt.
+  useEffect(() => {
+    if (meslek && unvan && !gecerliUnvanlar.includes(unvan)) {
+      setUnvan(gecerliUnvanlar[0] || '');
+    }
+  }, [meslek, unvan, gecerliUnvanlar, setUnvan]);
 
   function meslekDegisti(yeniMeslek) {
     setMeslek(yeniMeslek);
@@ -188,6 +218,7 @@ export function KullaniciProfilModal({
   takipEdilenIdler = [],
   uzmanTakipDegistir,
   haberiAc,
+  serhKaldir,
   koyuTema = true,
 }) {
   const [profilBilgi, setProfilBilgi] = useState(null);
@@ -401,7 +432,21 @@ export function KullaniciProfilModal({
                             "{s.alinti_metni}"
                           </blockquote>
                         )}
-                        <p className="text-xs leading-relaxed">{s.kisisel_not}</p>
+                        <p className="text-xs leading-relaxed">                        {s.kisisel_not}
+                      </p>
+                        {kendisiMi && serhKaldir && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              serhKaldir(s);
+                            }}
+                            className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-rose-400 hover:text-rose-300"
+                          >
+                            <EyeOff className="w-3 h-3" />
+                            <span>Yayından kaldır</span>
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -465,6 +510,7 @@ export function ProfilMerkeziModal({
   dosyaSentezCalistir,
   sentezYukleniyor,
   sentezSonucu,
+  serhYayindanKaldir,
   koyuTema = true,
 }) {
   const [sekme, setSekme] = useState('dosyam');
@@ -507,11 +553,14 @@ export function ProfilMerkeziModal({
   async function profilKaydet(e) {
     e.preventDefault();
     setKaydediliyor(true);
+    // Unvan yalnızca seçilen mesleğe aitse kaydedilir (ör. Öğrenci + Arş. Gör. engellenir).
+    const izinliUnvanlar = meslekUnvanlari(meslek);
+    const guvenliUnvan = unvan && izinliUnvanlar.includes(unvan) ? unvan : izinliUnvanlar[0] || null;
     const guncel = {
       id: kullanici.id,
       ad_soyad: adSoyad.trim() || profil?.ad_soyad || 'Okuyucu',
       meslek: meslek || null,
-      unvan: unvan || null,
+      unvan: guvenliUnvan,
       kurum: kurum.trim() || null,
       uzmanlik_alanlari: uzmanliklar,
       updated_at: new Date().toISOString(),
@@ -672,14 +721,26 @@ export function ProfilMerkeziModal({
                             </p>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => kayitSil(k.haber_id)}
-                          title="Dosyadan Çıkar"
-                          className="p-1.5 text-slate-400 hover:text-rose-500 transition"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          {k.herkese_acik && serhYayindanKaldir && (
+                            <button
+                              type="button"
+                              onClick={() => serhYayindanKaldir(k)}
+                              title="Uzman şerhini yayından kaldır"
+                              className="p-1.5 text-amber-400 hover:text-amber-300 transition"
+                            >
+                              <EyeOff className="w-4 h-4" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => kayitSil(k.haber_id)}
+                            title="Dosyadan Çıkar"
+                            className="p-1.5 text-slate-400 hover:text-rose-500 transition"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     );
                   })}

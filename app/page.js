@@ -48,7 +48,15 @@ import {
 } from 'lucide-react';
 import { supabase, supabaseYapilandirildi } from '../lib/supabase';
 import { aramaFiltresiOlustur } from '../lib/metin';
-import { AkademikKimlikFormu, ProfilMerkeziModal } from '../components/ProfilVeSerhModulu';
+import {
+  AkademikKimlikFormu,
+  ProfilMerkeziModal,
+  KullaniciProfilModal,
+  akademisyenMiKontrol,
+  meslekUnvanlari,
+  profiliNormallestir,
+} from '../components/ProfilVeSerhModulu';
+import KisilerPaneli from '../components/KisilerPaneli';
 
 const KATEGORI_STIL = {
   'Türkiye': { dot: 'bg-rose-600', badge: 'bg-rose-50 text-rose-800 border-rose-200/70' },
@@ -236,6 +244,7 @@ export default function PerspektifGazete() {
   const [takipEdilenIdler, setTakipEdilenIdler] = useState([]);
   const [uzmanSerhliHaberIdler, setUzmanSerhliHaberIdler] = useState(new Set());
   const [sadeceTakipEdilenUzmanlar, setSadeceTakipEdilenUzmanlar] = useState(false);
+  const [profilModalId, setProfilModalId] = useState(null);
 
   const [authModal, setAuthModal] = useState(false);
   const [authMod, setAuthMod] = useState('giris');
@@ -1270,7 +1279,7 @@ export default function PerspektifGazete() {
       (userObj.email ? userObj.email.split('@').at(0) : 'Okuyucu');
     setKullaniciAdSoyad(gorunenAd);
     setKullaniciProfil(
-      profil || {
+      profiliNormallestir(profil) || {
         id: userId,
         ad_soyad: gorunenAd,
         meslek: userObj.user_metadata?.meslek || '',
@@ -1596,29 +1605,78 @@ export default function PerspektifGazete() {
     }
   }
 
+  // Takip listesini ve takip edilen uzmanların şerh düştüğü haberleri tazeler.
+  async function takipOzetiniYenile(userId) {
+    const { data: takipData, error: takipHatasi } = await supabase
+      .from('takip_iliskileri')
+      .select('takip_edilen_id')
+      .eq('takip_eden_id', userId);
+
+    if (takipHatasi) {
+      uyari('Takip listeniz okunamadı: ' + takipHatasi.message);
+      return;
+    }
+
+    const takipIds = (takipData || []).map((t) => t.takip_edilen_id).filter(Boolean);
+    setTakipEdilenIdler(takipIds);
+
+    if (takipIds.length === 0) {
+      setUzmanSerhliHaberIdler(new Set());
+      return;
+    }
+
+    const { data } = await supabase
+      .from('kullanici_kayitlari')
+      .select('haber_id')
+      .in('user_id', takipIds)
+      .eq('herkese_acik', true);
+
+    setUzmanSerhliHaberIdler(new Set((data || []).map((x) => x.haber_id)));
+  }
+
   async function uzmanTakipDegistir(hedefUserId) {
     if (!kullanici) {
       setAuthModal(true);
       uyari('Uzmanları takip etmek için giriş yapın.');
       return;
     }
-    if (hedefUserId === kullanici.id) return;
+    if (!hedefUserId || hedefUserId === kullanici.id) return;
+
     const takipEdiyor = takipEdilenIdler.includes(hedefUserId);
+
     if (takipEdiyor) {
-      await supabase
+      const { error } = await supabase
         .from('takip_iliskileri')
         .delete()
         .eq('takip_eden_id', kullanici.id)
         .eq('takip_edilen_id', hedefUserId);
+
+      if (error) {
+        uyari('Takip bırakılamadı: ' + error.message);
+        return;
+      }
+
       setTakipEdilenIdler((prev) => prev.filter((id) => id !== hedefUserId));
       uyari('Takip bırakıldı.');
     } else {
-      await supabase
+      const { error } = await supabase
         .from('takip_iliskileri')
         .insert({ takip_eden_id: kullanici.id, takip_edilen_id: hedefUserId });
-      setTakipEdilenIdler((prev) => [...prev, hedefUserId]);
+
+      // 23505: kayıt zaten var, başarı sayılır.
+      if (error && error.code !== '23505') {
+        uyari('Takip kaydedilemedi: ' + error.message);
+        return;
+      }
+
+      setTakipEdilenIdler((prev) =>
+        prev.includes(hedefUserId) ? prev : [...prev, hedefUserId]
+      );
       uyari('Uzman takip edilmeye başlandı.');
     }
+
+    // Veritabanındaki gerçek durumla eşitle (yenilemede kaybolmasın).
+    await takipOzetiniYenile(kullanici.id);
   }
 
   async function arsivDurumuDegistir(e, haber) {
@@ -1707,8 +1765,17 @@ export default function PerspektifGazete() {
     const mevcut = kayitlarMap[detay.id] || { kayitli: false, okundu: true, klasor: 'Genel' };
     const yeniKayitli = aktifNot.trim().length > 0 || aktifAlinti.trim().length > 0 ? true : mevcut.kayitli;
     const hedefKlasor = aktifKlasor || mevcut.klasor || 'Genel';
+    const akademisyenMi = akademisyenMiKontrol(kullaniciProfil);
+    const izinliUnvanlar = meslekUnvanlari(kullaniciProfil?.meslek);
+    const guvenliUnvan =
+      kullaniciProfil?.unvan && izinliUnvanlar.includes(kullaniciProfil.unvan)
+        ? kullaniciProfil.unvan
+        : '';
+    // Uzman şerhi yalnızca akademisyen kimliğiyle yayınlanabilir.
+    const yayinla = aktifHerkeseAcik && akademisyenMi;
+
     const yazarUnvanBilgi =
-      (kullaniciProfil?.unvan && kullaniciProfil.unvan !== 'Belirtmek İstemiyorum' ? kullaniciProfil.unvan : '') ||
+      (guvenliUnvan && guvenliUnvan !== 'Belirtmek İstemiyorum' ? guvenliUnvan : '') ||
       kullaniciProfil?.meslek ||
       '';
 
@@ -1719,7 +1786,7 @@ export default function PerspektifGazete() {
       okundu: true,
       kisisel_not: aktifNot,
       alinti_metni: aktifAlinti,
-      herkese_acik: aktifHerkeseAcik,
+      herkese_acik: yayinla,
       yazar_adi: kullaniciAdSoyad || kullanici.email?.split('@').at(0),
       yazar_unvan: yazarUnvanBilgi,
       yazar_uzmanlik: kullaniciProfil?.uzmanlik_alanlari || [],
@@ -1758,7 +1825,7 @@ export default function PerspektifGazete() {
       setArsivHaberler((prev) => [detay, ...prev]);
     }
 
-    if (aktifHerkeseAcik && (aktifNot.trim() || aktifAlinti.trim())) {
+    if (yayinla && (aktifNot.trim() || aktifAlinti.trim())) {
       setAktifUzmanSerhleri((prev) => [
         {
           id: guncelKayit?.id || `${kullanici.id}-${detay.id}`,
@@ -1775,8 +1842,57 @@ export default function PerspektifGazete() {
       uyari('Uzman şerhiniz yayınlandı ve öğrencilerinize açıldı.');
     } else {
       setAktifUzmanSerhleri((prev) => prev.filter((s) => s.user_id !== kullanici.id));
-      uyari('Araştırma notunuz kaydedildi.');
+      uyari(
+        aktifHerkeseAcik && !akademisyenMi
+          ? 'Uzman şerhi yalnızca akademisyen kimliğiyle yayınlanabilir; notunuz kaydedildi.'
+          : 'Araştırma notunuz kaydedildi.'
+      );
     }
+  }
+
+  // Yayınlanmış uzman şerhini kamuya kapatır (kişisel not korunur).
+  async function serhYayindanKaldir(serh) {
+    if (!kullanici || !serh) return;
+
+    const hedefHaberId = serh.haber_id || detay?.id;
+    let kayitId = serh.id;
+
+    // Profil listesinden gelen kayıtta id yoksa haber üzerinden bul.
+    if (!kayitId && hedefHaberId) {
+      kayitId = kayitlarMap[hedefHaberId]?.id;
+    }
+    if (!kayitId && hedefHaberId) {
+      const { data } = await supabase
+        .from('kullanici_kayitlari')
+        .select('id')
+        .eq('user_id', kullanici.id)
+        .eq('haber_id', hedefHaberId)
+        .maybeSingle();
+      kayitId = data?.id;
+    }
+    if (!kayitId) {
+      uyari('Şerh kaydı bulunamadı.');
+      return;
+    }
+
+    const { error } = await supabase
+      .from('kullanici_kayitlari')
+      .update({ herkese_acik: false })
+      .eq('id', kayitId)
+      .eq('user_id', kullanici.id);
+
+    if (error) {
+      uyari('Şerh kaldırılamadı: ' + error.message);
+      return;
+    }
+
+    setAktifUzmanSerhleri((prev) => prev.filter((s) => s.id !== kayitId));
+    setKayitlarMap((prev) => {
+      const mevcut = prev[hedefHaberId];
+      if (!mevcut) return prev;
+      return { ...prev, [hedefHaberId]: { ...mevcut, herkese_acik: false } };
+    });
+    uyari('Uzman şerhi yayından kaldırıldı.');
   }
 
   async function authIslem(e) {
@@ -1844,6 +1960,7 @@ export default function PerspektifGazete() {
     await supabase.auth.signOut();
     setSekme('gunluk');
     setProfilMerkeziAcik(false);
+    setProfilModalId(null);
     uyari('Çıkış yapıldı.');
   }
 
@@ -2158,6 +2275,7 @@ export default function PerspektifGazete() {
               { id: 'gunluk', ad: 'Günlük Akış', ikon: LayoutList },
               { id: 'tunel', ad: 'Aktör & Tünel', ikon: GitCommit, onClick: () => krizZamanTuneliAc('', null) },
               { id: 'haftalik', ad: 'Pazar Dosyası', ikon: Calendar },
+              { id: 'kisiler', ad: 'Kişiler & Uzmanlar', ikon: Users },
               {
                 id: 'dosyam',
                 ad: 'Profil & Dosyam',
@@ -2622,6 +2740,15 @@ export default function PerspektifGazete() {
                 />
               ))}
             </div>
+          ) : sekme === 'kisiler' ? (
+            <KisilerPaneli
+              supabase={supabase}
+              kullanici={kullanici}
+              koyuTema={karanlik}
+              takipEdilenIdler={takipEdilenIdler}
+              uzmanTakipDegistir={uzmanTakipDegistir}
+              kisiSec={(id) => setProfilModalId(id)}
+            />
           ) : sekme === 'gunluk' || sekme === 'dosyam' ? (
             <div className="space-y-3.5">
               {araniyor ? (
@@ -3431,6 +3558,7 @@ export default function PerspektifGazete() {
           { id: 'gunluk', ad: 'Akış', ikon: LayoutList },
           { id: 'tunel', ad: 'Aktör', ikon: GitCommit, onClick: () => krizZamanTuneliAc('', null) },
           { id: 'haftalik', ad: 'Haftalık', ikon: Calendar },
+          { id: 'kisiler', ad: 'Kişiler', ikon: Users },
           { id: 'dosyam', ad: 'Profilim', ikon: User, onClick: () => (kullanici ? setProfilMerkeziAcik(true) : setAuthModal(true)) },
         ].map((item) => {
           const Ikon = item.ikon;
@@ -4175,17 +4303,23 @@ export default function PerspektifGazete() {
                       />
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs">
-                          <input
-                            type="checkbox"
-                            checked={aktifHerkeseAcik}
-                            onChange={(e) => setAktifHerkeseAcik(e.target.checked)}
-                            className="rounded border-slate-600 text-amber-500 focus:ring-amber-500"
-                          />
-                          <span className={karanlik ? 'text-slate-300 font-medium' : 'text-slate-700 font-medium'}>
-                            🎓 Uzman Şerhi Olarak Yayınla (Öğrenciler ve takipçiler görebilsin)
+                        {akademisyenMiKontrol(kullaniciProfil) ? (
+                          <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs">
+                            <input
+                              type="checkbox"
+                              checked={aktifHerkeseAcik}
+                              onChange={(e) => setAktifHerkeseAcik(e.target.checked)}
+                              className="rounded border-slate-600 text-amber-500 focus:ring-amber-500"
+                            />
+                            <span className={karanlik ? 'text-slate-300 font-medium' : 'text-slate-700 font-medium'}>
+                              🎓 Uzman Şerhi Olarak Yayınla (Öğrenciler ve takipçiler görebilsin)
+                            </span>
+                          </label>
+                        ) : (
+                          <span className={`text-[10.5px] ${karanlik ? 'text-slate-500' : 'text-slate-400'}`}>
+                            🔒 Uzman şerhi yalnızca akademisyen kimliğiyle yayınlanabilir.
                           </span>
-                        </label>
+                        )}
 
                         <button
                           onClick={notuKaydet}
@@ -4232,9 +4366,13 @@ export default function PerspektifGazete() {
                                     {serh.yazar_unvan}
                                   </span>
                                 )}
-                                <span className={`text-xs font-bold ${karanlik ? 'text-white' : 'text-slate-900'}`}>
+                                <button
+                                  type="button"
+                                  onClick={() => setProfilModalId(serh.user_id)}
+                                  className={`text-xs font-bold hover:underline underline-offset-2 ${karanlik ? 'text-white' : 'text-slate-900'}`}
+                                >
                                   {serh.yazar_adi || 'Uzman'}
-                                </span>
+                                </button>
                                 {Array.isArray(serh.yazar_uzmanlik) && serh.yazar_uzmanlik.slice(0, 2).map((u) => (
                                   <span key={u} className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-300">
                                     #{u}
@@ -4253,6 +4391,17 @@ export default function PerspektifGazete() {
                                   }`}
                                 >
                                   {takipEdiyor ? 'Takip Ediliyor' : '+ Takip Et'}
+                                </button>
+                              )}
+
+                              {kullanici?.id === serh.user_id && (
+                                <button
+                                  type="button"
+                                  onClick={() => serhYayindanKaldir(serh)}
+                                  title="Şerhi yayından kaldır"
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                               )}
                             </div>
@@ -4292,7 +4441,13 @@ export default function PerspektifGazete() {
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className={`font-bold ${karanlik ? 'text-white' : 'text-slate-900'}`}>{y.yazar_adi}</span>
+                            <button
+                              type="button"
+                              onClick={() => setProfilModalId(y.user_id)}
+                              className={`font-bold hover:underline underline-offset-2 ${karanlik ? 'text-white' : 'text-slate-900'}`}
+                            >
+                              {y.yazar_adi}
+                            </button>
                             <div className="flex items-center gap-2 text-[10.5px] text-slate-400">
                               <span>{new Date(y.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span>
                               {kullanici?.id === y.user_id && (
@@ -4362,6 +4517,19 @@ export default function PerspektifGazete() {
         </div>
       )}
 
+      <KullaniciProfilModal
+        acik={Boolean(profilModalId)}
+        kapat={() => setProfilModalId(null)}
+        supabase={supabase}
+        hedefUserId={profilModalId}
+        mevcutKullanici={kullanici}
+        takipEdilenIdler={takipEdilenIdler}
+        uzmanTakipDegistir={uzmanTakipDegistir}
+        haberiAc={(h) => haberiAc(h, 'analiz')}
+        serhKaldir={serhYayindanKaldir}
+        koyuTema={karanlik}
+      />
+
       {!supabaseYapilandirildi && (
         <div className="fixed bottom-3 left-1/2 z-[90] w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-center text-[11px] font-semibold text-amber-900 shadow-lg">
           Supabase bağlantısı yapılandırılmamış. .env.local içinde NEXT_PUBLIC_SUPABASE_URL ve
@@ -4403,6 +4571,7 @@ export default function PerspektifGazete() {
             : ''
         }
         koyuTema={karanlik}
+        serhYayindanKaldir={serhYayindanKaldir}
       />
     </div>
   );

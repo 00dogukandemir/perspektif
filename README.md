@@ -93,6 +93,29 @@ taşındıktan sonra silinebilir.
 Tüm tablolarda RLS açık olmalı; `bildirim_abonelikleri` yalnızca service role
 tarafından yazılır.
 
+Takip, profil ve uzman şerhi okuma/yazma izinleri için hazır politikalar:
+`supabase/kurulum.sql` dosyasını Supabase → SQL Editor içinde çalıştırın.
+Takip "sayfa yenilenince kayboluyor" sorununun nedeni genellikle
+`takip_iliskileri` tablosunda SELECT/INSERT/DELETE politikasının eksik
+olmasıdır; uygulama bu durumda artık ekranda açık hata mesajı gösterir.
+
+## Kişiler & Uzmanlar
+
+Sol menüdeki **Kişiler & Uzmanlar** sekmesi;
+
+- isim / kurum / unvan / uzmanlık alanına göre kişi arama,
+- son dönemde görüş yayınlayan **gündemdeki uzmanlar**,
+- takipçi ve şerh sayısına göre **öne çıkan uzmanlar**,
+- takip etmedikleriniz arasından **önerilen kişiler**
+
+listelerini gösterir. Bir kişiye tıklandığında profili, yayınlanan uzman
+şerhleri ve son değerlendirmeleri açılır.
+
+Uzman şerhi yayınlama onay kutusu yalnızca akademisyen kimliği olan
+kullanıcılara görünür; diğer kullanıcılar notlarını kişisel dosyalarında
+saklamaya devam eder. Yayınlanmış bir şerh, sahibi tarafından haber
+ekranından veya profil merkezinden yayından kaldırılabilir.
+
 ## Proje Yapısı
 
 ```
