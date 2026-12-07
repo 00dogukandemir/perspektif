@@ -59,6 +59,15 @@ Vercel, `CRON_SECRET` tanımlıysa zamanlanmış istekleri
 giriş yapmış kullanıcıların erişim token'ıyla da çağrılabilir (arayüzdeki
 "şimdi tara" düğmesi bu yolu kullanır).
 
+Harici zamanlayıcılar (ör. cron-job.org) için iki biçim de kabul edilir:
+
+```
+Authorization: Bearer <CRON_SECRET>
+X-Cron-Secret: <CRON_SECRET>
+```
+
+`Bearer ` öneki unutulursa düz değer de kabul edilir.
+
 `CRON_SECRET` tanımlanmazsa cron uç noktaları yalnızca geçerli kullanıcı
 oturumlarını kabul eder; zamanlanmış görevler 401 döner. **Canlı ortamda
 `CRON_SECRET` tanımlayın.**
