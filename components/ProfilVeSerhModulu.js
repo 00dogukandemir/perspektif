@@ -522,6 +522,8 @@ export function ProfilMerkeziModal({
   const [durumMesaj, setDurumMesaj] = useState('');
   const [takipVerisi, setTakipVerisi] = useState(null);
   const [takipYukleniyor, setTakipYukleniyor] = useState(false);
+  const [testDurumu, setTestDurumu] = useState('');
+  const [testGonderiliyor, setTestGonderiliyor] = useState(false);
 
   // Takip sekmesi ilk açıldığında takip edilen kişiler ve şerh akışı
   // sunucudan (service role) yüklenir.
@@ -590,6 +592,41 @@ export function ProfilMerkeziModal({
       ? ''
       : t.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
   };
+
+  async function testBildirimiGonder() {
+    setTestGonderiliyor(true);
+    setTestDurumu('');
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) {
+        setTestDurumu('Oturum bulunamadı; çıkıp yeniden giriş yapın.');
+        return;
+      }
+
+      const res = await fetch('/api/takip/bildirim/test', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const veri = await res.json().catch(() => ({}));
+
+      if (veri.gonderilen > 0) {
+        setTestDurumu(`Test bildirimi ${veri.gonderilen} cihaza gönderildi. Gelmediyse cihazın bildirim iznini kontrol edin.`);
+      } else {
+        const ilkHata = (veri.hatalar || [])[0];
+        setTestDurumu(
+          veri.hata ||
+            (ilkHata
+              ? `Gönderilemedi (HTTP ${ilkHata.kod || '?'}): ${ilkHata.mesaj}`
+              : 'Test bildirimi gönderilemedi.')
+        );
+      }
+    } catch (err) {
+      setTestDurumu(`Test gönderilemedi: ${err.message}`);
+    } finally {
+      setTestGonderiliyor(false);
+    }
+  }
 
   async function profilKaydet(e) {
     e.preventDefault();
@@ -860,14 +897,27 @@ export function ProfilMerkeziModal({
                 </div>
 
                 {takipVerisi?.beniTakipEdenler && (
-                  <p className="text-[10.5px] text-slate-400 leading-relaxed">
-                    Sizi {takipVerisi.beniTakipEdenler.kisi} kişi takip ediyor ·
-                    bildirimi açık cihaz: {takipVerisi.beniTakipEdenler.abonelik}
-                    {!
-                      takipVerisi.beniTakipEdenler.vapidHazir &&
-                      ' · ⚠️ Bildirim altyapısı (VAPID) yapılandırılmamış'
-                    }
-                  </p>
+                  <div className="space-y-2">
+                    <p className="text-[10.5px] text-slate-400 leading-relaxed">
+                      Sizi {takipVerisi.beniTakipEdenler.kisi} kişi takip ediyor ·
+                      bildirimi açık cihaz: {takipVerisi.beniTakipEdenler.abonelik}
+                      {!
+                        takipVerisi.beniTakipEdenler.vapidHazir &&
+                        ' · ⚠️ Bildirim altyapısı (VAPID) yapılandırılmamış'
+                      }
+                    </p>
+                    <button
+                      type="button"
+                      onClick={testBildirimiGonder}
+                      disabled={testGonderiliyor}
+                      className="text-[10.5px] font-semibold px-2.5 py-1.5 rounded-lg border border-amber-500/40 text-amber-300 hover:bg-amber-500/10 disabled:opacity-50"
+                    >
+                      {testGonderiliyor ? 'Gönderiliyor...' : 'Bu cihaza test bildirimi gönder'}
+                    </button>
+                    {testDurumu && (
+                      <p className="text-[10.5px] text-slate-300 leading-relaxed">{testDurumu}</p>
+                    )}
+                  </div>
                 )}
 
                 {takipYukleniyor && !takipVerisi ? (

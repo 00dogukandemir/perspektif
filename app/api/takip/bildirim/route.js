@@ -113,7 +113,7 @@ export async function POST(req) {
     ];
 
     if (takipciIdleri.length === 0) {
-      return NextResponse.json({ ok: true, gonderilen: 0, takipci: 0 });
+      return NextResponse.json({ ok: true, gonderilen: 0, takipci: 0, abonelik: 0 });
     }
 
     const { data: abonelikler } = await supabase
@@ -126,6 +126,7 @@ export async function POST(req) {
         ok: true,
         gonderilen: 0,
         takipci: takipciIdleri.length,
+        abonelik: 0,
       });
     }
 
@@ -140,11 +141,19 @@ export async function POST(req) {
 
     const sonuc = await abonelereBildirimGonder({ supabase, abonelikler, payload });
 
+    const hatalar = sonuc.hatalar || [];
+
     return NextResponse.json({
       ok: sonuc.ok,
       gonderilen: sonuc.gonderilen,
       takipci: takipciIdleri.length,
-      hata: sonuc.hata || null,
+      abonelik: abonelikler.length,
+      hata:
+        sonuc.hata ||
+        (sonuc.gonderilen === 0 && hatalar.length > 0
+          ? `Gönderim başarısız (HTTP ${hatalar[0].kod || '?'}): ${hatalar[0].mesaj}`
+          : null),
+      hatalar,
     });
   } catch (err) {
     return NextResponse.json(

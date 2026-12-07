@@ -39,15 +39,20 @@ export async function GET(req) {
       ),
     ];
 
+    // Yalnızca gerçekten gönderilebilir abonelikler sayılır: anahtarları boş
+    // satırlar push gönderiminde 400 ile reddedilir, sayıya katılmamalı.
     let takipciAbonelik = 0;
     if (takipciIdleri.length > 0) {
-      const { count } = await supabase
+      const { data: abonelikSatirlari } = await supabase
         .from('bildirim_abonelikleri')
-        .select('id', { count: 'exact', head: true })
+        .select('id, p256dh, auth')
         .in('user_id', takipciIdleri)
         .then((sonuc) => sonuc)
-        .catch(() => ({ count: 0 }));
-      takipciAbonelik = count || 0;
+        .catch(() => ({ data: [] }));
+
+      takipciAbonelik = (abonelikSatirlari || []).filter(
+        (a) => a.p256dh && a.auth
+      ).length;
     }
 
     const vapid = vapidHazirla();

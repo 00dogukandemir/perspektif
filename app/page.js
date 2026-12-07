@@ -1879,6 +1879,8 @@ export default function PerspektifGazete() {
           bildirimNotu = ' Sizi henüz takip eden olmadığı için bildirim gönderilmedi.';
         } else if (bildirimVeri.hata) {
           bildirimNotu = ` Bildirim gönderilemedi: ${bildirimVeri.hata}`;
+        } else if (bildirimVeri.abonelik === 0) {
+          bildirimNotu = ` ${bildirimVeri.takipci} takipçiniz var ama hiçbirinde bildirim izni açık değil.`;
         } else if (bildirimRes.ok) {
           bildirimNotu = ` ${bildirimVeri.takipci} takipçiniz var ama bildirimi açık cihaz bulunamadı.`;
         } else {
