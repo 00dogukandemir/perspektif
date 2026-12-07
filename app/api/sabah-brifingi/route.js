@@ -25,7 +25,8 @@ async function brifingOlustur(kisiselBaglam = null) {
     kisiselBaglam &&
     (kisiselBaglam.klasorler?.length > 0 ||
       kisiselBaglam.kategoriler?.length > 0 ||
-      kisiselBaglam.aktorler?.length > 0)
+      kisiselBaglam.aktorler?.length > 0 ||
+      kisiselBaglam.uzmanGorusleri?.length > 0)
   ) {
     const ilgiKategorileri = new Set(kisiselBaglam.kategoriler || []);
     const ilgiAktorleri = (kisiselBaglam.aktorler || []).map((a) =>
@@ -59,6 +60,18 @@ async function brifingOlustur(kisiselBaglam = null) {
     kisiselTalimat = `\nOKUYUCU PROFİLİ: ${klasorMetni}${katMetni}${aktorMetni}Brifingde bu okuyucunun takip ettiği konulara öncelik ver.`;
   }
 
+  // Okuyucunun takip ettiği uzmanların son görüşleri brifinge girer.
+  const uzmanMetni = kisiselBaglam?.uzmanGorusleri?.length
+    ? `\n\nTAKİP ETTİĞİ UZMANLARIN SON GÖRÜŞLERİ:\n${kisiselBaglam.uzmanGorusleri
+        .map(
+          (u) =>
+            `- ${u.uzman}${u.unvan ? ` (${u.unvan})` : ''}: "${u.gorus}"${
+              u.baslik ? ` [Haber: ${u.baslik}]` : ''
+            }`
+        )
+        .join('\n')}`
+    : '';
+
   const ozetMetin = oncelikliHaberler
     .slice(0, 6)
     .map(
@@ -87,8 +100,13 @@ KURALLAR:
 1. Metin sesli okunacağı için markdown işaretleri (*, #, -, madde imi vb.) kullanma. Düz paragraflar yaz.
 2. Başlangıçta ${hitap} şeklinde kısa bir giriş yap.
 3. Gelişmeleri doğal geçişlerle bağla; perde arkasındaki kör noktayı ve Türkiye'ye etkisini vurgula.
-4. Toplam uzunluk 200-260 kelime arasında olsun.
-5. Son cümlede "PERSPEKTİF gün boyu gelişmeleri izlemeye devam edecek." diyerek bitir.
+${
+  uzmanMetni
+    ? '4. Takip ettiği uzmanların görüşlerinden en az birini doğal biçimde aktar; listede olmayan görüş uydurma.'
+    : '4. Takip edilen uzman görüşü yoksa bunu ima etme.'
+}
+5. Toplam uzunluk ${uzmanMetni ? '220-300' : '200-260'} kelime arasında olsun.
+6. Son cümlede "PERSPEKTİF gün boyu gelişmeleri izlemeye devam edecek." diyerek bitir.${uzmanMetni}
 
 GELİŞMELER:
 ${ozetMetin}`;

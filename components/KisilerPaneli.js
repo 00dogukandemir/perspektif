@@ -133,6 +133,7 @@ export default function KisilerPaneli({
   takipSayilari = {},
   uzmanTakipDegistir,
   kisiSec,
+  kendiProfil,
 }) {
   const [profiller, setProfiller] = useState([]);
   const [serhler, setSerhler] = useState([]);
@@ -296,12 +297,24 @@ export default function KisilerPaneli({
       >
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2
-              style={{ fontFamily: 'Georgia, serif' }}
-              className={`text-lg sm:text-xl font-bold ${koyuTema ? 'text-white' : 'text-slate-900'}`}
-            >
-              Kişiler & Uzmanlar
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                style={{ fontFamily: 'Georgia, serif' }}
+                className={`text-lg sm:text-xl font-bold ${koyuTema ? 'text-white' : 'text-slate-900'}`}
+              >
+                Kişiler & Uzmanlar
+              </h2>
+              {kullanici && kendiProfil && (
+                <button
+                  type="button"
+                  onClick={kendiProfil}
+                  className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-1 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/30 hover:bg-amber-400/25 transition"
+                >
+                  <Users className="w-3 h-3" />
+                  <span>Profilim & Takip Akışım</span>
+                </button>
+              )}
+            </div>
             <p className={`text-[11px] mt-0.5 ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
               Akademisyenleri ve okuyucuları bulun, uzman görüşlerini okuyun, takip edin.
             </p>

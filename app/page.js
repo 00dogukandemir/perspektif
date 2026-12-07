@@ -681,7 +681,10 @@ export default function PerspektifGazete() {
 
     setBrifingYukleniyor(true);
     try {
-      const kisiselMod = Boolean(kullanici && (dosyamKlasorleri.length > 1 || ilgiProfili.aktif));
+      const kisiselMod = Boolean(
+        kullanici &&
+          (dosyamKlasorleri.length > 1 || ilgiProfili.aktif || takipEdilenIdler.length > 0)
+      );
       let res;
 
       if (kisiselMod) {
@@ -689,6 +692,28 @@ export default function PerspektifGazete() {
           .sort((a, b) => b.at(1) - a.at(1))
           .slice(0, 3)
           .map(([k]) => k);
+
+        // Takip edilen uzmanların son görüşleri brifinge girer.
+        let uzmanGorusleri = [];
+        if (takipEdilenIdler.length > 0) {
+          try {
+            const akisRes = await fetch('/api/takip/akis', {
+              headers: await yetkiBasligi(),
+              cache: 'no-store',
+            });
+            if (akisRes.ok) {
+              const akisVeri = await akisRes.json();
+              uzmanGorusleri = (akisVeri.akis || []).slice(0, 3).map((s) => ({
+                uzman: s.yazar_adi || 'Uzman',
+                unvan: s.yazar_unvan || '',
+                baslik: s.haberler?.baslik || '',
+                gorus: (s.kisisel_not || s.alinti_metni || '').slice(0, 220),
+              }));
+            }
+          } catch {
+            // Akış alınamazsa brifing yine hazırlanır.
+          }
+        }
 
         res = await fetch('/api/sabah-brifingi', {
           method: 'POST',
@@ -699,6 +724,7 @@ export default function PerspektifGazete() {
               klasorler: dosyamKlasorleri.filter((k) => k !== 'Genel'),
               kategoriler: oncelikliKategoriler,
               aktorler: Array.from(ilgiProfili.aktorler || []).slice(0, 5),
+              uzmanGorusleri,
             },
           }),
         });
@@ -1792,6 +1818,20 @@ export default function PerspektifGazete() {
       setArsivHaberler((prev) => [detay, ...prev]);
     }
 
+    // Şerh ilk kez yayınlanıyorsa takipçilere push bildirimi gönder.
+    if (yayinla && !mevcut.herkese_acik && (aktifNot.trim() || aktifAlinti.trim())) {
+      try {
+        const basliklar = await yetkiBasligi();
+        fetch('/api/takip/bildirim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...basliklar },
+          body: JSON.stringify({ haberId: detay.id, baslik: detay.baslik }),
+        }).catch(() => {});
+      } catch {
+        // Bildirim gönderilemese de şerh yayında kalır.
+      }
+    }
+
     if (yayinla && (aktifNot.trim() || aktifAlinti.trim())) {
       setAktifUzmanSerhleri((prev) => [
         {
@@ -2716,6 +2756,7 @@ export default function PerspektifGazete() {
               takipSayilari={takipSayilari}
               uzmanTakipDegistir={uzmanTakipDegistir}
               kisiSec={(id) => setProfilModalId(id)}
+              kendiProfil={() => setProfilMerkeziAcik(true)}
             />
           ) : sekme === 'gunluk' || sekme === 'dosyam' ? (
             <div className="space-y-3.5">
@@ -4540,6 +4581,9 @@ export default function PerspektifGazete() {
             : ''
         }
         koyuTema={karanlik}
+        takipEdilenIdler={takipEdilenIdler}
+        takipSayilari={takipSayilari}
+        uzmanTakipDegistir={uzmanTakipDegistir}
         serhYayindanKaldir={serhYayindanKaldir}
       />
     </div>

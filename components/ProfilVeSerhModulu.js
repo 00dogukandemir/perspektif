@@ -505,6 +505,9 @@ export function ProfilMerkeziModal({
   dosyaSentezCalistir,
   sentezYukleniyor,
   sentezSonucu,
+  takipEdilenIdler = [],
+  takipSayilari = {},
+  uzmanTakipDegistir,
   serhYayindanKaldir,
   koyuTema = true,
 }) {
@@ -517,6 +520,38 @@ export function ProfilMerkeziModal({
   const [uzmanliklar, setUzmanliklar] = useState([]);
   const [kaydediliyor, setKaydediliyor] = useState(false);
   const [durumMesaj, setDurumMesaj] = useState('');
+  const [takipVerisi, setTakipVerisi] = useState(null);
+  const [takipYukleniyor, setTakipYukleniyor] = useState(false);
+
+  // Takip sekmesi ilk açıldığında takip edilen kişiler ve şerh akışı
+  // sunucudan (service role) yüklenir.
+  useEffect(() => {
+    if (!acik || sekme !== 'takipler' || !kullanici) return;
+    let iptal = false;
+
+    (async () => {
+      setTakipYukleniyor(true);
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data?.session?.access_token;
+        if (!token) return;
+
+        const res = await fetch('/api/takip/akis', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        const veri = await res.json().catch(() => ({}));
+        if (!iptal && res.ok) setTakipVerisi(veri);
+      } catch {
+        // Akış yüklenemezse sekme boş durum gösterir.
+      }
+      if (!iptal) setTakipYukleniyor(false);
+    })();
+
+    return () => {
+      iptal = true;
+    };
+  }, [acik, sekme, kullanici, supabase, takipEdilenIdler.join(',')]);
 
   useEffect(() => {
     if (profil) {
@@ -544,6 +579,17 @@ export function ProfilMerkeziModal({
   }, [kayitlar, seciliKlasor]);
 
   if (!acik || !kullanici) return null;
+
+  const takipIdSet = new Set(takipEdilenIdler);
+  const takipEdilenler = (takipVerisi?.kisiler || []).filter((k) => takipIdSet.has(k.id));
+  const takipAkisi = (takipVerisi?.akis || []).filter((s) => takipIdSet.has(s.user_id));
+  const tarihKisa = (deger) => {
+    if (!deger) return '';
+    const t = new Date(deger);
+    return Number.isNaN(t.getTime())
+      ? ''
+      : t.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  };
 
   async function profilKaydet(e) {
     e.preventDefault();
@@ -596,7 +642,7 @@ export function ProfilMerkeziModal({
             koyuTema ? 'bg-[#181C25] border-slate-800' : 'bg-slate-50 border-slate-200'
           }`}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setSekme('dosyam')}
@@ -618,6 +664,17 @@ export function ProfilMerkeziModal({
               }`}
             >
               Akademik Kimlik & Uzmanlık
+            </button>
+            <button
+              type="button"
+              onClick={() => setSekme('takipler')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                sekme === 'takipler'
+                  ? 'bg-amber-400 text-slate-950'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Takip Ettiklerim ({takipEdilenIdler.length})
             </button>
           </div>
           <button
@@ -742,7 +799,7 @@ export function ProfilMerkeziModal({
                 </div>
               )}
             </div>
-          ) : (
+          ) : sekme === 'kimlik' ? (
             <form onSubmit={profilKaydet} className="space-y-4">
               {durumMesaj && (
                 <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
@@ -788,6 +845,117 @@ export function ProfilMerkeziModal({
                 </button>
               </div>
             </form>
+          ) : (
+            <div className="space-y-6">
+              <div
+                className={`rounded-2xl border p-4 space-y-3 ${
+                  koyuTema ? 'bg-[#181C25] border-slate-800' : 'bg-amber-50/60 border-amber-200'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <UserCheck className="w-4 h-4 text-amber-400" />
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
+                    TAKİP ETTİĞİM KİŞİLER ({takipEdilenler.length})
+                  </span>
+                </div>
+
+                {takipYukleniyor && !takipVerisi ? (
+                  <p className="text-xs text-slate-400">Takip listeniz yükleniyor...</p>
+                ) : takipEdilenler.length === 0 ? (
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Henüz kimseyi takip etmiyorsunuz. Üstteki “Kişiler” sekmesinden
+                    akademisyenleri ve uzmanları takip edebilirsiniz.
+                  </p>
+                ) : (
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    {takipEdilenler.map((k) => (
+                      <div
+                        key={k.id}
+                        className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
+                          koyuTema ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold truncate">{k.ad_soyad}</p>
+                          <p className="text-[10.5px] text-slate-400 truncate">
+                            {[k.unvan, k.kurum].filter(Boolean).join(' • ') || 'Okuyucu'}
+                            {' • '}
+                            {takipSayilari[k.id] || 0} takipçi
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => uzmanTakipDegistir?.(k.id)}
+                          className="shrink-0 px-2 py-1 rounded-lg text-[10.5px] font-bold border border-slate-700 text-slate-300 hover:border-rose-400/60 hover:text-rose-300 transition"
+                        >
+                          Bırak
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <Award className="w-4 h-4 text-amber-400" />
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
+                    TAKİP AKIŞI ({takipAkisi.length})
+                  </span>
+                </div>
+
+                {takipYukleniyor && !takipVerisi ? (
+                  <p className="text-xs text-slate-400">Akış yükleniyor...</p>
+                ) : takipAkisi.length === 0 ? (
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Takip ettiğiniz kişilerin yayınladığı uzman görüşü henüz yok. Yeni bir
+                    şerh yayınladıklarında burada ve akışta görünecek.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {takipAkisi.map((s) => (
+                      <div
+                        key={s.id}
+                        onClick={() => {
+                          if (s.haberler) {
+                            kapat();
+                            haberiAc(s.haberler);
+                          }
+                        }}
+                        className={`p-3.5 rounded-xl border cursor-pointer transition space-y-1.5 ${
+                          koyuTema
+                            ? 'bg-[#181C25] border-slate-800 hover:border-slate-700'
+                            : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-amber-400 truncate">
+                            {s.yazar_adi || 'Uzman'}
+                            {s.yazar_unvan ? ` · ${s.yazar_unvan}` : ''}
+                          </span>
+                          <span className="text-[10px] text-slate-500 shrink-0">
+                            {tarihKisa(s.updated_at)}
+                          </span>
+                        </div>
+                        {s.haberler?.baslik && (
+                          <p className="text-[11px] font-semibold text-blue-400 truncate">
+                            {s.haberler.baslik}
+                          </p>
+                        )}
+                        {s.alinti_metni && (
+                          <blockquote className="border-l-2 border-amber-400 pl-3 text-xs italic opacity-85">
+                            "{s.alinti_metni}"
+                          </blockquote>
+                        )}
+                        {s.kisisel_not && (
+                          <p className="text-xs leading-relaxed line-clamp-3">{s.kisisel_not}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           )}
         </div>
       </div>
