@@ -180,8 +180,8 @@ function dengeliHavuzOlustur(kaynakListeleri, mevcutUrller, maxLimit = 25) {
 
 async function geminiYedekliCagir(apiKey, prompt) {
   let modeller = [
-    'gemini-flash-lite-latest',
-    'gemini-flash-latest',
+    'gemini-3.1-flash-lite-preview',
+    'gemini-3-flash-preview',
     'gemma-3-27b-it',
   ];
 
@@ -195,7 +195,6 @@ async function geminiYedekliCagir(apiKey, prompt) {
         .filter(
           (m) =>
             m.supportedGenerationMethods?.includes('generateContent') &&
-            (m.name.includes('flash') || m.name.includes('gemma-3')) &&
             !m.name.includes('pro') &&
             !m.name.includes('tts') &&
             !m.name.includes('audio') &&
@@ -203,17 +202,15 @@ async function geminiYedekliCagir(apiKey, prompt) {
             !m.name.includes('vision') &&
             !m.name.includes('thinking') &&
             !m.name.includes('exp') &&
-            !m.name.includes('8b') &&
-            !m.name.includes('2.0') &&
-            !m.name.includes('2.5')
+            !m.name.includes('embedding') &&
+            !m.name.includes('aqa')
         )
         .map((m) => m.name.replace('models/', ''));
 
       if (uygunModeller.length > 0) {
-        // Her sunucu havuzundan yalnızca 1 temsilci seç (Aynı modelin alias'larını tekrar deneme)
-        const liteModel = uygunModeller.find((ad) => ad.includes('flash-lite'));
-        const flashModel = uygunModeller.find((ad) => ad.includes('flash') && !ad.includes('flash-lite'));
-        const gemmaModel = uygunModeller.find((ad) => ad.includes('gemma-3-27b')) || uygunModeller.find((ad) => ad.includes('gemma-3'));
+        const liteModel = uygunModeller.find((ad) => ad.includes('3.1-flash-lite')) || uygunModeller.find((ad) => ad.includes('flash-lite'));
+        const flashModel = uygunModeller.find((ad) => ad.includes('3-flash')) || uygunModeller.find((ad) => ad.includes('flash') && !ad.includes('flash-lite'));
+        const gemmaModel = uygunModeller.find((ad) => ad.includes('gemma') && ad.includes('27b')) || uygunModeller.find((ad) => ad.includes('gemma'));
 
         const secilenler = [liteModel, flashModel, gemmaModel].filter(Boolean);
         if (secilenler.length > 0) {
@@ -259,7 +256,6 @@ async function geminiYedekliCagir(apiKey, prompt) {
 
       sonHataMesaji = `[${modelAdi}] ${geminiData?.error?.message || `HTTP ${geminiRes.status}`}`;
 
-      // Sıradaki farklı havuza geçmeden önce anlık yükü dağıtmak için 1 sn bekle
       if (i < modeller.length - 1) {
         await new Promise((r) => setTimeout(r, 1000));
       }
