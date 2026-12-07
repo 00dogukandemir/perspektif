@@ -10,6 +10,75 @@ function getSupabase() {
   );
 }
 
+async function geminiMetinYedekliCagir(apiKey, prompt) {
+  const modeller = [
+    'gemini-3.5-flash',
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+  ];
+
+  let sonHataMesaji = 'Gemini API hatası';
+  let sonStatus = 500;
+
+  for (const modelAdi of modeller) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.45,
+            },
+          }),
+        }
+      );
+
+      const data = await res.json();
+
+      if (res.ok) {
+        const parts = data?.candidates?.at(0)?.content?.parts || [];
+        const metin = parts
+          .map((p) => p.text || '')
+          .join('\n')
+          .trim();
+
+        if (metin) {
+          return { ok: true, metin, kullanilanModel: modelAdi };
+        }
+        sonHataMesaji = `${modelAdi} boş yanıt döndürdü (${data?.candidates?.at(0)?.finishReason || 'Bilinmiyor'}).`;
+        sonStatus = 500;
+        continue;
+      }
+
+      const apiHata = data?.error?.message || `Gemini API HTTP ${res.status}`;
+      sonHataMesaji = `${modelAdi}: ${apiHata}`;
+      sonStatus = res.status;
+
+      if (
+        res.status === 503 ||
+        res.status === 429 ||
+        res.status === 500 ||
+        res.status === 404 ||
+        apiHata.toLowerCase().includes('high demand') ||
+        apiHata.toLowerCase().includes('overloaded') ||
+        apiHata.toLowerCase().includes('not found')
+      ) {
+        continue;
+      }
+
+      return { ok: false, hata: `API Hatası: ${sonHataMesaji}`, status: res.status };
+    } catch (err) {
+      sonHataMesaji = `${modelAdi} bağlantı hatası: ${err.message}`;
+      sonStatus = 500;
+    }
+  }
+
+  return { ok: false, hata: `API Hatası: ${sonHataMesaji}`, status: sonStatus };
+}
+
 async function brifingOlustur(kisiselBaglam = null) {
   const supabase = getSupabase();
 
@@ -33,7 +102,7 @@ async function brifingOlustur(kisiselBaglam = null) {
       kisiselBaglam.aktorler?.length > 0)
   ) {
     const ilgiKategorileri = new Set(kisiselBaglam.kategoriler || []);
-    const ilgiAktorleri = (kisiselBaglam.aktorler || []).map((a) => a.toLowerCase());
+    const ilgiAktorleri = (kisiselBaglam.aktorler || []).map((a) => a.toLocaleLowerCase('tr-TR'));
 
     oncelikliHaberler = [...haberler].sort((a, b) => {
       let skorA = a.onem_puani || 5;
@@ -41,8 +110,8 @@ async function brifingOlustur(kisiselBaglam = null) {
       if (ilgiKategorileri.has(a.kategori)) skorA += 3;
       if (ilgiKategorileri.has(b.kategori)) skorB += 3;
 
-      const metinA = `${a.baslik} ${(a.kilit_aktorler || []).join(' ')}`.toLowerCase();
-      const metinB = `${b.baslik} ${(b.kilit_aktorler || []).join(' ')}`.toLowerCase();
+      const metinA = `${a.baslik} ${(a.kilit_aktorler || []).join(' ')}`.toLocaleLowerCase('tr-TR');
+      const metinB = `${b.baslik} ${(b.kilit_aktorler || []).join(' ')}`.toLocaleLowerCase('tr-TR');
       if (ilgiAktorleri.some((ak) => metinA.includes(ak))) skorA += 4;
       if (ilgiAktorleri.some((ak) => metinB.includes(ak))) skorB += 4;
 
@@ -85,7 +154,7 @@ async function brifingOlustur(kisiselBaglam = null) {
   });
 
   const hitap = kisiselBaglam?.adSoyad
-    ? `"Günaydın ${kisiselBaglam.adSoyad.split(' ')[0]}, bugün ${bugun}..."`
+    ? `"Günaydın ${kisiselBaglam.adSoyad.split(' ').at(0)}, bugün ${bugun}..."`
     : `"Günaydın, bugün ${bugun}..."`;
 
   const prompt = `Sen PERSPEKTİF dış politika ve strateji bülteninin baş editörüsün.
@@ -101,43 +170,17 @@ KURALLAR:
 GELİŞMELER:
 ${ozetMetin}`;
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.45,
-        },
-      }),
-    }
-  );
-
-  const data = await res.json();
-
-  if (!res.ok) {
-    const apiHata = data?.error?.message || `Gemini API HTTP ${res.status}`;
-    return { hata: `API Hatası: ${apiHata}`, status: res.status };
-  }
-
-  const parts = data?.candidates?.[0]?.content?.parts || [];
-  const metin = parts
-    .map((p) => p.text || '')
-    .join('\n')
-    .trim();
-
-  if (!metin) {
-    const sebep = data?.candidates?.[0]?.finishReason || 'Boş yanıt';
-    return { hata: `Brifing üretilemedi (${sebep}).`, status: 500 };
+  const sonuc = await geminiMetinYedekliCagir(apiKey, prompt);
+  if (!sonuc.ok) {
+    return { hata: sonuc.hata, status: sonuc.status };
   }
 
   return {
-    metin,
+    metin: sonuc.metin,
     kisisellestirildi: Boolean(kisiselBaglam),
     tarih: bugun,
     haberSayisi: oncelikliHaberler.slice(0, 6).length,
+    model: sonuc.kullanilanModel,
   };
 }
 
