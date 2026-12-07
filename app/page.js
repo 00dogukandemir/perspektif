@@ -1,13 +1,50 @@
 'use client';
+
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
-  RefreshCw, Check, ExternalLink, ChevronRight, ChevronDown, User, Bookmark,
-  LogOut, Heart, MessageSquare, Trash2, Bell, BellRing, Search, X,
-  Volume2, Pause, Play, Download, History, BookOpen, Activity,
-  Folder, FolderPlus, Sparkles, Copy, Filter, EyeOff,
-  TrendingUp, TrendingDown, CheckCircle2, AlertCircle, Headphones,
-  ThumbsUp, ThumbsDown, GitCommit, LayoutList, Calendar, ArrowUpRight,
-  Moon, Sun, Users, ArrowLeftRight
+  RefreshCw,
+  Check,
+  ExternalLink,
+  ChevronRight,
+  ChevronDown,
+  User,
+  Bookmark,
+  LogOut,
+  Heart,
+  MessageSquare,
+  Trash2,
+  Bell,
+  BellRing,
+  Search,
+  X,
+  Volume2,
+  Pause,
+  Play,
+  Download,
+  History,
+  BookOpen,
+  Activity,
+  Folder,
+  FolderPlus,
+  Sparkles,
+  Copy,
+  Filter,
+  EyeOff,
+  TrendingUp,
+  TrendingDown,
+  CheckCircle2,
+  AlertCircle,
+  Headphones,
+  ThumbsUp,
+  ThumbsDown,
+  GitCommit,
+  LayoutList,
+  Calendar,
+  ArrowUpRight,
+  Moon,
+  Sun,
+  Users,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -50,7 +87,7 @@ function haberTemasiBul(haber) {
     if (eslesen && eslesen.id !== 'Tümü') return eslesen;
   }
 
-  const metin = `${haber.baslik || ''} ${haber.net_bilgi || ''} ${haber.arka_plan || ''} ${(haber.kilit_aktorler || []).join(' ')}`.toLowerCase();
+  const metin = `${haber.baslik || ''} ${haber.net_bilgi || ''} ${haber.arka_plan || ''} ${(haber.kilit_aktorler || []).join(' ')}`.toLocaleLowerCase('tr-TR');
 
   const ekonomiSkor = ['faiz', 'enflasyon', 'tcmb', 'merkez bankası', 'dolar', 'euro', 'borsa', 'bütçe', 'vergi', 'ihracat', 'ithalat', 'kredi', 'ekonomi', 'piyasa', 'cari açık', 'yatırım', 'ücret', 'asgari'].filter((k) => metin.includes(k)).length;
   const guvenlikSkor = ['savunma', 'nato', 'askeri', 'ordu', 'siha', 'iha', 'füze', 'terör', 'sınır ötesi', 'operasyon', 'istihbarat', 'güvenlik', 'çatışma', 'ateşkes', 'silah'].filter((k) => metin.includes(k)).length;
@@ -87,13 +124,17 @@ function kaynakAdiBul(url) {
   if (u.includes('aa.com.tr')) return 'AA';
   if (u.includes('bbc')) return 'BBC';
   if (u.includes('trthaber')) return 'TRT';
-  try { return new URL(url).hostname.replace('www.', '').split('.')[0]; } catch { return ''; }
+  try {
+    return new URL(url).hostname.replace('www.', '').split('.').at(0) || '';
+  } catch {
+    return '';
+  }
 }
 
 function aktorKisalt(metin) {
   const parcalar = metin.split('(');
-  const isim = parcalar[0].trim();
-  let rol = parcalar[1] ? parcalar[1].replace(')', '').trim() : '';
+  const isim = (parcalar.at(0) || '').trim();
+  let rol = parcalar.at(1) ? parcalar.at(1).replace(')', '').trim() : '';
   if (rol.length > 22) rol = rol.slice(0, 20).trim() + '…';
   return { isim, rol };
 }
@@ -102,7 +143,7 @@ function kelimeCikar(metin) {
   if (!metin) return [];
   const durakKelimeler = new Set(['ve', 'ile', 'için', 'bir', 'bu', 'da', 'de', 'olan', 'olarak', 'göre', 'daha', 'yeni', 'son', 'üzerine', 'karşı', 'arasında', 'karar', 'açıklama']);
   return metin
-    .toLowerCase()
+    .toLocaleLowerCase('tr-TR')
     .replace(/[^\p{L}\s]/gu, ' ')
     .split(/\s+/)
     .filter((k) => k.length > 3 && !durakKelimeler.has(k));
@@ -136,34 +177,29 @@ export default function PerspektifGazete() {
   const [filtreliArsivHaberler, setFiltreliArsivHaberler] = useState(null);
   const [filtreYukleniyor, setFiltreYukleniyor] = useState(false);
 
-  // Arama
   const [aramaMetni, setAramaMetni] = useState('');
   const [arsivAramaSonuclari, setArsivAramaSonuclari] = useState(null);
   const [araniyor, setAraniyor] = useState(false);
   const aramaInputRef = useRef(null);
 
-  // Analiz Çekmecesi
   const [detay, setDetay] = useState(null);
   const [modalAcik, setModalAcik] = useState(false);
   const [aktifBolum, setAktifBolum] = useState('analiz');
   const [okunanlar, setOkunanlar] = useState([]);
   const [mesaj, setMesaj] = useState('');
 
-  // Kriz Zaman Tüneli & Aktör Profil Kartı & Karşılaştırma
   const [tunelKonu, setTunelKonu] = useState('');
   const [tunelIkinciAktor, setTunelIkinciAktor] = useState('');
   const [kiyasSeciciAcik, setKiyasSeciciAcik] = useState(false);
   const [tunelHaberler, setTunelHaberler] = useState([]);
   const [tunelYukleniyor, setTunelYukleniyor] = useState(false);
 
-  // Öngörü Oylaması
   const [ongoruOylari, setOngoruOylari] = useState({ katiliyorum: 0, gerceklesmez: 0 });
   const [kullaniciOngoruOyu, setKullaniciOngoruOyu] = useState(null);
   const [oyIsleniyor, setOyIsleniyor] = useState(false);
 
   const [seciliKavram, setSeciliKavram] = useState(null);
 
-  // META MMS-TTS-TUR NÖRAL SES MOTORU (TARAYICI WEB WORKER)
   const [sesDurumu, setSesDurumu] = useState({
     aktif: false,
     duraklatildi: false,
@@ -174,6 +210,7 @@ export default function PerspektifGazete() {
     metin: '',
   });
   const [okumaHizi, setOkumaHizi] = useState(1.1);
+  const okumaHiziRef = useRef(1.1);
   const workerRef = useRef(null);
   const audioRef = useRef(null);
   const sesOturumRef = useRef(0);
@@ -181,18 +218,15 @@ export default function PerspektifGazete() {
   const sesIndeksRef = useRef(0);
   const sesKuyrukRef = useRef(new Map());
 
-  // Sabah Brifingi
   const [brifingYukleniyor, setBrifingYukleniyor] = useState(false);
   const [brifingMetni, setBrifingMetni] = useState('');
   const [brifingKisiselMi, setBrifingKisiselMi] = useState(false);
   const [brifingAcik, setBrifingAcik] = useState(false);
 
-  // Bildirimler
   const [bildirimAktif, setBildirimAktif] = useState(false);
   const [bildirimOnayModal, setBildirimOnayModal] = useState(false);
   const [bildirimIslemde, setBildirimIslemde] = useState(false);
 
-  // Kullanıcı & Auth
   const [kullanici, setKullanici] = useState(null);
   const [kullaniciAdSoyad, setKullaniciAdSoyad] = useState('');
   const [authModal, setAuthModal] = useState(false);
@@ -203,7 +237,6 @@ export default function PerspektifGazete() {
   const [sifre, setSifre] = useState('');
   const [authYukleniyor, setAuthYukleniyor] = useState(false);
 
-  // Dosyam & Klasörler
   const [kayitlarMap, setKayitlarMap] = useState({});
   const [arsivHaberler, setArsivHaberler] = useState([]);
   const [aktifNot, setAktifNot] = useState('');
@@ -218,7 +251,6 @@ export default function PerspektifGazete() {
   const [sentezYukleniyor, setSentezYukleniyor] = useState(false);
   const [dosyaSentezRaporu, setDosyaSentezRaporu] = useState(null);
 
-  // Beğeni & Yorumlar
   const [begeniSayilari, setBegeniSayilari] = useState({});
   const [kullaniciBegenileri, setKullaniciBegenileri] = useState(new Set());
   const [yorumSayilari, setYorumSayilari] = useState({});
@@ -314,7 +346,9 @@ export default function PerspektifGazete() {
   function temaDegistir() {
     const yeni = !karanlik;
     setKaranlik(yeni);
-    try { localStorage.setItem('perspektif_tema', yeni ? 'dark' : 'light'); } catch {}
+    try {
+      localStorage.setItem('perspektif_tema', yeni ? 'dark' : 'light');
+    } catch {}
   }
 
   useEffect(() => {
@@ -335,9 +369,9 @@ export default function PerspektifGazete() {
           .order('created_at', { ascending: false })
           .limit(30);
 
-        const qLower = q.toLowerCase();
+        const qLower = q.toLocaleLowerCase('tr-TR');
         const aktorEslesenler = haberler.filter((h) =>
-          (h.kilit_aktorler || []).some((a) => a.toLowerCase().includes(qLower))
+          (h.kilit_aktorler || []).some((a) => a.toLocaleLowerCase('tr-TR').includes(qLower))
         );
 
         const birlesikMap = new Map();
@@ -398,7 +432,6 @@ export default function PerspektifGazete() {
     return () => { iptal = true; };
   }, [kategori, tematikEksen, sadeceKritik, sekme, aramaMetni]);
 
-  // META MMS-TTS-TUR WORKER BAŞLATICI & AKIŞ YÖNETİCİSİ
   function workerHazirla() {
     if (workerRef.current) return workerRef.current;
     const w = new Worker('/tts-worker.js', { type: 'module' });
@@ -448,8 +481,11 @@ export default function PerspektifGazete() {
       audioRef.current = null;
     }
 
-    // Eski Blob URL'lerini temizle
-    sesKuyrukRef.current.forEach((url) => URL.revokeObjectURL(url));
+    sesKuyrukRef.current.forEach((url) => {
+      if (typeof url === 'string' && url.startsWith('blob:')) {
+        URL.revokeObjectURL(url);
+      }
+    });
     sesKuyrukRef.current.clear();
 
     const cumleler = metniCumlelereBol(metin);
@@ -470,11 +506,10 @@ export default function PerspektifGazete() {
 
     const worker = workerHazirla();
 
-    // Arka planda sıradaki cümleyi önceden hazırlayan yardımcı
     const oncedenHazirla = (indeks) => {
       if (indeks >= cumleler.length || sesKuyrukRef.current.has(indeks)) return;
       sesKuyrukRef.current.set(indeks, 'bekliyor');
-      cumleSentezle(worker, `${aktifOturum}-${indeks}`, cumleler[indeks])
+      cumleSentezle(worker, `${aktifOturum}-${indeks}`, cumleler.at(indeks))
         .then((url) => {
           if (sesOturumRef.current === aktifOturum) {
             sesKuyrukRef.current.set(indeks, url);
@@ -496,7 +531,6 @@ export default function PerspektifGazete() {
         return;
       }
 
-      // Bir sonraki cümleyi şimdiden kuyruğa al
       oncedenHazirla(idx + 1);
 
       try {
@@ -507,7 +541,7 @@ export default function PerspektifGazete() {
             hazirlaniyor: true,
             durumMetni: idx === 0 ? 'Meta Türkçe Nöral Ses hazırlanıyor...' : 'Sonraki cümle hazırlanıyor...',
           }));
-          audioUrl = await cumleSentezle(worker, `${aktifOturum}-${idx}`, cumleler[idx]);
+          audioUrl = await cumleSentezle(worker, `${aktifOturum}-${idx}`, cumleler.at(idx));
           if (sesOturumRef.current !== aktifOturum) {
             URL.revokeObjectURL(audioUrl);
             return;
@@ -516,7 +550,7 @@ export default function PerspektifGazete() {
         }
 
         const audio = new Audio(audioUrl);
-        audio.playbackRate = okumaHizi;
+        audio.playbackRate = okumaHiziRef.current;
         audioRef.current = audio;
 
         setSesDurumu((prev) => ({
@@ -590,7 +624,8 @@ export default function PerspektifGazete() {
 
   function sesHiziDegistir() {
     const hizlar = [1, 1.1, 1.25];
-    const sonrakiHiz = hizlar[(hizlar.indexOf(okumaHizi) + 1) % hizlar.length];
+    const sonrakiHiz = hizlar.at((hizlar.indexOf(okumaHiziRef.current) + 1) % hizlar.length);
+    okumaHiziRef.current = sonrakiHiz;
     setOkumaHizi(sonrakiHiz);
     if (audioRef.current) {
       audioRef.current.playbackRate = sonrakiHiz;
@@ -618,7 +653,7 @@ export default function PerspektifGazete() {
 
       if (kisiselMod) {
         const oncelikliKategoriler = Object.entries(ilgiProfili.kategoriler || {})
-          .sort((a, b) => b[1] - a[1])
+          .sort((a, b) => b.at(1) - a.at(1))
           .slice(0, 3)
           .map(([k]) => k);
 
@@ -659,10 +694,9 @@ export default function PerspektifGazete() {
     setBrifingYukleniyor(false);
   }
 
-  // KRİZ ZAMAN TÜNELİ & İKİLİ AKTÖR KIYASLAMA
   async function krizZamanTuneliAc(birinciKonu, kaynakHaber = null, ikinciKonu = '') {
-    const hedef1 = (birinciKonu || gununNabzi?.topAktorler?.[0] || 'Türkiye').split('(')[0].trim();
-    const hedef2 = (ikinciKonu || '').split('(')[0].trim();
+    const hedef1 = (birinciKonu || gununNabzi?.topAktorler?.at(0) || 'Türkiye').split('(').at(0).trim();
+    const hedef2 = (ikinciKonu || '').split('(').at(0).trim();
 
     setSekme('tunel');
     setTunelKonu(hedef1);
@@ -692,8 +726,8 @@ export default function PerspektifGazete() {
 
   const aktorProfilAnalizi = useMemo(() => {
     if (!tunelKonu || tunelHaberler.length === 0) return null;
-    const h1Lower = tunelKonu.toLowerCase();
-    const h2Lower = tunelIkinciAktor.toLowerCase();
+    const h1Lower = tunelKonu.toLocaleLowerCase('tr-TR');
+    const h2Lower = tunelIkinciAktor.toLocaleLowerCase('tr-TR');
 
     const birinciHaberler = [];
     const ortakHaberler = [];
@@ -702,7 +736,7 @@ export default function PerspektifGazete() {
     let toplamPuan = 0;
 
     tunelHaberler.forEach((h) => {
-      const metin = `${h.baslik || ''} ${h.net_bilgi || ''} ${h.arka_plan || ''} ${(h.kilit_aktorler || []).join(' ')}`.toLowerCase();
+      const metin = `${h.baslik || ''} ${h.net_bilgi || ''} ${h.arka_plan || ''} ${(h.kilit_aktorler || []).join(' ')}`.toLocaleLowerCase('tr-TR');
       const birinciVar = metin.includes(h1Lower);
       const ikinciVar = h2Lower ? metin.includes(h2Lower) : false;
 
@@ -713,8 +747,8 @@ export default function PerspektifGazete() {
         temaSayac[tema.ad] = (temaSayac[tema.ad] || 0) + 1;
 
         (h.kilit_aktorler || []).forEach((a) => {
-          const temiz = a.split('(')[0].trim();
-          if (temiz.length > 1 && temiz.toLowerCase() !== h1Lower) {
+          const temiz = a.split('(').at(0).trim();
+          if (temiz.length > 1 && temiz.toLocaleLowerCase('tr-TR') !== h1Lower) {
             iliskiliAktorSayac[temiz] = (iliskiliAktorSayac[temiz] || 0) + 1;
           }
         });
@@ -725,9 +759,9 @@ export default function PerspektifGazete() {
       }
     });
 
-    const baskinTema = Object.entries(temaSayac).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Siyaset & Diplomasi';
+    const baskinTema = Object.entries(temaSayac).sort((a, b) => b.at(1) - a.at(1)).at(0)?.at(0) || 'Siyaset & Diplomasi';
     const baglantiliAktorler = Object.entries(iliskiliAktorSayac)
-      .sort((a, b) => b[1] - a[1])
+      .sort((a, b) => b.at(1) - a.at(1))
       .slice(0, 6)
       .map(([isim, sayi]) => ({ isim, sayi }));
 
@@ -818,7 +852,7 @@ export default function PerspektifGazete() {
     sonHaberler.forEach((h) => {
       if ((h.onem_puani || 0) >= 8) kritikSayisi++;
       (h.kilit_aktorler || []).forEach((a) => {
-        const isim = a.split('(')[0].trim();
+        const isim = a.split('(').at(0).trim();
         if (isim.length > 1) {
           aktorSayac[isim] = (aktorSayac[isim] || 0) + 1;
         }
@@ -826,7 +860,7 @@ export default function PerspektifGazete() {
     });
 
     const topAktorler = Object.entries(aktorSayac)
-      .sort((a, b) => b[1] - a[1])
+      .sort((a, b) => b.at(1) - a.at(1))
       .slice(0, 8)
       .map(([isim]) => isim);
 
@@ -884,8 +918,8 @@ export default function PerspektifGazete() {
       if (dosyamDurumFiltre === 'kritik' && (h.onem_puani || 0) < 8) return false;
 
       if (dosyamArama.trim()) {
-        const q = dosyamArama.toLowerCase();
-        const metinHavuzu = `${h.baslik} ${h.net_bilgi} ${kayit.kisisel_not || ''} ${(h.kilit_aktorler || []).join(' ')}`.toLowerCase();
+        const q = dosyamArama.toLocaleLowerCase('tr-TR');
+        const metinHavuzu = `${h.baslik} ${h.net_bilgi} ${kayit.kisisel_not || ''} ${(h.kilit_aktorler || []).join(' ')}`.toLocaleLowerCase('tr-TR');
         if (!metinHavuzu.includes(q)) return false;
       }
 
@@ -896,7 +930,7 @@ export default function PerspektifGazete() {
   const iliskiliGecmisHaberler = useMemo(() => {
     if (!detay || haberler.length < 2) return [];
     const hedefAktorler = new Set(
-      (detay.kilit_aktorler || []).map((a) => a.split('(')[0].trim().toLowerCase()).filter((x) => x.length > 2)
+      (detay.kilit_aktorler || []).map((a) => a.split('(').at(0).trim().toLocaleLowerCase('tr-TR')).filter((x) => x.length > 2)
     );
     const hedefKelimeler = new Set(kelimeCikar(detay.baslik));
 
@@ -904,7 +938,7 @@ export default function PerspektifGazete() {
       .filter((h) => h.id !== detay.id)
       .map((h) => {
         let skor = 0;
-        const hAktorler = (h.kilit_aktorler || []).map((a) => a.split('(')[0].trim().toLowerCase());
+        const hAktorler = (h.kilit_aktorler || []).map((a) => a.split('(').at(0).trim().toLocaleLowerCase('tr-TR'));
         hAktorler.forEach((a) => { if (hedefAktorler.has(a)) skor += 3; });
 
         const hKelimeler = kelimeCikar(h.baslik);
@@ -919,12 +953,13 @@ export default function PerspektifGazete() {
   }, [detay, haberler]);
 
   function kavramliMetinRender(metin) {
+    if (!metin) return null;
     const terimler = Object.keys(KAVRAM_SOZLUGU);
-    const regex = new RegExp(`\\b(${terimler.join('|')})\\b`, 'gi');
+    const regex = new RegExp(`(?<![\\p{L}\\p{N}])(${terimler.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
     const parcalar = metin.split(regex);
 
     return parcalar.map((parca, idx) => {
-      const kucuk = parca.toLowerCase();
+      const kucuk = parca.toLocaleLowerCase('tr-TR');
       if (KAVRAM_SOZLUGU[kucuk]) {
         return (
           <button
@@ -1197,7 +1232,7 @@ export default function PerspektifGazete() {
     const gorunenAd =
       profil?.ad_soyad ||
       userObj.user_metadata?.ad_soyad ||
-      (userObj.email ? userObj.email.split('@')[0] : 'Okuyucu');
+      (userObj.email ? userObj.email.split('@').at(0) : 'Okuyucu');
     setKullaniciAdSoyad(gorunenAd);
 
     const { data } = await supabase
@@ -1249,7 +1284,7 @@ export default function PerspektifGazete() {
         kategoriSayac[h.kategori] = (kategoriSayac[h.kategori] || 0) + 1;
         kelimeCikar(h.baslik).forEach((k) => kelimeler.add(k));
         (h.kilit_aktorler || []).forEach((a) => {
-          const isim = a.split('(')[0].trim().toLowerCase();
+          const isim = a.split('(').at(0).trim().toLocaleLowerCase('tr-TR');
           if (isim.length > 2) aktorler.add(isim);
         });
       }
@@ -1272,7 +1307,7 @@ export default function PerspektifGazete() {
     });
     if (ortakKelime >= 1) skor += 2;
 
-    const haberAktorleri = (haber.kilit_aktorler || []).map((a) => a.split('(')[0].trim().toLowerCase());
+    const haberAktorleri = (haber.kilit_aktorler || []).map((a) => a.split('(').at(0).trim().toLocaleLowerCase('tr-TR'));
     if (haberAktorleri.some((a) => ilgiProfili.aktorler.has(a))) skor += 2;
 
     return skor >= 2;
@@ -1294,7 +1329,7 @@ export default function PerspektifGazete() {
         etkilesimleriGetir(hData.map((x) => x.id), session?.user?.id);
       }
       const { data: wData } = await supabase.from('haftalik_analiz').select('*').order('created_at', { ascending: false }).limit(1);
-      if (wData?.[0]) setHaftalik(wData[0]);
+      if (wData?.at(0)) setHaftalik(wData.at(0));
     } catch (e) { console.error(e); }
     setYukleniyor(false);
   }
@@ -1339,9 +1374,9 @@ export default function PerspektifGazete() {
     const konteyner = e.currentTarget;
     const bolumler = ['analiz', 'perspektif', 'etki', 'notlar'];
     for (let i = bolumler.length - 1; i >= 0; i--) {
-      const el = document.getElementById(`bolum-${bolumler[i]}`);
+      const el = document.getElementById(`bolum-${bolumler.at(i)}`);
       if (el && el.offsetTop - konteyner.offsetTop - 90 <= konteyner.scrollTop) {
-        setAktifBolum(bolumler[i]);
+        setAktifBolum(bolumler.at(i));
         break;
       }
     }
@@ -1441,7 +1476,7 @@ export default function PerspektifGazete() {
     if (!metin || !detay || yorumGonderiliyor) return;
 
     setYorumGonderiliyor(true);
-    const yazarAdi = kullaniciAdSoyad || (kullanici.email ? kullanici.email.split('@')[0] : 'Okuyucu');
+    const yazarAdi = kullaniciAdSoyad || (kullanici.email ? kullanici.email.split('@').at(0) : 'Okuyucu');
     const { data, error } = await supabase
       .from('haber_yorumlari')
       .insert({ user_id: kullanici.id, haber_id: detay.id, yazar_adi: yazarAdi, yorum: metin })
@@ -1675,26 +1710,44 @@ export default function PerspektifGazete() {
   const brifingCalisiyor = sesDurumu.aktif && sesDurumu.tur === 'brifing' && !sesDurumu.duraklatildi;
   const haberCalisiyor = sesDurumu.aktif && sesDurumu.tur === 'haber' && !sesDurumu.duraklatildi;
 
+  const perspektifVar = Boolean(
+    detay?.karsit_tezler &&
+      (detay.karsit_tezler.bati_okumasi ||
+        detay.karsit_tezler.bolgesel_okuma ||
+        detay.karsit_tezler.kor_nokta)
+  );
+
+  const cekmeceSekmeleri = [
+    { id: 'analiz', ad: '01. Analiz & Arka Plan' },
+    ...(perspektifVar ? [{ id: 'perspektif', ad: '02. Çoklu Perspektif' }] : []),
+    { id: 'etki', ad: `${perspektifVar ? '03' : '02'}. Somut Etki & Öngörü` },
+    { id: 'notlar', ad: `${perspektifVar ? '04' : '03'}. Notlar & Tartışma (${aktifYorumlar.length})` },
+  ];
+
   return (
-    <div className={`min-h-screen font-sans antialiased transition-colors duration-200 ${
-      sesDurumu.aktif ? 'pb-32 lg:pb-24' : 'pb-16 lg:pb-8'
-    } ${
-      karanlik ? 'bg-[#0C0E12] text-slate-100' : 'bg-[#F5F4F0] text-slate-900'
-    }`}>
-      {/* BİLDİRİM TOAST */}
+    <div
+      className={`min-h-screen font-sans antialiased transition-colors duration-200 ${
+        sesDurumu.aktif ? 'pb-32 lg:pb-24' : 'pb-16 lg:pb-8'
+      } ${
+        karanlik ? 'bg-[#0C0E12] text-slate-100' : 'bg-[#F5F4F0] text-slate-900'
+      }`}
+    >
       {mesaj && (
-        <div className={`fixed right-6 z-[9999] bg-slate-950 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl border border-slate-800 flex items-center gap-2 ${
-          sesDurumu.aktif ? 'bottom-32 lg:bottom-20' : 'bottom-16 lg:bottom-6'
-        }`}>
+        <div
+          className={`fixed right-6 z- bg-slate-950 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl border border-slate-800 flex items-center gap-2 ${
+            sesDurumu.aktif ? 'bottom-32 lg:bottom-20' : 'bottom-16 lg:bottom-6'
+          }`}
+        >
           <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span>{mesaj}</span>
         </div>
       )}
 
-      {/* ÜST ÇUBUK */}
-      <header className={`sticky top-0 z-30 backdrop-blur-md border-b transition-colors ${
-        karanlik ? 'bg-[#12151C]/95 border-slate-800/90' : 'bg-[#FDFDFB]/95 border-slate-200/90'
-      }`}>
+      <header
+        className={`sticky top-0 z-30 backdrop-blur-md border-b transition-colors ${
+          karanlik ? 'bg-[#12151C]/95 border-slate-800/90' : 'bg-[#FDFDFB]/95 border-slate-200/90'
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-3 shrink-0">
             <button
@@ -1704,9 +1757,11 @@ export default function PerspektifGazete() {
             >
               PERSPEKTİF
             </button>
-            <span className={`hidden lg:inline-block text-[11px] font-medium border-l pl-3 ${
-              karanlik ? 'text-slate-400 border-slate-800' : 'text-slate-400 border-slate-200'
-            }`}>
+            <span
+              className={`hidden lg:inline-block text-[11px] font-medium border-l pl-3 ${
+                karanlik ? 'text-slate-400 border-slate-800' : 'text-slate-400 border-slate-200'
+              }`}
+            >
               Stratejik İstihbarat & Analiz Bülteni
             </span>
           </div>
@@ -1763,7 +1818,7 @@ export default function PerspektifGazete() {
                     : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
                 }`}
               >
-                <span className="max-w-[60px] sm:max-w-[110px] truncate">{kullaniciAdSoyad || kullanici.email.split('@')[0]}</span>
+                <span className="max-w-[60px] sm:max-w-[110px] truncate">{kullaniciAdSoyad || kullanici.email.split('@').at(0)}</span>
                 <LogOut className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               </button>
             ) : (
@@ -1832,12 +1887,14 @@ export default function PerspektifGazete() {
         </div>
       </header>
 
-      {/* BİLDİRİM KAPATMA ONAY MODALI */}
       {bildirimOnayModal && (
         <div onClick={() => !bildirimIslemde && setBildirimOnayModal(false)} className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className={`w-full max-w-xs rounded-2xl p-5 shadow-2xl border ${
-            karanlik ? 'bg-[#161A22] border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-xs rounded-2xl p-5 shadow-2xl border ${
+              karanlik ? 'bg-[#161A22] border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
             <div className="flex items-center gap-2 mb-2.5">
               <BellRing className={`w-4 h-4 ${karanlik ? 'text-blue-400' : 'text-blue-700'}`} />
               <h3 style={SERIF} className="text-base font-bold">Bildirim Tercihi</h3>
@@ -1867,7 +1924,6 @@ export default function PerspektifGazete() {
         </div>
       )}
 
-      {/* ANA 3 BÖLGELİ WORKSTATION IZGARASI */}
       <div className="max-w-7xl mx-auto px-3 sm:px-4 pt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <aside className="hidden lg:block lg:col-span-2 sticky top-20 space-y-6">
           <nav className="space-y-1">
@@ -1907,11 +1963,13 @@ export default function PerspektifGazete() {
                     <span>{item.ad}</span>
                   </span>
                   {item.sayi > 0 && (
-                    <span className={`text-[10px] px-1.5 py-0.2 rounded-md ${
-                      aktif
-                        ? karanlik ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-amber-300'
-                        : karanlik ? 'bg-slate-800 text-slate-300' : 'bg-slate-200/70 text-slate-600'
-                    }`}>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.2 rounded-md ${
+                        aktif
+                          ? karanlik ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-amber-300'
+                          : karanlik ? 'bg-slate-800 text-slate-300' : 'bg-slate-200/70 text-slate-600'
+                      }`}
+                    >
                       {item.sayi}
                     </span>
                   )}
@@ -1990,17 +2048,20 @@ export default function PerspektifGazete() {
           )}
         </aside>
 
-        {/* 2. ORTA ANA OKUMA ALANI */}
         <main className="lg:col-span-6 space-y-4">
           {sekme === 'gunluk' && !aramaMetni && (
-            <div className={`rounded-2xl border overflow-hidden transition-colors ${
-              karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
-            }`}>
+            <div
+              className={`rounded-2xl border overflow-hidden transition-colors ${
+                karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
+              }`}
+            >
               <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0 text-[11.5px] truncate">
-                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    KATEGORI_STIL[kategori]?.dot || (karanlik ? 'bg-amber-400' : 'bg-slate-800')
-                  }`} />
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      KATEGORI_STIL[kategori]?.dot || (karanlik ? 'bg-amber-400' : 'bg-slate-800')
+                    }`}
+                  />
                   <span className={`font-bold truncate ${karanlik ? 'text-slate-100' : 'text-slate-900'}`}>
                     {kategori}
                   </span>
@@ -2057,9 +2118,11 @@ export default function PerspektifGazete() {
                     <Filter className="w-3 h-3" />
                     <span>Filtrele</span>
                     {aktifFiltreSayisi > 0 && (
-                      <span className={`text-[9.5px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                        karanlik ? 'bg-amber-400 text-slate-950' : 'bg-amber-300 text-slate-950'
-                      }`}>
+                      <span
+                        className={`text-[9.5px] px-1.5 py-0.2 rounded-full font-extrabold ${
+                          karanlik ? 'bg-amber-400 text-slate-950' : 'bg-amber-300 text-slate-950'
+                        }`}
+                      >
                         {aktifFiltreSayisi}
                       </span>
                     )}
@@ -2075,9 +2138,11 @@ export default function PerspektifGazete() {
                 }`}
               >
                 <div className="overflow-hidden">
-                  <div className={`px-3.5 pb-3.5 pt-2.5 border-t space-y-3 ${
-                    karanlik ? 'border-slate-800/90' : 'border-slate-100'
-                  }`}>
+                  <div
+                    className={`px-3.5 pb-3.5 pt-2.5 border-t space-y-3 ${
+                      karanlik ? 'border-slate-800/90' : 'border-slate-100'
+                    }`}
+                  >
                     <div className="space-y-1.5">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">
                         MASA (COĞRAFYA)
@@ -2145,9 +2210,11 @@ export default function PerspektifGazete() {
 
           {sekme === 'dosyam' && arsivHaberler.length > 0 && (
             <div className="space-y-3">
-              <div className={`border rounded-2xl p-4 space-y-3 ${
-                karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
-              }`}>
+              <div
+                className={`border rounded-2xl p-4 space-y-3 ${
+                  karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
+                }`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className={`text-[10px] font-bold uppercase tracking-widest ${karanlik ? 'text-blue-400' : 'text-blue-700'}`}>
@@ -2208,9 +2275,11 @@ export default function PerspektifGazete() {
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                  <div className={`flex-1 flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 ${
-                    karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-slate-50 border-slate-200/80'
-                  }`}>
+                  <div
+                    className={`flex-1 flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 ${
+                      karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-slate-50 border-slate-200/80'
+                    }`}
+                  >
                     <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <input
                       type="text"
@@ -2245,13 +2314,17 @@ export default function PerspektifGazete() {
               </div>
 
               {dosyaSentezRaporu && (
-                <div className={`border rounded-2xl p-5 space-y-3 shadow-xs ${
-                  karanlik ? 'bg-[#191815] border-amber-500/40' : 'bg-[#FFFDF8] border-amber-300'
-                }`}>
+                <div
+                  className={`border rounded-2xl p-5 space-y-3 shadow-xs ${
+                    karanlik ? 'bg-[#191815] border-amber-500/40' : 'bg-[#FFFDF8] border-amber-300'
+                  }`}
+                >
                   <div className="flex items-center justify-between">
-                    <span className={`text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5 ${
-                      karanlik ? 'text-amber-400' : 'text-amber-800'
-                    }`}>
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5 ${
+                        karanlik ? 'text-amber-400' : 'text-amber-800'
+                      }`}
+                    >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>YAPAY ZEKA DOSYA SENTEZİ</span>
                     </span>
@@ -2265,14 +2338,33 @@ export default function PerspektifGazete() {
                   </p>
                   <div className="space-y-2">
                     {(dosyaSentezRaporu.tematik_baglantilar || []).map((t, i) => (
-                      <div key={i} className={`p-3 rounded-xl border ${
-                        karanlik ? 'bg-[#12151C] border-slate-800' : 'bg-white border-amber-200/60'
-                      }`}>
+                      <div
+                        key={i}
+                        className={`p-3 rounded-xl border ${
+                          karanlik ? 'bg-[#12151C] border-slate-800' : 'bg-white border-amber-200/60'
+                        }`}
+                      >
                         <h4 style={SERIF} className={`text-sm font-bold mb-1 ${karanlik ? 'text-white' : 'text-slate-900'}`}>{t.alt_baslik}</h4>
                         <p className={`text-xs leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>{t.analiz}</p>
                       </div>
                     ))}
                   </div>
+                  {dosyaSentezRaporu.sonuc_ve_ongoru && (
+                    <div
+                      className={`p-3.5 rounded-xl border ${
+                        karanlik ? 'bg-amber-500/10 border-amber-500/30' : 'bg-amber-50 border-amber-200'
+                      }`}
+                    >
+                      <span className={`text-[10px] font-bold uppercase tracking-widest block mb-1 ${
+                        karanlik ? 'text-amber-300' : 'text-amber-900'
+                      }`}>
+                        STRATEJİK ÖNGÖRÜ VE GÖSTERGELER
+                      </span>
+                      <p className={`text-xs leading-relaxed ${karanlik ? 'text-slate-200' : 'text-slate-800'}`}>
+                        {dosyaSentezRaporu.sonuc_ve_ongoru}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -2280,24 +2372,31 @@ export default function PerspektifGazete() {
 
           {yukleniyor || filtreYukleniyor ? (
             <div className="space-y-3.5">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className={`rounded-2xl p-5 h-40 animate-pulse border ${
-                  karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/60'
-                }`} />
+              {.map((i) => (
+                <div
+                  key={i}
+                  className={`rounded-2xl p-5 h-40 animate-pulse border ${
+                    karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/60'
+                  }`}
+                />
               ))}
             </div>
           ) : sekme === 'gunluk' || sekme === 'dosyam' ? (
             <div className="space-y-3.5">
               {araniyor ? (
-                <div className={`rounded-2xl p-8 text-center text-xs border ${
-                  karanlik ? 'bg-[#141820] border-slate-800 text-slate-400' : 'bg-white border-slate-200/60 text-slate-500'
-                }`}>
+                <div
+                  className={`rounded-2xl p-8 text-center text-xs border ${
+                    karanlik ? 'bg-[#141820] border-slate-800 text-slate-400' : 'bg-white border-slate-200/60 text-slate-500'
+                  }`}
+                >
                   Arşiv taranıyor...
                 </div>
               ) : liste.length === 0 ? (
-                <div className={`rounded-2xl p-8 text-center text-xs border ${
-                  karanlik ? 'bg-[#141820] border-slate-800 text-slate-400' : 'bg-white border-slate-200/60 text-slate-500'
-                }`}>
+                <div
+                  className={`rounded-2xl p-8 text-center text-xs border ${
+                    karanlik ? 'bg-[#141820] border-slate-800 text-slate-400' : 'bg-white border-slate-200/60 text-slate-500'
+                  }`}
+                >
                   {aramaMetni.trim()
                     ? `"${aramaMetni}" için eşleşen analiz bulunamadı.`
                     : sekme === 'dosyam'
@@ -2342,9 +2441,11 @@ export default function PerspektifGazete() {
                       >
                         <div className="flex items-center justify-between gap-2 mb-2.5">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
-                              karanlik ? 'bg-slate-800/90 text-slate-200 border-slate-700' : stil.badge
-                            }`}>
+                            <span
+                              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
+                                karanlik ? 'bg-slate-800/90 text-slate-200 border-slate-700' : stil.badge
+                              }`}
+                            >
                               {h.kategori}
                             </span>
                             {h.kategori !== 'Ekonomi' && (
@@ -2366,40 +2467,50 @@ export default function PerspektifGazete() {
                               </button>
                             )}
                             {kritik && (
-                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
-                                karanlik ? 'text-amber-300 bg-amber-500/15 border-amber-500/30' : 'text-amber-800 bg-amber-50 border-amber-200/80'
-                              }`}>
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                                  karanlik ? 'text-amber-300 bg-amber-500/15 border-amber-500/30' : 'text-amber-800 bg-amber-50 border-amber-200/80'
+                                }`}
+                              >
                                 Kritik
                               </span>
                             )}
                             {ongoruDurum === 'tuttu' && (
-                              <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${
-                                karanlik ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' : 'text-emerald-800 bg-emerald-50 border-emerald-200'
-                              }`}>
+                              <span
+                                className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                                  karanlik ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' : 'text-emerald-800 bg-emerald-50 border-emerald-200'
+                                }`}
+                              >
                                 <CheckCircle2 className="w-3 h-3 text-emerald-500" />
                                 <span>Öngörü Tuttu</span>
                               </span>
                             )}
                             {ongoruDurum === 'degisti' && (
-                              <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
-                                karanlik ? 'text-slate-300 bg-slate-800 border-slate-700' : 'text-slate-600 bg-slate-100 border-slate-200'
-                              }`}>
+                              <span
+                                className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
+                                  karanlik ? 'text-slate-300 bg-slate-800 border-slate-700' : 'text-slate-600 bg-slate-100 border-slate-200'
+                                }`}
+                              >
                                 <AlertCircle className="w-3 h-3" />
                                 <span>Senaryo Değişti</span>
                               </span>
                             )}
                             {sekme === 'dosyam' && (
-                              <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md ${
-                                karanlik ? 'text-blue-300 bg-blue-500/20' : 'text-blue-800 bg-blue-50'
-                              }`}>
+                              <span
+                                className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                                  karanlik ? 'text-blue-300 bg-blue-500/20' : 'text-blue-800 bg-blue-50'
+                                }`}
+                              >
                                 <Folder className="w-2.5 h-2.5" />
                                 <span>{kayitKlasoru}</span>
                               </span>
                             )}
                             {onerilenMi && (
-                              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
-                                karanlik ? 'text-indigo-300 bg-indigo-500/20' : 'text-indigo-800 bg-indigo-50'
-                              }`}>
+                              <span
+                                className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                                  karanlik ? 'text-indigo-300 bg-indigo-500/20' : 'text-indigo-800 bg-indigo-50'
+                                }`}
+                              >
                                 İlginizi çekebilir
                               </span>
                             )}
@@ -2411,9 +2522,12 @@ export default function PerspektifGazete() {
                           </span>
                         </div>
 
-                        <h2 style={SERIF} className={`text-[18.5px] sm:text-[20px] font-bold leading-snug tracking-tight mb-2 transition ${
-                          karanlik ? 'text-white group-hover:text-amber-200' : 'text-slate-950 group-hover:text-blue-950'
-                        }`}>
+                        <h2
+                          style={SERIF}
+                          className={`text-[18.5px] sm:text-[20px] font-bold leading-snug tracking-tight mb-2 transition ${
+                            karanlik ? 'text-white group-hover:text-amber-200' : 'text-slate-950 group-hover:text-blue-950'
+                          }`}
+                        >
                           {h.baslik}
                         </h2>
                         <p className={`text-[13.5px] leading-relaxed mb-3.5 ${karanlik ? 'text-slate-300' : 'text-slate-600'}`}>
@@ -2421,9 +2535,11 @@ export default function PerspektifGazete() {
                         </p>
 
                         {h.karsit_tezler?.kor_nokta && (
-                          <div className={`mb-3.5 px-3 py-2 rounded-xl border flex items-start gap-2 ${
-                            karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/70'
-                          }`}>
+                          <div
+                            className={`mb-3.5 px-3 py-2 rounded-xl border flex items-start gap-2 ${
+                              karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/70'
+                            }`}
+                          >
                             <EyeOff className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${karanlik ? 'text-amber-400' : 'text-amber-700'}`} />
                             <p className={`text-[11.5px] leading-snug line-clamp-2 ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>
                               <span className={`font-bold mr-1 ${karanlik ? 'text-amber-300' : 'text-slate-900'}`}>Kör Nokta:</span>
@@ -2433,20 +2549,26 @@ export default function PerspektifGazete() {
                         )}
 
                         {notVarMi && (
-                          <div className={`mb-3.5 px-3 py-1.5 border-l-2 text-xs italic ${
-                            karanlik ? 'border-blue-400 bg-blue-500/10 text-slate-300' : 'border-blue-700 bg-blue-50/40 text-slate-700'
-                          }`}>
+                          <div
+                            className={`mb-3.5 px-3 py-1.5 border-l-2 text-xs italic ${
+                              karanlik ? 'border-blue-400 bg-blue-500/10 text-slate-300' : 'border-blue-700 bg-blue-50/40 text-slate-700'
+                            }`}
+                          >
                             Not: {kayitlarMap[h.id].kisisel_not}
                           </div>
                         )}
 
-                        <div className={`flex items-center justify-between pt-3 border-t text-xs ${
-                          karanlik ? 'border-slate-800/80' : 'border-slate-100'
-                        }`}>
+                        <div
+                          className={`flex items-center justify-between pt-3 border-t text-xs ${
+                            karanlik ? 'border-slate-800/80' : 'border-slate-100'
+                          }`}
+                        >
                           <div className="flex items-center gap-1.5">
-                            <span className={`font-bold inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform ${
-                              karanlik ? 'text-slate-100' : 'text-slate-900'
-                            }`}>
+                            <span
+                              className={`font-bold inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform ${
+                                karanlik ? 'text-slate-100' : 'text-slate-900'
+                              }`}
+                            >
                               <span>Dosyayı Aç</span>
                               <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                             </span>
@@ -2520,14 +2642,18 @@ export default function PerspektifGazete() {
             </div>
           ) : sekme === 'tunel' ? (
             <div className="space-y-4">
-              <div className={`border rounded-2xl p-5 sm:p-6 space-y-4 ${
-                karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
-              }`}>
+              <div
+                className={`border rounded-2xl p-5 sm:p-6 space-y-4 ${
+                  karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
+                }`}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <span className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest ${
-                      karanlik ? 'text-amber-400' : 'text-blue-700'
-                    }`}>
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest ${
+                        karanlik ? 'text-amber-400' : 'text-blue-700'
+                      }`}
+                    >
                       <Users className="w-3.5 h-3.5" />
                       <span>AKTÖR İSTİHBARAT KARTI & İLİŞKİ AĞI</span>
                     </span>
@@ -2576,15 +2702,17 @@ export default function PerspektifGazete() {
                 </div>
 
                 {kiyasSeciciAcik && !tunelIkinciAktor && (
-                  <div className={`p-3 rounded-xl border space-y-2 ${
-                    karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-slate-50 border-slate-200'
-                  }`}>
+                  <div
+                    className={`p-3 rounded-xl border space-y-2 ${
+                      karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
                     <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 block">
                       {tunelKonu} İLE KIYASLANACAK İKİNCİ AKTÖRÜ SEÇİN:
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {(gununNabzi?.topAktorler || [])
-                        .filter((a) => a.toLowerCase() !== tunelKonu.toLowerCase())
+                        .filter((a) => a.toLocaleLowerCase('tr-TR') !== tunelKonu.toLocaleLowerCase('tr-TR'))
                         .map((aktor) => (
                           <button
                             key={aktor}
@@ -2637,7 +2765,7 @@ export default function PerspektifGazete() {
                           onClick={() => krizZamanTuneliAc(tunelKonu, null, b.isim)}
                           title={`${tunelKonu} ve ${b.isim} ortak gündemini incele`}
                           className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition ${
-                            tunelIkinciAktor.toLowerCase() === b.isim.toLowerCase()
+                            tunelIkinciAktor.toLocaleLowerCase('tr-TR') === b.isim.toLocaleLowerCase('tr-TR')
                               ? karanlik ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-blue-700 text-white border-blue-700'
                               : karanlik ? 'bg-[#181C25] text-slate-200 border-slate-700 hover:border-amber-400/50' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'
                           }`}
@@ -2670,9 +2798,11 @@ export default function PerspektifGazete() {
                 )}
               </div>
 
-              <div className={`border rounded-2xl p-6 space-y-5 ${
-                karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
-              }`}>
+              <div
+                className={`border rounded-2xl p-6 space-y-5 ${
+                  karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
+                }`}
+              >
                 <div className="flex items-center justify-between">
                   <span className={`text-[10.5px] font-bold uppercase tracking-widest ${karanlik ? 'text-blue-400' : 'text-blue-700'}`}>
                     {tunelIkinciAktor
@@ -2689,9 +2819,9 @@ export default function PerspektifGazete() {
                 ) : (
                   <div className={`relative border-l-2 ml-3 pl-6 space-y-6 ${karanlik ? 'border-slate-800' : 'border-slate-200'}`}>
                     {tunelHaberler.map((zh, idx) => {
-                      const metin = `${zh.baslik || ''} ${zh.net_bilgi || ''} ${zh.arka_plan || ''} ${(zh.kilit_aktorler || []).join(' ')}`.toLowerCase();
-                      const birinciVar = metin.includes(tunelKonu.toLowerCase());
-                      const ikinciVar = tunelIkinciAktor ? metin.includes(tunelIkinciAktor.toLowerCase()) : false;
+                      const metin = `${zh.baslik || ''} ${zh.net_bilgi || ''} ${zh.arka_plan || ''} ${(zh.kilit_aktorler || []).join(' ')}`.toLocaleLowerCase('tr-TR');
+                      const birinciVar = metin.includes(tunelKonu.toLocaleLowerCase('tr-TR'));
+                      const ikinciVar = tunelIkinciAktor ? metin.includes(tunelIkinciAktor.toLocaleLowerCase('tr-TR')) : false;
                       const ortakMi = birinciVar && ikinciVar;
 
                       return (
@@ -2718,25 +2848,34 @@ export default function PerspektifGazete() {
                             <span>•</span>
                             <span>{zh.kategori}</span>
                             {tunelIkinciAktor && (
-                              <span className={`text-[10px] font-bold px-2 py-0.2 rounded ${
-                                ortakMi
-                                  ? karanlik ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-100 text-emerald-900'
-                                  : birinciVar
-                                  ? karanlik ? 'bg-blue-500/20 text-blue-300' : 'bg-blue-100 text-blue-900'
-                                  : karanlik ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-900'
-                              }`}>
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.2 rounded ${
+                                  ortakMi
+                                    ? karanlik ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-100 text-emerald-900'
+                                    : birinciVar
+                                    ? karanlik ? 'bg-blue-500/20 text-blue-300' : 'bg-blue-100 text-blue-900'
+                                    : karanlik ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-900'
+                                }`}
+                              >
                                 {ortakMi ? `Ortak Gündem (${tunelKonu} & ${tunelIkinciAktor})` : birinciVar ? tunelKonu : tunelIkinciAktor}
                               </span>
                             )}
                             {idx === tunelHaberler.length - 1 && (
-                              <span className={`text-[10px] font-bold px-2 py-0.2 rounded ${
-                                karanlik ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-900'
-                              }`}>Son Durum</span>
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.2 rounded ${
+                                  karanlik ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-900'
+                                }`}
+                              >
+                                Son Durum
+                              </span>
                             )}
                           </div>
-                          <h3 style={SERIF} className={`text-base font-bold mb-1 transition ${
-                            karanlik ? 'text-white group-hover:text-amber-300' : 'text-slate-950 group-hover:text-blue-800'
-                          }`}>
+                          <h3
+                            style={SERIF}
+                            className={`text-base font-bold mb-1 transition ${
+                              karanlik ? 'text-white group-hover:text-amber-300' : 'text-slate-950 group-hover:text-blue-800'
+                            }`}
+                          >
                             {zh.baslik}
                           </h3>
                           <p className={`text-xs leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-600'}`}>{zh.net_bilgi}</p>
@@ -2748,25 +2887,32 @@ export default function PerspektifGazete() {
               </div>
             </div>
           ) : haftalik ? (
-            <div className={`border rounded-2xl p-6 sm:p-8 space-y-5 ${
-              karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
-            }`}>
+            <div
+              className={`border rounded-2xl p-6 sm:p-8 space-y-5 ${
+                karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
+              }`}
+            >
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">PAZAR DOSYASI • HAFTALIK SENTEZ</span>
                 <h2 style={SERIF} className={`text-2xl font-bold leading-snug mt-1 ${karanlik ? 'text-white' : 'text-slate-950'}`}>
                   {haftalik.hafta_basligi}
                 </h2>
               </div>
-              <p className={`text-sm leading-relaxed pb-4 border-b ${
-                karanlik ? 'text-slate-300 border-slate-800' : 'text-slate-700 border-slate-200'
-              }`}>
+              <p
+                className={`text-sm leading-relaxed pb-4 border-b ${
+                  karanlik ? 'text-slate-300 border-slate-800' : 'text-slate-700 border-slate-200'
+                }`}
+              >
                 {haftalik.ozet}
               </p>
               <div className="space-y-4">
                 {haftalik.temalar?.map((t, i) => (
-                  <div key={i} className={`p-4 rounded-xl border ${
-                    karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/70'
-                  }`}>
+                  <div
+                    key={i}
+                    className={`p-4 rounded-xl border ${
+                      karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/70'
+                    }`}
+                  >
                     <h3 style={SERIF} className={`font-bold text-base mb-1.5 ${karanlik ? 'text-white' : 'text-slate-950'}`}>{t.baslik}</h3>
                     <p className={`text-[13.5px] leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>{t.detay}</p>
                   </div>
@@ -2780,19 +2926,22 @@ export default function PerspektifGazete() {
               )}
             </div>
           ) : (
-            <div className={`rounded-2xl p-8 text-center text-xs border ${
-              karanlik ? 'bg-[#141820] border-slate-800 text-slate-400' : 'bg-white border-slate-200/60 text-slate-500'
-            }`}>
+            <div
+              className={`rounded-2xl p-8 text-center text-xs border ${
+                karanlik ? 'bg-[#141820] border-slate-800 text-slate-400' : 'bg-white border-slate-200/60 text-slate-500'
+              }`}
+            >
               Haftalık analiz henüz yayınlanmadı.
             </div>
           )}
         </main>
 
-        {/* 3. SAĞ İSTİHBARAT & BRİFİNG PANELİ */}
         <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
-          <div className={`rounded-2xl p-5 shadow-sm space-y-3.5 border ${
-            karanlik ? 'bg-[#161B24] border-slate-800 text-white' : 'bg-slate-900 border-slate-900 text-white'
-          }`}>
+          <div
+            className={`rounded-2xl p-5 shadow-sm space-y-3.5 border ${
+              karanlik ? 'bg-[#161B24] border-slate-800 text-white' : 'bg-slate-900 border-slate-900 text-white'
+            }`}
+          >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center shrink-0">
@@ -2875,18 +3024,22 @@ export default function PerspektifGazete() {
           </div>
 
           {gununNabzi && gununNabzi.topAktorler.length > 0 && (
-            <div className={`border rounded-2xl p-5 space-y-3.5 ${
-              karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
-            }`}>
+            <div
+              className={`border rounded-2xl p-5 space-y-3.5 ${
+                karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
+              }`}
+            >
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-widest text-slate-400">
                   <Activity className="w-3.5 h-3.5 text-amber-500" />
                   <span>GÜNDEM NABZI</span>
                 </span>
                 {gununNabzi.kritikSayisi > 0 && (
-                  <span className={`text-[10.5px] font-bold px-2 py-0.5 rounded-md ${
-                    karanlik ? 'text-amber-300 bg-amber-500/15' : 'text-amber-800 bg-amber-50'
-                  }`}>
+                  <span
+                    className={`text-[10.5px] font-bold px-2 py-0.5 rounded-md ${
+                      karanlik ? 'text-amber-300 bg-amber-500/15' : 'text-amber-800 bg-amber-50'
+                    }`}
+                  >
                     {gununNabzi.kritikSayisi} Kritik Eşik
                   </span>
                 )}
@@ -2910,9 +3063,11 @@ export default function PerspektifGazete() {
             </div>
           )}
 
-          <div className={`border rounded-2xl p-5 space-y-3 ${
-            karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
-          }`}>
+          <div
+            className={`border rounded-2xl p-5 space-y-3 ${
+              karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
+            }`}
+          >
             <div className="flex items-center justify-between">
               <span className="text-[10.5px] font-bold uppercase tracking-widest text-slate-400">
                 TAHMİN KARNESİ (30 GÜN)
@@ -2946,7 +3101,6 @@ export default function PerspektifGazete() {
         </aside>
       </div>
 
-      {/* ALTTA SABİT MİNİ NÖRAL SES OYNATICI ÇUBUĞU */}
       {sesDurumu.aktif && (
         <div
           className={`fixed inset-x-0 z-40 border-t backdrop-blur-md shadow-2xl transition-all bottom-14 lg:bottom-0 ${
@@ -3016,10 +3170,11 @@ export default function PerspektifGazete() {
         </div>
       )}
 
-      {/* MOBİL ALT NAVİGASYON BAR */}
-      <nav className={`fixed bottom-0 inset-x-0 z-30 lg:hidden backdrop-blur-md border-t flex items-center justify-around h-14 px-2 ${
-        karanlik ? 'bg-[#12151C]/95 border-slate-800' : 'bg-white/95 border-slate-200'
-      }`}>
+      <nav
+        className={`fixed bottom-0 inset-x-0 z-30 lg:hidden backdrop-blur-md border-t flex items-center justify-around h-14 px-2 ${
+          karanlik ? 'bg-[#12151C]/95 border-slate-800' : 'bg-white/95 border-slate-200'
+        }`}
+      >
         {[
           { id: 'gunluk', ad: 'Akış', ikon: LayoutList },
           { id: 'tunel', ad: 'Aktör', ikon: GitCommit, onClick: () => krizZamanTuneliAc('', null) },
@@ -3043,12 +3198,14 @@ export default function PerspektifGazete() {
         })}
       </nav>
 
-      {/* HESAP OLUŞTURMA / GİRİŞ MODALI */}
       {authModal && (
         <div onClick={() => setAuthModal(false)} className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className={`w-full max-w-sm rounded-2xl p-6 shadow-2xl border ${
-            karanlik ? 'bg-[#161A22] border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-sm rounded-2xl p-6 shadow-2xl border ${
+              karanlik ? 'bg-[#161A22] border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
             <div className="flex items-center justify-between mb-4">
               <span style={SERIF} className="text-xl font-bold">
                 {authMod === 'giris' ? 'Okuyucu Girişi' : 'Hesap Oluştur'}
@@ -3137,7 +3294,6 @@ export default function PerspektifGazete() {
         </div>
       )}
 
-      {/* SAĞDAN / ALTTAN ANİMASYONLU AÇILAN KESİNTİSİZ ANALİZ ÇEKMECESİ */}
       {detay && (
         <div
           onClick={haberiKapat}
@@ -3162,9 +3318,11 @@ export default function PerspektifGazete() {
               <div className={`w-10 h-1 rounded-full ${karanlik ? 'bg-slate-700' : 'bg-slate-300/90'}`} />
             </div>
 
-            <div className={`px-5 sm:px-6 h-12 sm:h-14 border-b flex items-center justify-between gap-2 shrink-0 ${
-              karanlik ? 'bg-[#161A22] border-slate-800' : 'bg-white border-slate-200/80'
-            }`}>
+            <div
+              className={`px-5 sm:px-6 h-12 sm:h-14 border-b flex items-center justify-between gap-2 shrink-0 ${
+                karanlik ? 'bg-[#161A22] border-slate-800' : 'bg-white border-slate-200/80'
+              }`}
+            >
               <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 truncate">
                 <span>{detay.kategori}</span>
                 {kaynakAdiBul(detay.kaynak_url) && <span>• {kaynakAdiBul(detay.kaynak_url)}</span>}
@@ -3217,22 +3375,22 @@ export default function PerspektifGazete() {
               </div>
             </div>
 
-            <div className={`px-5 sm:px-6 pt-4 pb-0 border-b shrink-0 ${
-              karanlik ? 'bg-[#0E1117] border-slate-800' : 'bg-[#F8F7F4] border-slate-200'
-            }`}>
-              <h2 style={SERIF} className={`text-lg sm:text-2xl font-bold leading-snug mb-3 ${
-                karanlik ? 'text-white' : 'text-slate-950'
-              }`}>
+            <div
+              className={`px-5 sm:px-6 pt-4 pb-0 border-b shrink-0 ${
+                karanlik ? 'bg-[#0E1117] border-slate-800' : 'bg-[#F8F7F4] border-slate-200'
+              }`}
+            >
+              <h2
+                style={SERIF}
+                className={`text-lg sm:text-2xl font-bold leading-snug mb-3 ${
+                  karanlik ? 'text-white' : 'text-slate-950'
+                }`}
+              >
                 {detay.baslik}
               </h2>
 
               <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                {[
-                  { id: 'analiz', ad: '01. Analiz & Arka Plan' },
-                  { id: 'perspektif', ad: '02. Çoklu Perspektif' },
-                  { id: 'etki', ad: '03. Somut Etki & Öngörü' },
-                  { id: 'notlar', ad: `04. Notlar & Tartışma (${aktifYorumlar.length})` },
-                ].map((tab) => (
+                {cekmeceSekmeleri.map((tab) => (
                   <button
                     key={tab.id}
                     onClick={() => bolumeGit(tab.id)}
@@ -3256,9 +3414,11 @@ export default function PerspektifGazete() {
             >
               <section id="bolum-analiz" className="scroll-mt-4 space-y-5">
                 <div className="flex items-center gap-3">
-                  <span className={`text-[11px] font-black tracking-widest uppercase px-2.5 py-1 rounded ${
-                    karanlik ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 text-white'
-                  }`}>
+                  <span
+                    className={`text-[11px] font-black tracking-widest uppercase px-2.5 py-1 rounded ${
+                      karanlik ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 text-white'
+                    }`}
+                  >
                     01
                   </span>
                   <span className={`text-xs font-bold uppercase tracking-widest ${karanlik ? 'text-slate-200' : 'text-slate-900'}`}>
@@ -3267,9 +3427,11 @@ export default function PerspektifGazete() {
                   <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
                 </div>
 
-                <div className={`border rounded-xl p-4 ${
-                  karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/80'
-                }`}>
+                <div
+                  className={`border rounded-xl p-4 ${
+                    karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/80'
+                  }`}
+                >
                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block mb-1">
                     NET BİLGİ / ÖZET
                   </span>
@@ -3279,13 +3441,17 @@ export default function PerspektifGazete() {
                 </div>
 
                 {seciliKavram && (
-                  <div className={`p-4 border rounded-xl text-xs ${
-                    karanlik ? 'bg-amber-500/10 border-amber-500/30' : 'bg-blue-50/90 border-blue-200'
-                  }`}>
+                  <div
+                    className={`p-4 border rounded-xl text-xs ${
+                      karanlik ? 'bg-amber-500/10 border-amber-500/30' : 'bg-blue-50/90 border-blue-200'
+                    }`}
+                  >
                     <div className="flex items-center justify-between mb-1">
-                      <span className={`font-bold uppercase tracking-wider flex items-center gap-1.5 ${
-                        karanlik ? 'text-amber-300' : 'text-blue-950'
-                      }`}>
+                      <span
+                        className={`font-bold uppercase tracking-wider flex items-center gap-1.5 ${
+                          karanlik ? 'text-amber-300' : 'text-blue-950'
+                        }`}
+                      >
                         <BookOpen className="w-3.5 h-3.5" />
                         <span>Kavram Sözlüğü: {seciliKavram.terim}</span>
                       </span>
@@ -3302,9 +3468,12 @@ export default function PerspektifGazete() {
                       return (
                         <p key={idx}>
                           {idx === 0 && temiz.length > 0 && (
-                            <span style={SERIF} className={`float-left text-[46px] leading-[0.82] font-bold mr-3 mt-1 select-none ${
-                              karanlik ? 'text-white' : 'text-slate-950'
-                            }`}>
+                            <span
+                              style={SERIF}
+                              className={`float-left text-[46px] leading-[0.82] font-bold mr-3 mt-1 select-none ${
+                                karanlik ? 'text-white' : 'text-slate-950'
+                              }`}
+                            >
                               {temiz.charAt(0)}
                             </span>
                           )}
@@ -3364,10 +3533,13 @@ export default function PerspektifGazete() {
                 )}
               </section>
 
-              {detay.karsit_tezler && (detay.karsit_tezler.bati_okumasi || detay.karsit_tezler.bolgesel_okuma || detay.karsit_tezler.kor_nokta) && (
-                <section id="bolum-perspektif" className={`scroll-mt-4 pt-6 border-t-2 space-y-4 ${
-                  karanlik ? 'border-slate-800' : 'border-slate-200/80'
-                }`}>
+              {perspektifVar && (
+                <section
+                  id="bolum-perspektif"
+                  className={`scroll-mt-4 pt-6 border-t-2 space-y-4 ${
+                    karanlik ? 'border-slate-800' : 'border-slate-200/80'
+                  }`}
+                >
                   <div className="flex items-center gap-3">
                     <span className="text-[11px] font-black tracking-widest uppercase px-2.5 py-1 rounded bg-amber-400 text-slate-950">
                       02
@@ -3379,9 +3551,11 @@ export default function PerspektifGazete() {
                   </div>
 
                   {detay.karsit_tezler.kor_nokta && (
-                    <div className={`rounded-2xl p-5 sm:p-6 space-y-2.5 border ${
-                      karanlik ? 'bg-[#181D27] border-amber-500/30 text-white' : 'bg-slate-900 border-slate-900 text-white'
-                    }`}>
+                    <div
+                      className={`rounded-2xl p-5 sm:p-6 space-y-2.5 border ${
+                        karanlik ? 'bg-[#181D27] border-amber-500/30 text-white' : 'bg-slate-900 border-slate-900 text-white'
+                      }`}
+                    >
                       <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-widest text-amber-300">
                         <EyeOff className="w-4 h-4" />
                         <span>MEDYANIN KÖR NOKTASI — PERDE ARKASI</span>
@@ -3394,12 +3568,12 @@ export default function PerspektifGazete() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     {detay.karsit_tezler.bati_okumasi && (
-                      <div className={`p-4 rounded-2xl border space-y-1.5 ${
-                        karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/90'
-                      }`}>
-                        <div className={`text-[10.5px] font-bold uppercase tracking-wider ${
-                          karanlik ? 'text-blue-400' : 'text-blue-900'
-                        }`}>
+                      <div
+                        className={`p-4 rounded-2xl border space-y-1.5 ${
+                          karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/90'
+                        }`}
+                      >
+                        <div className={`text-[10.5px] font-bold uppercase tracking-wider ${karanlik ? 'text-blue-400' : 'text-blue-900'}`}>
                           Batı & Küresel Piyasa Okuması
                         </div>
                         <p className={`text-xs sm:text-[13px] leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>
@@ -3408,12 +3582,12 @@ export default function PerspektifGazete() {
                       </div>
                     )}
                     {detay.karsit_tezler.bolgesel_okuma && (
-                      <div className={`p-4 rounded-2xl border space-y-1.5 ${
-                        karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/90'
-                      }`}>
-                        <div className={`text-[10.5px] font-bold uppercase tracking-wider ${
-                          karanlik ? 'text-amber-300' : 'text-amber-900'
-                        }`}>
+                      <div
+                        className={`p-4 rounded-2xl border space-y-1.5 ${
+                          karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/90'
+                        }`}
+                      >
+                        <div className={`text-[10.5px] font-bold uppercase tracking-wider ${karanlik ? 'text-amber-300' : 'text-amber-900'}`}>
                           Bölgesel & Karşı Blok Perspektifi
                         </div>
                         <p className={`text-xs sm:text-[13px] leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>
@@ -3425,12 +3599,15 @@ export default function PerspektifGazete() {
                 </section>
               )}
 
-              <section id="bolum-etki" className={`scroll-mt-4 pt-6 border-t-2 space-y-4 ${
-                karanlik ? 'border-slate-800' : 'border-slate-200/80'
-              }`}>
+              <section
+                id="bolum-etki"
+                className={`scroll-mt-4 pt-6 border-t-2 space-y-4 ${
+                  karanlik ? 'border-slate-800' : 'border-slate-200/80'
+                }`}
+              >
                 <div className="flex items-center gap-3">
                   <span className="text-[11px] font-black tracking-widest uppercase px-2.5 py-1 rounded bg-rose-700 text-white">
-                    03
+                    {perspektifVar ? '03' : '02'}
                   </span>
                   <span className={`text-xs font-bold uppercase tracking-widest ${karanlik ? 'text-slate-200' : 'text-slate-900'}`}>
                     Somut Etki Analizi & 30 Günlük Öngörü
@@ -3442,12 +3619,12 @@ export default function PerspektifGazete() {
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       {detay.somut_etki.turkiye_etkisi && (
-                        <div className={`p-4 rounded-2xl border ${
-                          karanlik ? 'bg-rose-500/10 border-rose-500/25' : 'bg-rose-50/60 border-rose-200/80'
-                        }`}>
-                          <span className={`text-[10.5px] font-bold uppercase tracking-wider block mb-1.5 ${
-                            karanlik ? 'text-rose-300' : 'text-rose-800'
-                          }`}>
+                        <div
+                          className={`p-4 rounded-2xl border ${
+                            karanlik ? 'bg-rose-500/10 border-rose-500/25' : 'bg-rose-50/60 border-rose-200/80'
+                          }`}
+                        >
+                          <span className={`text-[10.5px] font-bold uppercase tracking-wider block mb-1.5 ${karanlik ? 'text-rose-300' : 'text-rose-800'}`}>
                             TÜRKİYE & DIŞ POLİTİKA ETKİSİ
                           </span>
                           <p className={`text-xs sm:text-[13px] leading-relaxed ${karanlik ? 'text-slate-200' : 'text-slate-800'}`}>
@@ -3456,12 +3633,12 @@ export default function PerspektifGazete() {
                         </div>
                       )}
                       {detay.somut_etki.cuzdan_etkisi && (
-                        <div className={`p-4 rounded-2xl border ${
-                          karanlik ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-emerald-50/60 border-emerald-200/80'
-                        }`}>
-                          <span className={`text-[10.5px] font-bold uppercase tracking-wider block mb-1.5 ${
-                            karanlik ? 'text-emerald-300' : 'text-emerald-800'
-                          }`}>
+                        <div
+                          className={`p-4 rounded-2xl border ${
+                            karanlik ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-emerald-50/60 border-emerald-200/80'
+                          }`}
+                        >
+                          <span className={`text-[10.5px] font-bold uppercase tracking-wider block mb-1.5 ${karanlik ? 'text-emerald-300' : 'text-emerald-800'}`}>
                             CÜZDAN & GÜNDELİK HAYAT YANSIMASI
                           </span>
                           <p className={`text-xs sm:text-[13px] leading-relaxed ${karanlik ? 'text-slate-200' : 'text-slate-800'}`}>
@@ -3474,12 +3651,8 @@ export default function PerspektifGazete() {
                     {(detay.somut_etki.kazananlar?.length > 0 || detay.somut_etki.kaybedenler?.length > 0) && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         {detay.somut_etki.kazananlar?.length > 0 && (
-                          <div className={`p-4 rounded-2xl border ${
-                            karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-white border-slate-200/90'
-                          }`}>
-                            <div className={`flex items-center gap-1.5 text-xs font-bold mb-2 ${
-                              karanlik ? 'text-emerald-400' : 'text-emerald-800'
-                            }`}>
+                          <div className={`p-4 rounded-2xl border ${karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-white border-slate-200/90'}`}>
+                            <div className={`flex items-center gap-1.5 text-xs font-bold mb-2 ${karanlik ? 'text-emerald-400' : 'text-emerald-800'}`}>
                               <TrendingUp className="w-4 h-4" />
                               <span>Kazananlar</span>
                             </div>
@@ -3494,12 +3667,8 @@ export default function PerspektifGazete() {
                           </div>
                         )}
                         {detay.somut_etki.kaybedenler?.length > 0 && (
-                          <div className={`p-4 rounded-2xl border ${
-                            karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-white border-slate-200/90'
-                          }`}>
-                            <div className={`flex items-center gap-1.5 text-xs font-bold mb-2 ${
-                              karanlik ? 'text-rose-400' : 'text-rose-800'
-                            }`}>
+                          <div className={`p-4 rounded-2xl border ${karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-white border-slate-200/90'}`}>
+                            <div className={`flex items-center gap-1.5 text-xs font-bold mb-2 ${karanlik ? 'text-rose-400' : 'text-rose-800'}`}>
                               <TrendingDown className="w-4 h-4" />
                               <span>Kaybedenler</span>
                             </div>
@@ -3519,22 +3688,24 @@ export default function PerspektifGazete() {
                 )}
 
                 {detay.ongoruler?.tahmin && (
-                  <div className={`p-5 rounded-2xl border space-y-4 ${
-                    karanlik ? 'bg-[#1A1916] border-amber-500/35' : 'bg-[#FFFDF9] border-amber-300/90'
-                  }`}>
+                  <div
+                    className={`p-5 rounded-2xl border space-y-4 ${
+                      karanlik ? 'bg-[#1A1916] border-amber-500/35' : 'bg-[#FFFDF9] border-amber-300/90'
+                    }`}
+                  >
                     <div className="flex items-center justify-between">
-                      <span className={`text-[10.5px] font-bold uppercase tracking-widest ${
-                        karanlik ? 'text-amber-300' : 'text-amber-900'
-                      }`}>
+                      <span className={`text-[10.5px] font-bold uppercase tracking-widest ${karanlik ? 'text-amber-300' : 'text-amber-900'}`}>
                         30 GÜNLÜK STRATEJİK ÖNGÖRÜ
                       </span>
-                      <span className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full ${
-                        detay.ongoruler.durum === 'tuttu'
-                          ? 'bg-emerald-600 text-white'
-                          : detay.ongoruler.durum === 'degisti'
-                          ? 'bg-slate-700 text-white'
-                          : karanlik ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-900'
-                      }`}>
+                      <span
+                        className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full ${
+                          detay.ongoruler.durum === 'tuttu'
+                            ? 'bg-emerald-600 text-white'
+                            : detay.ongoruler.durum === 'degisti'
+                            ? 'bg-slate-700 text-white'
+                            : karanlik ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-900'
+                        }`}
+                      >
                         {detay.ongoruler.durum === 'tuttu' ? 'Öngörü Tuttu' : detay.ongoruler.durum === 'degisti' ? 'Senaryo Değişti' : 'Takipte'}
                       </span>
                     </div>
@@ -3589,9 +3760,7 @@ export default function PerspektifGazete() {
                     </div>
 
                     {detay.ongoruler.kanit && (
-                      <p className={`text-xs pt-2 border-t italic ${
-                        karanlik ? 'border-slate-800 text-slate-300' : 'border-amber-200/70 text-slate-700'
-                      }`}>
+                      <p className={`text-xs pt-2 border-t italic ${karanlik ? 'border-slate-800 text-slate-300' : 'border-amber-200/70 text-slate-700'}`}>
                         Doğrulama Notu: {detay.ongoruler.kanit}
                       </p>
                     )}
@@ -3610,9 +3779,7 @@ export default function PerspektifGazete() {
                           <span className="text-[10px] text-slate-400 block">
                             {new Date(gh.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} • {gh.kategori}
                           </span>
-                          <p style={SERIF} className={`text-xs font-bold transition ${
-                            karanlik ? 'text-slate-200 group-hover:text-amber-300' : 'text-slate-800 group-hover:text-blue-800'
-                          }`}>
+                          <p style={SERIF} className={`text-xs font-bold transition ${karanlik ? 'text-slate-200 group-hover:text-amber-300' : 'text-slate-800 group-hover:text-blue-800'}`}>
                             {gh.baslik}
                           </p>
                         </div>
@@ -3622,12 +3789,15 @@ export default function PerspektifGazete() {
                 )}
               </section>
 
-              <section id="bolum-notlar" className={`scroll-mt-4 pt-6 border-t-2 space-y-5 ${
-                karanlik ? 'border-slate-800' : 'border-slate-200/80'
-              }`}>
+              <section
+                id="bolum-notlar"
+                className={`scroll-mt-4 pt-6 border-t-2 space-y-5 ${
+                  karanlik ? 'border-slate-800' : 'border-slate-200/80'
+                }`}
+              >
                 <div className="flex items-center gap-3">
                   <span className="text-[11px] font-black tracking-widest uppercase px-2.5 py-1 rounded bg-blue-700 text-white">
-                    04
+                    {perspektifVar ? '04' : '03'}
                   </span>
                   <span className={`text-xs font-bold uppercase tracking-widest ${karanlik ? 'text-slate-200' : 'text-slate-900'}`}>
                     Araştırma Notu & Okuyucu Tartışması
@@ -3635,9 +3805,11 @@ export default function PerspektifGazete() {
                   <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
                 </div>
 
-                <div className={`p-5 rounded-2xl border space-y-3 ${
-                  karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/90'
-                }`}>
+                <div
+                  className={`p-5 rounded-2xl border space-y-3 ${
+                    karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/90'
+                  }`}
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10.5px] font-bold uppercase tracking-widest text-slate-400">
                       KİŞİSEL ARAŞTIRMA NOTU & KLASÖR
@@ -3744,9 +3916,12 @@ export default function PerspektifGazete() {
                       <p className="text-xs text-slate-500 py-1">Henüz değerlendirme yapılmamış. İlk yorumu siz ekleyin.</p>
                     ) : (
                       aktifYorumlar.map((y) => (
-                        <div key={y.id} className={`p-3.5 rounded-xl border text-xs space-y-1 ${
-                          karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-white border-slate-200/80'
-                        }`}>
+                        <div
+                          key={y.id}
+                          className={`p-3.5 rounded-xl border text-xs space-y-1 ${
+                            karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-white border-slate-200/80'
+                          }`}
+                        >
                           <div className="flex items-center justify-between">
                             <span className={`font-bold ${karanlik ? 'text-white' : 'text-slate-900'}`}>{y.yazar_adi}</span>
                             <div className="flex items-center gap-2 text-[10.5px] text-slate-400">
