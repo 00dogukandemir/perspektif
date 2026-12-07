@@ -859,6 +859,17 @@ export function ProfilMerkeziModal({
                   </span>
                 </div>
 
+                {takipVerisi?.beniTakipEdenler && (
+                  <p className="text-[10.5px] text-slate-400 leading-relaxed">
+                    Sizi {takipVerisi.beniTakipEdenler.kisi} kişi takip ediyor ·
+                    bildirimi açık cihaz: {takipVerisi.beniTakipEdenler.abonelik}
+                    {!
+                      takipVerisi.beniTakipEdenler.vapidHazir &&
+                      ' · ⚠️ Bildirim altyapısı (VAPID) yapılandırılmamış'
+                    }
+                  </p>
+                )}
+
                 {takipYukleniyor && !takipVerisi ? (
                   <p className="text-xs text-slate-400">Takip listeniz yükleniyor...</p>
                 ) : takipEdilenler.length === 0 ? (

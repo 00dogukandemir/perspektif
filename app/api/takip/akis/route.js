@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../../lib/supabase';
 import { oturumKullanicisi } from '../../../../lib/yetki';
+import { vapidHazirla } from '../../../../lib/webpush';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * Oturum sahibinin takip ettiği kişiler ve onların yayınlanmış uzman
- * şerhlerinden oluşan akış. Okuma service role ile yapılır; böylece
- * tarayıcıdaki RLS / tablo izni sorunları akışı boşaltmaz.
+ * şerhlerinden oluşan akış. Ayrıca "beni kim takip ediyor ve kaçında
+ * bildirim açık" bilgisini döndürür (bildirim teşhisi için).
  */
 export async function GET(req) {
   try {
@@ -18,19 +19,57 @@ export async function GET(req) {
 
     const supabase = getServiceSupabase();
 
-    const { data: takipler, error: takipHatasi } = await supabase
-      .from('takip_iliskileri')
-      .select('takip_edilen_id')
-      .eq('takip_eden_id', kullanici.id);
+    const [{ data: takipler, error: takipHatasi }, { data: beniTakipEdenler }] =
+      await Promise.all([
+        supabase
+          .from('takip_iliskileri')
+          .select('takip_edilen_id')
+          .eq('takip_eden_id', kullanici.id),
+        supabase
+          .from('takip_iliskileri')
+          .select('takip_eden_id')
+          .eq('takip_edilen_id', kullanici.id),
+      ]);
 
     if (takipHatasi) throw new Error(takipHatasi.message);
+
+    const takipciIdleri = [
+      ...new Set(
+        (beniTakipEdenler || []).map((t) => t.takip_eden_id).filter(Boolean)
+      ),
+    ];
+
+    let takipciAbonelik = 0;
+    if (takipciIdleri.length > 0) {
+      const { count } = await supabase
+        .from('bildirim_abonelikleri')
+        .select('id', { count: 'exact', head: true })
+        .in('user_id', takipciIdleri)
+        .then((sonuc) => sonuc)
+        .catch(() => ({ count: 0 }));
+      takipciAbonelik = count || 0;
+    }
+
+    const vapid = vapidHazirla();
+    const bildirimDurumu = {
+      kisi: takipciIdleri.length,
+      abonelik: takipciAbonelik,
+      vapidHazir: vapid.ok,
+      vapidHata: vapid.ok ? null : vapid.hata,
+    };
 
     const idler = [
       ...new Set((takipler || []).map((t) => t.takip_edilen_id).filter(Boolean)),
     ];
 
     if (idler.length === 0) {
-      return NextResponse.json({ ok: true, kisiler: [], akis: [], sayilar: {} });
+      return NextResponse.json({
+        ok: true,
+        kisiler: [],
+        akis: [],
+        sayilar: {},
+        beniTakipEdenler: bildirimDurumu,
+      });
     }
 
     const [{ data: profiller }, { data: serhler }, { data: sayimlar }] = await Promise.all([
@@ -72,7 +111,13 @@ export async function GET(req) {
         }
     );
 
-    return NextResponse.json({ ok: true, kisiler, akis: serhler || [], sayilar });
+    return NextResponse.json({
+      ok: true,
+      kisiler,
+      akis: serhler || [],
+      sayilar,
+      beniTakipEdenler: bildirimDurumu,
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err.message || 'Takip akışı okunamadı.' },

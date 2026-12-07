@@ -1818,17 +1818,39 @@ export default function PerspektifGazete() {
       setArsivHaberler((prev) => [detay, ...prev]);
     }
 
-    // Şerh ilk kez yayınlanıyorsa takipçilere push bildirimi gönder.
-    if (yayinla && !mevcut.herkese_acik && (aktifNot.trim() || aktifAlinti.trim())) {
+    // Şerh yeni yayınlandıysa ya da yayındaki metni değiştiyse takipçilere
+    // push gönder; sonucu kullanıcıya açıkça söyle.
+    const icerikDegisti =
+      (mevcut.kisisel_not || '') !== aktifNot || (mevcut.alinti_metni || '') !== aktifAlinti;
+    let bildirimNotu = '';
+
+    if (
+      yayinla &&
+      (!mevcut.herkese_acik || icerikDegisti) &&
+      (aktifNot.trim() || aktifAlinti.trim())
+    ) {
       try {
         const basliklar = await yetkiBasligi();
-        fetch('/api/takip/bildirim', {
+        const bildirimRes = await fetch('/api/takip/bildirim', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...basliklar },
           body: JSON.stringify({ haberId: detay.id, baslik: detay.baslik }),
-        }).catch(() => {});
+        });
+        const bildirimVeri = await bildirimRes.json().catch(() => ({}));
+
+        if (bildirimVeri.gonderilen > 0) {
+          bildirimNotu = ` ${bildirimVeri.gonderilen} takipçinize bildirim gönderildi.`;
+        } else if (bildirimVeri.takipci === 0) {
+          bildirimNotu = ' Sizi henüz takip eden olmadığı için bildirim gönderilmedi.';
+        } else if (bildirimVeri.hata) {
+          bildirimNotu = ` Bildirim gönderilemedi: ${bildirimVeri.hata}`;
+        } else if (bildirimRes.ok) {
+          bildirimNotu = ` ${bildirimVeri.takipci} takipçiniz var ama bildirimi açık cihaz bulunamadı.`;
+        } else {
+          bildirimNotu = ` Bildirim gönderilemedi: ${bildirimVeri.error || 'bilinmeyen hata'}`;
+        }
       } catch {
-        // Bildirim gönderilemese de şerh yayında kalır.
+        bildirimNotu = ' Bildirim durumu doğrulanamadı.';
       }
     }
 
@@ -1846,7 +1868,7 @@ export default function PerspektifGazete() {
         },
         ...prev.filter((s) => s.user_id !== kullanici.id),
       ]);
-      uyari('Uzman şerhiniz yayınlandı ve öğrencilerinize açıldı.');
+      uyari('Uzman şerhiniz yayınlandı ve öğrencilerinize açıldı.' + bildirimNotu);
     } else {
       setAktifUzmanSerhleri((prev) => prev.filter((s) => s.user_id !== kullanici.id));
       uyari(
