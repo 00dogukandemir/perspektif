@@ -145,11 +145,11 @@ async function rssCek(kaynak) {
     const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 4);
     return items.map((m) => {
       const blok = m.at(0);
-      const title = (blok.match(/<title><!\\[CDATA\[([\s\S]*?)\\]\]><\/title>/i)?.at(1) ||
+      const title = (blok.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>/i)?.at(1) ||
                      blok.match(/<title>([\s\S]*?)<\/title>/i)?.at(1) || '').trim();
-      const link = (blok.match(/<link><!\\[CDATA\[([\s\S]*?)\\]\]><\/link>/i)?.at(1) ||
+      const link = (blok.match(/<link><!\[CDATA\[([\s\S]*?)\]\]><\/link>/i)?.at(1) ||
                     blok.match(/<link>([\s\S]*?)<\/link>/i)?.at(1) || '').trim();
-      const desc = (blok.match(/<description><!\\[CDATA\[([\s\S]*?)\\]\]><\/description>/i)?.at(1) ||
+      const desc = (blok.match(/<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>/i)?.at(1) ||
                     blok.match(/<description>([\s\S]*?)<\/description>/i)?.at(1) || '')
                     .replace(/<[^>]+>/g, ' ')
                     .replace(/\s+/g, ' ')
