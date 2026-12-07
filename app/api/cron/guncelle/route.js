@@ -229,7 +229,7 @@ async function geminiYedekliCagir(apiKey, prompt) {
     try {
       const generationConfig = {
         temperature: 0.2,
-        maxOutputTokens: 4096,
+        maxOutputTokens: 8192,
       };
 
       if (!gemmaMi) {
@@ -427,7 +427,8 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       return NextResponse.json({
         ok: true,
         eklenen: 0,
-        detay: `Ham haber: ${hamHaberler.length}, Gemini yeni aday üretmedi.`,
+        detay: `Ham haber: ${hamHaberler.length}, model yeni aday üretmedi.`,
+        ornekCikti: temizJson.slice(0, 300),
       });
     }
 
