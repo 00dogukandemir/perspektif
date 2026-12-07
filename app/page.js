@@ -163,16 +163,19 @@ export default function PerspektifGazete() {
 
   const [seciliKavram, setSeciliKavram] = useState(null);
 
-  // Cümle & 10 Kelimelik Öbek İndeks Tabanlı Ses Oynatıcı (Sabah Brifingi + Haber Dinleme)
+  // NÖRAL MP3 + YEDEK TARAYICI SES MOTORU
   const [sesDurumu, setSesDurumu] = useState({
     aktif: false,
     duraklatildi: false,
+    hazirlaniyor: false,
     tur: null, // 'brifing' | 'haber'
     baslik: '',
     metin: '',
   });
   const [okumaHizi, setOkumaHizi] = useState(1.25);
   const sesOturumRef = useRef(0);
+  const audioRef = useRef(null);
+  const audioUrlRef = useRef(null);
   const sesCumlelerRef = useRef([]);
   const sesIndeksRef = useRef(0);
 
@@ -280,10 +283,7 @@ export default function PerspektifGazete() {
     return () => {
       subscription.unsubscribe();
       window.removeEventListener('keydown', escKapat);
-      sesOturumRef.current += 1;
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      sesKaynaklariniTemizle();
     };
   }, []);
 
@@ -389,7 +389,23 @@ export default function PerspektifGazete() {
     return () => { iptal = true; };
   }, [kategori, tematikEksen, sadeceKritik, sekme, aramaMetni]);
 
-  // CÜMLE & KELİME ÖBEĞİ İNDEKS TABANLI KESİNTİSİZ SES OYNATICI
+  // NÖRAL MP3 SES OYNATICI + TARAYICI YEDEK MOTORU
+  function sesKaynaklariniTemizle() {
+    sesOturumRef.current += 1;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = '';
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
   function metniCumlelereBol(metin) {
     const hamParcalar = metin
       .replace(/\n+/g, '. ')
@@ -413,16 +429,12 @@ export default function PerspektifGazete() {
     return kucukParcalar;
   }
 
-  function sesliMetinOku(metin, tur, baslik, ozelHiz = okumaHizi, baslangicIndeks = 0) {
+  function tarayiciYedekOku(metin, tur, baslik, ozelHiz, baslangicIndeks, aktifOturum) {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       uyari('Tarayıcınız sesli okumayı desteklemiyor.');
+      setSesDurumu({ aktif: false, duraklatildi: false, hazirlaniyor: false, tur: null, baslik: '', metin: '' });
       return;
     }
-
-    sesOturumRef.current += 1;
-    const aktifOturum = sesOturumRef.current;
-
-    window.speechSynthesis.cancel();
 
     const cumleler = metniCumlelereBol(metin);
     if (cumleler.length === 0) return;
@@ -434,6 +446,7 @@ export default function PerspektifGazete() {
     setSesDurumu({
       aktif: true,
       duraklatildi: false,
+      hazirlaniyor: false,
       tur,
       baslik,
       metin,
@@ -451,7 +464,7 @@ export default function PerspektifGazete() {
       if (suAnkiIndeks >= sesCumlelerRef.current.length) {
         sesCumlelerRef.current = [];
         sesIndeksRef.current = 0;
-        setSesDurumu({ aktif: false, duraklatildi: false, tur: null, baslik: '', metin: '' });
+        setSesDurumu({ aktif: false, duraklatildi: false, hazirlaniyor: false, tur: null, baslik: '', metin: '' });
         return;
       }
 
@@ -483,55 +496,143 @@ export default function PerspektifGazete() {
     }, 60);
   }
 
-  function sesDuraklatDevam() {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window) || !sesDurumu.aktif) return;
+  async function sesliMetinOku(metin, tur, baslik, ozelHiz = okumaHizi) {
+    sesKaynaklariniTemizle();
+    const aktifOturum = sesOturumRef.current;
 
-    if (sesDurumu.duraklatildi) {
-      sesliMetinOku(
-        sesDurumu.metin,
-        sesDurumu.tur,
-        sesDurumu.baslik,
-        okumaHizi,
-        sesIndeksRef.current
-      );
-    } else {
-      sesOturumRef.current += 1;
-      window.speechSynthesis.cancel();
-      setSesDurumu((prev) => ({ ...prev, duraklatildi: true }));
+    setSesDurumu({
+      aktif: true,
+      duraklatildi: false,
+      hazirlaniyor: true,
+      tur,
+      baslik,
+      metin,
+    });
+
+    try {
+      const res = await fetch('/api/ses-uret', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          metin,
+          ses: 'tr-TR-AhmetNeural',
+        }),
+      });
+
+      if (sesOturumRef.current !== aktifOturum) return;
+
+      if (!res.ok) {
+        throw new Error('Nöral ses servisi yanıt vermedi');
+      }
+
+      const blob = await res.blob();
+      if (sesOturumRef.current !== aktifOturum) return;
+
+      const url = URL.createObjectURL(blob);
+      audioUrlRef.current = url;
+
+      const audio = new Audio(url);
+      audio.playbackRate = ozelHiz;
+      audioRef.current = audio;
+
+      audio.onended = () => {
+        if (sesOturumRef.current !== aktifOturum) return;
+        sesKaynaklariniTemizle();
+        setSesDurumu({ aktif: false, duraklatildi: false, hazirlaniyor: false, tur: null, baslik: '', metin: '' });
+      };
+
+      audio.onerror = () => {
+        if (sesOturumRef.current !== aktifOturum) return;
+        tarayiciYedekOku(metin, tur, baslik, ozelHiz, 0, aktifOturum);
+      };
+
+      await audio.play();
+      if (sesOturumRef.current !== aktifOturum) return;
+
+      setSesDurumu({
+        aktif: true,
+        duraklatildi: false,
+        hazirlaniyor: false,
+        tur,
+        baslik,
+        metin,
+      });
+    } catch {
+      if (sesOturumRef.current !== aktifOturum) return;
+      tarayiciYedekOku(metin, tur, baslik, ozelHiz, 0, aktifOturum);
+    }
+  }
+
+  function sesDuraklatDevam() {
+    if (!sesDurumu.aktif || sesDurumu.hazirlaniyor) return;
+
+    // 1. Nöral MP3 oynatıcısı aktifse doğrudan pause/play yap
+    if (audioRef.current) {
+      if (sesDurumu.duraklatildi) {
+        audioRef.current.play().catch(() => {});
+        setSesDurumu((prev) => ({ ...prev, duraklatildi: false }));
+      } else {
+        audioRef.current.pause();
+        setSesDurumu((prev) => ({ ...prev, duraklatildi: true }));
+      }
+      return;
+    }
+
+    // 2. Tarayıcı yedek motoru aktifse cümle indeksinden devam et
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      if (sesDurumu.duraklatildi) {
+        sesOturumRef.current += 1;
+        const aktifOturum = sesOturumRef.current;
+        window.speechSynthesis.cancel();
+        tarayiciYedekOku(
+          sesDurumu.metin,
+          sesDurumu.tur,
+          sesDurumu.baslik,
+          okumaHizi,
+          sesIndeksRef.current,
+          aktifOturum
+        );
+      } else {
+        sesOturumRef.current += 1;
+        window.speechSynthesis.cancel();
+        setSesDurumu((prev) => ({ ...prev, duraklatildi: true }));
+      }
     }
   }
 
   function sesTamamenDurdur() {
-    sesOturumRef.current += 1;
+    sesKaynaklariniTemizle();
     sesCumlelerRef.current = [];
     sesIndeksRef.current = 0;
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    setSesDurumu({ aktif: false, duraklatildi: false, tur: null, baslik: '', metin: '' });
+    setSesDurumu({ aktif: false, duraklatildi: false, hazirlaniyor: false, tur: null, baslik: '', metin: '' });
   }
 
   function sesHiziDegistir() {
     const hizlar = [1, 1.25, 1.5];
     const sonrakiHiz = hizlar[(hizlar.indexOf(okumaHizi) + 1) % hizlar.length];
     setOkumaHizi(sonrakiHiz);
+
+    if (audioRef.current) {
+      audioRef.current.playbackRate = sonrakiHiz;
+      return;
+    }
+
     if (sesDurumu.aktif && sesDurumu.metin && !sesDurumu.duraklatildi) {
-      sesliMetinOku(
+      sesOturumRef.current += 1;
+      const aktifOturum = sesOturumRef.current;
+      window.speechSynthesis.cancel();
+      tarayiciYedekOku(
         sesDurumu.metin,
         sesDurumu.tur,
         sesDurumu.baslik,
         sonrakiHiz,
-        sesIndeksRef.current
+        sesIndeksRef.current,
+        aktifOturum
       );
     }
   }
 
   async function sabahBrifingiBaslat(sadeceMetinAc = false, zorlaYenile = false) {
-    if (!sadeceMetinAc && (typeof window === 'undefined' || !('speechSynthesis' in window))) {
-      uyari('Tarayıcınız sesli okumayı desteklemiyor.');
-      return;
-    }
-
     if (!sadeceMetinAc && !zorlaYenile && sesDurumu.aktif && sesDurumu.tur === 'brifing') {
       sesDuraklatDevam();
       return;
@@ -540,7 +641,7 @@ export default function PerspektifGazete() {
     if (brifingMetni && !zorlaYenile) {
       setBrifingAcik(true);
       if (!sadeceMetinAc) {
-        sesliMetinOku(brifingMetni, 'brifing', brifingKisiselMi ? 'Kişisel Sabah Brifingi' : 'Sabah Brifingi (09:00)', okumaHizi, 0);
+        sesliMetinOku(brifingMetni, 'brifing', brifingKisiselMi ? 'Kişisel Sabah Brifingi' : 'Sabah Brifingi (09:00)');
       }
       return;
     }
@@ -581,9 +682,7 @@ export default function PerspektifGazete() {
           sesliMetinOku(
             data.metin,
             'brifing',
-            data.kisisellestirildi ? 'Kişisel Sabah Brifingi' : 'Sabah Brifingi (09:00)',
-            okumaHizi,
-            0
+            data.kisisellestirildi ? 'Kişisel Sabah Brifingi' : 'Sabah Brifingi (09:00)'
           );
         }
       } else {
@@ -896,7 +995,7 @@ export default function PerspektifGazete() {
     const korNoktaMetin = detay.karsit_tezler?.kor_nokta ? `Perde arkası kör nokta: ${detay.karsit_tezler.kor_nokta}. ` : '';
     const turkiyeMetin = detay.somut_etki?.turkiye_etkisi ? `Türkiye'ye etkisi: ${detay.somut_etki.turkiye_etkisi}. ` : '';
     const okunacakMetin = `${detay.baslik}. ${detay.net_bilgi}. ${detay.arka_plan || ''}. ${korNoktaMetin}${turkiyeMetin}`;
-    sesliMetinOku(okunacakMetin, 'haber', detay.baslik, okumaHizi, 0);
+    sesliMetinOku(okunacakMetin, 'haber', detay.baslik);
   }
 
   function akademikRaporOlustur() {
@@ -1609,8 +1708,8 @@ export default function PerspektifGazete() {
   const katiliyorumYuzde = toplamOy > 0 ? Math.round((ongoruOylari.katiliyorum / toplamOy) * 100) : 50;
   const gerceklesmezYuzde = 100 - katiliyorumYuzde;
 
-  const brifingCalisiyor = sesDurumu.aktif && sesDurumu.tur === 'brifing' && !sesDurumu.duraklatildi;
-  const haberCalisiyor = sesDurumu.aktif && sesDurumu.tur === 'haber' && !sesDurumu.duraklatildi;
+  const brifingCalisiyor = sesDurumu.aktif && sesDurumu.tur === 'brifing' && !sesDurumu.duraklatildi && !sesDurumu.hazirlaniyor;
+  const haberCalisiyor = sesDurumu.aktif && sesDurumu.tur === 'haber' && !sesDurumu.duraklatildi && !sesDurumu.hazirlaniyor;
 
   return (
     <div className={`min-h-screen font-sans antialiased transition-colors duration-200 ${
@@ -2776,15 +2875,15 @@ export default function PerspektifGazete() {
 
             <p className="text-xs text-slate-300 leading-relaxed">
               {kullanici && (dosyamKlasorleri.length > 1 || ilgiProfili.aktif)
-                ? 'Çalışma klasörleriniz ve takip ettiğiniz masalar önceliklendirilerek hazırlanan 2 dakikalık sesli özet.'
+                ? 'Çalışma klasörleriniz ve takip ettiğiniz masalar önceliklendirilerek hazırlanan 2 dakikalık spiker özeti.'
                 : 'Son 24 saatin en kritik gelişmelerini, perde arkasındaki kör noktaları ve Türkiye piyasalarına etkisini 2 dakikada dinleyin.'}
             </p>
 
             <div className="flex items-center gap-2 pt-1">
               <button
                 onClick={() => sabahBrifingiBaslat(false, false)}
-                disabled={brifingYukleniyor}
-                className={`flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold transition ${
+                disabled={brifingYukleniyor || (sesDurumu.tur === 'brifing' && sesDurumu.hazirlaniyor)}
+                className={`flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold transition disabled:opacity-60 ${
                   brifingCalisiyor
                     ? 'bg-amber-500 text-slate-950'
                     : 'bg-amber-400 hover:bg-amber-300 text-slate-950'
@@ -2799,7 +2898,9 @@ export default function PerspektifGazete() {
                 )}
                 <span>
                   {brifingYukleniyor
-                    ? 'Hazırlanıyor...'
+                    ? 'Metin Hazırlanıyor...'
+                    : sesDurumu.tur === 'brifing' && sesDurumu.hazirlaniyor
+                    ? 'Ses Üretiliyor...'
                     : brifingCalisiyor
                     ? 'Duraklat'
                     : sesDurumu.aktif && sesDurumu.tur === 'brifing' && sesDurumu.duraklatildi
@@ -2910,11 +3011,15 @@ export default function PerspektifGazete() {
           <div className="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-amber-400/15 border border-amber-400/30 flex items-center justify-center shrink-0">
-                <Headphones className="w-4 h-4 text-amber-300" />
+                <Headphones className={`w-4 h-4 text-amber-300 ${sesDurumu.hazirlaniyor ? 'animate-pulse' : ''}`} />
               </div>
               <div className="min-w-0">
                 <span className="text-[9.5px] font-bold uppercase tracking-widest text-amber-300 block">
-                  {sesDurumu.duraklatildi ? 'DURAKLATILDI' : 'SESLİ YAYIN AKTİF'}
+                  {sesDurumu.hazirlaniyor
+                    ? 'STÜDYO SESİ HAZIRLANIYOR...'
+                    : sesDurumu.duraklatildi
+                    ? 'DURAKLATILDI'
+                    : 'NÖRAL SPİKER YAYINDA'}
                 </span>
                 <p className="text-xs font-bold truncate text-white">
                   {sesDurumu.baslik}
@@ -2926,8 +3031,9 @@ export default function PerspektifGazete() {
               <button
                 type="button"
                 onClick={sesHiziDegistir}
+                disabled={sesDurumu.hazirlaniyor}
                 title="Okuma Hızını Değiştir"
-                className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 transition"
+                className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 transition disabled:opacity-40"
               >
                 {okumaHizi}x
               </button>
@@ -2935,7 +3041,8 @@ export default function PerspektifGazete() {
               <button
                 type="button"
                 onClick={sesDuraklatDevam}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition"
+                disabled={sesDurumu.hazirlaniyor}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition disabled:opacity-40"
               >
                 {sesDurumu.duraklatildi ? (
                   <>
@@ -3122,14 +3229,21 @@ export default function PerspektifGazete() {
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <button
                   onClick={haberSesliOkumaDegistir}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  disabled={sesDurumu.tur === 'haber' && sesDurumu.hazirlaniyor}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition disabled:opacity-60 ${
                     haberCalisiyor
                       ? 'bg-amber-400 text-slate-950'
                       : karanlik ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
                   {haberCalisiyor ? <Pause className="w-3 h-3 fill-slate-950" /> : <Volume2 className="w-3.5 h-3.5" />}
-                  <span className="hidden sm:inline">{haberCalisiyor ? 'Duraklat' : 'Dinle'}</span>
+                  <span className="hidden sm:inline">
+                    {sesDurumu.tur === 'haber' && sesDurumu.hazirlaniyor
+                      ? 'Hazırlanıyor...'
+                      : haberCalisiyor
+                      ? 'Duraklat'
+                      : 'Dinle'}
+                  </span>
                 </button>
                 <button
                   onClick={(e) => begeniDegistir(e, detay.id)}
