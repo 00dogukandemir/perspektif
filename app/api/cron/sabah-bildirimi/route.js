@@ -1,10 +1,17 @@
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../../lib/supabase';
-import webpush from 'web-push';
+import { istekYetkiliMi } from '../../../../lib/yetki';
+import { abonelereBildirimGonder } from '../../../../lib/webpush';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
-export async function GET() {
+export async function GET(request) {
+  const yetki = await istekYetkiliMi(request);
+  if (!yetki.ok) {
+    return NextResponse.json({ error: yetki.hata }, { status: yetki.status });
+  }
+
   try {
     const supabase = getServiceSupabase();
 
@@ -21,20 +28,15 @@ export async function GET() {
     }
 
     if (!haberler || haberler.length === 0) {
-      return NextResponse.json({ ok: true, gonderilen: 0, mesaj: 'Son 24 saatte yeni gelişme yok.' });
+      return NextResponse.json({
+        ok: true,
+        gonderilen: 0,
+        mesaj: 'Son 24 saatte yeni gelişme yok.',
+      });
     }
-
-    if (!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
-      return NextResponse.json({ error: 'VAPID anahtarları eksik' }, { status: 500 });
-    }
-
-    webpush.setVapidDetails(
-      'mailto:00dogukandemir@gmail.com',
-      process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY.replace(/['"\s]/g, ''),
-      process.env.VAPID_PRIVATE_KEY.replace(/['"\s]/g, '')
-    );
 
     const { data: abonelikler } = await supabase.from('bildirim_abonelikleri').select('*');
+
     if (!abonelikler || abonelikler.length === 0) {
       return NextResponse.json({ ok: true, gonderilen: 0, mesaj: 'Aktif abone yok.' });
     }
@@ -48,25 +50,17 @@ export async function GET() {
       url: '/?brifing=1',
     });
 
-    let basarili = 0;
-    await Promise.allSettled(
-      abonelikler.map(async (abone) => {
-        try {
-          await webpush.sendNotification(
-            { endpoint: abone.endpoint, keys: { p256dh: abone.p256dh, auth: abone.auth } },
-            payload
-          );
-          basarili++;
-        } catch (err) {
-          if (err.statusCode === 410 || err.statusCode === 404) {
-            await supabase.from('bildirim_abonelikleri').delete().eq('id', abone.id);
-          }
-        }
-      })
-    );
+    const gonderim = await abonelereBildirimGonder({ supabase, abonelikler, payload });
 
-    return NextResponse.json({ ok: true, gonderilen: basarili });
+    if (!gonderim.ok) {
+      return NextResponse.json({ error: gonderim.hata }, { status: 500 });
+    }
+
+    return NextResponse.json({ ok: true, gonderilen: gonderim.gonderilen });
   } catch (err) {
-    return NextResponse.json({ error: err.message || 'Sabah bildirimi hatası' }, { status: 500 });
+    return NextResponse.json(
+      { error: err.message || 'Sabah bildirimi hatası' },
+      { status: 500 }
+    );
   }
 }

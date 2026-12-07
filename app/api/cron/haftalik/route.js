@@ -1,84 +1,17 @@
-
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../../lib/supabase';
+import { istekYetkiliMi } from '../../../../lib/yetki';
+import { geminiCagir, guvenliJsonParse } from '../../../../lib/gemini';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
-async function geminiYedekliCagir(apiKey, prompt) {
-  const modeller = [
-    'gemini-2.5-flash-lite',
-    'gemini-2.5-flash',
-    'gemini-3.5-flash-lite',
-  ];
-
-  let sonHataMesaji = 'Gemini API hatası';
-
-  for (const modelAdi of modeller) {
-    try {
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.35,
-              responseMimeType: 'application/json',
-            },
-          }),
-        }
-      );
-
-      const geminiData = await geminiRes.json();
-
-      if (geminiRes.ok) {
-        const rawText = geminiData?.candidates?.at(0)?.content?.parts?.at(0)?.text;
-        if (rawText) {
-          return { ok: true, rawText, kullanilanModel: modelAdi };
-        }
-        sonHataMesaji = `${modelAdi} boş yanıt döndürdü.`;
-        continue;
-      }
-
-      const apiHata = geminiData?.error?.message || `HTTP ${geminiRes.status}`;
-      sonHataMesaji = `${modelAdi}: ${apiHata}`;
-
-      if (
-        geminiRes.status === 503 ||
-        geminiRes.status === 429 ||
-        geminiRes.status === 500 ||
-        geminiRes.status === 404 ||
-        apiHata.toLowerCase().includes('high demand') ||
-        apiHata.toLowerCase().includes('overloaded') ||
-        apiHata.toLowerCase().includes('not found')
-      ) {
-        continue;
-      }
-
-      return { ok: false, hata: sonHataMesaji };
-    } catch (err) {
-      sonHataMesaji = `${modelAdi} bağlantı hatası: ${err.message}`;
-    }
+export async function GET(request) {
+  const yetki = await istekYetkiliMi(request);
+  if (!yetki.ok) {
+    return NextResponse.json({ error: yetki.hata }, { status: yetki.status });
   }
 
-  return { ok: false, hata: sonHataMesaji };
-}
-
-function guvenliJsonParse(rawText) {
-  const temizJson = (rawText || '{}').replace(/```json|```/g, '').trim();
-  try {
-    return JSON.parse(temizJson);
-  } catch {
-    const jsonMatch = temizJson.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      throw new Error('Yapay zeka geçerli JSON üretemedi.');
-    }
-    return JSON.parse(jsonMatch.at(0));
-  }
-}
-
-export async function GET() {
   try {
     const supabase = getServiceSupabase();
 
@@ -95,12 +28,10 @@ export async function GET() {
     }
 
     if (!haberler || haberler.length === 0) {
-      return NextResponse.json({ ok: false, mesaj: 'Son 7 günde analiz edilecek haber bulunamadı.' });
-    }
-
-    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-    if (!apiKey) {
-      return NextResponse.json({ error: 'GEMINI_API_KEY eksik' }, { status: 500 });
+      return NextResponse.json({
+        ok: false,
+        mesaj: 'Son 7 günde analiz edilecek haber bulunamadı.',
+      });
     }
 
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir başeditörsün.
@@ -130,15 +61,18 @@ ${haberler.map((h, i) => `[${i + 1}] (${h.kategori} - Puan: ${h.onem_puani}) ${h
   "gelecek_hafta": "Önümüzdeki hafta takip edilmesi gereken kritik diplomatik zirveler, ekonomik kararlar ve risk alanları (2-3 cümle)"
 }`;
 
-    const geminiSonuc = await geminiYedekliCagir(apiKey, prompt);
+    const geminiSonuc = await geminiCagir({
+      apiKey: process.env.GEMINI_API_KEY,
+      prompt,
+      json: true,
+      temperature: 0.35,
+    });
+
     if (!geminiSonuc.ok) {
-      return NextResponse.json(
-        { ok: false, hata: geminiSonuc.hata },
-        { status: 500 }
-      );
+      return NextResponse.json({ ok: false, hata: geminiSonuc.hata }, { status: 500 });
     }
 
-    const analiz = guvenliJsonParse(geminiSonuc.rawText);
+    const analiz = guvenliJsonParse(geminiSonuc.metin);
 
     const { data: kayit, error: kErr } = await supabase
       .from('haftalik_analiz')
@@ -155,8 +89,11 @@ ${haberler.map((h, i) => `[${i + 1}] (${h.kategori} - Puan: ${h.onem_puani}) ${h
       return NextResponse.json({ error: kErr.message }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, haftalik: kayit, model: geminiSonuc.kullanilanModel });
+    return NextResponse.json({ ok: true, haftalik: kayit, model: geminiSonuc.model });
   } catch (err) {
-    return NextResponse.json({ error: err.message || 'Haftalık analiz hatası' }, { status: 500 });
+    return NextResponse.json(
+      { error: err.message || 'Haftalık analiz hatası' },
+      { status: 500 }
+    );
   }
 }

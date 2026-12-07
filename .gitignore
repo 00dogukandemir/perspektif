@@ -1,0 +1,31 @@
+# Bağımlılıklar
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js derleme çıktıları
+.next/
+out/
+build/
+dist/
+
+# Ortam değişkenleri (şablon hariç)
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel
+
+# Günlükler
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# İşletim sistemi / editör
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

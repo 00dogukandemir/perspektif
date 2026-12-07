@@ -1,32 +1,28 @@
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../lib/supabase';
+import { oturumKullanicisi } from '../../../lib/yetki';
+import { abonelikKaydet, abonelikSil, gecerliAbonelikMi } from '../../../lib/bildirimler';
+
+export const dynamic = 'force-dynamic';
 
 export async function POST(req) {
   try {
-    const { subscription, userId } = await req.json();
-    if (!subscription?.endpoint) {
+    const { subscription } = await req.json();
+
+    if (!gecerliAbonelikMi(subscription)) {
       return NextResponse.json({ error: 'Geçersiz cihaz aboneliği' }, { status: 400 });
     }
 
+    // Kullanıcı kimliği artık istemciden değil, doğrulanmış oturumdan gelir.
+    const kullanici = await oturumKullanicisi(req);
     const supabase = getServiceSupabase();
-
-    await supabase
-      .from('bildirim_abonelikleri')
-      .delete()
-      .eq('endpoint', subscription.endpoint);
-
-    const { error } = await supabase.from('bildirim_abonelikleri').insert({
-      user_id: userId || null,
-      endpoint: subscription.endpoint,
-      p256dh: subscription.keys?.p256dh || '',
-      auth: subscription.keys?.auth || '',
-    });
+    const error = await abonelikKaydet(supabase, subscription, kullanici?.id ?? null);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, kisisel: Boolean(kullanici) });
   } catch (err) {
     return NextResponse.json({ error: err.message || 'Sunucu hatası' }, { status: 500 });
   }
@@ -35,15 +31,17 @@ export async function POST(req) {
 export async function DELETE(req) {
   try {
     const { endpoint } = await req.json();
+
     if (!endpoint) {
       return NextResponse.json({ error: 'Endpoint eksik' }, { status: 400 });
     }
 
     const supabase = getServiceSupabase();
-    await supabase
-      .from('bildirim_abonelikleri')
-      .delete()
-      .eq('endpoint', endpoint);
+    const error = await abonelikSil(supabase, endpoint);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err) {

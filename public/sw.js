@@ -1,3 +1,68 @@
+const CACHE_ADI = 'perspektif-v1';
+const ONBELLEK = ['/', '/manifest.json', '/icon.svg'];
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches
+      .open(CACHE_ADI)
+      .then((cache) => Promise.all(ONBELLEK.map((url) => cache.add(url).catch(() => null))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((anahtarlar) =>
+        Promise.all(anahtarlar.filter((k) => k !== CACHE_ADI).map((k) => caches.delete(k)))
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  const istek = event.request;
+  if (istek.method !== 'GET') return;
+
+  const url = new URL(istek.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
+
+  // Next.js statik varlıkları: önce önbellek, yoksa ağdan al ve önbelleğe koy.
+  if (
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname === '/icon.svg' ||
+    url.pathname === '/manifest.json'
+  ) {
+    event.respondWith(
+      caches.match(istek).then(
+        (onbellek) =>
+          onbellek ||
+          fetch(istek).then((yanit) => {
+            const kopya = yanit.clone();
+            caches.open(CACHE_ADI).then((cache) => cache.put(istek, kopya));
+            return yanit;
+          })
+      )
+    );
+    return;
+  }
+
+  // Sayfa istekleri: önce ağ, çevrimdışıysa önbellekten.
+  if (istek.mode === 'navigate') {
+    event.respondWith(
+      fetch(istek)
+        .then((yanit) => {
+          const kopya = yanit.clone();
+          caches.open(CACHE_ADI).then((cache) => cache.put(istek, kopya));
+          return yanit;
+        })
+        .catch(() => caches.match(istek).then((onbellek) => onbellek || caches.match('/')))
+    );
+  }
+});
+
 self.addEventListener('push', function (event) {
   if (!event.data) return;
   const data = event.data.json();
@@ -5,6 +70,8 @@ self.addEventListener('push', function (event) {
   event.waitUntil(
     self.registration.showNotification(data.title || 'PERSPEKTİF', {
       body: data.body || 'Yeni bir kritik analiz yayınlandı.',
+      icon: '/icon.svg',
+      badge: '/icon.svg',
       data: { url: data.url || '/' },
     })
   );

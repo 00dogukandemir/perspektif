@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../../lib/supabase';
-import webpush from 'web-push';
+import { istekYetkiliMi } from '../../../../lib/yetki';
+import { abonelereBildirimGonder } from '../../../../lib/webpush';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 // Küresel ve yerel RSS haber kaynakları
 const RSS_KAYNAKLARI = [
@@ -139,7 +141,7 @@ function benzerlikSkoru(yeniHaber, mevcutHaber) {
 
 async function rssCek(kaynak) {
   try {
-    const res = await fetch(kaynak.url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(65000) });
+    const res = await fetch(kaynak.url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) return [];
     const xml = await res.text();
     const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 3);
@@ -267,7 +269,12 @@ async function geminiYedekliCagir(apiKey, prompt) {
   return { ok: false, hata: `${sonHataMesaji} (Denenen: ${modeller.join(', ')})` };
 }
 
-export async function GET() {
+export async function GET(request) {
+  const yetki = await istekYetkiliMi(request);
+  if (!yetki.ok) {
+    return NextResponse.json({ error: yetki.hata }, { status: yetki.status });
+  }
+
   try {
     const supabase = getServiceSupabase();
 
@@ -304,7 +311,7 @@ export async function GET() {
       return NextResponse.json({ ok: true, eklenen: 0, detay: 'RSS kaynaklarında yeni URL bulunamadı.' });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
     if (!apiKey) {
       return NextResponse.json({ error: 'GEMINI_API_KEY eksik' }, { status: 500 });
     }
@@ -494,13 +501,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
     }
 
     const kritikHaber = (eklenenler || []).find((h) => (h.onem_puani || 0) >= 8);
-    if (kritikHaber && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
-      webpush.setVapidDetails(
-        'mailto:00dogukandemir@gmail.com',
-        process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY.replace(/['"\s]/g, ''),
-        process.env.VAPID_PRIVATE_KEY.replace(/['"\s]/g, '')
-      );
-
+    if (kritikHaber) {
       const { data: abonelikler } = await supabase.from('bildirim_abonelikleri').select('*');
       if (abonelikler && abonelikler.length > 0) {
         const payload = JSON.stringify({
@@ -509,20 +510,8 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
           url: '/',
         });
 
-        await Promise.allSettled(
-          abonelikler.map(async (abone) => {
-            try {
-              await webpush.sendNotification(
-                { endpoint: abone.endpoint, keys: { p256dh: abone.p256dh, auth: abone.auth } },
-                payload
-              );
-            } catch (err) {
-              if (err.statusCode === 410 || err.statusCode === 404) {
-                await supabase.from('bildirim_abonelikleri').delete().eq('id', abone.id);
-              }
-            }
-          })
-        );
+        // VAPID yapılandırılmamışsa gönderim sessizce atlanır.
+        await abonelereBildirimGonder({ supabase, abonelikler, payload });
       }
     }
 

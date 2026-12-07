@@ -1,0 +1,113 @@
+# PERSPEKTİF
+
+Yapay zeka destekli, Türkçe günlük haber ve haftalık stratejik analiz bülteni.
+
+- **Çatı:** Next.js 14 (App Router) + React 18 + Tailwind CSS
+- **Veri:** Supabase (Postgres + Auth)
+- **Analiz:** Google Gemini API
+- **Bildirim:** Web Push (VAPID) + Vercel Cron
+
+## Kurulum
+
+```bash
+npm install
+cp .env.example .env.local   # değerleri doldurun
+npm run dev                  # http://localhost:3000
+```
+
+Üretim derlemesi:
+
+```bash
+npm run build
+npm start
+```
+
+## Ortam Değişkenleri
+
+| Değişken | Zorunlu | Açıklama |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Evet | Supabase proje URL'i |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Evet | İstemci tarafı anon anahtarı |
+| `SUPABASE_SERVICE_ROLE_KEY` | Evet (sunucu) | Cron/API rotalarındaki yazma işlemleri |
+| `GEMINI_API_KEY` | Evet | Gemini API anahtarı |
+| `GEMINI_MODEL` | Hayır | İlk denenecek model (varsayılan: `gemini-2.5-flash`) |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Bildirim için | Web Push genel anahtarı |
+| `VAPID_PRIVATE_KEY` | Bildirim için | Web Push özel anahtarı |
+| `VAPID_SUBJECT` | Hayır | VAPID iletişim adresi (`mailto:...`) |
+| `CRON_SECRET` | Önerilir | Cron uç noktalarının yetki anahtarı |
+
+> `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY` ve `VAPID_PRIVATE_KEY` yalnızca sunucuda kullanılır;
+> istemci paketine girmez. Hiçbir anahtarı repoya commit etmeyin.
+
+## API Rotaları
+
+| Rota | Yetki | Açıklama |
+| --- | --- | --- |
+| `POST /api/bildirim` | İsteğe bağlı oturum | Push aboneliğini kaydeder; `user_id` oturumdan türetilir |
+| `DELETE /api/bildirim` | — | Cihaz aboneliğini siler |
+| `POST /api/abone` | İsteğe bağlı oturum | Eski istemciler için uyumluluk; aynı tabloya yazar |
+| `GET/POST /api/sabah-brifingi` | — | Günlük sesli brifing metni |
+| `POST /api/dosya-sentez` | — | Kişisel araştırma dosyası sentezi |
+| `GET /api/cron/guncelle` | Cron veya oturum | RSS taraması + Gemini analizi |
+| `GET /api/cron/sabah-bildirimi` | Cron veya oturum | Sabah 09:00 push bildirimi |
+| `GET /api/cron/haftalik` | Cron veya oturum | Pazar dosyası (haftalık analiz) |
+
+### Cron güvenliği
+
+Vercel, `CRON_SECRET` tanımlıysa zamanlanmış istekleri
+`Authorization: Bearer <CRON_SECRET>` başlığıyla gönderir. Aynı uç noktalar
+giriş yapmış kullanıcıların erişim token'ıyla da çağrılabilir (arayüzdeki
+"şimdi tara" düğmesi bu yolu kullanır).
+
+`CRON_SECRET` tanımlanmazsa cron uç noktaları yalnızca geçerli kullanıcı
+oturumlarını kabul eder; zamanlanmış görevler 401 döner. **Canlı ortamda
+`CRON_SECRET` tanımlayın.**
+
+### Zamanlama (`vercel.json`)
+
+| Rota | Cron | Türkiye saati |
+| --- | --- | --- |
+| `/api/cron/guncelle` | `0 5 * * *` | 08:00 |
+| `/api/cron/sabah-bildirimi` | `0 6 * * *` | 09:00 |
+| `/api/cron/haftalik` | `0 16 * * 0` | Pazar 19:00 |
+
+## Veri Modeli
+
+Kullanılan Supabase tabloları: `haberler`, `haftalik_analiz`, `profiller`,
+`kullanici_kayitlari`, `haber_yorumlari`, `haber_begenileri`, `ongoru_oylari`,
+`takip_iliskileri`, `bildirim_abonelikleri`.
+
+Push abonelikleri **tek** tabloda (`bildirim_abonelikleri`) tutulur. Daha eski
+sürümlerde kullanılan `aboneler` tablosu artık okunmuyor/yazılmıyor; içeriği
+taşındıktan sonra silinebilir.
+
+Tüm tablolarda RLS açık olmalı; `bildirim_abonelikleri` yalnızca service role
+tarafından yazılır.
+
+## Proje Yapısı
+
+```
+app/
+  layout.js                 # metadata, PWA manifest, viewport
+  page.js                   # ana istemci bileşeni
+  api/
+    bildirim/               # push aboneliği
+    abone/                  # geriye dönük uyumluluk
+    sabah-brifingi/         # sesli brifing metni
+    dosya-sentez/           # araştırma dosyası sentezi
+    cron/guncelle/          # RSS + analiz
+    cron/sabah-bildirimi/   # sabah push
+    cron/haftalik/          # haftalık analiz
+components/                 # profil ve şerh modülleri
+lib/
+  supabase.js               # istemci + service role istemcisi
+  yetki.js                  # cron/oturum doğrulama
+  gemini.js                 # ortak Gemini çağrısı + JSON ayrıştırma
+  webpush.js                # VAPID ve bildirim gönderimi
+  bildirimler.js            # abonelik kaydet/sil
+  metin.js                  # PostgREST arama kaçışı
+public/
+  sw.js                     # service worker (push + önbellek)
+  manifest.json             # PWA manifesti
+  tts-worker.js             # tarayıcı içi Türkçe TTS
+```

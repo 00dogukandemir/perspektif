@@ -46,7 +46,8 @@ import {
   Users,
   ArrowLeftRight,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { supabase, supabaseYapilandirildi } from '../lib/supabase';
+import { aramaFiltresiOlustur } from '../lib/metin';
 import { AkademikKimlikFormu, ProfilMerkeziModal } from '../components/ProfilVeSerhModulu';
 
 const KATEGORI_STIL = {
@@ -380,12 +381,15 @@ export default function PerspektifGazete() {
     const timer = setTimeout(async () => {
       setAraniyor(true);
       try {
-        const { data } = await supabase
-          .from('haberler')
-          .select('*')
-          .or(`baslik.ilike.%${q}%,net_bilgi.ilike.%${q}%,arka_plan.ilike.%${q}%`)
-          .order('created_at', { ascending: false })
-          .limit(30);
+        const aramaFiltresi = aramaFiltresiOlustur(q, ['baslik', 'net_bilgi', 'arka_plan']);
+        const { data } = aramaFiltresi
+          ? await supabase
+              .from('haberler')
+              .select('*')
+              .or(aramaFiltresi)
+              .order('created_at', { ascending: false })
+              .limit(30)
+          : { data: [] };
 
         const qLower = q.toLocaleLowerCase('tr-TR');
         const aktorEslesenler = haberler.filter((h) =>
@@ -723,16 +727,22 @@ export default function PerspektifGazete() {
     setTunelYukleniyor(true);
 
     try {
-      const orSorgusu = hedef2
-        ? `baslik.ilike.%${hedef1}%,net_bilgi.ilike.%${hedef1}%,arka_plan.ilike.%${hedef1}%,baslik.ilike.%${hedef2}%,net_bilgi.ilike.%${hedef2}%,arka_plan.ilike.%${hedef2}%`
-        : `baslik.ilike.%${hedef1}%,net_bilgi.ilike.%${hedef1}%,arka_plan.ilike.%${hedef1}%`;
+      const kolonlar = ['baslik', 'net_bilgi', 'arka_plan'];
+      const orSorgusu = [
+        aramaFiltresiOlustur(hedef1, kolonlar),
+        hedef2 ? aramaFiltresiOlustur(hedef2, kolonlar) : null,
+      ]
+        .filter(Boolean)
+        .join(',');
 
-      const { data } = await supabase
-        .from('haberler')
-        .select('*')
-        .or(orSorgusu)
-        .order('created_at', { ascending: true })
-        .limit(45);
+      const { data } = orSorgusu
+        ? await supabase
+            .from('haberler')
+            .select('*')
+            .or(orSorgusu)
+            .order('created_at', { ascending: true })
+            .limit(45)
+        : { data: [] };
 
       const sonuc = data && data.length > 0 ? data : kaynakHaber ? [kaynakHaber] : [];
       setTunelHaberler(sonuc);
@@ -744,8 +754,8 @@ export default function PerspektifGazete() {
 
   const aktorProfilAnalizi = useMemo(() => {
     if (!tunelKonu || tunelHaberler.length === 0) return null;
-    const h1Lower = tunelKonu.toLocaleLower('tr-TR');
-    const h2Lower = tunelIkinciAktor.toLocaleLower('tr-TR');
+    const h1Lower = tunelKonu.toLocaleLowerCase('tr-TR');
+    const h2Lower = tunelIkinciAktor.toLocaleLowerCase('tr-TR');
 
     const birinciHaberler = [];
     const ortakHaberler = [];
@@ -1172,8 +1182,8 @@ export default function PerspektifGazete() {
 
       const res = await fetch('/api/bildirim', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subscription: sub.toJSON(), userId: kullanici?.id || null }),
+        headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
+        body: JSON.stringify({ subscription: sub.toJSON() }),
       });
 
       const sonuc = await res.json();
@@ -1200,7 +1210,7 @@ export default function PerspektifGazete() {
           await sub.unsubscribe();
           await fetch('/api/bildirim', {
             method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
             body: JSON.stringify({ endpoint }),
           });
         }
@@ -1837,6 +1847,16 @@ export default function PerspektifGazete() {
     uyari('Çıkış yapıldı.');
   }
 
+  async function yetkiBasligi() {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    } catch {
+      return {};
+    }
+  }
+
   async function simdiTara() {
     if (guncelleniyor) return;
     const son = localStorage.getItem('perspektif_son_tarama');
@@ -1845,11 +1865,18 @@ export default function PerspektifGazete() {
       uyari(`Akış güncel. Yeni tarama için ${Math.floor(sn / 60)} dk ${sn % 60} sn bekleyin.`);
       return;
     }
+    const basliklar = await yetkiBasligi();
+    if (!basliklar.Authorization) {
+      uyari('Akışı elle yenilemek için giriş yapmalısınız.');
+      return;
+    }
     setGuncelleniyor(true);
     try {
-      const res = await fetch('/api/cron/guncelle');
+      const res = await fetch('/api/cron/guncelle', { headers: basliklar });
       const data = await res.json();
-      if (data.bekleme) {
+      if (!res.ok || data.ok === false) {
+        uyari(data.hata || data.error || 'Tarama tamamlanamadı, lütfen tekrar deneyin.');
+      } else if (data.bekleme) {
         uyari(data.mesaj || 'Akış zaten güncel.');
       } else {
         localStorage.setItem('perspektif_son_tarama', String(Date.now()));
@@ -4332,6 +4359,13 @@ export default function PerspektifGazete() {
               </section>
             </div>
           </div>
+        </div>
+      )}
+
+      {!supabaseYapilandirildi && (
+        <div className="fixed bottom-3 left-1/2 z-[90] w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-center text-[11px] font-semibold text-amber-900 shadow-lg">
+          Supabase bağlantısı yapılandırılmamış. .env.local içinde NEXT_PUBLIC_SUPABASE_URL ve
+          NEXT_PUBLIC_SUPABASE_ANON_KEY tanımlanmalı.
         </div>
       )}
 

@@ -3,13 +3,27 @@ import './globals.css';
 export const metadata = {
   title: 'PERSPEKTİF — Strateji ve Dış Politika Analizleri',
   description: 'Siyaset Bilimi ve Uluslararası İlişkiler odaklı günlük analiz bülteni.',
+  applicationName: 'PERSPEKTİF',
+  manifest: '/manifest.json',
+  icons: {
+    icon: '/icon.svg',
+    apple: '/icon.svg',
+  },
+  appleWebApp: {
+    capable: true,
+    title: 'PERSPEKTİF',
+    statusBarStyle: 'default',
+  },
+  formatDetection: {
+    telephone: false,
+  },
 };
 
+// maximumScale/userScalable kaldırıldı: sayfa yakınlaştırması engellenmemeli.
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  themeColor: '#0F2942',
 };
 
 export default function RootLayout({ children }) {
