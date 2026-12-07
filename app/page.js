@@ -2371,11 +2371,11 @@ export default function PerspektifGazete() {
           )}
 
           {yukleniyor || filtreYukleniyor ? (
-            <div className="space-y-3.5">
-              {.map((i) => (
-                <div
-                  key={i}
-                  className={`rounded-2xl p-5 h-40 animate-pulse border ${
+          <div className="space-y-3.5">
+          {[1, 2, 3, 4].map((i) => (
+           <div
+            key={i}
+            className={`rounded-2xl p-5 h-40 animate-pulse border ${
                     karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/60'
                   }`}
                 />
