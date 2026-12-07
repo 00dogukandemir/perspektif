@@ -2064,7 +2064,15 @@ export default function PerspektifGazete() {
       } else {
         localStorage.setItem('perspektif_son_tarama', String(Date.now()));
         await verileriGetir();
-        uyari(data.eklenen > 0 ? `${data.eklenen} yeni önemli analiz eklendi.` : 'Yeni kritik gelişme bulunamadı.');
+
+        if (data.eklenen > 0) {
+          const bildirimNotu = data.bildirim
+            ? ` Bildirim: ${data.bildirim.gonderilen}/${data.bildirim.abonelik} cihaz.`
+            : '';
+          uyari(`${data.eklenen} yeni önemli analiz eklendi.${bildirimNotu}`);
+        } else {
+          uyari(data.detay || 'Yeni kritik gelişme bulunamadı.');
+        }
       }
     } catch { uyari('Bağlantı kontrol ediliyor...'); }
     setGuncelleniyor(false);

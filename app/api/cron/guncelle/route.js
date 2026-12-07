@@ -108,7 +108,10 @@ function benzerlikSkoru(yeniHaber, mevcutHaber) {
   k1.forEach((k) => {
     if (k2.has(k)) ortakKelime++;
   });
-  const genelOran = ortakKelime / Math.min(k1.size, k2.size);
+
+  // Kesişim yerine Dice katsayısı: kısa başlıkların uzun metin içinde
+  // "tamamen" bulunup yanlışlıkla mükerrer sayılmasını engeller.
+  const genelOran = (2 * ortakKelime) / (k1.size + k2.size);
 
   const b1 = kelimeSetiCikar(yeniHaber.baslik);
   const b2 = kelimeSetiCikar(mevcutHaber.baslik);
@@ -116,7 +119,8 @@ function benzerlikSkoru(yeniHaber, mevcutHaber) {
   b1.forEach((k) => {
     if (b2.has(k)) ortakBaslik++;
   });
-  const baslikOrani = b1.size > 0 && b2.size > 0 ? ortakBaslik / Math.min(b1.size, b2.size) : 0;
+  const baslikOrani =
+    b1.size > 0 && b2.size > 0 ? (2 * ortakBaslik) / (b1.size + b2.size) : 0;
 
   const o1 = ozelIsimleriCikar(`${yeniHaber.baslik} ${yeniHaber.net_bilgi}`);
   const o2 = ozelIsimleriCikar(`${mevcutHaber.baslik} ${mevcutHaber.net_bilgi}`);
@@ -124,7 +128,6 @@ function benzerlikSkoru(yeniHaber, mevcutHaber) {
   o1.forEach((o) => {
     if (o2.has(o)) ortakOzelIsim++;
   });
-  if (ortakOzelIsim >= 3) return 0.9;
 
   const a1 = aktorSetiCikar(yeniHaber.kilit_aktorler);
   const a2 = aktorSetiCikar(mevcutHaber.kilit_aktorler);
@@ -133,10 +136,11 @@ function benzerlikSkoru(yeniHaber, mevcutHaber) {
     if (a2.has(a)) ortakAktor++;
   });
 
-  if (ortakAktor >= 2 && ortakKelime >= 3) return 0.85;
-  if (ortakOzelIsim >= 2 && ortakKelime >= 4) return 0.8;
+  // Aynı olayın tekrarı: hem başlık hem içerik belirgin biçimde örtüşmeli.
+  if (ortakOzelIsim >= 3 && baslikOrani >= 0.34) return 0.95;
+  if (ortakAktor >= 2 && baslikOrani >= 0.42 && ortakKelime >= 3) return 0.9;
 
-  return Math.max(genelOran, baslikOrani);
+  return Math.max(baslikOrani, genelOran * 0.9);
 }
 
 async function rssCek(kaynak) {
@@ -144,7 +148,7 @@ async function rssCek(kaynak) {
     const res = await fetch(kaynak.url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) return [];
     const xml = await res.text();
-    const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 3);
+    const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 4);
     return items.map((m) => {
       const blok = m.at(0);
       const title = (blok.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>/i)?.at(1) ||
@@ -164,7 +168,7 @@ async function rssCek(kaynak) {
   }
 }
 
-function dengeliHavuzOlustur(kaynakListeleri, mevcutUrller, maxLimit = 25) {
+function dengeliHavuzOlustur(kaynakListeleri, mevcutUrller, maxLimit = 36) {
   const dengeliListe = [];
   const maxUzunluk = Math.max(...kaynakListeleri.map((l) => l.length), 0);
 
@@ -231,7 +235,7 @@ async function geminiYedekliCagir(apiKey, prompt) {
     try {
       const generationConfig = {
         temperature: 0.2,
-        maxOutputTokens: 8192,
+        maxOutputTokens: 12288,
       };
 
       if (!gemmaMi) {
@@ -305,7 +309,7 @@ export async function GET(request) {
       .slice(0, 5);
 
     const tumSonuclar = await Promise.all(RSS_KAYNAKLARI.map(rssCek));
-    const hamHaberler = dengeliHavuzOlustur(tumSonuclar, mevcutUrller, 25);
+    const hamHaberler = dengeliHavuzOlustur(tumSonuclar, mevcutUrller, 36);
 
     if (hamHaberler.length === 0) {
       return NextResponse.json({ ok: true, eklenen: 0, detay: 'RSS kaynaklarında yeni URL bulunamadı.' });
@@ -321,14 +325,15 @@ export async function GET(request) {
       : '(Bekleyen öngörü yok)';
 
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
-Aşağıdaki ham haber akışından analize değer en fazla 6 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
+Aşağıdaki ham haber akışından analize değer en fazla 8 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
 
 MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI:
 1. Aşağıdaki "SİTEMİZDE ZATEN VAR OLAN SON HABERLER" listesini (TÜM KATEGORİLER DAHİL) dikkatle tara.
-2. Dili, kaynağı veya kategorisi farklı olsa bile AYNI OLAYI, AYNI AÇIKLAMAYI veya AYNI KARARI konu alan hiçbir haberi tekrar seçme.
+2. Dili, kaynağı veya kategorisi farklı olsa bile AYNI OLAYI, AYNI AÇIKLAMAYI veya AYNI KARARI konu alan hiçbir haberi tekrar seçme. Ancak aynı konunun YENİ GELİŞMESİ (yeni karar, yeni rakam, yeni açıklama, yeni tur/ziyaret) ayrı haberdir; bunları stratejik değeri varsa seç.
 3. Yeni ham haber listesinin kendi içinde de aynı olayı anlatan 2 farklı ajans haberi varsa sadece 1 tanesini seç.
 4. Seçtiğin haberlerin farklı coğrafya ve kategorilere dengeli dağılmasına özen göster.
 5. "kaynak_url" alanına mutlaka ilgili ham haberin URL'sini birebir kopyala.
+6. Listeden yeterli sayıda farklı olay bulabiliyorsan 8'e kadar doldur; aynı olayı bölerek yapay sayı üretme.
 
 SİTEMİZDE ZATEN VAR OLAN SON HABERLER:
 ${sonBasliklarOzet || '(Henüz kayıt yok)'}
@@ -443,18 +448,25 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
     }
 
     const onaylananHaberler = [];
+    const reddedilenler = [];
     const karsilastirmaHavuzu = tumMevcutListe.slice(0, 150);
 
     for (const aday of adayHaberler) {
-      if (onaylananHaberler.length >= 5) break;
+      if (onaylananHaberler.length >= 8) break;
       if (!aday.baslik || !aday.net_bilgi) continue;
       if (aday.kaynak_url && mevcutUrller.has(aday.kaynak_url)) continue;
 
-      const cokBenzerVarMi = karsilastirmaHavuzu.some(
-        (mevcut) => benzerlikSkoru(aday, mevcut) >= 0.42
-      );
+      const enYakin = karsilastirmaHavuzu
+        .map((mevcut) => ({ mevcut, skor: benzerlikSkoru(aday, mevcut) }))
+        .sort((a, b) => b.skor - a.skor)[0];
 
-      if (!cokBenzerVarMi) {
+      if (enYakin && enYakin.skor >= 0.55) {
+        reddedilenler.push({
+          baslik: aday.baslik,
+          skor: Number(enYakin.skor.toFixed(2)),
+          benzer: enYakin.mevcut.baslik,
+        });
+      } else {
         const kategori = aday.kategori || 'Dış Politika';
         let konuEkseni = (aday.konu_ekseni || '').toLowerCase().trim();
         if (!GECERLI_KONU_EKSENLERI.has(konuEkseni)) {
@@ -487,7 +499,9 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
         ok: true,
         eklenen: 0,
         model: geminiSonuc.model,
-        detay: `Model ${adayHaberler.length} aday üretti ama hepsi mevcut başlıklarla benzer bulundu.`,
+        aday: adayHaberler.length,
+        reddedilenler: reddedilenler.slice(0, 6),
+        detay: `Model ${adayHaberler.length} aday üretti; ${reddedilenler.length} tanesi mevcut haberlerle aynı olay, kalanı eksik alanlı olduğu için eklenmedi.`,
       });
     }
 
@@ -500,22 +514,51 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const kritikHaber = (eklenenler || []).find((h) => (h.onem_puani || 0) >= 8);
+    // En yüksek önem puanlı haber kritik sayılır; yalnızca o bildirilir.
+    const kritikHaber = (eklenenler || [])
+      .filter((h) => (h.onem_puani || 0) >= 8)
+      .sort((a, b) => (b.onem_puani || 0) - (a.onem_puani || 0))[0];
+
+    let bildirim = null;
+
     if (kritikHaber) {
-      const { data: abonelikler } = await supabase.from('bildirim_abonelikleri').select('*');
-      if (abonelikler && abonelikler.length > 0) {
+      const { data: tumAbonelikler } = await supabase
+        .from('bildirim_abonelikleri')
+        .select('id, endpoint, p256dh, auth');
+
+      // Anahtarı boş abonelikler push servisinde reddedilir; hiç göndermeyelim.
+      const abonelikler = (tumAbonelikler || []).filter((a) => a.p256dh && a.auth);
+
+      if (abonelikler.length > 0) {
         const payload = JSON.stringify({
           title: `PERSPEKTİF • ${kritikHaber.kategori}`,
           body: kritikHaber.baslik,
           url: '/',
         });
 
-        // VAPID yapılandırılmamışsa gönderim sessizce atlanır.
-        await abonelereBildirimGonder({ supabase, abonelikler, payload });
+        const gonderim = await abonelereBildirimGonder({ supabase, abonelikler, payload });
+        bildirim = {
+          gonderilen: gonderim.gonderilen,
+          abonelik: abonelikler.length,
+          hata: gonderim.hata || null,
+          hatalar: (gonderim.hatalar || []).slice(0, 3),
+        };
+      } else {
+        bildirim = { gonderilen: 0, abonelik: 0, hata: 'Kayıtlı push aboneliği yok.' };
       }
     }
 
-    return NextResponse.json({ ok: true, eklenen: eklenenler?.length || 0, model: geminiSonuc.model });
+    return NextResponse.json({
+      ok: true,
+      eklenen: eklenenler?.length || 0,
+      model: geminiSonuc.model,
+      aday: adayHaberler.length,
+      reddedilenler: reddedilenler.slice(0, 6),
+      kritik: kritikHaber
+        ? { id: kritikHaber.id, baslik: kritikHaber.baslik, onem: kritikHaber.onem_puani }
+        : null,
+      bildirim,
+    });
   } catch (err) {
     return NextResponse.json({ error: err.message || 'Tarama hatası' }, { status: 500 });
   }
