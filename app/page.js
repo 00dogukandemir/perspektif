@@ -119,24 +119,6 @@ function urlBase64ToUint8Array(base64String) {
   return outputArray;
 }
 
-// EN KALİTELİ TÜRKÇE NÖRAL / DOĞAL TARAYICI SESİNİ SEÇEN YARDIMCI
-function enIyiTurkceSesiBul() {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
-  const sesler = window.speechSynthesis.getVoices();
-  const trSesler = sesler.filter((v) => v.lang.toLowerCase().includes('tr'));
-  if (trSesler.length === 0) return null;
-
-  // 1. Öncelik: Microsoft Natural / Online (Edge) veya Google Türkçe (Chrome) sesleri
-  const dogalSes = trSesler.find((v) => {
-    const ad = v.name.toLowerCase();
-    return ad.includes('natural') || ad.includes('online') || ad.includes('google') || ad.includes('emel') || ad.includes('ahmet') || ad.includes('yelda');
-  });
-  if (dogalSes) return dogalSes;
-
-  // 2. Öncelik: Yerel (localService) Türkçe ses
-  return trSesler.find((v) => v.localService) || trSesler[0];
-}
-
 export default function PerspektifGazete() {
   const [sekme, setSekme] = useState('gunluk');
   const [kategori, setKategori] = useState('Tümü');
@@ -181,18 +163,23 @@ export default function PerspektifGazete() {
 
   const [seciliKavram, setSeciliKavram] = useState(null);
 
-  // CÜMLE & KELİME ÖBEĞİ İNDEKS TABANLI DOĞAL SES OYNATICI
+  // META MMS-TTS-TUR NÖRAL SES MOTORU (TARAYICI WEB WORKER)
   const [sesDurumu, setSesDurumu] = useState({
     aktif: false,
     duraklatildi: false,
-    tur: null, // 'brifing' | 'haber'
+    hazirlaniyor: false,
+    durumMetni: '',
+    tur: null,
     baslik: '',
     metin: '',
   });
-  const [okumaHizi, setOkumaHizi] = useState(1.15);
+  const [okumaHizi, setOkumaHizi] = useState(1.1);
+  const workerRef = useRef(null);
+  const audioRef = useRef(null);
   const sesOturumRef = useRef(0);
   const sesCumlelerRef = useRef([]);
   const sesIndeksRef = useRef(0);
+  const sesKuyrukRef = useRef(new Map());
 
   // Sabah Brifingi
   const [brifingYukleniyor, setBrifingYukleniyor] = useState(false);
@@ -251,14 +238,6 @@ export default function PerspektifGazete() {
         else setKaranlik(true);
       } catch {}
 
-      // Tarayıcı ses listesini önceden ısıt
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.getVoices();
-        window.speechSynthesis.onvoiceschanged = () => {
-          window.speechSynthesis.getVoices();
-        };
-      }
-
       const params = new URLSearchParams(window.location.search);
       if (params.get('brifing') === '1') {
         sabahBrifingiBaslat(true);
@@ -306,8 +285,13 @@ export default function PerspektifGazete() {
     return () => {
       subscription.unsubscribe();
       window.removeEventListener('keydown', escKapat);
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      if (workerRef.current) {
+        workerRef.current.terminate();
+        workerRef.current = null;
       }
     };
   }, []);
@@ -414,137 +398,202 @@ export default function PerspektifGazete() {
     return () => { iptal = true; };
   }, [kategori, tematikEksen, sadeceKritik, sekme, aramaMetni]);
 
-  // CÜMLE & KELİME ÖBEĞİ İNDEKS TABANLI KESİNTİSİZ SES OYNATICI
-  function metniCumlelereBol(metin) {
-    const temiz = metin.replace(/[*#_`>]/g, '').trim();
-    const hamParcalar = temiz
-      .replace(/\n+/g, '. ')
-      .replace(/([.!?…;:]+)\s*/g, '$1|')
-      .split('|')
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
-
-    const kucukParcalar = [];
-    hamParcalar.forEach((parca) => {
-      const kelimeler = parca.split(/\s+/);
-      if (kelimeler.length <= 12) {
-        kucukParcalar.push(parca);
-      } else {
-        for (let i = 0; i < kelimeler.length; i += 10) {
-          kucukParcalar.push(kelimeler.slice(i, i + 10).join(' '));
-        }
-      }
-    });
-
-    return kucukParcalar;
+  // META MMS-TTS-TUR WORKER BAŞLATICI & AKIŞ YÖNETİCİSİ
+  function workerHazirla() {
+    if (workerRef.current) return workerRef.current;
+    const w = new Worker('/tts-worker.js', { type: 'module' });
+    workerRef.current = w;
+    return w;
   }
 
-  function sesliMetinOku(metin, tur, baslik, ozelHiz = okumaHizi, baslangicIndeks = 0) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      uyari('Tarayıcınız sesli okumayı desteklemiyor.');
-      return;
-    }
+  function metniCumlelereBol(metin) {
+    const temiz = metin.replace(/[*#_`>]/g, '').replace(/\s+/g, ' ').trim();
+    return temiz
+      .replace(/([.!?…]+)\s+/g, '$1|')
+      .split('|')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 1);
+  }
+
+  function cumleSentezle(worker, id, text) {
+    return new Promise((resolve, reject) => {
+      const dinleyici = (event) => {
+        const msg = event.data;
+        if (msg.type === 'status') {
+          setSesDurumu((prev) => (prev.aktif ? { ...prev, durumMetni: msg.message } : prev));
+        } else if (msg.type === 'ready') {
+          setSesDurumu((prev) => (prev.aktif ? { ...prev, durumMetni: 'Ses sentezleniyor...' } : prev));
+        } else if (msg.type === 'audio' && msg.id === id) {
+          worker.removeEventListener('message', dinleyici);
+          const blob = new Blob([msg.wavBuffer], { type: 'audio/wav' });
+          resolve(URL.createObjectURL(blob));
+        } else if (msg.type === 'error' && msg.id === id) {
+          worker.removeEventListener('message', dinleyici);
+          reject(new Error(msg.error));
+        }
+      };
+      worker.addEventListener('message', dinleyici);
+      worker.postMessage({ id, text });
+    });
+  }
+
+  async function sesliMetinOku(metin, tur, baslik) {
+    if (typeof window === 'undefined') return;
 
     sesOturumRef.current += 1;
     const aktifOturum = sesOturumRef.current;
 
-    window.speechSynthesis.cancel();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+
+    // Eski Blob URL'lerini temizle
+    sesKuyrukRef.current.forEach((url) => URL.revokeObjectURL(url));
+    sesKuyrukRef.current.clear();
 
     const cumleler = metniCumlelereBol(metin);
     if (cumleler.length === 0) return;
 
-    const guvenliIndeks = Math.min(Math.max(0, baslangicIndeks), cumleler.length - 1);
     sesCumlelerRef.current = cumleler;
-    sesIndeksRef.current = guvenliIndeks;
+    sesIndeksRef.current = 0;
 
     setSesDurumu({
       aktif: true,
       duraklatildi: false,
+      hazirlaniyor: true,
+      durumMetni: 'Meta Türkçe Nöral Ses hazırlanıyor...',
       tur,
       baslik,
       metin,
     });
 
-    const turkceSes = enIyiTurkceSesiBul();
+    const worker = workerHazirla();
 
-    function siradakiCumleyiOku() {
+    // Arka planda sıradaki cümleyi önceden hazırlayan yardımcı
+    const oncedenHazirla = (indeks) => {
+      if (indeks >= cumleler.length || sesKuyrukRef.current.has(indeks)) return;
+      sesKuyrukRef.current.set(indeks, 'bekliyor');
+      cumleSentezle(worker, `${aktifOturum}-${indeks}`, cumleler[indeks])
+        .then((url) => {
+          if (sesOturumRef.current === aktifOturum) {
+            sesKuyrukRef.current.set(indeks, url);
+          } else {
+            URL.revokeObjectURL(url);
+          }
+        })
+        .catch(() => {
+          sesKuyrukRef.current.delete(indeks);
+        });
+    };
+
+    const siradakiParcaCal = async () => {
       if (sesOturumRef.current !== aktifOturum) return;
 
-      const suAnkiIndeks = sesIndeksRef.current;
-      if (suAnkiIndeks >= sesCumlelerRef.current.length) {
-        sesCumlelerRef.current = [];
-        sesIndeksRef.current = 0;
-        setSesDurumu({ aktif: false, duraklatildi: false, tur: null, baslik: '', metin: '' });
+      const idx = sesIndeksRef.current;
+      if (idx >= cumleler.length) {
+        sesTamamenDurdur();
         return;
       }
 
-      const utterance = new SpeechSynthesisUtterance(sesCumlelerRef.current[suAnkiIndeks]);
-      utterance.lang = 'tr-TR';
-      if (turkceSes) utterance.voice = turkceSes;
-      utterance.rate = ozelHiz;
-      utterance.pitch = 0.98;
+      // Bir sonraki cümleyi şimdiden kuyruğa al
+      oncedenHazirla(idx + 1);
 
-      utterance.onend = () => {
+      try {
+        let audioUrl = sesKuyrukRef.current.get(idx);
+        if (!audioUrl || audioUrl === 'bekliyor') {
+          setSesDurumu((prev) => ({
+            ...prev,
+            hazirlaniyor: true,
+            durumMetni: idx === 0 ? 'Meta Türkçe Nöral Ses hazırlanıyor...' : 'Sonraki cümle hazırlanıyor...',
+          }));
+          audioUrl = await cumleSentezle(worker, `${aktifOturum}-${idx}`, cumleler[idx]);
+          if (sesOturumRef.current !== aktifOturum) {
+            URL.revokeObjectURL(audioUrl);
+            return;
+          }
+          sesKuyrukRef.current.set(idx, audioUrl);
+        }
+
+        const audio = new Audio(audioUrl);
+        audio.playbackRate = okumaHizi;
+        audioRef.current = audio;
+
+        setSesDurumu((prev) => ({
+          ...prev,
+          hazirlaniyor: false,
+          duraklatildi: false,
+          durumMetni: 'META MMS-TTS TÜRKÇE AKTİF',
+        }));
+
+        audio.onended = () => {
+          if (sesOturumRef.current !== aktifOturum) return;
+          URL.revokeObjectURL(audioUrl);
+          sesKuyrukRef.current.delete(idx);
+          sesIndeksRef.current += 1;
+          siradakiParcaCal();
+        };
+
+        audio.onerror = () => {
+          if (sesOturumRef.current !== aktifOturum) return;
+          sesIndeksRef.current += 1;
+          siradakiParcaCal();
+        };
+
+        await audio.play();
+      } catch (err) {
         if (sesOturumRef.current !== aktifOturum) return;
-        sesIndeksRef.current += 1;
-        siradakiCumleyiOku();
-      };
+        uyari('Ses motoru hatası: ' + err.message);
+        sesTamamenDurdur();
+      }
+    };
 
-      utterance.onerror = (event) => {
-        if (sesOturumRef.current !== aktifOturum) return;
-        if (event.error === 'interrupted' || event.error === 'canceled') return;
-        sesIndeksRef.current += 1;
-        siradakiCumleyiOku();
-      };
-
-      window.speechSynthesis.speak(utterance);
-    }
-
-    // Kullanıcı tıklama kilidini kaybetmemek için ilk parçayı hemen başlat
-    siradakiCumleyiOku();
+    siradakiParcaCal();
   }
 
   function sesDuraklatDevam() {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window) || !sesDurumu.aktif) return;
+    if (!sesDurumu.aktif || !audioRef.current) return;
 
     if (sesDurumu.duraklatildi) {
-      sesliMetinOku(
-        sesDurumu.metin,
-        sesDurumu.tur,
-        sesDurumu.baslik,
-        okumaHizi,
-        sesIndeksRef.current
-      );
+      audioRef.current.play().catch(() => {});
+      setSesDurumu((prev) => ({ ...prev, duraklatildi: false }));
     } else {
-      sesOturumRef.current += 1;
-      window.speechSynthesis.cancel();
+      audioRef.current.pause();
       setSesDurumu((prev) => ({ ...prev, duraklatildi: true }));
     }
   }
 
   function sesTamamenDurdur() {
     sesOturumRef.current += 1;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    sesKuyrukRef.current.forEach((val) => {
+      if (typeof val === 'string' && val.startsWith('blob:')) {
+        URL.revokeObjectURL(val);
+      }
+    });
+    sesKuyrukRef.current.clear();
     sesCumlelerRef.current = [];
     sesIndeksRef.current = 0;
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    setSesDurumu({ aktif: false, duraklatildi: false, tur: null, baslik: '', metin: '' });
+    setSesDurumu({
+      aktif: false,
+      duraklatildi: false,
+      hazirlaniyor: false,
+      durumMetni: '',
+      tur: null,
+      baslik: '',
+      metin: '',
+    });
   }
 
   function sesHiziDegistir() {
-    const hizlar = [1, 1.15, 1.35];
+    const hizlar = [1, 1.1, 1.25];
     const sonrakiHiz = hizlar[(hizlar.indexOf(okumaHizi) + 1) % hizlar.length];
     setOkumaHizi(sonrakiHiz);
-
-    if (sesDurumu.aktif && sesDurumu.metin && !sesDurumu.duraklatildi) {
-      sesliMetinOku(
-        sesDurumu.metin,
-        sesDurumu.tur,
-        sesDurumu.baslik,
-        sonrakiHiz,
-        sesIndeksRef.current
-      );
+    if (audioRef.current) {
+      audioRef.current.playbackRate = sonrakiHiz;
     }
   }
 
@@ -1647,7 +1696,6 @@ export default function PerspektifGazete() {
         karanlik ? 'bg-[#12151C]/95 border-slate-800/90' : 'bg-[#FDFDFB]/95 border-slate-200/90'
       }`}>
         <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
-          {/* SOL: LOGO */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={() => { setSekme('gunluk'); setKategori('Tümü'); setTematikEksen('Tümü'); setSadeceKritik(false); setAramaMetni(''); }}
@@ -1663,7 +1711,6 @@ export default function PerspektifGazete() {
             </span>
           </div>
 
-          {/* SAĞ ARAÇLAR */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 order-2 sm:order-3">
             <button
               type="button"
@@ -1733,7 +1780,6 @@ export default function PerspektifGazete() {
             )}
           </div>
 
-          {/* MERKEZ ARAMA ÇUBUĞU */}
           <div className="w-full sm:w-auto sm:flex-1 sm:max-w-md order-3 sm:order-2">
             <div
               onClick={() => aramaInputRef.current?.focus()}
@@ -1823,7 +1869,6 @@ export default function PerspektifGazete() {
 
       {/* ANA 3 BÖLGELİ WORKSTATION IZGARASI */}
       <div className="max-w-7xl mx-auto px-3 sm:px-4 pt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* 1. SOL NAVİGASYON & ÇALIŞMA KLASÖRLERİ (2 KOLON) */}
         <aside className="hidden lg:block lg:col-span-2 sticky top-20 space-y-6">
           <nav className="space-y-1">
             <div className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
@@ -1875,7 +1920,6 @@ export default function PerspektifGazete() {
             })}
           </nav>
 
-          {/* KATEGORİ MASALARI */}
           <div className="space-y-1">
             <div className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
               MASALAR (COĞRAFYA)
@@ -1900,7 +1944,6 @@ export default function PerspektifGazete() {
             })}
           </div>
 
-          {/* TEMATİK EKSEN FİLTRELERİ */}
           <div className={`space-y-1 pt-2 border-t ${karanlik ? 'border-slate-800/90' : 'border-slate-200/80'}`}>
             <div className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
               KONU EKSENİ
@@ -1924,7 +1967,6 @@ export default function PerspektifGazete() {
             })}
           </div>
 
-          {/* KLASÖRLERİM */}
           {kullanici && dosyamKlasorleri.length > 0 && (
             <div className={`space-y-1 pt-2 border-t ${karanlik ? 'border-slate-800/90' : 'border-slate-200/80'}`}>
               <div className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
@@ -1948,9 +1990,8 @@ export default function PerspektifGazete() {
           )}
         </aside>
 
-        {/* 2. ORTA ANA OKUMA ALANI (6 KOLON) */}
+        {/* 2. ORTA ANA OKUMA ALANI */}
         <main className="lg:col-span-6 space-y-4">
-          {/* KOMPAKT ÖZET ŞERİDİ + YUMUŞAK AKORDEON FİLTRE ÇEKMECESİ */}
           {sekme === 'gunluk' && !aramaMetni && (
             <div className={`rounded-2xl border overflow-hidden transition-colors ${
               karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
@@ -2102,7 +2143,6 @@ export default function PerspektifGazete() {
             </div>
           )}
 
-          {/* DOSYAM ÇALIŞMA MASASI ÜST PANELİ */}
           {sekme === 'dosyam' && arsivHaberler.length > 0 && (
             <div className="space-y-3">
               <div className={`border rounded-2xl p-4 space-y-3 ${
@@ -2238,7 +2278,6 @@ export default function PerspektifGazete() {
             </div>
           )}
 
-          {/* İÇERİK GÖVDESİ */}
           {yukleniyor || filtreYukleniyor ? (
             <div className="space-y-3.5">
               {[1, 2, 3].map((i) => (
@@ -2480,7 +2519,6 @@ export default function PerspektifGazete() {
               )}
             </div>
           ) : sekme === 'tunel' ? (
-            /* AKTÖR PROFİL KARTI, İKİLİ KIYAS & KRİZ ZAMAN TÜNELİ */
             <div className="space-y-4">
               <div className={`border rounded-2xl p-5 sm:p-6 space-y-4 ${
                 karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
@@ -2710,7 +2748,6 @@ export default function PerspektifGazete() {
               </div>
             </div>
           ) : haftalik ? (
-            /* PAZAR DOSYASI */
             <div className={`border rounded-2xl p-6 sm:p-8 space-y-5 ${
               karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
             }`}>
@@ -2751,9 +2788,8 @@ export default function PerspektifGazete() {
           )}
         </main>
 
-        {/* 3. SAĞ İSTİHBARAT & BRİFİNG PANELİ (4 KOLON) */}
+        {/* 3. SAĞ İSTİHBARAT & BRİFİNG PANELİ */}
         <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
-          {/* GÜNÜN 2 DAKİKALIK SESLİ BRİFİNGİ */}
           <div className={`rounded-2xl p-5 shadow-sm space-y-3.5 border ${
             karanlik ? 'bg-[#161B24] border-slate-800 text-white' : 'bg-slate-900 border-slate-900 text-white'
           }`}>
@@ -2838,7 +2874,6 @@ export default function PerspektifGazete() {
             )}
           </div>
 
-          {/* GÜNDEM NABZI & AKTÖR TAKİBİ */}
           {gununNabzi && gununNabzi.topAktorler.length > 0 && (
             <div className={`border rounded-2xl p-5 space-y-3.5 ${
               karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
@@ -2875,7 +2910,6 @@ export default function PerspektifGazete() {
             </div>
           )}
 
-          {/* TAHMİN KARNESİ ÖZETİ */}
           <div className={`border rounded-2xl p-5 space-y-3 ${
             karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/90'
           }`}>
@@ -2912,7 +2946,7 @@ export default function PerspektifGazete() {
         </aside>
       </div>
 
-      {/* ALTTA SABİT MİNİ PODCAST / SES OYNATICI ÇUBUĞU */}
+      {/* ALTTA SABİT MİNİ NÖRAL SES OYNATICI ÇUBUĞU */}
       {sesDurumu.aktif && (
         <div
           className={`fixed inset-x-0 z-40 border-t backdrop-blur-md shadow-2xl transition-all bottom-14 lg:bottom-0 ${
@@ -2924,11 +2958,15 @@ export default function PerspektifGazete() {
           <div className="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-amber-400/15 border border-amber-400/30 flex items-center justify-center shrink-0">
-                <Headphones className="w-4 h-4 text-amber-300" />
+                <Headphones className={`w-4 h-4 text-amber-300 ${sesDurumu.hazirlaniyor ? 'animate-pulse' : ''}`} />
               </div>
               <div className="min-w-0">
-                <span className="text-[9.5px] font-bold uppercase tracking-widest text-amber-300 block">
-                  {sesDurumu.duraklatildi ? 'DURAKLATILDI' : 'SESLİ YAYIN AKTİF'}
+                <span className="text-[9.5px] font-bold uppercase tracking-widest text-amber-300 block truncate">
+                  {sesDurumu.hazirlaniyor
+                    ? sesDurumu.durumMetni
+                    : sesDurumu.duraklatildi
+                    ? 'DURAKLATILDI'
+                    : 'META MMS-TTS TÜRKÇE AKTİF'}
                 </span>
                 <p className="text-xs font-bold truncate text-white">
                   {sesDurumu.baslik}
@@ -2949,7 +2987,8 @@ export default function PerspektifGazete() {
               <button
                 type="button"
                 onClick={sesDuraklatDevam}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition"
+                disabled={sesDurumu.hazirlaniyor}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition disabled:opacity-50"
               >
                 {sesDurumu.duraklatildi ? (
                   <>
@@ -3119,12 +3158,10 @@ export default function PerspektifGazete() {
               karanlik ? 'bg-[#12151C] border-slate-800 text-slate-100' : 'bg-[#FDFDFB] border-slate-200/90 text-slate-900'
             }`}
           >
-            {/* Mobil Tutma Çubuğu */}
             <div className={`sm:hidden pt-2.5 pb-1 flex justify-center shrink-0 ${karanlik ? 'bg-[#161A22]' : 'bg-white'}`}>
               <div className={`w-10 h-1 rounded-full ${karanlik ? 'bg-slate-700' : 'bg-slate-300/90'}`} />
             </div>
 
-            {/* Çekmece Üst Araç Çubuğu */}
             <div className={`px-5 sm:px-6 h-12 sm:h-14 border-b flex items-center justify-between gap-2 shrink-0 ${
               karanlik ? 'bg-[#161A22] border-slate-800' : 'bg-white border-slate-200/80'
             }`}>
@@ -3180,7 +3217,6 @@ export default function PerspektifGazete() {
               </div>
             </div>
 
-            {/* Sabit Başlık & Bölüme Atlama Şeridi */}
             <div className={`px-5 sm:px-6 pt-4 pb-0 border-b shrink-0 ${
               karanlik ? 'bg-[#0E1117] border-slate-800' : 'bg-[#F8F7F4] border-slate-200'
             }`}>
@@ -3214,12 +3250,10 @@ export default function PerspektifGazete() {
               </div>
             </div>
 
-            {/* Kesintisiz Kaydırılabilir Okuma Alanı */}
             <div
               onScroll={cekmeceKaydirildi}
               className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-8 space-y-10 scroll-smooth"
             >
-              {/* BÖLÜM 01: ANALİZ & ARKA PLAN */}
               <section id="bolum-analiz" className="scroll-mt-4 space-y-5">
                 <div className="flex items-center gap-3">
                   <span className={`text-[11px] font-black tracking-widest uppercase px-2.5 py-1 rounded ${
@@ -3330,7 +3364,6 @@ export default function PerspektifGazete() {
                 )}
               </section>
 
-              {/* BÖLÜM 02: ÇOKLU PERSPEKTİF & KÖR NOKTA */}
               {detay.karsit_tezler && (detay.karsit_tezler.bati_okumasi || detay.karsit_tezler.bolgesel_okuma || detay.karsit_tezler.kor_nokta) && (
                 <section id="bolum-perspektif" className={`scroll-mt-4 pt-6 border-t-2 space-y-4 ${
                   karanlik ? 'border-slate-800' : 'border-slate-200/80'
@@ -3392,7 +3425,6 @@ export default function PerspektifGazete() {
                 </section>
               )}
 
-              {/* BÖLÜM 03: SOMUT ETKİ & 30 GÜNLÜK ÖNGÖRÜ */}
               <section id="bolum-etki" className={`scroll-mt-4 pt-6 border-t-2 space-y-4 ${
                 karanlik ? 'border-slate-800' : 'border-slate-200/80'
               }`}>
@@ -3590,7 +3622,6 @@ export default function PerspektifGazete() {
                 )}
               </section>
 
-              {/* BÖLÜM 04: ARAŞTIRMA NOTU, KLASÖR & TARTIŞMA */}
               <section id="bolum-notlar" className={`scroll-mt-4 pt-6 border-t-2 space-y-5 ${
                 karanlik ? 'border-slate-800' : 'border-slate-200/80'
               }`}>
@@ -3604,7 +3635,6 @@ export default function PerspektifGazete() {
                   <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
                 </div>
 
-                {/* Kişisel Araştırma Notu & Klasör */}
                 <div className={`p-5 rounded-2xl border space-y-3 ${
                   karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/90'
                 }`}>
@@ -3704,7 +3734,6 @@ export default function PerspektifGazete() {
                   )}
                 </div>
 
-                {/* Yorumlar */}
                 <div className="space-y-3 pb-4">
                   <span className="text-[10.5px] font-bold uppercase tracking-widest text-slate-400 block">
                     OKUYUCU DEĞERLENDİRMELERİ ({aktifYorumlar.length})
