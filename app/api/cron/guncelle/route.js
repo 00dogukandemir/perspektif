@@ -198,8 +198,12 @@ async function geminiYedekliCagir(apiKey, prompt) {
           (m) =>
             m.supportedGenerationMethods?.includes('generateContent') &&
             (m.name.includes('flash') || m.name.includes('gemma-3')) &&
+            !m.name.includes('tts') &&
+            !m.name.includes('audio') &&
+            !m.name.includes('image') &&
             !m.name.includes('vision') &&
             !m.name.includes('thinking') &&
+            !m.name.includes('exp') &&
             !m.name.includes('8b')
         )
         .map((m) => m.name.replace('models/', ''));
