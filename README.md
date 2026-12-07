@@ -30,7 +30,7 @@ npm start
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Evet | İstemci tarafı anon anahtarı |
 | `SUPABASE_SERVICE_ROLE_KEY` | Evet (sunucu) | Cron/API rotalarındaki yazma işlemleri |
 | `GEMINI_API_KEY` | Evet | Gemini API anahtarı |
-| `GEMINI_MODEL` | Hayır | İlk denenecek model (varsayılan: `gemini-2.5-flash`) |
+| `GEMINI_MODEL` | Hayır | İlk denenecek model (varsayılan: erişilebilir modeller sorulur, yedek: `gemini-3.1-flash-lite-preview`) |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Bildirim için | Web Push genel anahtarı |
 | `VAPID_PRIVATE_KEY` | Bildirim için | Web Push özel anahtarı |
 | `VAPID_SUBJECT` | Hayır | VAPID iletişim adresi (`mailto:...`) |
