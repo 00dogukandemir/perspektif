@@ -105,11 +105,15 @@ create policy "Kullanici kendi yorumunu siler"
 --    tablo izni de olmalıdır. Bu izinler eksikse takip kaydı sessizce
 --    kaybolur, profil ve arşiv okumaları boş döner.
 -- ---------------------------------------------------------------
-grant select on public.takip_iliskileri to authenticated;
-grant insert, delete on public.takip_iliskileri to authenticated;
-grant select, insert, update on public.profiller to authenticated;
-grant select, insert, update, delete on public.kullanici_kayitlari to authenticated;
-grant select, insert, delete on public.haber_yorumlari to authenticated;
+grant usage on schema public to authenticated, service_role;
+
+grant select, insert, delete on public.takip_iliskileri to authenticated, service_role;
+grant select, insert, update on public.profiller to authenticated, service_role;
+grant select, insert, update, delete on public.kullanici_kayitlari to authenticated, service_role;
+grant select, insert, delete on public.haber_yorumlari to authenticated, service_role;
+
+-- bigserial kimlik kolonları için dizi izni (takip kaydı eklerken gerekir).
+grant usage, select on all sequences in schema public to authenticated, service_role;
 
 -- Not: Uzman şerhi yayınlama yetkisi uygulama tarafında akademisyen
 -- kimliğiyle sınırlandırıldı. Veritabanı seviyesinde de zorunlu kılmak
