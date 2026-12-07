@@ -99,6 +99,18 @@ create policy "Kullanici kendi yorumunu siler"
   on public.haber_yorumlari for delete
   using (auth.uid() = user_id);
 
+-- ---------------------------------------------------------------
+-- 5) Tablo izinleri
+--    RLS politikaları tek başına yetmez; giriş yapmış kullanıcı rolünün
+--    tablo izni de olmalıdır. Bu izinler eksikse takip kaydı sessizce
+--    kaybolur, profil ve arşiv okumaları boş döner.
+-- ---------------------------------------------------------------
+grant select on public.takip_iliskileri to authenticated;
+grant insert, delete on public.takip_iliskileri to authenticated;
+grant select, insert, update on public.profiller to authenticated;
+grant select, insert, update, delete on public.kullanici_kayitlari to authenticated;
+grant select, insert, delete on public.haber_yorumlari to authenticated;
+
 -- Not: Uzman şerhi yayınlama yetkisi uygulama tarafında akademisyen
 -- kimliğiyle sınırlandırıldı. Veritabanı seviyesinde de zorunlu kılmak
 -- isterseniz, yayınlama işlemini bir Edge Function üzerinden yapmanız gerekir.

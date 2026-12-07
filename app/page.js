@@ -242,6 +242,7 @@ export default function PerspektifGazete() {
   const [kullaniciProfil, setKullaniciProfil] = useState(null);
   const [profilMerkeziAcik, setProfilMerkeziAcik] = useState(false);
   const [takipEdilenIdler, setTakipEdilenIdler] = useState([]);
+  const [takipSayilari, setTakipSayilari] = useState({});
   const [uzmanSerhliHaberIdler, setUzmanSerhliHaberIdler] = useState(new Set());
   const [sadeceTakipEdilenUzmanlar, setSadeceTakipEdilenUzmanlar] = useState(false);
   const [profilModalId, setProfilModalId] = useState(null);
@@ -328,6 +329,7 @@ export default function PerspektifGazete() {
         setKullaniciAdSoyad('');
         setKullaniciProfil(null);
         setTakipEdilenIdler([]);
+        setTakipSayilari({});
         setUzmanSerhliHaberIdler(new Set());
         setSadeceTakipEdilenUzmanlar(false);
         setKayitlarMap({});
@@ -1289,23 +1291,7 @@ export default function PerspektifGazete() {
       }
     );
 
-    const { data: takipData } = await supabase
-      .from('takip_iliskileri')
-      .select('takip_edilen_id')
-      .eq('takip_eden_id', userId);
-    const takipIds = (takipData || []).map((t) => t.takip_edilen_id);
-    setTakipEdilenIdler(takipIds);
-
-    if (takipIds.length > 0) {
-      const { data: takipSerhData } = await supabase
-        .from('kullanici_kayitlari')
-        .select('haber_id')
-        .in('user_id', takipIds)
-        .eq('herkese_acik', true);
-      setUzmanSerhliHaberIdler(new Set((takipSerhData || []).map((x) => x.haber_id)));
-    } else {
-      setUzmanSerhliHaberIdler(new Set());
-    }
+    await takipOzetiniYenile();
 
     const { data } = await supabase
       .from('kullanici_kayitlari')
@@ -1605,33 +1591,24 @@ export default function PerspektifGazete() {
     }
   }
 
-  // Takip listesini ve takip edilen uzmanların şerh düştüğü haberleri tazeler.
-  async function takipOzetiniYenile(userId) {
-    const { data: takipData, error: takipHatasi } = await supabase
-      .from('takip_iliskileri')
-      .select('takip_edilen_id')
-      .eq('takip_eden_id', userId);
+  // Takip listesini, takipçi sayılarını ve takip edilen uzmanların şerh
+  // düştüğü haberleri sunucudan tazeler. Tarayıcıdaki RLS / tablo izni
+  // sorunları takibi bozmasın diye okuma API üzerinden yapılır.
+  async function takipOzetiniYenile() {
+    const basliklar = await yetkiBasligi();
+    if (!basliklar.Authorization) return;
 
-    if (takipHatasi) {
-      uyari('Takip listeniz okunamadı: ' + takipHatasi.message);
-      return;
+    try {
+      const res = await fetch('/api/takip', { headers: basliklar, cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Takip listeniz okunamadı.');
+
+      setTakipEdilenIdler(data.takipEdilenIdler || []);
+      setTakipSayilari(data.sayilar || {});
+      setUzmanSerhliHaberIdler(new Set(data.serhliHaberIdler || []));
+    } catch (err) {
+      uyari('Takip listeniz okunamadı: ' + err.message);
     }
-
-    const takipIds = (takipData || []).map((t) => t.takip_edilen_id).filter(Boolean);
-    setTakipEdilenIdler(takipIds);
-
-    if (takipIds.length === 0) {
-      setUzmanSerhliHaberIdler(new Set());
-      return;
-    }
-
-    const { data } = await supabase
-      .from('kullanici_kayitlari')
-      .select('haber_id')
-      .in('user_id', takipIds)
-      .eq('herkese_acik', true);
-
-    setUzmanSerhliHaberIdler(new Set((data || []).map((x) => x.haber_id)));
   }
 
   async function uzmanTakipDegistir(hedefUserId) {
@@ -1643,40 +1620,30 @@ export default function PerspektifGazete() {
     if (!hedefUserId || hedefUserId === kullanici.id) return;
 
     const takipEdiyor = takipEdilenIdler.includes(hedefUserId);
+    const basliklar = await yetkiBasligi();
 
-    if (takipEdiyor) {
-      const { error } = await supabase
-        .from('takip_iliskileri')
-        .delete()
-        .eq('takip_eden_id', kullanici.id)
-        .eq('takip_edilen_id', hedefUserId);
-
-      if (error) {
-        uyari('Takip bırakılamadı: ' + error.message);
-        return;
-      }
-
-      setTakipEdilenIdler((prev) => prev.filter((id) => id !== hedefUserId));
-      uyari('Takip bırakıldı.');
-    } else {
-      const { error } = await supabase
-        .from('takip_iliskileri')
-        .insert({ takip_eden_id: kullanici.id, takip_edilen_id: hedefUserId });
-
-      // 23505: kayıt zaten var, başarı sayılır.
-      if (error && error.code !== '23505') {
-        uyari('Takip kaydedilemedi: ' + error.message);
-        return;
-      }
-
-      setTakipEdilenIdler((prev) =>
-        prev.includes(hedefUserId) ? prev : [...prev, hedefUserId]
-      );
-      uyari('Uzman takip edilmeye başlandı.');
+    if (!basliklar.Authorization) {
+      setAuthModal(true);
+      uyari('Uzmanları takip etmek için giriş yapın.');
+      return;
     }
 
-    // Veritabanındaki gerçek durumla eşitle (yenilemede kaybolmasın).
-    await takipOzetiniYenile(kullanici.id);
+    try {
+      const res = await fetch('/api/takip', {
+        method: 'POST',
+        headers: { ...basliklar, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hedefUserId, takip: !takipEdiyor }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Takip güncellenemedi.');
+
+      setTakipEdilenIdler(data.takipEdilenIdler || []);
+      setTakipSayilari(data.sayilar || {});
+      setUzmanSerhliHaberIdler(new Set(data.serhliHaberIdler || []));
+      uyari(takipEdiyor ? 'Takip bırakıldı.' : 'Uzman takip edilmeye başlandı.');
+    } catch (err) {
+      uyari('Takip güncellenemedi: ' + err.message);
+    }
   }
 
   async function arsivDurumuDegistir(e, haber) {
@@ -2746,6 +2713,7 @@ export default function PerspektifGazete() {
               kullanici={kullanici}
               koyuTema={karanlik}
               takipEdilenIdler={takipEdilenIdler}
+              takipSayilari={takipSayilari}
               uzmanTakipDegistir={uzmanTakipDegistir}
               kisiSec={(id) => setProfilModalId(id)}
             />
@@ -4524,6 +4492,7 @@ export default function PerspektifGazete() {
         hedefUserId={profilModalId}
         mevcutKullanici={kullanici}
         takipEdilenIdler={takipEdilenIdler}
+        takipSayilari={takipSayilari}
         uzmanTakipDegistir={uzmanTakipDegistir}
         haberiAc={(h) => haberiAc(h, 'analiz')}
         serhKaldir={serhYayindanKaldir}

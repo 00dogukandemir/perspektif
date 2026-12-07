@@ -130,12 +130,12 @@ export default function KisilerPaneli({
   kullanici,
   koyuTema = true,
   takipEdilenIdler = [],
+  takipSayilari = {},
   uzmanTakipDegistir,
   kisiSec,
 }) {
   const [profiller, setProfiller] = useState([]);
   const [serhler, setSerhler] = useState([]);
-  const [takipSayilari, setTakipSayilari] = useState({});
   const [arama, setArama] = useState('');
   const [yukleniyor, setYukleniyor] = useState(true);
 
@@ -144,13 +144,12 @@ export default function KisilerPaneli({
 
     async function yukle() {
       setYukleniyor(true);
-      const [{ data: pData }, { data: tData }, { data: sData }] = await Promise.all([
+      const [{ data: pData }, { data: sData }] = await Promise.all([
         supabase
           .from('profiller')
           .select('id, ad_soyad, meslek, unvan, kurum, uzmanlik_alanlari, updated_at')
           .order('updated_at', { ascending: false })
           .limit(400),
-        supabase.from('takip_iliskileri').select('takip_edilen_id'),
         supabase
           .from('kullanici_kayitlari')
           .select('id, user_id, yazar_adi, yazar_unvan, updated_at')
@@ -163,13 +162,6 @@ export default function KisilerPaneli({
 
       setProfiller(pData || []);
       setSerhler(sData || []);
-
-      const sayac = {};
-      (tData || []).forEach((t) => {
-        if (!t.takip_edilen_id) return;
-        sayac[t.takip_edilen_id] = (sayac[t.takip_edilen_id] || 0) + 1;
-      });
-      setTakipSayilari(sayac);
       setYukleniyor(false);
     }
 

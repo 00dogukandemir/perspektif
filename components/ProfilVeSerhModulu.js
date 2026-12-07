@@ -216,6 +216,7 @@ export function KullaniciProfilModal({
   hedefUserId,
   mevcutKullanici,
   takipEdilenIdler = [],
+  takipSayilari = {},
   uzmanTakipDegistir,
   haberiAc,
   serhKaldir,
@@ -224,7 +225,6 @@ export function KullaniciProfilModal({
   const [profilBilgi, setProfilBilgi] = useState(null);
   const [serhler, setSerhler] = useState([]);
   const [yorumlar, setYorumlar] = useState([]);
-  const [takipciSayisi, setTakipciSayisi] = useState(0);
   const [yukleniyor, setYukleniyor] = useState(false);
 
   useEffect(() => {
@@ -234,7 +234,7 @@ export function KullaniciProfilModal({
     async function profilDetayYukle() {
       setYukleniyor(true);
       try {
-        const [{ data: pData }, { data: sData }, { data: yData }, { count: tCount }] =
+        const [{ data: pData }, { data: sData }, { data: yData }] =
           await Promise.all([
             supabase.from('profiller').select('*').eq('id', hedefUserId).maybeSingle(),
             supabase
@@ -250,10 +250,6 @@ export function KullaniciProfilModal({
               .eq('user_id', hedefUserId)
               .order('created_at', { ascending: false })
               .limit(15),
-            supabase
-              .from('takip_iliskileri')
-              .select('*', { count: 'exact', head: true })
-              .eq('takip_edilen_id', hedefUserId),
           ]);
 
         if (iptal) return;
@@ -270,7 +266,6 @@ export function KullaniciProfilModal({
         );
         setSerhler(sData || []);
         setYorumlar(yData || []);
-        setTakipciSayisi(tCount || 0);
       } catch (e) {
         console.error(e);
       }
@@ -286,6 +281,7 @@ export function KullaniciProfilModal({
   if (!acik || !hedefUserId) return null;
 
   const takipEdiyor = takipEdilenIdler.includes(hedefUserId);
+  const takipciSayisi = takipSayilari[hedefUserId] || 0;
   const kendisiMi = mevcutKullanici?.id === hedefUserId;
   const akademisyen = akademisyenMiKontrol(profilBilgi);
 
@@ -386,7 +382,6 @@ export function KullaniciProfilModal({
                     type="button"
                     onClick={() => {
                       uzmanTakipDegistir(hedefUserId);
-                      setTakipciSayisi((prev) => Math.max(0, prev + (takipEdiyor ? -1 : 1)));
                     }}
                     className={`px-4 py-2 rounded-xl text-xs font-bold shrink-0 transition ${
                       takipEdiyor
