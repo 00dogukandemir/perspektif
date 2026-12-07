@@ -205,7 +205,24 @@ async function geminiYedekliCagir(apiKey, prompt) {
         }
 
         const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig, }), } );  const geminiData = await geminiRes.json();  if (geminiRes.ok) { return { ok: true, data: geminiData }; }  sonHataMesaji = geminiData?.error?.message \vert{}\vert{} `HTTP ${geminiRes.status}`;
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent?key=${apiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig,
+            }),
+          }
+        );
+
+        const geminiData = await geminiRes.json();
+
+        if (geminiRes.ok) {
+          return { ok: true, data: geminiData };
+        }
+
+        sonHataMesaji = geminiData?.error?.message || `HTTP ${geminiRes.status}`;
         const kucukHata = sonHataMesaji.toLowerCase();
 
         const geciciMi =
