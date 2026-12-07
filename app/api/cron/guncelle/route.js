@@ -308,7 +308,11 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.25, responseMimeType: 'application/json' },
+          generationConfig: {
+            temperature: 0.25,
+            maxOutputTokens: 8192,
+            responseMimeType: 'application/json',
+          },
         }),
       }
     );
@@ -323,8 +327,24 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
     }
 
     const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-    const temizJson = rawText.replace(/```json|```/g, '').trim();
-    const sonucObj = JSON.parse(temizJson);
+    const temizJson = rawText
+      .replace(/```json|```/g, '')
+      .replace(/,\s*([}\]])/g, '$1')
+      .trim();
+
+    let sonucObj;
+    try {
+      sonucObj = JSON.parse(temizJson);
+    } catch {
+      const kurtarilanHaberler = [];
+      const eslesmeler = temizJson.match(/\{\s*"kategori"[\s\S]*?"kaynak_url"\s*:\s*"[^"]*"\s*\}/g) || [];
+      for (const parca of eslesmeler) {
+        try {
+          kurtarilanHaberler.push(JSON.parse(parca.replace(/,\s*([}\]])/g, '$1')));
+        } catch {}
+      }
+      sonucObj = { yeni_haberler: kurtarilanHaberler, dogrulanan_ongoruler: [] };
+    }
 
     // 1. Doğrulanan geçmiş öngörüleri güncelle
     if (Array.isArray(sonucObj.dogrulanan_ongoruler) && sonucObj.dogrulanan_ongoruler.length > 0) {
