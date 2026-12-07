@@ -26,7 +26,12 @@ async function brifingOlustur(kisiselBaglam = null) {
   let oncelikliHaberler = haberler;
   let kisiselTalimat = '';
 
-  if (kisiselBaglam && (kisiselBaglam.klasorler?.length > 0 || kisiselBaglam.kategoriler?.length > 0 || kisiselBaglam.aktorler?.length > 0)) {
+  if (
+    kisiselBaglam &&
+    (kisiselBaglam.klasorler?.length > 0 ||
+      kisiselBaglam.kategoriler?.length > 0 ||
+      kisiselBaglam.aktorler?.length > 0)
+  ) {
     const ilgiKategorileri = new Set(kisiselBaglam.kategoriler || []);
     const ilgiAktorleri = (kisiselBaglam.aktorler || []).map((a) => a.toLowerCase());
 
@@ -44,26 +49,32 @@ async function brifingOlustur(kisiselBaglam = null) {
       return skorB - skorA;
     });
 
-    const klasorMetni = kisiselBaglam.klasorler?.length ? `Araştırma klasörleri: ${kisiselBaglam.klasorler.join(', ')}. ` : '';
-    const katMetni = kisiselBaglam.kategoriler?.length ? `Öncelikli masalar: ${kisiselBaglam.kategoriler.join(', ')}. ` : '';
-    const aktorMetni = kisiselBaglam.aktorler?.length ? `Takip ettiği aktörler: ${kisiselBaglam.aktorler.join(', ')}. ` : '';
+    const klasorMetni = kisiselBaglam.klasorler?.length
+      ? `Araştırma klasörleri: ${kisiselBaglam.klasorler.join(', ')}. `
+      : '';
+    const katMetni = kisiselBaglam.kategoriler?.length
+      ? `Öncelikli masalar: ${kisiselBaglam.kategoriler.join(', ')}. `
+      : '';
+    const aktorMetni = kisiselBaglam.aktorler?.length
+      ? `Takip ettiği aktörler: ${kisiselBaglam.aktorler.join(', ')}. `
+      : '';
 
-    kisiselTalimat = `\nOKUYUCU PROFİLİ (KİŞİSELLEŞTİRME): ${klasorMetni}${katMetni}${aktorMetni}Brifingde bu okuyucunun takip ettiği konulara ve aktörlere özellikle öncelik ver; ilgili gelişmeleri öne çıkar.`;
+    kisiselTalimat = `\nOKUYUCU PROFİLİ: ${klasorMetni}${katMetni}${aktorMetni}Brifingde bu okuyucunun takip ettiği konulara öncelik ver.`;
   }
 
   const ozetMetin = oncelikliHaberler
-    .slice(0, 8)
+    .slice(0, 6)
     .map(
       (h, i) =>
-        `${i + 1}. [${h.kategori} | Önem: ${h.onem_puani}/10] ${h.baslik}\nÖzet: ${h.net_bilgi}\nKör Nokta: ${
+        `${i + 1}. [${h.kategori}] ${h.baslik}\nÖzet: ${h.net_bilgi}\nKör Nokta: ${
           h.karsit_tezler?.kor_nokta || '-'
         }\nTürkiye Etkisi: ${h.somut_etki?.turkiye_etkisi || '-'}`
     )
     .join('\n\n');
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
-    return { hata: 'GEMINI_API_KEY eksik.', status: 500 };
+    return { hata: 'GEMINI_API_KEY ortam değişkeni tanımlı değil.', status: 500 };
   }
 
   const bugun = new Date().toLocaleDateString('tr-TR', {
@@ -77,43 +88,56 @@ async function brifingOlustur(kisiselBaglam = null) {
     ? `"Günaydın ${kisiselBaglam.adSoyad.split(' ')[0]}, bugün ${bugun}..."`
     : `"Günaydın, bugün ${bugun}..."`;
 
-  const prompt = `Sen PERSPEKTİF stratejik istihbarat ve dış politika bülteninin baş editörüsün.
-Aşağıdaki son gelişmeleri kullanarak okuyucuya 2 dakikada dinleyebileceği, akıcı, radyo/podcast spikeri doğallığında bir "Sabah Brifingi" metni yaz.${kisiselTalimat}
+  const prompt = `Sen PERSPEKTİF dış politika ve strateji bülteninin baş editörüsün.
+Aşağıdaki gelişmeleri kullanarak okuyucuya 2 dakikada dinleyebileceği akıcı bir "Sabah Brifingi" metni yaz.${kisiselTalimat}
 
 KURALLAR:
-1. Metin doğrudan sesli okunacağı için markdown işaretleri (*, #, -, madde imi vb.) KESİNLİKLE kullanma. Düz, akıcı paragraflar yaz.
-2. Başlangıçta ${hitap} şeklinde kısa ve sıcak bir giriş yap.
-3. En kritik gelişmeleri birbirine doğal geçişlerle bağla; olayların sadece ne olduğunu değil perde arkasındaki kör noktayı ve Türkiye'ye olası etkisini vurgula.
-4. Toplam uzunluk 230-300 kelime arasında olsun (yaklaşık 2 dakikalık okuma süresi).
+1. Metin sesli okunacağı için markdown işaretleri (*, #, -, madde imi vb.) kullanma. Düz paragraflar yaz.
+2. Başlangıçta ${hitap} şeklinde kısa bir giriş yap.
+3. Gelişmeleri doğal geçişlerle bağla; perde arkasındaki kör noktayı ve Türkiye'ye etkisini vurgula.
+4. Toplam uzunluk 200-260 kelime arasında olsun.
 5. Son cümlede "PERSPEKTİF gün boyu gelişmeleri izlemeye devam edecek." diyerek bitir.
 
 GELİŞMELER:
 ${ozetMetin}`;
 
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.45 },
+        generationConfig: {
+          temperature: 0.45,
+        },
       }),
     }
   );
 
   const data = await res.json();
-  const metin = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+
+  if (!res.ok) {
+    const apiHata = data?.error?.message || `Gemini API HTTP ${res.status}`;
+    return { hata: `API Hatası: ${apiHata}`, status: res.status };
+  }
+
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const metin = parts
+    .map((p) => p.text || '')
+    .join('\n')
+    .trim();
 
   if (!metin) {
-    return { hata: 'Brifing metni oluşturulamadı.', status: 500 };
+    const sebep = data?.candidates?.[0]?.finishReason || 'Boş yanıt';
+    return { hata: `Brifing üretilemedi (${sebep}).`, status: 500 };
   }
 
   return {
     metin,
     kisisellestirildi: Boolean(kisiselBaglam),
     tarih: bugun,
-    haberSayisi: oncelikliHaberler.slice(0, 8).length,
+    haberSayisi: oncelikliHaberler.slice(0, 6).length,
   };
 }
 
