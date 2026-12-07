@@ -422,15 +422,15 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       }
     }
 
-    const adayHaberler = Array.isArray(sonucObj.yeni_haberler) ? sonucObj.yeni_haberler : [];
-    if (adayHaberler.length === 0) {
-      return NextResponse.json({
-        ok: true,
-        eklenen: 0,
-        detay: `Ham haber: ${hamHaberler.length}, model yeni aday üretmedi.`,
-        ornekCikti: temizJson.slice(0, 300),
-      });
-    }
+ const adayHaberler = Array.isArray(sonucObj.yeni_haberler) ? sonucObj.yeni_haberler : [];
+if (adayHaberler.length === 0) {
+  return NextResponse.json({
+    ok: true,
+    eklenen: 0,
+    detay: `Ham haber: ${hamHaberler.length}, model yeni aday üretmedi.`,
+    ornekCikti: temizJson.slice(0, 300),
+  });
+}
 
     const onaylananHaberler = [];
     const karsilastirmaHavuzu = tumMevcutListe.slice(0, 150);
