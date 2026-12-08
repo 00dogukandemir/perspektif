@@ -55,6 +55,7 @@ import {
   akademisyenMiKontrol,
   meslekUnvanlari,
   profiliNormallestir,
+  profilKullaniciAdi,
 } from '../components/ProfilVeSerhModulu';
 import KisilerPaneli from '../components/KisilerPaneli';
 
@@ -265,6 +266,7 @@ export default function PerspektifGazete() {
   const [uzmanSerhliHaberIdler, setUzmanSerhliHaberIdler] = useState(new Set());
   const [sadeceTakipEdilenUzmanlar, setSadeceTakipEdilenUzmanlar] = useState(false);
   const [profilModalId, setProfilModalId] = useState(null);
+  const [hesapMenuAcik, setHesapMenuAcik] = useState(false);
 
   const [authModal, setAuthModal] = useState(false);
   const [authMod, setAuthMod] = useState('giris');
@@ -2237,37 +2239,143 @@ export default function PerspektifGazete() {
               {bildirimAktif ? <BellRing className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
             </button>
             {kullanici ? (
-              <div className="flex items-center gap-1">
+              <div className="relative flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => setProfilMerkeziAcik(true)}
-                  title="Profilim & Dosyam"
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold rounded-xl transition border ${
+                  onClick={() => setHesapMenuAcik((acik) => !acik)}
+                  aria-haspopup="menu"
+                  aria-expanded={hesapMenuAcik}
+                  title="Hesabım"
+                  className={`flex items-center gap-1.5 px-2 py-1.5 text-[11px] font-bold rounded-xl transition border ${
                     karanlik
                       ? 'text-amber-300 bg-amber-400/10 border-amber-400/30 hover:bg-amber-400/20'
                       : 'text-slate-900 bg-amber-50 border-amber-300/70 hover:bg-amber-100'
                   }`}
                 >
-                  <User className="w-3.5 h-3.5 shrink-0" />
+                  {kullaniciProfil?.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={kullaniciProfil.avatar_url}
+                      alt=""
+                      className="w-5 h-5 rounded-full object-cover shrink-0"
+                    />
+                  ) : (
+                    <User className="w-3.5 h-3.5 shrink-0" />
+                  )}
                   <span className="max-w-[75px] sm:max-w-[130px] truncate">
                     {kullaniciProfil?.unvan && kullaniciProfil.unvan !== 'Belirtmek İstemiyorum'
                       ? `${kullaniciProfil.unvan} `
                       : ''}
-                    {kullaniciAdSoyad || kullanici.email.split('@').at(0)}
+                    {kullaniciProfil?.ad_soyad || kullaniciAdSoyad || kullanici.email.split('@').at(0)}
                   </span>
+                  <ChevronDown
+                    className={`w-3 h-3 shrink-0 transition-transform ${hesapMenuAcik ? 'rotate-180' : ''}`}
+                  />
                 </button>
-                <button
-                  type="button"
-                  onClick={cikisYap}
-                  title="Çıkış Yap"
-                  className={`p-1.5 rounded-xl transition ${
-                    karanlik
-                      ? 'text-slate-400 bg-slate-800 hover:bg-slate-700 hover:text-rose-300'
-                      : 'text-slate-600 bg-slate-100 hover:bg-slate-200 hover:text-rose-700'
-                  }`}
-                >
-                  <LogOut className="w-3.5 h-3.5 shrink-0" />
-                </button>
+
+                {hesapMenuAcik && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setHesapMenuAcik(false)}
+                      aria-hidden="true"
+                    />
+                    <div
+                      role="menu"
+                      className={`absolute right-0 top-full mt-2 z-50 w-64 rounded-2xl border shadow-2xl overflow-hidden ${
+                        karanlik
+                          ? 'bg-[#161A22] border-slate-800 text-slate-100'
+                          : 'bg-white border-slate-200 text-slate-900'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setHesapMenuAcik(false);
+                          setProfilModalId(kullanici.id);
+                        }}
+                        className={`w-full flex items-center gap-3 px-3.5 py-3 text-left border-b transition ${
+                          karanlik ? 'border-slate-800 hover:bg-slate-800/60' : 'border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        {kullaniciProfil?.avatar_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={kullaniciProfil.avatar_url}
+                            alt=""
+                            className="w-9 h-9 rounded-full object-cover shrink-0"
+                          />
+                        ) : (
+                          <span
+                            className={`w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-xs font-black ${
+                              karanlik ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-700'
+                            }`}
+                          >
+                            <User className="w-4 h-4" />
+                          </span>
+                        )}
+                        <span className="min-w-0">
+                          <span className="block text-xs font-bold truncate">
+                            {kullaniciProfil?.ad_soyad || kullaniciAdSoyad || 'Okuyucu'}
+                          </span>
+                          <span
+                            className={`block text-[10.5px] truncate ${
+                              karanlik ? 'text-slate-400' : 'text-slate-500'
+                            }`}
+                          >
+                            {profilKullaniciAdi(kullaniciProfil, kullaniciAdSoyad)}
+                          </span>
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setHesapMenuAcik(false);
+                          setProfilModalId(kullanici.id);
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-semibold text-left transition ${
+                          karanlik ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <User className="w-3.5 h-3.5 shrink-0" />
+                        Profilime Git
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setHesapMenuAcik(false);
+                          setProfilMerkeziAcik(true);
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-semibold text-left transition ${
+                          karanlik ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <Bookmark className="w-3.5 h-3.5 shrink-0" />
+                        Profil &amp; Dosya Yönetimi
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setHesapMenuAcik(false);
+                          cikisYap();
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-semibold text-left transition border-t ${
+                          karanlik
+                            ? 'border-slate-800 text-rose-300 hover:bg-rose-500/10'
+                            : 'border-slate-200 text-rose-700 hover:bg-rose-50'
+                        }`}
+                      >
+                        <LogOut className="w-3.5 h-3.5 shrink-0" />
+                        Çıkış Yap
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             ) : (
               <button

@@ -95,9 +95,35 @@ tarafından yazılır.
 
 Takip, profil ve uzman şerhi okuma/yazma izinleri için hazır politikalar:
 `supabase/kurulum.sql` dosyasını Supabase → SQL Editor içinde çalıştırın.
+
+Profilde gerçek **avatar**, **kısa bio** ve **benzersiz @kullanıcıadı** için
+`supabase/kimlik.sql` dosyasını çalıştırın. Dosya; `profiller` tablosuna
+`avatar_url`, `bio`, `handle` kolonlarını, benzersizlik kısıtını, mevcut
+profiller için kullanıcı adı türetmeyi ve `avatarlar` adlı herkese açık
+Supabase Storage kovasını (kullanıcı başına yazma politikasıyla) ekler.
 Takip "sayfa yenilenince kayboluyor" sorununun nedeni genellikle
 `takip_iliskileri` tablosunda SELECT/INSERT/DELETE politikasının eksik
 olmasıdır; uygulama bu durumda artık ekranda açık hata mesajı gösterir.
+
+## Haber seçimi ve kritiklik
+
+Tarama hattı `lib/haberSecimi.js` içindeki kuralları kullanır:
+
+- Ham RSS havuzu modele gitmeden **olay bazında** tekilleştirilir; aynı olayı
+  veren bağımsız kaynak sayısı (`kaynakSayisi`) hem prompt'a hem puanlamaya girer.
+- Mükerrer kontrolü yalnızca metin benzerliğine bırakılmaz: URL normalizasyonu
+  (`utm_*` gibi takip parametreleri atılır), özel isim + sayı örtüşmesi ve
+  başlık örtüşmesi birlikte değerlendirilir. Karşılaştırma son 300 kayıt üzerinde
+  yapılır. Aynı olayın farklı ajanslardaki kayıp sayısı güncellemesi mükerrer sayılır.
+- Önem puanı serbest bir "1-10 hissi" değildir: model beş ölçütü (küresel etki,
+  kalıcı sonuç, aciliyet, Türkiye etkisi, haber değeri) 0-4/0-3 arasında puanlar,
+  sistem ağırlıklı toplamı ve bağımsız kaynak kapsamı bonusunu hesaplar.
+- **Kritik** = puan ≥ 8 **ve** en az iki bağımsız kaynak (ya da üç çekirdek ölçütü
+  de en üst seviyede olan sistemik tek kaynak). Tarama başına en fazla 2 kritik
+  bildirimi gönderilir.
+
+Değişiklik öncesi rota `arsiv/guncelle-route-eski.js` dosyasında saklanır;
+geri dönmek için `arsiv/README.md` içindeki tek komut yeterlidir.
 
 ## Kişiler & Uzmanlar
 

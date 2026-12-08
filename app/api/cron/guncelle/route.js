@@ -3,6 +3,13 @@ import { getServiceSupabase } from '../../../../lib/supabase';
 import { istekYetkiliMi } from '../../../../lib/yetki';
 import { abonelereBildirimGonder } from '../../../../lib/webpush';
 import { geminiCagir } from '../../../../lib/gemini';
+import {
+  ayniOlayMi,
+  havuzuTekillestir,
+  kritikleriSec,
+  onemDegerlendir,
+  urlAnahtari,
+} from '../../../../lib/haberSecimi';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -37,141 +44,7 @@ const RSS_KAYNAKLARI = [
   { ad: 'MarketWatch', url: 'https://feeds.content.dowjones.io/public/rss/mw_topstories' },
 ];
 
-const DURAK_KELIMELER = new Set([
-  've', 'ile', 'için', 'bir', 'bu', 'da', 'de', 'olan', 'olarak', 'göre',
-  'daha', 'yeni', 'son', 'üzerine', 'karşı', 'arasında', 'karar', 'açıklama',
-  'the', 'and', 'for', 'with', 'from', 'that', 'after', 'over', 'into', 'says',
-  'türkiye', 'dünya', 'haberi', 'son dakika', 'gündem', 'ülke', 'bakanı', 'başkanı',
-  'hükümeti', 'devlet', 'uluslararası', 'küresel', 'bölgesel', 'önemli', 'kritik'
-]);
-
-const ESANLAMLI_HARITA = {
-  'fed': 'merkezbankasi',
-  'tcmb': 'merkezbankasi',
-  'ecb': 'merkezbankasi',
-  'ab': 'avrupabirligi',
-  'eu': 'avrupabirligi',
-  'bm': 'birlesmismilletler',
-  'un': 'birlesmismilletler',
-  'nato': 'nato',
-  'imf': 'imf',
-  'opec': 'opec',
-};
-
 const GECERLI_KONU_EKSENLERI = new Set(['siyaset', 'ekonomi', 'guvenlik', 'enerji']);
-
-// Türkçe metni karşılaştırma için sadeleştirir. toLowerCase() "İ" harfini
-// "i" + birleşik nokta (U+0307) olarak parçalıyor, büyük "I" ise "ı" oluyor;
-// bu yüzden "İran" ile "IRAN" hiç eşleşmiyordu. Türkçe küçük harfe çevirip
-// ı'yı i'ye katlıyor, aksanları (ç, ğ, ö, ş, ü) ASCII tabanına indiriyoruz.
-function metniSadelestir(metin) {
-  return (metin || '')
-    .toLocaleLowerCase('tr-TR')
-    .replace(/ı/g, 'i')
-    .normalize('NFD')
-    .replace(/\p{Mn}/gu, '');
-}
-
-const DURAK_KELIMELER_NORM = new Set([...DURAK_KELIMELER].map(metniSadelestir));
-
-function metinNormalizeEt(metin) {
-  if (!metin) return '';
-  return metniSadelestir(metin)
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .split(/\s+/)
-    .map((k) => ESANLAMLI_HARITA[k] || k)
-    .join(' ');
-}
-
-function kelimeSetiCikar(metin) {
-  const norm = metinNormalizeEt(metin);
-  if (!norm) return new Set();
-  const kelimeler = norm
-    .split(/\s+/)
-    .filter((k) => k.length > 2 && !DURAK_KELIMELER_NORM.has(k));
-  return new Set(kelimeler);
-}
-
-// Model 0 veya sayı olmayan bir değer döndürürse varsayılan 5 kullanılır;
-// aksi halde 1-10 aralığına kırpılır.
-function onemPuaniHesapla(deger) {
-  if (deger === null || deger === undefined || deger === '') return 5;
-  const sayi = Number(deger);
-  if (!Number.isFinite(sayi)) return 5;
-  return Math.min(10, Math.max(1, Math.round(sayi)));
-}
-
-function aktorSetiCikar(aktorListesi) {
-  const set = new Set();
-  if (!Array.isArray(aktorListesi)) return set;
-  aktorListesi.forEach((a) => {
-    if (typeof a !== 'string') return;
-    const temiz = a.split('(').at(0).trim();
-    kelimeSetiCikar(temiz).forEach((k) => set.add(k));
-  });
-  return set;
-}
-
-function ozelIsimleriCikar(metin) {
-  if (!metin) return new Set();
-  // \b yalnızca ASCII harfleri kelime karakteri saydığı için "İran", "Çin",
-  // "Şam", "Ürdün" gibi jeopolitik haberlerin özel isimleri hiç yakalanmıyordu.
-  const eslesmeler = (metin.match(/[\p{L}\p{N}]+/gu) || []).filter(
-    (w) => /^\p{Lu}/u.test(w) && w.length > 2
-  );
-  const temiz = eslesmeler
-    .map(metniSadelestir)
-    .map((w) => ESANLAMLI_HARITA[w] || w)
-    .filter((w) => !DURAK_KELIMELER_NORM.has(w) && w.length > 2);
-  return new Set(temiz);
-}
-
-function benzerlikSkoru(yeniHaber, mevcutHaber) {
-  const yeniMetin = `${yeniHaber.baslik || ''} ${yeniHaber.net_bilgi || ''}`;
-  const mevcutMetin = `${mevcutHaber.baslik || ''} ${mevcutHaber.net_bilgi || ''}`;
-
-  const k1 = kelimeSetiCikar(yeniMetin);
-  const k2 = kelimeSetiCikar(mevcutMetin);
-  if (k1.size === 0 || k2.size === 0) return 0;
-
-  let ortakKelime = 0;
-  k1.forEach((k) => {
-    if (k2.has(k)) ortakKelime++;
-  });
-
-  // Kesişim yerine Dice katsayısı: kısa başlıkların uzun metin içinde
-  // "tamamen" bulunup yanlışlıkla mükerrer sayılmasını engeller.
-  const genelOran = (2 * ortakKelime) / (k1.size + k2.size);
-
-  const b1 = kelimeSetiCikar(yeniHaber.baslik);
-  const b2 = kelimeSetiCikar(mevcutHaber.baslik);
-  let ortakBaslik = 0;
-  b1.forEach((k) => {
-    if (b2.has(k)) ortakBaslik++;
-  });
-  const baslikOrani =
-    b1.size > 0 && b2.size > 0 ? (2 * ortakBaslik) / (b1.size + b2.size) : 0;
-
-  const o1 = ozelIsimleriCikar(`${yeniHaber.baslik} ${yeniHaber.net_bilgi}`);
-  const o2 = ozelIsimleriCikar(`${mevcutHaber.baslik} ${mevcutHaber.net_bilgi}`);
-  let ortakOzelIsim = 0;
-  o1.forEach((o) => {
-    if (o2.has(o)) ortakOzelIsim++;
-  });
-
-  const a1 = aktorSetiCikar(yeniHaber.kilit_aktorler);
-  const a2 = aktorSetiCikar(mevcutHaber.kilit_aktorler);
-  let ortakAktor = 0;
-  a1.forEach((a) => {
-    if (a2.has(a)) ortakAktor++;
-  });
-
-  // Aynı olayın tekrarı: hem başlık hem içerik belirgin biçimde örtüşmeli.
-  if (ortakOzelIsim >= 3 && baslikOrani >= 0.34) return 0.95;
-  if (ortakAktor >= 2 && baslikOrani >= 0.42 && ortakKelime >= 3) return 0.9;
-
-  return Math.max(baslikOrani, genelOran * 0.9);
-}
 
 async function rssCek(kaynak) {
   try {
@@ -198,14 +71,14 @@ async function rssCek(kaynak) {
   }
 }
 
-function dengeliHavuzOlustur(kaynakListeleri, mevcutUrller, maxLimit = 36) {
+function dengeliHavuzOlustur(kaynakListeleri, mevcutUrlAnahtarlari, maxLimit = 36) {
   const dengeliListe = [];
   const maxUzunluk = Math.max(...kaynakListeleri.map((l) => l.length), 0);
 
   for (let i = 0; i < maxUzunluk; i++) {
     for (const liste of kaynakListeleri) {
       const haber = liste[i];
-      if (haber && !mevcutUrller.has(haber.link)) {
+      if (haber && !mevcutUrlAnahtarlari.has(urlAnahtari(haber.link))) {
         dengeliListe.push(haber);
         if (dengeliListe.length >= maxLimit) return dengeliListe;
       }
@@ -238,7 +111,9 @@ export async function GET(request) {
       }
     }
 
-    const mevcutUrller = new Set(tumMevcutListe.map((h) => h.kaynak_url).filter(Boolean));
+    const mevcutUrlAnahtarlari = new Set(
+      tumMevcutListe.map((h) => h.kaynak_url).filter(Boolean).map(urlAnahtari)
+    );
 
     const sonBasliklarOzet = tumMevcutListe
       .slice(0, 35)
@@ -250,11 +125,21 @@ export async function GET(request) {
       .slice(0, 5);
 
     const tumSonuclar = await Promise.all(RSS_KAYNAKLARI.map(rssCek));
-    const hamHaberler = dengeliHavuzOlustur(tumSonuclar, mevcutUrller, 36);
+    const dengeliHavuz = dengeliHavuzOlustur(tumSonuclar, mevcutUrlAnahtarlari, 36);
+
+    // Aynı olayı anlatan ajans haberleri tek temsilciye indirilir; her
+    // temsilci kaç bağımsız kaynakta çıktığını taşır. Bu hem prompt'u
+    // kısaltır hem de kritiklik için doğrulama sinyali üretir.
+    const hamHaberler = havuzuTekillestir(dengeliHavuz);
 
     if (hamHaberler.length === 0) {
       return NextResponse.json({ ok: true, eklenen: 0, detay: 'RSS kaynaklarında yeni URL bulunamadı.' });
     }
+
+    const kapsamHaritasi = new Map();
+    hamHaberler.forEach((h) => {
+      kapsamHaritasi.set(urlAnahtari(h.link), h.kaynakSayisi || 1);
+    });
 
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
     if (!apiKey) {
@@ -276,14 +161,23 @@ MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI:
 5. "kaynak_url" alanına mutlaka ilgili ham haberin URL'sini birebir kopyala.
 6. Listeden yeterli sayıda farklı olay bulabiliyorsan 8'e kadar doldur; aynı olayı bölerek yapay sayı üretme.
 
+ÖNEM PUANLAMA (KRİTİKLİK) KURALI:
+Serbest bir "1-10" hissi puanı verme. Her haber için aşağıdaki beş ölçütü ayrı ayrı puanla; sistem ağırlıklı toplamı kendisi hesaplayacak.
+- "kuresel_etki" (0-4): Kaç bölgeyi/pazarı etkiliyor? 0 = yalnızca yerel ve rutin, 4 = küresel sistemik (savaş, büyük merkez bankası kararı, küresel enerji arzı).
+- "kalici_sonuc" (0-4): Kalıcı kurumsal/hukuki/yapısal sonuç doğuruyor mu? 0 = günlük açıklama, 4 = sınır, ittifak, anayasa, yaptırım rejimi değişikliği.
+- "aciliyet" (0-4): Şu anda karar/eylem gerektiriyor mu? 0 = geçmişe dönük özet, 4 = saatler içinde sonuç doğuracak karar veya askeri hareket.
+- "turkiye_etkisi" (0-3): Türkiye'nin dış politikası, güvenliği, ticareti veya piyasalarına doğrudan etkisi.
+- "haber_degeri" (0-3): Olayın kendisi doğrulanmış ve somut mu? 0 = yorum/söylenti veya tek cümlelik rutin temas, 3 = doğrulanmış somut karar/gelişme.
+Kritik eşiği: Bir haber ancak yukarıdaki ölçütlerden en az ikisinde 3+ puan alıyorsa gerçekten kritiktir. Rutin bakan görüşmesi, tekrarlanan tehdit söylemi, anket/tahmin ve zaten bilinen bir pozisyonun yeniden açıklanması düşük puan alır. Aynı ham haberi birden fazla kaynak veriyorsa bu bağımsız doğrulamadır; "haber_degeri"ni buna göre yükselt.
+
 SİTEMİZDE ZATEN VAR OLAN SON HABERLER:
 ${sonBasliklarOzet || '(Henüz kayıt yok)'}
 
 DOĞRULANMAYI BEKLEYEN GEÇMİŞ ÖNGÖRÜLER:
 ${ongorulerMetni}
 
-YENİ HAM HABER AKIŞI:
-${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | URL: ${h.link}`).join('\n')}
+YENİ HAM HABER AKIŞI (her satırda o olayı veren bağımsız kaynak sayısı yazıyor):
+${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kaynakSayisi}) ${h.title} | ${h.desc} | URL: ${h.link}`).join('\n')}
 
 Çıktıyı SADECE geçerli bir JSON objesi olarak döndür:
 {
@@ -312,7 +206,14 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       },
       "olasi_etkiler": ["Stratejik sonuç 1", "Stratejik sonuç 2"],
       "kilit_aktorler": ["İsim/Kurum (Görevi/Rolü)"],
-      "onem_puani": 1-10 arası tam sayı,
+      "onem_degerlendirmesi": {
+        "kuresel_etki": 0-4 arası tam sayı,
+        "kalici_sonuc": 0-4 arası tam sayı,
+        "aciliyet": 0-4 arası tam sayı,
+        "turkiye_etkisi": 0-3 arası tam sayı,
+        "haber_degeri": 0-3 arası tam sayı,
+        "gerekce": "Puanlamayı tek cümleyle gerekçelendir"
+      },
       "kaynak_url": "Haberin orijinal URL'si"
     }
   ],
@@ -366,22 +267,27 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
     }
 
     if (Array.isArray(sonucObj.dogrulanan_ongoruler) && sonucObj.dogrulanan_ongoruler.length > 0) {
-      for (const dog of sonucObj.dogrulanan_ongoruler) {
-        if (!dog.id || !['tuttu', 'degisti'].includes(dog.durum)) continue;
-        const hedefHaber = bekleyenOngoruler.find((x) => String(x.id) === String(dog.id));
-        if (hedefHaber) {
-          await supabase
-            .from('haberler')
-            .update({
-              ongoruler: {
-                ...hedefHaber.ongoruler,
-                durum: dog.durum,
-                kanit: dog.kanit || '',
-              },
-            })
-            .eq('id', hedefHaber.id);
-        }
-      }
+      // Öngörü güncellemeleri birbirinden bağımsız; sırayla beklemek yerine
+      // paralel yazılıyor (en çok 5 kayıt).
+      await Promise.all(
+        sonucObj.dogrulanan_ongoruler
+          .filter((dog) => dog.id && ['tuttu', 'degisti'].includes(dog.durum))
+          .map((dog) => {
+            const hedefHaber = bekleyenOngoruler.find((x) => String(x.id) === String(dog.id));
+            if (!hedefHaber) return null;
+            return supabase
+              .from('haberler')
+              .update({
+                ongoruler: {
+                  ...hedefHaber.ongoruler,
+                  durum: dog.durum,
+                  kanit: dog.kanit || '',
+                },
+              })
+              .eq('id', hedefHaber.id);
+          })
+          .filter(Boolean)
+      );
     }
 
     const adayHaberler = Array.isArray(sonucObj.yeni_haberler) ? sonucObj.yeni_haberler : [];
@@ -396,50 +302,72 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
     }
 
     const onaylananHaberler = [];
+    const degerlendirilenler = [];
     const reddedilenler = [];
-    const karsilastirmaHavuzu = tumMevcutListe.slice(0, 150);
+    // Karşılaştırma havuzu: çekilen tüm geçmiş (en çok 300). Mükerrer kaçışı
+    // 150 satırlık pencereye sığmadığı için pencere kaldırıldı.
+    const karsilastirmaHavuzu = [...tumMevcutListe];
 
     for (const aday of adayHaberler) {
       if (onaylananHaberler.length >= 8) break;
       if (!aday.baslik || !aday.net_bilgi) continue;
-      if (aday.kaynak_url && mevcutUrller.has(aday.kaynak_url)) continue;
+      if (aday.kaynak_url && mevcutUrlAnahtarlari.has(urlAnahtari(aday.kaynak_url))) continue;
 
-      const enYakin = karsilastirmaHavuzu
-        .map((mevcut) => ({ mevcut, skor: benzerlikSkoru(aday, mevcut) }))
-        .sort((a, b) => b.skor - a.skor)[0];
+      let enYakin = null;
+      for (const mevcut of karsilastirmaHavuzu) {
+        const karsilastirma = ayniOlayMi(aday, mevcut);
+        if (!karsilastirma.ayni) continue;
+        if (!enYakin || karsilastirma.skor > enYakin.skor) {
+          enYakin = { mevcut, skor: karsilastirma.skor, neden: karsilastirma.neden };
+        }
+      }
 
-      if (enYakin && enYakin.skor >= 0.55) {
+      if (enYakin) {
         reddedilenler.push({
           baslik: aday.baslik,
           skor: Number(enYakin.skor.toFixed(2)),
+          neden: enYakin.neden,
           benzer: enYakin.mevcut.baslik,
         });
-      } else {
-        const kategori = aday.kategori || 'Dış Politika';
-        let konuEkseni = (aday.konu_ekseni || '').toLowerCase().trim();
-        if (!GECERLI_KONU_EKSENLERI.has(konuEkseni)) {
-          konuEkseni = kategori === 'Ekonomi' ? 'ekonomi' : 'siyaset';
-        }
-
-        const yeniKayit = {
-          kategori,
-          konu_ekseni: konuEkseni,
-          baslik: aday.baslik,
-          net_bilgi: aday.net_bilgi,
-          arka_plan: aday.arka_plan || '',
-          karsit_tezler: aday.karsit_tezler || {},
-          somut_etki: aday.somut_etki || {},
-          ongoruler: aday.ongoruler || {},
-          olasi_etkiler: Array.isArray(aday.olasi_etkiler) ? aday.olasi_etkiler : [],
-          kilit_aktorler: Array.isArray(aday.kilit_aktorler) ? aday.kilit_aktorler : [],
-          onem_puani: onemPuaniHesapla(aday.onem_puani),
-          kaynak_url: aday.kaynak_url || null,
-        };
-
-        onaylananHaberler.push(yeniKayit);
-        karsilastirmaHavuzu.push(yeniKayit);
-        if (aday.kaynak_url) mevcutUrller.add(aday.kaynak_url);
+        continue;
       }
+
+      const kategori = aday.kategori || 'Dış Politika';
+      let konuEkseni = (aday.konu_ekseni || '').toLowerCase().trim();
+      if (!GECERLI_KONU_EKSENLERI.has(konuEkseni)) {
+        konuEkseni = kategori === 'Ekonomi' ? 'ekonomi' : 'siyaset';
+      }
+
+      const kapsam = aday.kaynak_url
+        ? kapsamHaritasi.get(urlAnahtari(aday.kaynak_url)) || 1
+        : 1;
+      const onem = onemDegerlendir(aday, kapsam);
+
+      const yeniKayit = {
+        kategori,
+        konu_ekseni: konuEkseni,
+        baslik: aday.baslik,
+        net_bilgi: aday.net_bilgi,
+        arka_plan: aday.arka_plan || '',
+        karsit_tezler: aday.karsit_tezler || {},
+        somut_etki: aday.somut_etki || {},
+        ongoruler: aday.ongoruler || {},
+        olasi_etkiler: Array.isArray(aday.olasi_etkiler) ? aday.olasi_etkiler : [],
+        kilit_aktorler: Array.isArray(aday.kilit_aktorler) ? aday.kilit_aktorler : [],
+        onem_puani: onem.puan,
+        kaynak_url: aday.kaynak_url || null,
+      };
+
+      onaylananHaberler.push(yeniKayit);
+      degerlendirilenler.push({
+        kayit: yeniKayit,
+        puan: onem.puan,
+        kritik: onem.kritik,
+        kapsam,
+        gerekce: onem.gerekce,
+      });
+      karsilastirmaHavuzu.push(yeniKayit);
+      if (aday.kaynak_url) mevcutUrlAnahtarlari.add(urlAnahtari(aday.kaynak_url));
     }
 
     if (onaylananHaberler.length === 0) {
@@ -448,7 +376,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
         eklenen: 0,
         model: geminiSonuc.model,
         aday: adayHaberler.length,
-        reddedilenler: reddedilenler.slice(0, 6),
+        reddedilenler: reddedilenler.slice(0, 8),
         detay: `Model ${adayHaberler.length} aday üretti; ${reddedilenler.length} tanesi mevcut haberlerle aynı olay, kalanı eksik alanlı olduğu için eklenmedi.`,
       });
     }
@@ -462,12 +390,28 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // En yüksek önem puanlı haber kritik sayılır; yalnızca o bildirilir.
-    const kritikHaber = (eklenenler || [])
-      .filter((h) => (h.onem_puani || 0) >= 8)
-      .sort((a, b) => (b.onem_puani || 0) - (a.onem_puani || 0))[0];
+    // Kritik: yalnızca yüksek puanlı VE en az iki bağımsız kaynakta çıkan
+    // haberler; tarama başına en fazla 2 bildirim.
+    const eklenenAnahtar = new Map();
+    (eklenenler || []).forEach((h) => {
+      if (h.kaynak_url) eklenenAnahtar.set(urlAnahtari(h.kaynak_url), h);
+    });
+
+    const kritikListe = kritikleriSec(
+      degerlendirilenler
+        .map((d) => {
+          const kayit = d.kayit.kaynak_url
+            ? eklenenAnahtar.get(urlAnahtari(d.kayit.kaynak_url))
+            : null;
+          return kayit
+            ? { ...d, id: kayit.id, baslik: kayit.baslik, onem_puani: kayit.onem_puani }
+            : null;
+        })
+        .filter(Boolean)
+    );
 
     let bildirim = null;
+    const kritikHaber = kritikListe[0];
 
     if (kritikHaber) {
       const { data: tumAbonelikler } = await supabase
@@ -479,7 +423,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
 
       if (abonelikler.length > 0) {
         const payload = JSON.stringify({
-          title: `PERSPEKTİF • ${kritikHaber.kategori}`,
+          title: `PERSPEKTİF • ${kritikHaber.kayit.kategori}`,
           body: kritikHaber.baslik,
           url: '/',
         });
@@ -501,10 +445,22 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak}) ${h.title} | ${h.desc} | U
       eklenen: eklenenler?.length || 0,
       model: geminiSonuc.model,
       aday: adayHaberler.length,
-      reddedilenler: reddedilenler.slice(0, 6),
+      reddedilenler: reddedilenler.slice(0, 8),
       kritik: kritikHaber
-        ? { id: kritikHaber.id, baslik: kritikHaber.baslik, onem: kritikHaber.onem_puani }
+        ? { id: kritikHaber.id, baslik: kritikHaber.baslik, onem: kritikHaber.onem_puani, kaynak: kritikHaber.kapsam }
         : null,
+      kritikler: kritikListe.map((k) => ({
+        id: k.id,
+        baslik: k.baslik,
+        onem: k.onem_puani,
+        kaynak: k.kapsam,
+      })),
+      puanlar: degerlendirilenler.map((d) => ({
+        baslik: d.kayit.baslik,
+        onem: d.puan,
+        kritik: d.kritik,
+        kaynak: d.kapsam,
+      })),
       bildirim,
     });
   } catch (err) {
