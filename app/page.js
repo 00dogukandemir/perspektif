@@ -82,6 +82,25 @@ const KAVRAM_SOZLUGU = {
 
 const SERIF = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
 const SAYFA_BOYUTU = 25;
+const GUN_SAAT_DILIMI = 'Europe/Istanbul';
+
+function gunAnahtari(tarih) {
+  const d = new Date(tarih);
+  if (Number.isNaN(d.getTime())) return 'bilinmeyen';
+  return d.toLocaleDateString('en-CA', { timeZone: GUN_SAAT_DILIMI });
+}
+
+function gunBasligi(anahtar) {
+  if (anahtar === 'bilinmeyen') return 'Tarihi Belirsiz';
+  if (anahtar === gunAnahtari(new Date())) return 'Bugün';
+  if (anahtar === gunAnahtari(new Date(Date.now() - 86400000))) return 'Dün';
+  return new Date(`${anahtar}T12:00:00`).toLocaleDateString('tr-TR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    weekday: 'long',
+  });
+}
 
 const TEMATIK_EKSENLER = [
   { id: 'Tümü', ad: 'Tüm Konular' },
@@ -2097,6 +2116,20 @@ export default function PerspektifGazete() {
     });
   }, [sekme, filtrelenmisDosyam, aramaMetni, arsivAramaSonuclari, kategori, tematikEksen, sadeceKritik, haberler, filtreliArsivHaberler, sadeceTakipEdilenUzmanlar, uzmanSerhliHaberIdler]);
 
+  const gunlukGorunum = useMemo(() => {
+    const ogeler = [];
+    let sonGun = null;
+    liste.forEach((h) => {
+      const gun = gunAnahtari(h.created_at);
+      if (gun !== sonGun) {
+        ogeler.push({ tip: 'gun', anahtar: `gun-${gun}`, gun });
+        sonGun = gun;
+      }
+      ogeler.push({ tip: 'haber', anahtar: h.id, haber: h });
+    });
+    return ogeler;
+  }, [liste]);
+
   const aktifFiltreSayisi = (kategori !== 'Tümü' ? 1 : 0) + (tematikEksen !== 'Tümü' ? 1 : 0) + (sadeceKritik ? 1 : 0);
 
   const toplamOy = ongoruOylari.katiliyorum + ongoruOylari.gerceklesmez;
@@ -2849,7 +2882,21 @@ export default function PerspektifGazete() {
                 </div>
               ) : (
                 <>
-                  {liste.map((h) => {
+                  {gunlukGorunum.map((oge) => {
+                    if (oge.tip === 'gun') {
+                      return (
+                        <div key={oge.anahtar} className="flex items-center gap-3 pt-2 pb-0.5">
+                          <span
+                            style={SERIF}
+                            className={`text-[15px] sm:text-base font-bold tracking-tight ${karanlik ? 'text-amber-300' : 'text-slate-900'}`}
+                          >
+                            {gunBasligi(oge.gun)}
+                          </span>
+                          <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
+                        </div>
+                      );
+                    }
+                    const h = oge.haber;
                     const okundu = sekme === 'gunluk' && okunanlar.includes(h.id);
                     const kritik = (h.onem_puani || 0) >= 8;
                     const secili = detay?.id === h.id;
