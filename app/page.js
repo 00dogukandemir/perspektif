@@ -4651,6 +4651,8 @@ export default function PerspektifGazete() {
         uzmanTakipDegistir={uzmanTakipDegistir}
         haberiAc={(h) => haberiAc(h, 'analiz')}
         serhKaldir={serhYayindanKaldir}
+        profilSec={(id) => setProfilModalId(id)}
+        profilDuzenle={() => setProfilMerkeziAcik(true)}
         koyuTema={karanlik}
       />
 
