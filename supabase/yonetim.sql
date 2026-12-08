@@ -32,12 +32,22 @@ create policy "Site ayarlari herkese acik"
 grant select on public.site_ayarlari to anon, authenticated, service_role;
 grant insert, update, delete on public.site_ayarlari to service_role;
 
--- 3) İlk yöneticiyi atayın.
--- Aşağıdaki satırdaki e-posta adresini kendi hesabınızla değiştirip çalıştırın:
---
--- update public.profiller
---   set rol = 'admin', onayli = true
---   where id = (select id from auth.users where email = 'ornek@eposta.com');
+-- 3) İlk yöneticiyi atayın (kendinizi admin yapın).
+-- Önce siteye 00dogukandemir@gmail.com ile giriş yapın: profiller satırı
+-- girişten sonra oluşur. Bu adres yoksa 4. bölümdeki notu okuyun.
+update public.profiller
+  set rol = 'admin', onayli = true
+  where id = (select id from auth.users where email = '00dogukandemir@gmail.com');
+
+-- Kontrol: bu sorgu bir satır ve rol = admin dönmelidir.
+select p.id, p.ad_soyad, p.rol, p.onayli, u.email
+  from public.profiller p
+  join auth.users u on u.id = p.id
+  where u.email = '00dogukandemir@gmail.com';
+
+-- Bir satır dönmezse profil henüz oluşmamıştır: önce siteye giriş yapın,
+-- sonra bu dosyayı yeniden çalıştırın. Başka bir hesapla giriş yaptıysanız
+-- yukarıdaki e-posta adresini değiştirin.
 
 -- Notlar:
 -- * Uzman şerhi yayınlama yetkisi uygulama tarafında iki koşula bağlıdır:
@@ -85,7 +95,9 @@ security definer
 set search_path = public
 as $$
 begin
-  if auth.role() = 'service_role' then
+  -- SQL Editor bir kullanıcı oturumu taşımaz: auth.role() burada null döner.
+  -- Sunucu (service role) ve SQL Editor yazabilir; tarayıcı istemcisi yazamaz.
+  if auth.role() is null or auth.role() = 'service_role' then
     return new;
   end if;
 

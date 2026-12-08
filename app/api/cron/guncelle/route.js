@@ -71,6 +71,29 @@ async function rssCek(kaynak) {
   }
 }
 
+// Mükerrer kontrolü tüm arşive bakmalı. Eskiden yalnızca son 300 kayıt
+// okunuyordu; 300'den eski bir olay yeniden gündeme gelince mükerrer olarak
+// yakalanmıyordu. Artık kayıtlar 500'lük sayfalar hâlinde sonuna kadar okunur.
+const SAYFA_BOYUTU = 500;
+const EN_FAZLA_KARSILASTIRMA = 6000;
+
+async function tumHaberleriGetir(supabase) {
+  const hepsi = [];
+  for (let baslangic = 0; baslangic < EN_FAZLA_KARSILASTIRMA; baslangic += SAYFA_BOYUTU) {
+    const { data, error } = await supabase
+      .from('haberler')
+      .select('id, kategori, baslik, net_bilgi, kaynak_url, kilit_aktorler, ongoruler, created_at')
+      .order('created_at', { ascending: false })
+      .range(baslangic, baslangic + SAYFA_BOYUTU - 1);
+
+    if (error) throw new Error(`Mükerrer havuzu okunamadı: ${error.message}`);
+    if (!data || data.length === 0) break;
+    hepsi.push(...data);
+    if (data.length < SAYFA_BOYUTU) break;
+  }
+  return hepsi;
+}
+
 function dengeliHavuzOlustur(kaynakListeleri, mevcutUrlAnahtarlari, maxLimit = 36) {
   const dengeliListe = [];
   const maxUzunluk = Math.max(...kaynakListeleri.map((l) => l.length), 0);
@@ -96,13 +119,7 @@ export async function GET(request) {
   try {
     const supabase = getServiceSupabase();
 
-    const { data: mevcutKayitlar } = await supabase
-      .from('haberler')
-      .select('id, kategori, baslik, net_bilgi, kaynak_url, kilit_aktorler, ongoruler, created_at')
-      .order('created_at', { ascending: false })
-      .limit(300);
-
-    const tumMevcutListe = mevcutKayitlar || [];
+    const tumMevcutListe = await tumHaberleriGetir(supabase);
 
     if (tumMevcutListe.length > 0) {
       const enSonTarih = new Date(tumMevcutListe.at(0).created_at).getTime();
@@ -116,7 +133,7 @@ export async function GET(request) {
     );
 
     const sonBasliklarOzet = tumMevcutListe
-      .slice(0, 35)
+      .slice(0, 60)
       .map((h) => `- [${h.kategori}] ${h.baslik}`)
       .join('\n');
 
@@ -304,8 +321,8 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
     const onaylananHaberler = [];
     const degerlendirilenler = [];
     const reddedilenler = [];
-    // Karşılaştırma havuzu: çekilen tüm geçmiş (en çok 300). Mükerrer kaçışı
-    // 150 satırlık pencereye sığmadığı için pencere kaldırıldı.
+    // Karşılaştırma havuzu: veritabanındaki tüm haberler (sayfalanmış tam
+    // okuma) + bu taramada kabul edilen adaylar.
     const karsilastirmaHavuzu = [...tumMevcutListe];
 
     for (const aday of adayHaberler) {
@@ -376,6 +393,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         eklenen: 0,
         model: geminiSonuc.model,
         aday: adayHaberler.length,
+        karsilastirma: karsilastirmaHavuzu.length,
         reddedilenler: reddedilenler.slice(0, 8),
         detay: `Model ${adayHaberler.length} aday üretti; ${reddedilenler.length} tanesi mevcut haberlerle aynı olay, kalanı eksik alanlı olduğu için eklenmedi.`,
       });
@@ -445,6 +463,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       eklenen: eklenenler?.length || 0,
       model: geminiSonuc.model,
       aday: adayHaberler.length,
+      karsilastirma: karsilastirmaHavuzu.length,
       reddedilenler: reddedilenler.slice(0, 8),
       kritik: kritikHaber
         ? { id: kritikHaber.id, baslik: kritikHaber.baslik, onem: kritikHaber.onem_puani, kaynak: kritikHaber.kapsam }

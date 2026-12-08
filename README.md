@@ -115,10 +115,13 @@ Tarama hattı `lib/haberSecimi.js` içindeki kuralları kullanır:
 
 - Ham RSS havuzu modele gitmeden **olay bazında** tekilleştirilir; aynı olayı
   veren bağımsız kaynak sayısı (`kaynakSayisi`) hem prompt'a hem puanlamaya girer.
-- Mükerrer kontrolü yalnızca metin benzerliğine bırakılmaz: URL normalizasyonu
-  (`utm_*` gibi takip parametreleri atılır), özel isim + sayı örtüşmesi ve
-  başlık örtüşmesi birlikte değerlendirilir. Karşılaştırma son 300 kayıt üzerinde
-  yapılır. Aynı olayın farklı ajanslardaki kayıp sayısı güncellemesi mükerrer sayılır.
+- Mükerrer kontrolü **veritabanındaki tüm haberlere** bakar: kayıtlar 500'lük
+  sayfalar hâlinde sonuna kadar okunur (en çok 6000 kayıt), yalnızca son 300
+  kayıtla sınırlı değildir.
+- Karar kelime yüzdesine bırakılmaz, kanıt ister: aynı URL, neredeyse aynı
+  başlık, aynı özel isim kümesi + ortak sayı, ya da aynı kilit aktörler.
+  Ortak kelime oranı tek başına mükerrer saymaz; böylece alakasız haberler
+  yanlışlıkla elenmez. Sayı çelişkisi (12 ölü / 30 ölü) olayı ayrı tutar.
 - Önem puanı serbest bir "1-10 hissi" değildir: model beş ölçütü (küresel etki,
   kalıcı sonuç, aciliyet, Türkiye etkisi, haber değeri) 0-4/0-3 arasında puanlar,
   sistem ağırlıklı toplamı ve bağımsız kaynak kapsamı bonusunu hesaplar.
@@ -170,8 +173,22 @@ Onay ve yayın kuralı yalnızca arayüzde değil, veritabanında da zorunludur
   onaylı akademik kimlik yoksa `42501` hatasıyla reddeder. Yazar adı ve unvanı
   profilden yazılır, böylece taklit engellenir.
 - Onay kaldırıldığında kullanıcının yayındaki şerhleri otomatik kapanır.
-- `site_ayarlari` tablosuna `anon` ve `authenticated` yazamaz. İlk yöneticiyi atamak için `supabase/yonetim.sql` dosyasının sonundaki
-örnek `update` satırını kendi e-postanızla çalıştırın.
+- `site_ayarlari` tablosuna `anon` ve `authenticated` yazamaz.
+
+#### Kendinizi admin yapma
+
+1. Siteye `00dogukandemir@gmail.com` ile giriş yapın. `profiller` satırı
+   girişten sonra oluşur.
+2. Supabase → SQL Editor içinde `supabase/yonetim.sql` dosyasını çalıştırın.
+   Dosyanın 3. bölümü bu e-postayı doğrudan admin yapar.
+3. Sondaki kontrol sorgusu `rol = admin` dönerse `/yonetim` adresi açılır.
+   Başka bir hesapla giriş yaptıysanız e-posta adresini değiştirin.
+
+SQL Editor bir kullanıcı oturumu taşımaz; orada `auth.role()` null döner.
+`profil_yetki_kilidi` tetikleyicisi bu durumu serbest bırakır. Böylece ilk
+yönetici ataması çalışır, tarayıcıdan yazma ise yine engellenir. Tetikleyici
+daha önce kurulduysa dosyayı yeniden çalıştırın: `create or replace` eski
+sürümü değiştirir.
 
 ### Haber paneli
 

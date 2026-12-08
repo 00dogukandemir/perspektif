@@ -696,7 +696,7 @@ export default function PerspektifGazete() {
             hazirlaniyor: true,
             durumMetni: idx === 0 ? 'Meta Türkçe Nöral Ses hazırlanıyor...' : 'Sonraki cümle hazırlanıyor...',
           }));
-          audioUrl = await cumleSentezle(worker, `${aktifOturum}-${idx}`, cumleler.at(indeks));
+          audioUrl = await cumleSentezle(worker, `${aktifOturum}-${idx}`, cumleler.at(idx));
           if (sesOturumRef.current !== aktifOturum) {
             URL.revokeObjectURL(audioUrl);
             return;
@@ -4336,11 +4336,6 @@ export default function PerspektifGazete() {
                     </span>
                     <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
                   </div>
-                  <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]">
-                    Aynı haberin farklı bloklardan nasıl göründüğünü anlatır. Kör nokta kartı,
-                    arkasındaki yumuşak renk lekeleriyle öne çıkar.
-                  </p>
-
                   {detay.karsit_tezler.kor_nokta && (
                     <div
                       className={`arka-blur rounded-2xl border p-5 space-y-2.5 sm:p-6 ${
@@ -4405,11 +4400,6 @@ export default function PerspektifGazete() {
                   </span>
                   <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
                 </div>
-                <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]">
-                  Bu bölüm haberin Türkiye'ye, piyasalara ve günlük hayata ne yapacağını sade dille
-                  anlatır. Sonraki 30 gün için tek bir öngörü verir.
-                </p>
-
                 {detay.somut_etki && (detay.somut_etki.turkiye_etkisi || detay.somut_etki.cuzdan_etkisi) && (
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
