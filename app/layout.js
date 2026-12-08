@@ -29,7 +29,14 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="tr" className="overflow-x-hidden">
-      <body className="overflow-x-hidden w-full max-w-[100vw] m-0 p-0 bg-[#F3F4F6] text-slate-900 antialiased selection:bg-slate-900 selection:text-white">
+      <body className="overflow-x-hidden w-full max-w-[100vw] m-0 p-0 antialiased selection:bg-slate-900 selection:text-white">
+        {/* Kayıtlı temayı ilk boyamadan önce uygula: aydınlık tema yanıp sönmesin. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('perspektif_tema');document.documentElement.dataset.tema=(t==='light'?'aydinlik':'karanlik');}catch(e){document.documentElement.dataset.tema='karanlik';}",
+          }}
+        />
         {children}
       </body>
     </html>

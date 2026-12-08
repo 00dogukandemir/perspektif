@@ -156,6 +156,7 @@ app/
     cron/guncelle/          # RSS + analiz
     cron/sabah-bildirimi/   # sabah push
     cron/haftalik/          # haftalık analiz
+  haber/[id]/               # paylaşılabilir haber sayfası (sunucu tarafı)
 components/                 # profil ve şerh modülleri
 lib/
   supabase.js               # istemci + service role istemcisi
@@ -168,4 +169,16 @@ public/
   sw.js                     # service worker (push + önbellek)
   manifest.json             # PWA manifesti
   tts-worker.js             # tarayıcı içi Türkçe TTS
+arsiv/tasarim-oncesi/       # tasarım değişikliğinden önceki yedek
 ```
+
+## Tasarım Kuralları
+
+- Renkler tek yerden yönetilir: `app/globals.css` içindeki `--p-*` değişkenleri.
+  Kök öğe `data-tema="aydinlik"` ya da `data-tema="karanlik"` alır.
+- Yazı boyutları `tailwind.config.js` içindeki ölçekten gelir:
+  `text-2xs` (10 px), `text-xs2` (11.5 px), `text-sm2` (13 px), `text-base2` (15 px).
+- Sol menü yalnızca bülten bölümlerini taşır. Coğrafya ve konu filtreleri
+  akışın üstündeki düğmelerdedir.
+- Bir haber açıldığında adres çubuğu `/haber/<id>` olur. Bu adres paylaşılabilir
+  ve ayrı bir sunucu sayfası olarak da açılır.

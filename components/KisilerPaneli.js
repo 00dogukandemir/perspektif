@@ -41,7 +41,7 @@ function KisiSatiri({ kisi, koyuTema, takipEdiyor, takipSayisi, onProfil, onTaki
       <div className="flex-1 min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-1.5">
           {kisi.unvan && (
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-400/15 text-amber-300 border border-amber-400/20">
+            <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-amber-400/15 text-amber-300 border border-amber-400/20">
               {kisi.unvan}
             </span>
           )}
@@ -57,7 +57,7 @@ function KisiSatiri({ kisi, koyuTema, takipEdiyor, takipSayisi, onProfil, onTaki
           {kisi.akademisyen && <GraduationCap className="w-3.5 h-3.5 text-amber-400" />}
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs2 text-slate-400">
           {kisi.kurum && (
             <span className="inline-flex items-center gap-1 truncate">
               <Building2 className="w-3 h-3" />
@@ -82,7 +82,7 @@ function KisiSatiri({ kisi, koyuTema, takipEdiyor, takipSayisi, onProfil, onTaki
             {kisi.uzmanlik.slice(0, 3).map((u) => (
               <span
                 key={u}
-                className={`text-[10px] px-1.5 py-0.5 rounded ${
+                className={`text-2xs px-1.5 py-0.5 rounded ${
                   koyuTema ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'
                 }`}
               >
@@ -97,7 +97,7 @@ function KisiSatiri({ kisi, koyuTema, takipEdiyor, takipSayisi, onProfil, onTaki
         <button
           type="button"
           onClick={() => onProfil(kisi.id)}
-          className={`inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-1 rounded-lg border transition ${
+          className={`inline-flex items-center gap-1 text-2xs font-semibold px-2 py-1 rounded-lg border transition ${
             koyuTema
               ? 'border-slate-700 text-slate-300 hover:border-slate-500'
               : 'border-slate-200 text-slate-600 hover:border-slate-400'
@@ -111,7 +111,7 @@ function KisiSatiri({ kisi, koyuTema, takipEdiyor, takipSayisi, onProfil, onTaki
           <button
             type="button"
             onClick={() => onTakip(kisi.id)}
-            className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition ${
+            className={`px-2.5 py-1 rounded-lg text-2xs font-bold transition ${
               takipEdiyor
                 ? 'bg-slate-800 text-slate-300 border border-slate-700'
                 : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
@@ -286,7 +286,7 @@ export default function KisilerPaneli({
     koyuTema ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/70'
   }`;
   const baslikClass =
-    'text-[10.5px] font-bold uppercase tracking-widest text-amber-400 flex items-center gap-1.5';
+    'text-2xs font-bold uppercase tracking-widest text-amber-400 flex items-center gap-1.5';
 
   return (
     <div className="space-y-4">
@@ -308,14 +308,14 @@ export default function KisilerPaneli({
                 <button
                   type="button"
                   onClick={kendiProfil}
-                  className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-1 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/30 hover:bg-amber-400/25 transition"
+                  className="inline-flex items-center gap-1 text-2xs font-bold px-2 py-1 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/30 hover:bg-amber-400/25 transition"
                 >
                   <Users className="w-3 h-3" />
                   <span>Profilim & Takip Akışım</span>
                 </button>
               )}
             </div>
-            <p className={`text-[11px] mt-0.5 ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
+            <p className={`text-xs2 mt-0.5 ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
               Akademisyenleri ve okuyucuları bulun, uzman görüşlerini okuyun, takip edin.
             </p>
           </div>
@@ -379,7 +379,7 @@ export default function KisilerPaneli({
                 <Award className="w-3.5 h-3.5" />
                 GÜNDEMDEKİ UZMANLAR
               </span>
-              <p className={`text-[11px] -mt-1 ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
+              <p className={`text-xs2 -mt-1 ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
                 Son dönemde görüş yayınlayan akademisyenler.
               </p>
               <div className="space-y-2">

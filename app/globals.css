@@ -2,12 +2,51 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Tasarım belirteçleri (design tokens).
+   Renkler tek yerden yönetilir; bileşenler bu değişkenleri kullanır. */
+:root,
+[data-tema='aydinlik'] {
+  --p-bg: #f5f4f0;
+  --p-header: #fdfdfb;
+  --p-surface: #ffffff;
+  --p-surface-2: #f8f7f4;
+  --p-ink: #0f172a;
+  --p-ink-soft: #475569;
+  --p-line: #e2e8f0;
+  --p-secili-bg: #0f172a;
+  --p-secili-ink: #f5f4f0;
+}
+
+[data-tema='karanlik'] {
+  --p-bg: #0c0e12;
+  --p-header: #12151c;
+  --p-surface: #141820;
+  --p-surface-2: #181c25;
+  --p-ink: #f1f5f9;
+  --p-ink-soft: #94a3b8;
+  --p-line: #1e293b;
+  /* Karanlık temada seçili düğme beyaz görünmesin: vurgu rengi kullanılır. */
+  --p-secili-bg: #fbbf24;
+  --p-secili-ink: #020617;
+}
+
 html,
 body {
   max-width: 100%;
   overflow-x: hidden;
+  background-color: var(--p-bg);
+  color: var(--p-ink);
   touch-action: pan-x pan-y;
   -webkit-text-size-adjust: 100%;
+}
+
+/* Tema kök öğede tutulur; böylece gövde ve tarayıcı kenarı da doğru renk alır. */
+html {
+  color-scheme: light;
+}
+
+html[data-tema='karanlik'] {
+  color-scheme: dark;
 }
 
 /* Mobil tarayıcıların input/textarea odaklandığında otomatik zoom yapmasını engeller */

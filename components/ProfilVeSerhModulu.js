@@ -136,7 +136,7 @@ export function AkademikKimlikFormu({
     <div className="space-y-3 pt-1">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div>
-          <label className="block text-[11px] font-semibold text-slate-400 mb-1">Meslek / Rol</label>
+          <label className="block text-xs2 font-semibold text-slate-400 mb-1">Meslek / Rol</label>
           <select
             value={meslek}
             onChange={(e) => meslekDegisti(e.target.value)}
@@ -152,7 +152,7 @@ export function AkademikKimlikFormu({
         </div>
 
         <div>
-          <label className="block text-[11px] font-semibold text-slate-400 mb-1">Unvan / Derece</label>
+          <label className="block text-xs2 font-semibold text-slate-400 mb-1">Unvan / Derece</label>
           <select
             value={unvan}
             onChange={(e) => setUnvan(e.target.value)}
@@ -170,7 +170,7 @@ export function AkademikKimlikFormu({
       </div>
 
       <div>
-        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+        <label className="block text-xs2 font-semibold text-slate-400 mb-1">
           Üniversite / Kurum (İsteğe bağlı)
         </label>
         <input
@@ -184,10 +184,10 @@ export function AkademikKimlikFormu({
 
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <label className="text-[11px] font-semibold text-slate-400">
+          <label className="text-xs2 font-semibold text-slate-400">
             Uzmanlık & İlgi Alanları (En fazla 4)
           </label>
-          <span className="text-[10px] text-slate-500">{uzmanliklar.length}/4</span>
+          <span className="text-2xs text-slate-500">{uzmanliklar.length}/4</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {UZMANLIK_ETIKETLERI.map((etiket) => {
@@ -197,7 +197,7 @@ export function AkademikKimlikFormu({
                 key={etiket}
                 type="button"
                 onClick={() => etiketDegistir(etiket)}
-                className={`text-[10.5px] px-2.5 py-1 rounded-lg font-semibold border transition ${
+                className={`text-2xs px-2.5 py-1 rounded-lg font-semibold border transition ${
                   secili
                     ? 'bg-amber-400 text-slate-950 border-amber-400'
                     : koyuTema
@@ -277,7 +277,7 @@ export function profilKullaniciAdi(profil, adSoyad) {
 
 function ProfilAvatar({ ad, url, boyut = 'md', koyuTema, halka = true }) {
   const boyutlar = {
-    sm: 'w-9 h-9 text-[11px]',
+    sm: 'w-9 h-9 text-xs2',
     md: 'w-12 h-12 text-sm',
     lg: 'w-24 h-24 sm:w-28 sm:h-28 text-2xl',
   };
@@ -524,7 +524,7 @@ export function KullaniciProfilModal({
           <ProfilAvatar ad={kisi.ad_soyad} url={kisi.avatar_url} boyut="sm" koyuTema={koyuTema} halka={false} />
           <div className="min-w-0">
             <p className="text-xs font-bold truncate">{kisi.ad_soyad}</p>
-            <p className={`text-[10.5px] truncate ${ikincilMetin}`}>
+            <p className={`text-2xs truncate ${ikincilMetin}`}>
               {[kisi.unvan, kisi.kurum].filter(Boolean).join(' • ') || 'Okuyucu'}
             </p>
           </div>
@@ -533,7 +533,7 @@ export function KullaniciProfilModal({
           <button
             type="button"
             onClick={() => uzmanTakipDegistir(kisi.id)}
-            className={`shrink-0 px-3 py-1 rounded-full text-[10.5px] font-bold border transition ${
+            className={`shrink-0 px-3 py-1 rounded-full text-2xs font-bold border transition ${
               takip
                 ? koyuTema
                   ? 'border-slate-700 text-slate-300 hover:border-rose-400/60 hover:text-rose-300'
@@ -567,7 +567,7 @@ export function KullaniciProfilModal({
               <span className={ikincilMetin}>·</span>
               <span className={ikincilMetin}>{goreliZaman(serh.updated_at)}</span>
             </div>
-            <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold uppercase tracking-wider text-amber-500">
+            <span className="inline-flex items-center gap-1 mt-1 text-2xs font-bold uppercase tracking-wider text-amber-500">
               <Award className="w-3 h-3" />
               Uzman Şerhi
             </span>
@@ -575,7 +575,7 @@ export function KullaniciProfilModal({
         </div>
 
         {serh.haberler?.baslik && (
-          <p className={`text-[11.5px] font-bold flex items-center gap-1 ${koyuTema ? 'text-blue-400' : 'text-blue-700'}`}>
+          <p className={`text-xs2 font-bold flex items-center gap-1 ${koyuTema ? 'text-blue-400' : 'text-blue-700'}`}>
             <span className="truncate">{serh.haberler.baslik}</span>
             <ExternalLink className="w-3 h-3 shrink-0" />
           </p>
@@ -593,9 +593,9 @@ export function KullaniciProfilModal({
           </blockquote>
         )}
 
-        {serh.kisisel_not && <p className="text-[13px] leading-relaxed">{serh.kisisel_not}</p>}
+        {serh.kisisel_not && <p className="text-sm2 leading-relaxed">{serh.kisisel_not}</p>}
 
-        <div className={`flex items-center justify-between pt-2 border-t text-[10.5px] ${cizgi} ${ikincilMetin}`}>
+        <div className={`flex items-center justify-between pt-2 border-t text-2xs ${cizgi} ${ikincilMetin}`}>
           <span>{serh.haberler?.kategori || 'Analiz'}</span>
           <div className="flex items-center gap-3">
             {kendisiMi && serhKaldir && (
@@ -639,9 +639,9 @@ export function KullaniciProfilModal({
               <span className={ikincilMetin}>·</span>
               <span className={ikincilMetin}>{goreliZaman(yorum.created_at)}</span>
             </div>
-            <p className="text-[13px] leading-relaxed mt-1.5">{yorum.yorum}</p>
+            <p className="text-sm2 leading-relaxed mt-1.5">{yorum.yorum}</p>
             {yorum.haberler?.baslik && (
-              <p className={`mt-2 text-[11px] font-semibold flex items-center gap-1 ${koyuTema ? 'text-blue-400' : 'text-blue-700'}`}>
+              <p className={`mt-2 text-xs2 font-semibold flex items-center gap-1 ${koyuTema ? 'text-blue-400' : 'text-blue-700'}`}>
                 <span className="truncate">↳ {yorum.haberler.baslik}</span>
               </p>
             )}
@@ -654,7 +654,7 @@ export function KullaniciProfilModal({
   function hakkindaKarti() {
     return (
       <div className={`p-4 rounded-xl border space-y-3 ${kart}`}>
-        <span className="text-[11px] font-bold uppercase tracking-widest text-amber-500">Hakkında</span>
+        <span className="text-xs2 font-bold uppercase tracking-widest text-amber-500">Hakkında</span>
         {profilBilgi?.kurum && (
           <p className={`text-xs flex items-center gap-2 ${ikincilMetin}`}>
             <Building2 className="w-3.5 h-3.5 shrink-0" />
@@ -678,7 +678,7 @@ export function KullaniciProfilModal({
             {uzmanliklar.map((u) => (
               <span
                 key={u}
-                className={`text-[10.5px] font-semibold px-2 py-0.5 rounded-md ${
+                className={`text-2xs font-semibold px-2 py-0.5 rounded-md ${
                   koyuTema ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'
                 }`}
               >
@@ -694,7 +694,7 @@ export function KullaniciProfilModal({
             className={`text-left rounded-lg px-2 py-1.5 ${koyuTema ? 'hover:bg-slate-800/60' : 'hover:bg-slate-100'}`}
           >
             <span className="block text-sm font-black">{takipciSayisi}</span>
-            <span className={`text-[10.5px] ${ikincilMetin}`}>Takipçi</span>
+            <span className={`text-2xs ${ikincilMetin}`}>Takipçi</span>
           </button>
           <button
             type="button"
@@ -702,7 +702,7 @@ export function KullaniciProfilModal({
             className={`text-left rounded-lg px-2 py-1.5 ${koyuTema ? 'hover:bg-slate-800/60' : 'hover:bg-slate-100'}`}
           >
             <span className="block text-sm font-black">{sayilar.takip}</span>
-            <span className={`text-[10.5px] ${ikincilMetin}`}>Takip</span>
+            <span className={`text-2xs ${ikincilMetin}`}>Takip</span>
           </button>
         </div>
       </div>
@@ -732,7 +732,7 @@ export function KullaniciProfilModal({
           </button>
           <div className="min-w-0">
             <p className="text-sm font-black leading-tight truncate">{adSoyad}</p>
-            <p className={`text-[10.5px] leading-tight ${ikincilMetin}`}>{etkinlik.length} gönderi</p>
+            <p className={`text-2xs leading-tight ${ikincilMetin}`}>{etkinlik.length} gönderi</p>
           </div>
           <button
             type="button"
@@ -759,7 +759,7 @@ export function KullaniciProfilModal({
           </div>
 
           <div className="px-4 sm:px-6">
-            <div className="flex items-end justify-between -mt-12 sm:-mt-14 mb-3">
+            <div className="relative z-10 flex items-end justify-between -mt-12 sm:-mt-14 mb-3">
               <ProfilAvatar ad={adSoyad} url={avatarAdresi} boyut="lg" koyuTema={koyuTema} />
               <div className="flex items-center gap-2 pb-1">
                 {kendisiMi ? (
@@ -803,7 +803,7 @@ export function KullaniciProfilModal({
                   {adSoyad}
                 </h2>
                 {profilBilgi?.unvan && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-400/15 text-amber-500 border border-amber-400/30">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-bold bg-amber-400/15 text-amber-500 border border-amber-400/30">
                     <BadgeCheck className="w-3 h-3" />
                     {profilBilgi.unvan}
                   </span>
@@ -832,7 +832,7 @@ export function KullaniciProfilModal({
                 )}
               </div>
               {profilBilgi?.bio && (
-                <p className="text-[13px] leading-relaxed pt-2 max-w-2xl whitespace-pre-line">
+                <p className="text-sm2 leading-relaxed pt-2 max-w-2xl whitespace-pre-line">
                   {profilBilgi.bio}
                 </p>
               )}
@@ -841,7 +841,7 @@ export function KullaniciProfilModal({
                   {uzmanliklar.map((u) => (
                     <span
                       key={u}
-                      className={`text-[10.5px] font-semibold px-2 py-0.5 rounded-md ${
+                      className={`text-2xs font-semibold px-2 py-0.5 rounded-md ${
                         koyuTema ? 'bg-slate-800 text-slate-300' : 'bg-white border border-slate-200 text-slate-700'
                       }`}
                     >
@@ -880,7 +880,7 @@ export function KullaniciProfilModal({
                   key={s.id}
                   type="button"
                   onClick={() => setSekme(s.id)}
-                  className={`relative shrink-0 px-4 py-3 text-[12px] font-bold transition ${
+                  className={`relative shrink-0 px-4 py-3 text-xs2 font-bold transition ${
                     aktif
                       ? koyuTema
                         ? 'text-white'
@@ -891,7 +891,7 @@ export function KullaniciProfilModal({
                   <span className="whitespace-nowrap">
                     {s.ad}
                     {s.sayi !== null && s.sayi > 0 && (
-                      <span className={`ml-1.5 text-[10px] font-semibold ${aktif ? 'text-amber-500' : ikincilMetin}`}>
+                      <span className={`ml-1.5 text-2xs font-semibold ${aktif ? 'text-amber-500' : ikincilMetin}`}>
                         {s.sayi}
                       </span>
                     )}
@@ -960,7 +960,7 @@ export function KullaniciProfilModal({
               {hakkindaKarti()}
               {takipciListesi.length > 0 && (
                 <div className={`p-4 rounded-xl border space-y-2 ${kart}`}>
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-amber-500">Takipçiler</span>
+                  <span className="text-xs2 font-bold uppercase tracking-widest text-amber-500">Takipçiler</span>
                   <div className="space-y-2">
                     {takipciListesi.slice(0, 3).map((kisi) => (
                       <button
@@ -972,7 +972,7 @@ export function KullaniciProfilModal({
                         <ProfilAvatar ad={kisi.ad_soyad} url={kisi.avatar_url} boyut="sm" koyuTema={koyuTema} halka={false} />
                         <span className="min-w-0">
                           <span className="block text-xs font-bold truncate">{kisi.ad_soyad}</span>
-                          <span className={`block text-[10px] truncate ${ikincilMetin}`}>
+                          <span className={`block text-2xs truncate ${ikincilMetin}`}>
                             {kisi.unvan || kisi.kurum || 'Okuyucu'}
                           </span>
                         </span>
@@ -1337,7 +1337,7 @@ export function ProfilMerkeziModal({
                           }}
                           className="cursor-pointer space-y-1 flex-1"
                         >
-                          <div className="flex items-center gap-2 text-[10.5px] text-slate-400">
+                          <div className="flex items-center gap-2 text-2xs text-slate-400">
                             <span className="font-bold text-blue-400">{k.klasor || 'Genel'}</span>
                             <span>•</span>
                             <span>{h.kategori}</span>
@@ -1396,7 +1396,7 @@ export function ProfilMerkeziModal({
               )}
 
               <div className={`p-4 rounded-xl border space-y-3 ${koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-                <span className="text-[11px] font-bold uppercase tracking-widest text-amber-500">
+                <span className="text-xs2 font-bold uppercase tracking-widest text-amber-500">
                   Profil Görseli
                 </span>
                 <div className="flex items-center gap-4">
@@ -1429,18 +1429,18 @@ export function ProfilMerkeziModal({
                       <button
                         type="button"
                         onClick={() => setAvatarUrl('')}
-                        className="block text-[10.5px] font-semibold text-slate-400 hover:text-rose-400"
+                        className="block text-2xs font-semibold text-slate-400 hover:text-rose-400"
                       >
                         Avatarı kaldır
                       </button>
                     )}
-                    <p className="text-[10px] text-slate-500">PNG, JPEG, WebP veya GIF · en fazla 2 MB</p>
+                    <p className="text-2xs text-slate-500">PNG, JPEG, WebP veya GIF · en fazla 2 MB</p>
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">Ad Soyad</label>
+                <label className="block text-xs2 font-semibold text-slate-400 mb-1">Ad Soyad</label>
                 <input
                   type="text"
                   required
@@ -1455,7 +1455,7 @@ export function ProfilMerkeziModal({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                <label className="block text-xs2 font-semibold text-slate-400 mb-1">
                   Kullanıcı Adı
                 </label>
                 <div
@@ -1484,7 +1484,7 @@ export function ProfilMerkeziModal({
                     className="w-full bg-transparent pl-1 pr-3 py-2 text-xs focus:outline-none"
                   />
                 </div>
-                <p className="mt-1 text-[10px] text-slate-500">
+                <p className="mt-1 text-2xs text-slate-500">
                   Profilde {profilKullaniciAdi({ handle }, adSoyad)} olarak görünür. Boş bırakırsanız
                   isminizden türetilir.
                 </p>
@@ -1492,8 +1492,8 @@ export function ProfilMerkeziModal({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-semibold text-slate-400">Kısa Bio</label>
-                  <span className="text-[10px] text-slate-500">{bio.length}/160</span>
+                  <label className="text-xs2 font-semibold text-slate-400">Kısa Bio</label>
+                  <span className="text-2xs text-slate-500">{bio.length}/160</span>
                 </div>
                 <textarea
                   value={bio}
@@ -1540,13 +1540,13 @@ export function ProfilMerkeziModal({
               >
                 <div className="flex items-center gap-2">
                   <UserCheck className="w-4 h-4 text-amber-400" />
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
+                  <span className="text-xs2 font-bold uppercase tracking-widest text-amber-400">
                     TAKİP ETTİĞİM KİŞİLER ({takipEdilenler.length})
                   </span>
                 </div>
 
                 {takipVerisi?.beniTakipEdenler && (
-                  <p className="text-[10.5px] text-slate-400 leading-relaxed">
+                  <p className="text-2xs text-slate-400 leading-relaxed">
                     Sizi {takipVerisi.beniTakipEdenler.kisi} kişi takip ediyor ·
                     bildirimi açık cihaz: {takipVerisi.beniTakipEdenler.abonelik}
                     {!
@@ -1574,7 +1574,7 @@ export function ProfilMerkeziModal({
                       >
                         <div className="min-w-0">
                           <p className="text-xs font-bold truncate">{k.ad_soyad}</p>
-                          <p className="text-[10.5px] text-slate-400 truncate">
+                          <p className="text-2xs text-slate-400 truncate">
                             {[k.unvan, k.kurum].filter(Boolean).join(' • ') || 'Okuyucu'}
                             {' • '}
                             {takipSayilari[k.id] || 0} takipçi
@@ -1583,7 +1583,7 @@ export function ProfilMerkeziModal({
                         <button
                           type="button"
                           onClick={() => uzmanTakipDegistir?.(k.id)}
-                          className="shrink-0 px-2 py-1 rounded-lg text-[10.5px] font-bold border border-slate-700 text-slate-300 hover:border-rose-400/60 hover:text-rose-300 transition"
+                          className="shrink-0 px-2 py-1 rounded-lg text-2xs font-bold border border-slate-700 text-slate-300 hover:border-rose-400/60 hover:text-rose-300 transition"
                         >
                           Bırak
                         </button>
@@ -1596,7 +1596,7 @@ export function ProfilMerkeziModal({
               <div className="space-y-2.5">
                 <div className="flex items-center gap-2">
                   <Award className="w-4 h-4 text-amber-400" />
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-amber-400">
+                  <span className="text-xs2 font-bold uppercase tracking-widest text-amber-400">
                     TAKİP AKIŞI ({takipAkisi.length})
                   </span>
                 </div>
@@ -1626,16 +1626,16 @@ export function ProfilMerkeziModal({
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-amber-400 truncate">
+                          <span className="text-xs2 font-bold text-amber-400 truncate">
                             {s.yazar_adi || 'Uzman'}
                             {s.yazar_unvan ? ` · ${s.yazar_unvan}` : ''}
                           </span>
-                          <span className="text-[10px] text-slate-500 shrink-0">
+                          <span className="text-2xs text-slate-500 shrink-0">
                             {tarihKisa(s.updated_at)}
                           </span>
                         </div>
                         {s.haberler?.baslik && (
-                          <p className="text-[11px] font-semibold text-blue-400 truncate">
+                          <p className="text-xs2 font-semibold text-blue-400 truncate">
                             {s.haberler.baslik}
                           </p>
                         )}
