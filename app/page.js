@@ -46,6 +46,12 @@ import {
   Users,
   ArrowLeftRight,
   MoreHorizontal,
+  Share2,
+  GraduationCap,
+  BadgeCheck,
+  PenLine,
+  ShieldCheck,
+  Lock,
 } from 'lucide-react';
 import { supabase, supabaseYapilandirildi } from '../lib/supabase';
 import { aramaFiltresiOlustur } from '../lib/metin';
@@ -67,20 +73,69 @@ const KATEGORI_STIL = {
   'Ekonomi': { dot: 'bg-emerald-700', badge: 'bg-emerald-50 text-emerald-900 border-emerald-200/70' },
 };
 
+// Kavram sözlüğü: haber metinlerinde geçen terimler burada açıklanır.
+// Anahtarlar küçük harf olmalıdır (Türkçe küçük harfe çevrilerek aranır).
 const KAVRAM_SOZLUGU = {
+  // Uluslararası ilişkiler
   'realpolitik': 'İdeolojik veya ahlaki ilkelerden ziyade devletin somut ulusal çıkarlarına, güç dengelerine ve pratik koşullara dayanan dış politika yaklaşımı.',
   'yumuşak güç': 'Bir devletin askeri zorlama veya ekonomik yaptırım yerine kültür, diplomasi ve siyasi değer aracılığıyla diğer aktörleri etkileme kapasitesi.',
+  'sert güç': 'Askeri kapasite, ekonomik baskı ve yaptırım gibi zorlayıcı araçlarla başka bir devletin davranışını değiştirme gücü.',
+  'akıllı güç': 'Sert güç ile yumuşak gücü aynı stratejide birleştiren, kaynakları hedefe göre seçen dış politika yaklaşımı.',
   'angajman': 'İki veya daha fazla devlet arasında diplomatik, ekonomik ya da askeri düzeyde kurulan doğrudan temas ve karşılıklı bağımlılık süreci.',
   'vekalet savaşı': 'Büyük güçlerin doğrudan karşı karşıya gelmek yerine bölgesel aktörleri, milisleri veya üçüncü ülkeleri destekleyerek yürüttüğü çatışma biçimi.',
-  'parasal sıkılaşma': 'Merkez bankalarının enflasyonu dizginlemek amacıyla faiz oranlarını yükseltmesi ve piyasadaki para arzını daraltması politikası.',
-  'yaptırım': 'Uluslararası hukuka aykırı davranan veya stratejik tehdit oluşturan bir devlete uygulanan ticari, mali ve diplomatik kısıtlamalar bütünü.',
+  'vekil aktör': 'Büyük bir gücün parası, silahı veya siyasi desteğiyle hareket eden yerel ya da bölgesel aktör.',
   'statüko': 'Uluslararası sistemde veya belirli bir bölgede mevcut olan siyasi, hukuki ve güç dengesi durumunun korunması hali.',
   'caydırıcılık': 'Bir aktörün olası saldırı veya hamlesini, göreceği zararın elde edeceği kazançtan büyük olacağını göstererek engelleme stratejisi.',
   'jeopolitik': 'Coğrafi konum, doğal kaynaklar ve sınırların devletlerin dış politika ve güvenlik stratejileri üzerindeki belirleyici etkisi.',
   'çok taraflılık': 'Küresel veya bölgesel sorunların tek taraflı adımlar yerine uluslararası örgütler ve koalisyonlar aracılığıyla çözülmesi ilkesi.',
+  'tek taraflılık': 'Bir devletin ortak kurumları ve müttefiklerini beklemeden kendi başına karar alıp uygulaması.',
   'egemenlik': 'Bir devletin kendi sınırları içinde en üstün otoriteye sahip olması ve dış müdahaleye kapalı bağımsız karar alma yetkisi.',
+  'güvenlik ikilemi': 'Bir devletin kendi güvenliği için silahlanmasının komşularında korku yaratması ve onları da silahlanmaya itmesi; sonuçta herkesin daha güvensiz olması.',
+  'dengeleme politikası': 'Yükselen bir güce karşı diğer devletlerle ittifak kurarak ya da güç artırarak güç dengesini koruma stratejisi.',
+  'hegemonya': 'Bir devletin askeri, ekonomik ve kurumsal üstünlüğüyle bölgesel ya da küresel düzeni belirleme kapasitesi.',
+  'revizyonizm': 'Mevcut uluslararası düzeni ve sınırları kendi lehine değiştirmeyi amaçlayan politika.',
+  'stratejik özerklik': 'Bir devletin ya da birliğin dış politikada müttefiklerine bağımlı olmadan kendi kararlarını alabilme hedefi.',
+  'müdahale doktrini': 'Bir devletin, başka bir ülkenin iç işlerine hangi gerekçelerle karışabileceğini açıklayan resmi politika çerçevesi.',
+  'meşru müdafaa': 'Bir saldırıya uğrayan devletin kendini savunmak için güç kullanma hakkı (BM Sözleşmesi md. 51).',
+  'normatif güç': 'Askeri güç yerine değerleri, hukuku ve kuralları yayarak etki kuran aktör tipi; çoğunlukla Avrupa Birliği için kullanılır.',
+  'arabuluculuk': 'Tarafların doğrudan anlaşamadığı durumda üçüncü bir aktörün görüşmeleri kolaylaştırması.',
+  'ateşkes': 'Çatışan tarafların belirli bir süre veya bölgede silahlı eylemi durdurmayı kabul ettiği anlaşma; kalıcı barış değildir.',
+  'insani koridor': 'Sivillerin ve yardım malzemelerinin çatışma bölgesinden güvenle geçebilmesi için açılan geçici yol.',
+  'nükleer eşik': 'Bir devletin nükleer silah üretme kapasitesine yaklaştığı kabul edilen teknik ve siyasi sınır.',
+  'silahlanma yarışı': 'Rakip devletlerin birbirini geçmek için askeri kapasitesini sürekli artırması.',
+  'ikincil yaptırım': 'Yaptırım uygulanan ülkeyle iş yapan üçüncü ülke şirket veya kişilerine uygulanan ek cezalar.',
+  'mülteci akını': 'Savaş, zulüm veya ekonomik çöküş nedeniyle çok sayıda kişinin sınır ötesine geçmesi.',
+  'enerji koridoru': 'Petrol ve doğal gazın üreticiden tüketiciye taşındığı boru hattı, liman ve deniz yolu güzergâhı.',
+
+  // Ekonomi ve finans
   'enflasyon': 'Mal ve hizmetlerin genel fiyat düzeyindeki sürekli artış ve buna bağlı olarak ulusal para biriminin alım gücündeki düşüş.',
+  'dezenflasyon': 'Enflasyon oranının düşmesi; fiyatların artmaya devam ettiği ama artış hızının azaldığı dönem.',
+  'deflasyon': 'Genel fiyat düzeyinin sürekli düşmesi; harcamaların ertelenmesi ve üretimin daralması riskini taşır.',
+  'stagflasyon': 'Yüksek enflasyon ile durgunluk ve işsizliğin aynı anda görüldüğü durum.',
+  'parasal sıkılaşma': 'Merkez bankalarının enflasyonu dizginlemek amacıyla faiz oranlarını yükseltmesi ve piyasadaki para arzını daraltması politikası.',
+  'parasal genişleme': 'Merkez bankasının faizleri düşürüp piyasaya para sürmesi; ekonomiyi canlandırmak için kullanılır.',
+  'politika faizi': 'Merkez bankasının kısa vadeli faizleri yönlendirmek için belirlediği temel faiz oranı.',
+  'faiz koridoru': 'Merkez bankasının gecelik borç verme ve borçlanma faizleri arasında tanımladığı bant.',
+  'cari açık': 'Bir ülkenin dış ticaret, hizmet ve gelir dengesinin toplamında oluşan açık; dış borçlanma ihtiyacını artırır.',
+  'dış ticaret açığı': 'İthalatın ihracattan fazla olması nedeniyle oluşan fark.',
+  'bütçe açığı': 'Kamu harcamalarının kamu gelirlerini aşması.',
+  'mali konsolidasyon': 'Kamu açıklarını vergi artışı ve harcama kısıtıyla azaltma politikası.',
+  'sıcak para': 'Yüksek getiri için kısa vadede giren, koşullar bozulunca hızla çıkan yabancı sermaye.',
+  'doğrudan yabancı yatırım': 'Fabrika, şirket veya uzun vadeli ortaklık biçiminde ülkeye gelen, kolay çıkmayan yabancı sermaye.',
+  'swap anlaşması': 'İki merkez bankasının kendi para birimlerini belirli bir süre için karşılıklı olarak değiştirmesi; döviz likiditesi sağlar.',
+  'rezerv para': 'Uluslararası ticarette ve merkez bankası rezervlerinde kullanılan, güvenilen para birimi (ör. dolar, euro).',
+  'kur şoku': 'Döviz kurunun kısa sürede çok hızlı yükselmesi; ithalat fiyatlarını ve borç ödemelerini ağırlaştırır.',
+  'dış borç çevirme': 'Vadesi gelen dış borcun yeni borçlanmayla ödenmesi.',
+  'kredi notu': 'Uluslararası derecelendirme kuruluşlarının bir ülkenin borcunu ödeme gücüne verdiği not; borçlanma maliyetini belirler.',
+  'yaptırım': 'Uluslararası hukuka aykırı davranan veya stratejik tehdit oluşturan bir devlete uygulanan ticari, mali ve diplomatik kısıtlamalar bütünü.',
+  'tarife': 'İthal edilen ürünlere uygulanan gümrük vergisi; yerli üretimi korumak ya da baskı kurmak için kullanılır.',
+  'arz güvenliği': 'Enerji ve gıda gibi temel girdilerin kesintisiz ve uygun fiyatla bulunabilmesi.',
+  'tahvil': 'Devletin ya da şirketin borçlanmak için çıkardığı, faiz getiren menkul kıymet.',
+  'risk primi': 'Bir ülkenin borçlanma faizinin güvenli kabul edilen ülkelere göre ne kadar yüksek olduğunu gösteren fark.',
 };
+
+// Uzun terimler önce aranır: "çok taraflılık" tek başına "taraflılık"a bölünmesin.
+const KAVRAM_ANAHTARLARI = Object.keys(KAVRAM_SOZLUGU).sort((a, b) => b.length - a.length);
 
 const SERIF = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
 const SAYFA_BOYUTU = 25;
@@ -286,9 +341,12 @@ export default function PerspektifGazete() {
   const [kayitlarMap, setKayitlarMap] = useState({});
   const [arsivHaberler, setArsivHaberler] = useState([]);
   const [aktifNot, setAktifNot] = useState('');
-  const [aktifAlinti, setAktifAlinti] = useState('');
-  const [aktifHerkeseAcik, setAktifHerkeseAcik] = useState(false);
   const [aktifKlasor, setAktifKlasor] = useState('Genel');
+  const [acikPanel, setAcikPanel] = useState(null);
+  const [kopyalandi, setKopyalandi] = useState(false);
+  const [duyuru, setDuyuru] = useState('');
+  const [sozlukAcik, setSozlukAcik] = useState(false);
+  const [sozlukArama, setSozlukArama] = useState('');
   const [yeniKlasorInputAcik, setYeniKlasorInputAcik] = useState(false);
   const [yeniKlasorAdi, setYeniKlasorAdi] = useState('');
   const [notKaydediliyor, setNotKaydediliyor] = useState(false);
@@ -1083,8 +1141,10 @@ export default function PerspektifGazete() {
 
   function kavramliMetinRender(metin) {
     if (!metin) return null;
-    const terimler = Object.keys(KAVRAM_SOZLUGU);
-    const regex = new RegExp(`(?<![\\p{L}\\p{N}])(${terimler.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+    const regex = new RegExp(
+      `(?<![\\p{L}\\p{N}])(${KAVRAM_ANAHTARLARI.join('|')})(?![\\p{L}\\p{N}])`,
+      'giu'
+    );
     const parcalar = metin.split(regex);
 
     return parcalar.map((parca, idx) => {
@@ -1495,6 +1555,14 @@ export default function PerspektifGazete() {
       }
       const { data: wData } = await supabase.from('haftalik_analiz').select('*').order('created_at', { ascending: false }).limit(1);
       if (wData?.at(0)) setHaftalik(wData.at(0));
+
+      // Site duyurusu: yönetim panelinden yazılır. Tablo yoksa sessizce atlanır.
+      const { data: duyuruVeri } = await supabase
+        .from('site_ayarlari')
+        .select('deger')
+        .eq('anahtar', 'duyuru')
+        .maybeSingle();
+      if (duyuruVeri?.deger) setDuyuru(duyuruVeri.deger);
     } catch (e) { console.error(e); }
     setYukleniyor(false);
   }
@@ -1555,9 +1623,9 @@ export default function PerspektifGazete() {
       window.history.replaceState(null, '', `/haber/${h.id}`);
     }
     setAktifNot(kayitlarMap[h.id]?.kisisel_not || '');
-    setAktifAlinti(kayitlarMap[h.id]?.alinti_metni || '');
-    setAktifHerkeseAcik(Boolean(kayitlarMap[h.id]?.herkese_acik));
     setAktifKlasor(kayitlarMap[h.id]?.klasor || 'Genel');
+    setAcikPanel(null);
+    setKopyalandi(false);
     setYeniKlasorInputAcik(false);
     setYeniKlasorAdi('');
     setAktifYorumlar([]);
@@ -1589,8 +1657,37 @@ export default function PerspektifGazete() {
         .eq('herkese_acik', true)
         .order('updated_at', { ascending: false }),
     ]);
-    if (yData) setAktifYorumlar(yData);
-    if (serhData) setAktifUzmanSerhleri(serhData);
+    // Yazar onayı ve unvanı profil tablosundan gelir: mavi tik bu bilgiyle çizilir.
+    const yazarIdleri = [
+      ...new Set([...(yData || []).map((y) => y.user_id), ...(serhData || []).map((s) => s.user_id)]),
+    ].filter(Boolean);
+    let profilHaritasi = new Map();
+    if (yazarIdleri.length > 0) {
+      const { data: yazarProfilleri } = await supabase
+        .from('profiller')
+        .select('id, onayli, unvan, avatar_url')
+        .in('id', yazarIdleri);
+      profilHaritasi = new Map((yazarProfilleri || []).map((p) => [p.id, p]));
+    }
+
+    if (yData) {
+      setAktifYorumlar(
+        yData.map((y) => ({ ...y, yazar_onayli: Boolean(profilHaritasi.get(y.user_id)?.onayli) }))
+      );
+    }
+    if (serhData) {
+      // Onaysız hesapların eski şerhleri gösterilmez: yayın kapısı burada da tutulur.
+      setAktifUzmanSerhleri(
+        serhData
+          .filter((s) => Boolean(profilHaritasi.get(s.user_id)?.onayli))
+          .map((s) => ({
+            ...s,
+            onayli: true,
+            yazar_unvan: s.yazar_unvan || profilHaritasi.get(s.user_id)?.unvan || '',
+            yazar_avatar: profilHaritasi.get(s.user_id)?.avatar_url || null,
+          }))
+      );
+    }
 
     if (!okunanlar.includes(h.id)) {
       const yeni = [...okunanlar, h.id].slice(-400);
@@ -1643,6 +1740,36 @@ export default function PerspektifGazete() {
     cekmeRef.current = null;
     setCekmeY(0);
     if (mesafe > 110) haberiKapat();
+  }
+
+  // Paylaş düğmesi: haberin kalıcı adresini panoya kopyalar.
+  async function baglantiKopyala() {
+    if (typeof window === 'undefined' || !detay?.id) return;
+    const adres = `${window.location.origin}/haber/${detay.id}`;
+
+    async function panoyaYaz(metin) {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(metin);
+        return;
+      }
+      const alan = document.createElement('textarea');
+      alan.value = metin;
+      alan.setAttribute('readonly', '');
+      alan.style.position = 'fixed';
+      alan.style.opacity = '0';
+      document.body.appendChild(alan);
+      alan.select();
+      document.execCommand('copy');
+      document.body.removeChild(alan);
+    }
+
+    try {
+      await panoyaYaz(adres);
+      setKopyalandi(true);
+      setTimeout(() => setKopyalandi(false), 2200);
+    } catch {
+      uyari('Bağlantı kopyalanamadı. Adres çubuğundaki adresi kullanın.');
+    }
   }
 
   function haberiKapat() {
@@ -1842,8 +1969,8 @@ export default function PerspektifGazete() {
         kayitli: true,
         okundu: true,
         kisisel_not: aktifNot,
-        alinti_metni: aktifAlinti,
-        herkese_acik: aktifHerkeseAcik,
+        alinti_metni: mevcut.alinti_metni || '',
+        herkese_acik: Boolean(mevcut.herkese_acik),
         klasor: temizKlasor,
         updated_at: new Date().toISOString(),
       },
@@ -1857,8 +1984,6 @@ export default function PerspektifGazete() {
           ...mevcut,
           kayitli: true,
           kisisel_not: aktifNot,
-          alinti_metni: aktifAlinti,
-          herkese_acik: aktifHerkeseAcik,
           klasor: temizKlasor,
           klasor_adi: temizKlasor,
         },
@@ -1870,11 +1995,16 @@ export default function PerspektifGazete() {
     }
   }
 
-  async function notuKaydet() {
+  // tur: 'not' kişisel notu kaydeder, 'serh' uzman şerhini yayınlar.
+  async function notuKaydet(tur = 'not') {
     if (!kullanici || !detay) return;
+    if (tur === 'serh' && !aktifNot.trim()) {
+      uyari('Yayınlamak için önce şerh metnini yazın.');
+      return;
+    }
     setNotKaydediliyor(true);
     const mevcut = kayitlarMap[detay.id] || { kayitli: false, okundu: true, klasor: 'Genel' };
-    const yeniKayitli = aktifNot.trim().length > 0 || aktifAlinti.trim().length > 0 ? true : mevcut.kayitli;
+    const yeniKayitli = aktifNot.trim().length > 0 ? true : mevcut.kayitli;
     const hedefKlasor = aktifKlasor || mevcut.klasor || 'Genel';
     const akademisyenMi = akademisyenMiKontrol(kullaniciProfil);
     const izinliUnvanlar = meslekUnvanlari(kullaniciProfil?.meslek);
@@ -1882,8 +2012,10 @@ export default function PerspektifGazete() {
       kullaniciProfil?.unvan && izinliUnvanlar.includes(kullaniciProfil.unvan)
         ? kullaniciProfil.unvan
         : '';
-    // Uzman şerhi yalnızca akademisyen kimliğiyle yayınlanabilir.
-    const yayinla = aktifHerkeseAcik && akademisyenMi;
+    // Uzman şerhi iki koşula bağlıdır: akademik kimlik ve yönetici onayı.
+    const onayliMi = Boolean(kullaniciProfil?.onayli);
+    const yayinla =
+      akademisyenMi && onayliMi && (tur === 'serh' || Boolean(mevcut.herkese_acik));
 
     const yazarUnvanBilgi =
       (guvenliUnvan && guvenliUnvan !== 'Belirtmek İstemiyorum' ? guvenliUnvan : '') ||
@@ -1896,7 +2028,7 @@ export default function PerspektifGazete() {
       kayitli: yeniKayitli,
       okundu: true,
       kisisel_not: aktifNot,
-      alinti_metni: aktifAlinti,
+      alinti_metni: mevcut.alinti_metni || '',
       herkese_acik: yayinla,
       yazar_adi: kullaniciAdSoyad || kullanici.email?.split('@').at(0),
       yazar_unvan: yazarUnvanBilgi,
@@ -1925,8 +2057,7 @@ export default function PerspektifGazete() {
         haber_id: detay.id,
         kayitli: yeniKayitli,
         kisisel_not: aktifNot,
-        alinti_metni: aktifAlinti,
-        herkese_acik: aktifHerkeseAcik,
+        herkese_acik: yayinla,
         klasor: hedefKlasor,
         klasor_adi: hedefKlasor,
       },
@@ -1938,14 +2069,13 @@ export default function PerspektifGazete() {
 
     // Şerh yeni yayınlandıysa ya da yayındaki metni değiştiyse takipçilere
     // push gönder; sonucu kullanıcıya açıkça söyle.
-    const icerikDegisti =
-      (mevcut.kisisel_not || '') !== aktifNot || (mevcut.alinti_metni || '') !== aktifAlinti;
+    const icerikDegisti = (mevcut.kisisel_not || '') !== aktifNot;
     let bildirimNotu = '';
 
     if (
       yayinla &&
       (!mevcut.herkese_acik || icerikDegisti) &&
-      (aktifNot.trim() || aktifAlinti.trim())
+      aktifNot.trim()
     ) {
       try {
         const basliklar = await yetkiBasligi();
@@ -1974,13 +2104,13 @@ export default function PerspektifGazete() {
       }
     }
 
-    if (yayinla && (aktifNot.trim() || aktifAlinti.trim())) {
+    if (yayinla && aktifNot.trim()) {
       setAktifUzmanSerhleri((prev) => [
         {
           id: guncelKayit?.id || `${kullanici.id}-${detay.id}`,
           user_id: kullanici.id,
           kisisel_not: aktifNot,
-          alinti_metni: aktifAlinti,
+          onayli: true,
           yazar_adi: kayitVerisi.yazar_adi,
           yazar_unvan: kayitVerisi.yazar_unvan,
           yazar_uzmanlik: kayitVerisi.yazar_uzmanlik,
@@ -1988,15 +2118,18 @@ export default function PerspektifGazete() {
         },
         ...prev.filter((s) => s.user_id !== kullanici.id),
       ]);
-      uyari('Uzman şerhiniz yayınlandı ve öğrencilerinize açıldı.' + bildirimNotu);
+      uyari('Uzman şerhiniz yayınlandı.' + bildirimNotu);
     } else {
-      setAktifUzmanSerhleri((prev) => prev.filter((s) => s.user_id !== kullanici.id));
-      uyari(
-        aktifHerkeseAcik && !akademisyenMi
-          ? 'Uzman şerhi yalnızca akademisyen kimliğiyle yayınlanabilir; notunuz kaydedildi.'
-          : 'Araştırma notunuz kaydedildi.'
-      );
+      if (tur === 'serh' && !onayliMi) {
+        uyari(
+          'Şerh yayınlanmadı: hesabınız onaylı uzman değil. Metin kişisel notunuz olarak kaydedildi.'
+        );
+      } else {
+        setAktifUzmanSerhleri((prev) => prev.filter((s) => s.user_id !== kullanici.id));
+        uyari('Araştırma notunuz kişisel dosyanıza kaydedildi.');
+      }
     }
+    if (tur === 'serh') setAcikPanel(null);
   }
 
   // Yayınlanmış uzman şerhini kamuya kapatır (kişisel not korunur).
@@ -2214,7 +2347,7 @@ export default function PerspektifGazete() {
     { id: 'analiz', ad: '01. Analiz & Arka Plan' },
     ...(perspektifVar ? [{ id: 'perspektif', ad: '02. Çoklu Perspektif' }] : []),
     { id: 'etki', ad: `${perspektifVar ? '03' : '02'}. Somut Etki & Öngörü` },
-    { id: 'notlar', ad: `${perspektifVar ? '04' : '03'}. Notlar & Şerhler (${aktifUzmanSerhleri.length + aktifYorumlar.length})` },
+    { id: 'notlar', ad: `${perspektifVar ? '04' : '03'}. Katkı & Tartışma (${aktifUzmanSerhleri.length + aktifYorumlar.length})` },
   ];
 
   const brifingKarti = (
@@ -2468,6 +2601,19 @@ export default function PerspektifGazete() {
                         <Bookmark className="w-3.5 h-3.5 shrink-0" />
                         Profil &amp; Dosya Yönetimi
                       </button>
+                      {kullaniciProfil?.rol === 'admin' && (
+                        <a
+                          href="/yonetim"
+                          role="menuitem"
+                          onClick={() => setHesapMenuAcik(false)}
+                          className={`flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-semibold transition ${
+                            karanlik ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                          Yönetim Paneli
+                        </a>
+                      )}
                       <button
                         type="button"
                         role="menuitem"
@@ -2541,6 +2687,15 @@ export default function PerspektifGazete() {
                     >
                       {bildirimAktif ? <BellRing className="w-3.5 h-3.5 shrink-0 text-blue-500" /> : <Bell className="w-3.5 h-3.5 shrink-0" />}
                       {bildirimAktif ? 'Bildirimler Açık' : 'Bildirimleri Aç'}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setDahaFazlaAcik(false); setSozlukAcik(true); }}
+                      className="flex w-full items-center gap-2.5 border-t border-[var(--p-line)] px-3.5 py-2.5 text-left text-xs font-semibold text-[var(--p-ink)] transition hover:bg-slate-500/10"
+                    >
+                      <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                      Kavram Sözlüğü
                     </button>
                   </div>
                 </>
@@ -2631,6 +2786,15 @@ export default function PerspektifGazete() {
                 {bildirimIslemde ? 'Kapatılıyor...' : 'Bildirimleri Kapat'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {duyuru && (
+        <div className="mx-auto mt-3 max-w-7xl px-3 sm:px-4">
+          <div className="flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-xs2 leading-relaxed text-[var(--p-ink)]">
+            <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <span>{duyuru}</span>
           </div>
         </div>
       )}
@@ -3986,9 +4150,30 @@ export default function PerspektifGazete() {
                   )}
                 </div>
 
-                <h2 style={SERIF} className="mb-4 text-xl font-bold leading-[1.25] sm:text-[28px]">
-                  {detay.baslik}
-                </h2>
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <h2 style={SERIF} className="min-w-0 text-xl font-bold leading-[1.25] sm:text-[28px]">
+                    {detay.baslik}
+                  </h2>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <button
+                      type="button"
+                      onClick={baglantiKopyala}
+                      title="Haber bağlantısını kopyala"
+                      aria-label="Haber bağlantısını kopyala"
+                      className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+                        kopyalandi
+                          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500'
+                          : 'border-[var(--p-line)] text-[var(--p-ink-soft)] hover:bg-slate-500/10 hover:text-[var(--p-ink)]'
+                      }`}
+                    >
+                      {kopyalandi ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
+                      <span className="hidden sm:inline">{kopyalandi ? 'Kopyalandı' : 'Paylaş'}</span>
+                    </button>
+                    {kopyalandi && (
+                      <span className="text-2xs font-semibold text-emerald-500 sm:hidden">Kopyalandı</span>
+                    )}
+                  </div>
+                </div>
 
                 <div className="-mb-px flex items-center gap-1 overflow-x-auto no-scrollbar">
                   {cekmeceSekmeleri.map((tab) => (
@@ -4036,7 +4221,7 @@ export default function PerspektifGazete() {
                   }`}
                 >
                   <span className="text-2xs font-bold uppercase tracking-widest text-slate-400 block mb-1">
-                    NET BİLGİ / ÖZET
+                    NE OLDU? — KISA ÖZET
                   </span>
                   <p style={SERIF} className={`text-base2 italic leading-relaxed text-[var(--p-ink)]`}>
                     {detay.net_bilgi}
@@ -4058,7 +4243,16 @@ export default function PerspektifGazete() {
                         <BookOpen className="w-3.5 h-3.5" />
                         <span>Kavram Sözlüğü: {seciliKavram.terim}</span>
                       </span>
-                      <button onClick={() => setSeciliKavram(null)} className="font-bold">✕</button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSozlukAcik(true)}
+                          className="text-2xs font-bold underline underline-offset-2"
+                        >
+                          Tüm sözlük ({KAVRAM_ANAHTARLARI.length})
+                        </button>
+                        <button onClick={() => setSeciliKavram(null)} aria-label="Tanımı kapat" className="font-bold">✕</button>
+                      </div>
                     </div>
                     <p className={`leading-relaxed ${karanlik ? 'text-slate-200' : 'text-slate-700'}`}>{seciliKavram.aciklama}</p>
                   </div>
@@ -4069,7 +4263,7 @@ export default function PerspektifGazete() {
                     {detay.arka_plan.split('\n\n').map((paragraf, idx) => {
                       const temiz = paragraf.trim();
                       return (
-                        <p key={idx}>
+                        <p key={idx} className={idx === 0 ? 'ilk-harf' : undefined}>
                           {kavramliMetinRender(temiz)}
                         </p>
                       );
@@ -4080,7 +4274,7 @@ export default function PerspektifGazete() {
                 {detay.olasi_etkiler?.length > 0 && (
                   <div className="pt-2">
                     <span className="text-2xs font-bold uppercase tracking-widest text-slate-400 block mb-2">
-                      STRATEJİK YANSIMALAR
+                      OLASI SONUÇLAR — BU NE DEMEK?
                     </span>
                     <ul className={`space-y-1.5 text-sm2 leading-relaxed text-[var(--p-ink-soft)]`}>
                       {detay.olasi_etkiler.map((e, i) => (
@@ -4096,7 +4290,7 @@ export default function PerspektifGazete() {
                 {detay.kilit_aktorler?.length > 0 && (
                   <div className="pt-2">
                     <span className="text-2xs font-bold uppercase tracking-widest text-slate-400 block mb-2">
-                      KİLİT AKTÖRLER (İSTİHBARAT KARTINI AÇMAK İÇİN TIKLAYIN)
+                      KİLİT AKTÖRLER — KARTA TIKLAYIN
                     </span>
                     <div className="flex flex-wrap gap-2">
                       {detay.kilit_aktorler.slice(0, 5).map((a, i) => {
@@ -4142,10 +4336,14 @@ export default function PerspektifGazete() {
                     </span>
                     <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
                   </div>
+                  <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]">
+                    Aynı haberin farklı bloklardan nasıl göründüğünü anlatır. Kör nokta kartı,
+                    arkasındaki yumuşak renk lekeleriyle öne çıkar.
+                  </p>
 
                   {detay.karsit_tezler.kor_nokta && (
                     <div
-                      className={`rounded-2xl p-5 sm:p-6 space-y-2.5 border ${
+                      className={`arka-blur rounded-2xl border p-5 space-y-2.5 sm:p-6 ${
                         karanlik ? 'bg-[#181D27] border-amber-500/30 text-white' : 'bg-slate-900 border-slate-900 text-white'
                       }`}
                     >
@@ -4153,7 +4351,7 @@ export default function PerspektifGazete() {
                         <EyeOff className="w-4 h-4" />
                         <span>MEDYANIN KÖR NOKTASI — PERDE ARKASI</span>
                       </span>
-                      <p style={SERIF} className="text-base2 sm:text-base text-slate-100 leading-relaxed">
+                      <p style={SERIF} className="text-base2 leading-relaxed text-slate-100">
                         {detay.karsit_tezler.kor_nokta}
                       </p>
                     </div>
@@ -4207,6 +4405,10 @@ export default function PerspektifGazete() {
                   </span>
                   <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
                 </div>
+                <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]">
+                  Bu bölüm haberin Türkiye'ye, piyasalara ve günlük hayata ne yapacağını sade dille
+                  anlatır. Sonraki 30 gün için tek bir öngörü verir.
+                </p>
 
                 {detay.somut_etki && (detay.somut_etki.turkiye_etkisi || detay.somut_etki.cuzdan_etkisi) && (
                   <>
@@ -4282,7 +4484,7 @@ export default function PerspektifGazete() {
 
                 {detay.ongoruler?.tahmin && (
                   <div
-                    className={`p-5 rounded-2xl border space-y-4 ${
+                    className={`arka-blur space-y-4 rounded-2xl border p-5 ${
                       karanlik ? 'bg-[#1A1916] border-amber-500/35' : 'bg-[#FFFDF9] border-amber-300/90'
                     }`}
                   >
@@ -4393,311 +4595,483 @@ export default function PerspektifGazete() {
                     {perspektifVar ? '04' : '03'}
                   </span>
                   <span className={`text-xs font-bold uppercase tracking-widest ${karanlik ? 'text-slate-200' : 'text-slate-900'}`}>
-                    Araştırma Notu, Uzman Şerhleri & Tartışma
+                    Katkı, Şerh & Tartışma
                   </span>
                   <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
                 </div>
 
-                <div
-                  className={`p-5 rounded-2xl border space-y-3 ${
-                    karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/90'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-2xs font-bold uppercase tracking-widest text-slate-400">
-                      KİŞİSEL ARAŞTIRMA NOTU & KLASÖR
+                <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]">
+                  Aşağıdaki düğmeler haberin altında açılır. Kişisel notunuz yalnızca sizde kalır;
+                  uzman şerhi ve değerlendirmeler diğer okuyuculara görünür.
+                </p>
+
+                {/* Katkı düğmeleri: her biri tıklanınca kendi panelini açar. */}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <button
+                    type="button"
+                    onClick={() => setAcikPanel(acikPanel === 'not' ? null : 'not')}
+                    aria-expanded={acikPanel === 'not'}
+                    className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-left transition ${
+                      acikPanel === 'not'
+                        ? 'border-[var(--p-secili-bg)] bg-[var(--p-surface-2)]'
+                        : 'border-[var(--p-line)] bg-[var(--p-surface)] hover:bg-[var(--p-surface-2)]'
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <PenLine className="h-4 w-4 shrink-0 text-[var(--p-ink-soft)]" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-xs font-bold">Araştırma Notu</span>
+                        <span className="block truncate text-2xs text-[var(--p-ink-soft)]">
+                          Yalnızca siz görürsünüz
+                        </span>
+                      </span>
                     </span>
-                    {kullanici && (
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 shrink-0 text-[var(--p-ink-soft)] transition-transform ${
+                        acikPanel === 'not' ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {akademisyenMiKontrol(kullaniciProfil) && (
+                    <button
+                      type="button"
+                      onClick={() => setAcikPanel(acikPanel === 'serh' ? null : 'serh')}
+                      aria-expanded={acikPanel === 'serh'}
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-left transition ${
+                        acikPanel === 'serh'
+                          ? 'border-[var(--p-secili-bg)] bg-[var(--p-surface-2)]'
+                          : 'border-[var(--p-line)] bg-[var(--p-surface)] hover:bg-[var(--p-surface-2)]'
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <GraduationCap className="h-4 w-4 shrink-0 text-amber-500" />
+                        <span className="min-w-0">
+                          <span className="flex items-center gap-1 truncate text-xs font-bold">
+                            Uzman Şerhi
+                            {kullaniciProfil?.onayli && (
+                              <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+                            )}
+                          </span>
+                          <span className="block truncate text-2xs text-[var(--p-ink-soft)]">
+                            {kullaniciProfil?.onayli ? 'Onaylı uzman' : 'Onay bekliyor'}
+                          </span>
+                        </span>
+                      </span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 shrink-0 text-[var(--p-ink-soft)] transition-transform ${
+                          acikPanel === 'serh' ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setAcikPanel(acikPanel === 'yorum' ? null : 'yorum')}
+                    aria-expanded={acikPanel === 'yorum'}
+                    className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-left transition ${
+                      acikPanel === 'yorum'
+                        ? 'border-[var(--p-secili-bg)] bg-[var(--p-surface-2)]'
+                        : 'border-[var(--p-line)] bg-[var(--p-surface)] hover:bg-[var(--p-surface-2)]'
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <MessageSquare className="h-4 w-4 shrink-0 text-[var(--p-ink-soft)]" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-xs font-bold">Değerlendirmeler</span>
+                        <span className="block truncate text-2xs text-[var(--p-ink-soft)]">
+                          {aktifYorumlar.length > 0
+                            ? `${aktifYorumlar.length} okuyucu yorumu`
+                            : 'İlk yorumu siz yazın'}
+                        </span>
+                      </span>
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 shrink-0 text-[var(--p-ink-soft)] transition-transform ${
+                        acikPanel === 'yorum' ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {acikPanel === 'not' && (
+                  <div
+                    className={`space-y-3 rounded-2xl border p-4 sm:p-5 ${
+                      karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/90'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-2xs font-bold uppercase tracking-widest text-slate-400">
+                        KİŞİSEL NOT & KLASÖR
+                      </span>
+                      {kullanici && (
+                        <div className="flex items-center gap-1.5">
+                          <Folder className={`h-3.5 w-3.5 ${karanlik ? 'text-blue-400' : 'text-blue-700'}`} />
+                          <select
+                            value={aktifKlasor}
+                            onChange={(e) => {
+                              if (e.target.value === '__yeni__') setYeniKlasorInputAcik(true);
+                              else klasorDegistir(e.target.value);
+                            }}
+                            aria-label="Klasör seç"
+                            className={`rounded-lg border px-2.5 py-1 text-xs font-bold focus:outline-none ${
+                              karanlik
+                                ? 'bg-[#12151C] border-slate-700 text-slate-200'
+                                : 'bg-white border-slate-200 text-slate-800'
+                            }`}
+                          >
+                            {dosyamKlasorleri.map((k) => (
+                              <option key={k} value={k}>{k}</option>
+                            ))}
+                            {!dosyamKlasorleri.includes(aktifKlasor) && (
+                              <option value={aktifKlasor}>{aktifKlasor}</option>
+                            )}
+                            <option value="__yeni__">+ Yeni Klasör...</option>
+                          </select>
+                        </div>
+                      )}
+                    </div>
+
+                    {kullanici && yeniKlasorInputAcik && (
                       <div className="flex items-center gap-1.5">
-                        <Folder className={`w-3.5 h-3.5 ${karanlik ? 'text-blue-400' : 'text-blue-700'}`} />
-                        <select
-                          value={aktifKlasor}
-                          onChange={(e) => {
-                            if (e.target.value === '__yeni__') {
-                              setYeniKlasorInputAcik(true);
-                            } else {
-                              klasorDegistir(e.target.value);
+                        <FolderPlus className="h-3.5 w-3.5 shrink-0 text-blue-500" />
+                        <input
+                          type="text"
+                          value={yeniKlasorAdi}
+                          onChange={(e) => setYeniKlasorAdi(e.target.value)}
+                          placeholder="Örn: Ortadoğu Krizi, Tez Kaynakları..."
+                          className={`flex-1 rounded-lg border px-2.5 py-1 text-xs focus:outline-none ${
+                            karanlik ? 'bg-[#12151C] border-slate-700 text-white' : 'bg-white border-slate-300'
+                          }`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (yeniKlasorAdi.trim()) {
+                              klasorDegistir(yeniKlasorAdi.trim());
+                              setYeniKlasorInputAcik(false);
+                              setYeniKlasorAdi('');
                             }
                           }}
-                          className={`text-xs font-bold border rounded-lg px-2.5 py-1 focus:outline-none ${
-                            karanlik ? 'bg-[#12151C] border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800'
-                          }`}
+                          className="rounded-lg bg-blue-700 px-2.5 py-1 text-xs2 font-bold text-white"
                         >
-                          {dosyamKlasorleri.map((k) => (
-                            <option key={k} value={k}>{k}</option>
-                          ))}
-                          {!dosyamKlasorleri.includes(aktifKlasor) && (
-                            <option value={aktifKlasor}>{aktifKlasor}</option>
-                          )}
-                          <option value="__yeni__">+ Yeni Klasör...</option>
-                        </select>
+                          Ekle
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setYeniKlasorInputAcik(false)}
+                          aria-label="Klasör eklemeyi kapat"
+                          className="px-1 text-xs text-slate-400"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    )}
+
+                    {kullanici ? (
+                      <>
+                        <textarea
+                          rows={4}
+                          value={aktifNot}
+                          onChange={(e) => setAktifNot(e.target.value)}
+                          placeholder="Bu analizle ilgili notunuzu, tez fikrinizi veya ders notunuzu buraya yazın..."
+                          className={`w-full rounded-xl border p-3 text-xs focus:outline-none sm:text-sm2 ${
+                            karanlik
+                              ? 'bg-[#12151C] border-slate-700 text-slate-100 focus:border-amber-400'
+                              : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
+                          }`}
+                        />
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-2xs text-slate-400">
+                            {aktifNot.trim().length > 0 ? `${aktifNot.trim().length} karakter` : 'Not boş'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => notuKaydet('not')}
+                            disabled={notKaydediliyor}
+                            className={`rounded-xl px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${
+                              karanlik
+                                ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                                : 'bg-slate-900 text-white hover:bg-slate-800'
+                            }`}
+                          >
+                            {notKaydediliyor ? 'Kaydediliyor...' : 'Notu Kaydet'}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <button
+                        onClick={() => setAuthModal(true)}
+                        className="text-xs text-slate-400 underline underline-offset-4 hover:text-amber-400"
+                      >
+                        Not almak ve klasörlemek için giriş yapın.
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {acikPanel === 'serh' && akademisyenMiKontrol(kullaniciProfil) && (
+                  <div
+                    className={`space-y-3 rounded-2xl border p-4 sm:p-5 ${
+                      karanlik ? 'bg-amber-500/5 border-amber-500/30' : 'bg-amber-50/70 border-amber-300/80'
+                    }`}
+                  >
+                    {kullaniciProfil?.onayli ? (
+                      <>
+                        <div className="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-widest text-sky-600">
+                          <BadgeCheck className="h-4 w-4" />
+                          <span>Onaylı uzman hesabı</span>
+                        </div>
+                        <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]">
+                          Yazdığınız metin; adınız, unvanınız ve mavi tik ile birlikte bu haberin
+                          altında yayınlanır. Kişisel notunuzla aynı metni kullanır.
+                        </p>
+                        <textarea
+                          rows={4}
+                          value={aktifNot}
+                          onChange={(e) => setAktifNot(e.target.value)}
+                          placeholder="Haberle ilgili akademik değerlendirmenizi yazın..."
+                          className={`w-full rounded-xl border p-3 text-xs focus:outline-none sm:text-sm2 ${
+                            karanlik
+                              ? 'bg-[#12151C] border-slate-700 text-slate-100 focus:border-amber-400'
+                              : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
+                          }`}
+                        />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 text-2xs text-[var(--p-ink-soft)]">
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            {kayitlarMap[detay.id]?.herkese_acik ? 'Şu an yayında' : 'Henüz yayınlanmadı'}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            {kayitlarMap[detay.id]?.herkese_acik && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  serhYayindanKaldir({
+                                    id: kayitlarMap[detay.id]?.id,
+                                    haber_id: detay.id,
+                                  })
+                                }
+                                className="rounded-xl border border-[var(--p-line)] px-3 py-2 text-xs font-bold transition hover:bg-rose-500/10 hover:text-rose-500"
+                              >
+                                Yayından Kaldır
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => notuKaydet('serh')}
+                              disabled={notKaydediliyor || !aktifNot.trim()}
+                              className={`rounded-xl px-4 py-2 text-xs font-bold transition disabled:opacity-40 ${
+                                karanlik
+                                  ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                                  : 'bg-slate-900 text-white hover:bg-slate-800'
+                              }`}
+                            >
+                              {notKaydediliyor ? 'Yayınlanıyor...' : 'Şerhi Yayınla'}
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-widest text-amber-600">
+                          <Lock className="h-3.5 w-3.5" />
+                          <span>Onay bekliyor</span>
+                        </div>
+                        <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]">
+                          Akademik kimliğiniz kayıtlı. Uzman şerhi yayınlamak için yönetici onayı
+                          gerekir. Onaylanan hesapların adının yanında mavi tik görünür.
+                        </p>
+                        <p className="text-2xs text-[var(--p-ink-soft)]">
+                          Bu sırada notlarınızı “Araştırma Notu” panelinden kaydedebilirsiniz.
+                        </p>
                       </div>
                     )}
                   </div>
+                )}
 
-                  {kullanici && yeniKlasorInputAcik && (
-                    <div className="flex items-center gap-1.5">
-                      <FolderPlus className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                      <input
-                        type="text"
-                        value={yeniKlasorAdi}
-                        onChange={(e) => setYeniKlasorAdi(e.target.value)}
-                        placeholder="Örn: Ortadoğu Krizi, Tez Kaynakları..."
-                        className={`flex-1 px-2.5 py-1 text-xs border rounded-lg focus:outline-none ${
-                          karanlik ? 'bg-[#12151C] border-slate-700 text-white' : 'bg-white border-slate-300'
-                        }`}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (yeniKlasorAdi.trim()) {
-                            klasorDegistir(yeniKlasorAdi.trim());
-                            setYeniKlasorInputAcik(false);
-                            setYeniKlasorAdi('');
-                          }
-                        }}
-                        className="px-2.5 py-1 bg-blue-700 text-white text-xs2 font-bold rounded-lg"
-                      >
-                        Ekle
-                      </button>
-                      <button type="button" onClick={() => setYeniKlasorInputAcik(false)} className="text-xs text-slate-400 px-1">✕</button>
-                    </div>
-                  )}
-
-                  {kullanici ? (
-                    <>
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs2 font-semibold text-slate-400">Haberden Alıntı (İsteğe bağlı)</span>
-                          {detay?.net_bilgi && (
-                            <button
-                              type="button"
-                              onClick={() => setAktifAlinti(detay.net_bilgi)}
-                              className="text-2xs text-amber-400 hover:underline"
-                            >
-                              + Özeti Alıntıla
-                            </button>
-                          )}
-                        </div>
-                        <input
-                          type="text"
-                          value={aktifAlinti}
-                          onChange={(e) => setAktifAlinti(e.target.value)}
-                          placeholder="Üzerine şerh düşmek istediğiniz cümleyi veya alıntıyı yapıştırın..."
-                          className={`w-full px-3 py-2 text-xs italic border rounded-xl focus:outline-none ${
-                            karanlik
-                              ? 'bg-[#12151C] border-slate-700 text-amber-200/90 focus:border-amber-400'
-                              : 'bg-white border-slate-200 text-slate-800 focus:border-slate-900'
-                          }`}
-                        />
-                      </div>
-
-                      <textarea
-                        rows={3}
-                        value={aktifNot}
-                        onChange={(e) => setAktifNot(e.target.value)}
-                        placeholder="Bu analizle ilgili akademik şerh, tez, makale veya ders notunuzu buraya yazın..."
-                        className={`w-full p-3 text-xs sm:text-sm2 border rounded-xl focus:outline-none ${
-                          karanlik
-                            ? 'bg-[#12151C] border-slate-700 text-slate-100 focus:border-amber-400'
-                            : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
-                        }`}
-                      />
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        {akademisyenMiKontrol(kullaniciProfil) ? (
-                          <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs">
-                            <input
-                              type="checkbox"
-                              checked={aktifHerkeseAcik}
-                              onChange={(e) => setAktifHerkeseAcik(e.target.checked)}
-                              className="rounded border-slate-600 text-amber-500 focus:ring-amber-500"
-                            />
-                            <span className={karanlik ? 'text-slate-300 font-medium' : 'text-slate-700 font-medium'}>
-                              🎓 Uzman Şerhi Olarak Yayınla (Öğrenciler ve takipçiler görebilsin)
-                            </span>
-                          </label>
-                        ) : (
-                          <span className={`text-2xs ${karanlik ? 'text-slate-500' : 'text-slate-400'}`}>
-                            🔒 Uzman şerhi yalnızca akademisyen kimliğiyle yayınlanabilir.
-                          </span>
-                        )}
-
-                        <button
-                          onClick={notuKaydet}
-                          disabled={notKaydediliyor}
-                          className={`px-4 py-2 text-xs font-bold rounded-xl transition ${
-                            karanlik ? 'bg-amber-400 text-slate-950 hover:bg-amber-300' : 'bg-slate-900 hover:bg-slate-800 text-white'
-                          }`}
-                        >
-                          {notKaydediliyor ? 'Kaydediliyor...' : aktifHerkeseAcik ? 'Şerhi Yayınla' : 'Notu Kaydet'}
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <button
-                      onClick={() => setAuthModal(true)}
-                      className="text-xs text-slate-400 hover:text-amber-400 underline underline-offset-4"
-                    >
-                      Bu habere özel not almak, şerh düşmek ve klasörlemek için giriş yapın.
-                    </button>
-                  )}
-                </div>
-
-                {aktifUzmanSerhleri.length > 0 && (
-                  <div className="space-y-3 pb-2">
-                    <span className="text-2xs font-bold uppercase tracking-widest text-amber-400 block">
-                      🎓 UZMAN & AKADEMİSYEN ŞERHLERİ ({aktifUzmanSerhleri.length})
-                    </span>
-                    <div className="space-y-2.5">
-                      {aktifUzmanSerhleri.map((serh) => {
-                        const takipEdiyor = takipEdilenIdler.includes(serh.user_id);
-                        return (
+                {acikPanel === 'yorum' && (
+                  <div
+                    className={`space-y-3 rounded-2xl border p-4 sm:p-5 ${
+                      karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-white border-slate-200/90'
+                    }`}
+                  >
+                    {aktifYorumlar.length === 0 ? (
+                      <p className="py-1 text-xs text-slate-500">
+                        Henüz değerlendirme yapılmamış. İlk yorumu siz yazın.
+                      </p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {aktifYorumlar.map((y) => (
                           <div
-                            key={serh.id}
-                            className={`p-4 rounded-xl border space-y-2 ${
-                              karanlik
-                                ? 'bg-amber-500/5 border-amber-500/30'
-                                : 'bg-amber-50/70 border-amber-300/80'
+                            key={y.id}
+                            className={`space-y-1 rounded-xl border p-3.5 text-xs ${
+                              karanlik ? 'bg-[#12151C] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/80'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                {serh.yazar_unvan && (
-                                  <span className="px-2 py-0.5 rounded text-2xs font-bold bg-amber-500/20 text-amber-400">
-                                    {serh.yazar_unvan}
-                                  </span>
+                              <button
+                                type="button"
+                                onClick={() => setProfilModalId(y.user_id)}
+                                className="inline-flex items-center gap-1 font-bold hover:underline underline-offset-2"
+                              >
+                                {y.yazar_adi}
+                                {y.yazar_onayli && (
+                                  <BadgeCheck className="h-3.5 w-3.5 text-sky-500" title="Onaylı uzman" />
                                 )}
+                              </button>
+                              <div className="flex items-center gap-2 text-2xs text-slate-400">
+                                <span>
+                                  {new Date(y.created_at).toLocaleDateString('tr-TR', {
+                                    day: 'numeric',
+                                    month: 'short',
+                                  })}
+                                </span>
+                                {kullanici?.id === y.user_id && (
+                                  <button
+                                    onClick={() => yorumSil(y.id)}
+                                    title="Sil"
+                                    aria-label="Yorumu sil"
+                                    className="text-slate-400 hover:text-rose-500"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            <p className="leading-relaxed text-[var(--p-ink-soft)]">{y.yorum}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {kullanici ? (
+                      <form onSubmit={yorumEkle} className="flex gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={yeniYorum}
+                          onChange={(e) => setYeniYorum(e.target.value)}
+                          placeholder="Analiz hakkında görüşünüzü yazın..."
+                          className={`flex-1 rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none ${
+                            karanlik
+                              ? 'bg-[#181C25] border-slate-700 text-slate-100 focus:border-amber-400'
+                              : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
+                          }`}
+                        />
+                        <button
+                          type="submit"
+                          disabled={yorumGonderiliyor || !yeniYorum.trim()}
+                          className={`rounded-xl px-4 py-2.5 text-xs font-bold transition disabled:opacity-40 ${
+                            karanlik
+                              ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                              : 'bg-slate-900 text-white hover:bg-slate-800'
+                          }`}
+                        >
+                          Gönder
+                        </button>
+                      </form>
+                    ) : (
+                      <button
+                        onClick={() => setAuthModal(true)}
+                        className="text-xs text-slate-400 underline underline-offset-4 hover:text-amber-400"
+                      >
+                        Yorum yapmak ve beğenmek için giriş yapın.
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {aktifUzmanSerhleri.length > 0 && (
+                  <div className="space-y-2.5">
+                    <span className="inline-flex items-center gap-1.5 text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
+                      <GraduationCap className="h-3.5 w-3.5" />
+                      UZMAN ŞERHLERİ ({aktifUzmanSerhleri.length})
+                    </span>
+                    {aktifUzmanSerhleri.map((serh) => {
+                      const takipEdiyor = takipEdilenIdler.includes(serh.user_id);
+                      return (
+                        <div
+                          key={serh.id}
+                          className={`space-y-2 rounded-xl border p-4 ${
+                            karanlik
+                              ? 'bg-amber-500/5 border-amber-500/30'
+                              : 'bg-amber-50/70 border-amber-300/80'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => setProfilModalId(serh.user_id)}
-                                  className={`text-xs font-bold hover:underline underline-offset-2 ${karanlik ? 'text-white' : 'text-slate-900'}`}
+                                  className="text-xs font-bold hover:underline underline-offset-2"
                                 >
                                   {serh.yazar_adi || 'Uzman'}
                                 </button>
-                                {Array.isArray(serh.yazar_uzmanlik) && serh.yazar_uzmanlik.slice(0, 2).map((u) => (
-                                  <span key={u} className="text-2xs px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-300">
-                                    #{u}
+                                {serh.onayli && (
+                                  <BadgeCheck className="h-3.5 w-3.5 text-sky-500" title="Onaylı uzman" />
+                                )}
+                                {serh.yazar_unvan && (
+                                  <span className="rounded border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-2xs font-bold text-amber-600">
+                                    {serh.yazar_unvan}
                                   </span>
-                                ))}
+                                )}
                               </div>
+                              {Array.isArray(serh.yazar_uzmanlik) && serh.yazar_uzmanlik.length > 0 && (
+                                <div className="mt-1 flex flex-wrap gap-1">
+                                  {serh.yazar_uzmanlik.slice(0, 2).map((u) => (
+                                    <span
+                                      key={u}
+                                      className="rounded bg-slate-500/10 px-1.5 py-0.5 text-2xs text-[var(--p-ink-soft)]"
+                                    >
+                                      #{u}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
 
+                            <div className="flex shrink-0 items-center gap-1">
                               {kullanici?.id !== serh.user_id && (
                                 <button
                                   type="button"
                                   onClick={() => uzmanTakipDegistir(serh.user_id)}
-                                  className={`px-2.5 py-1 rounded-lg text-2xs font-bold transition ${
+                                  className={`rounded-lg px-2.5 py-1 text-2xs font-bold transition ${
                                     takipEdiyor
-                                      ? 'bg-slate-800 text-slate-300'
+                                      ? karanlik
+                                        ? 'bg-slate-800 text-slate-300'
+                                        : 'bg-slate-200 text-slate-700'
                                       : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
                                   }`}
                                 >
                                   {takipEdiyor ? 'Takip Ediliyor' : '+ Takip Et'}
                                 </button>
                               )}
-
                               {kullanici?.id === serh.user_id && (
                                 <button
                                   type="button"
                                   onClick={() => serhYayindanKaldir(serh)}
                                   title="Şerhi yayından kaldır"
-                                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400"
+                                  aria-label="Şerhi yayından kaldır"
+                                  className="rounded-lg p-1.5 text-slate-400 hover:text-rose-400"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <Trash2 className="h-3.5 w-3.5" />
                                 </button>
                               )}
                             </div>
-
-                            {serh.alinti_metni && (
-                              <blockquote className="border-l-2 border-amber-500 pl-3 py-1 text-xs italic opacity-90">
-                                "{serh.alinti_metni}"
-                              </blockquote>
-                            )}
-
-                            {serh.kisisel_not && (
-                              <p className={`text-xs sm:text-sm2 leading-relaxed ${karanlik ? 'text-slate-200' : 'text-slate-800'}`}>
-                                {serh.kisisel_not}
-                              </p>
-                            )}
                           </div>
-                        );
-                      })}
-                    </div>
+
+                          {serh.kisisel_not && (
+                            <p className={`text-xs leading-relaxed sm:text-sm2 ${karanlik ? 'text-slate-200' : 'text-slate-800'}`}>
+                              {serh.kisisel_not}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
-
-                <div className="space-y-3 pb-4">
-                  <span className="text-2xs font-bold uppercase tracking-widest text-slate-400 block">
-                    OKUYUCU DEĞERLENDİRMELERİ ({aktifYorumlar.length})
-                  </span>
-
-                  <div className="space-y-2.5">
-                    {aktifYorumlar.length === 0 ? (
-                      <p className="text-xs text-slate-500 py-1">Henüz değerlendirme yapılmamış. İlk yorumu siz ekleyin.</p>
-                    ) : (
-                      aktifYorumlar.map((y) => (
-                        <div
-                          key={y.id}
-                          className={`p-3.5 rounded-xl border text-xs space-y-1 ${
-                            karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-white border-slate-200/80'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <button
-                              type="button"
-                              onClick={() => setProfilModalId(y.user_id)}
-                              className={`font-bold hover:underline underline-offset-2 ${karanlik ? 'text-white' : 'text-slate-900'}`}
-                            >
-                              {y.yazar_adi}
-                            </button>
-                            <div className="flex items-center gap-2 text-2xs text-slate-400">
-                              <span>{new Date(y.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span>
-                              {kullanici?.id === y.user_id && (
-                                <button onClick={() => yorumSil(y.id)} title="Sil" className="text-slate-400 hover:text-rose-500">
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                          <p className={`leading-relaxed text-[var(--p-ink-soft)]`}>{y.yorum}</p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  {kullanici ? (
-                    <form onSubmit={yorumEkle} className="flex gap-2 pt-2">
-                      <input
-                        type="text"
-                        value={yeniYorum}
-                        onChange={(e) => setYeniYorum(e.target.value)}
-                        placeholder="Analiz hakkında görüşünüzü paylaşın..."
-                        className={`flex-1 px-3.5 py-2.5 text-xs border rounded-xl focus:outline-none ${
-                          karanlik
-                            ? 'bg-[#181C25] border-slate-700 text-slate-100 focus:border-amber-400'
-                            : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
-                        }`}
-                      />
-                      <button
-                        type="submit"
-                        disabled={yorumGonderiliyor || !yeniYorum.trim()}
-                        className={`px-4 py-2.5 text-xs font-bold rounded-xl transition disabled:opacity-40 ${
-                          karanlik ? 'bg-amber-400 text-slate-950 hover:bg-amber-300' : 'bg-slate-900 text-white hover:bg-slate-800'
-                        }`}
-                      >
-                        Gönder
-                      </button>
-                    </form>
-                  ) : (
-                    <button
-                      onClick={() => setAuthModal(true)}
-                      className="text-xs text-slate-400 hover:text-amber-400 underline underline-offset-4"
-                    >
-                      Yorum yapmak ve beğenmek için giriş yapın.
-                    </button>
-                  )}
-                </div>
-
                 {detay.kaynak_url && (
                   <div className={`pt-4 border-t flex justify-end border-[var(--p-line)]`}>
                     <a
@@ -4715,6 +5089,68 @@ export default function PerspektifGazete() {
                 )}
               </section>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {sozlukAcik && (
+        <div
+          onClick={() => setSozlukAcik(false)}
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/60 backdrop-blur-sm sm:items-center sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-label="Kavram sözlüğü"
+            className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-[var(--p-line)] bg-[var(--p-surface)] text-[var(--p-ink)] shadow-2xl sm:rounded-2xl"
+          >
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--p-line)] px-4 py-3">
+              <div className="flex items-center gap-2">
+                <BookOpen className="h-4 w-4 text-amber-500" />
+                <span style={SERIF} className="text-base font-bold">Kavram Sözlüğü</span>
+                <span className="text-2xs text-[var(--p-ink-soft)]">{KAVRAM_ANAHTARLARI.length} terim</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSozlukAcik(false)}
+                aria-label="Sözlüğü kapat"
+                className="rounded-lg p-1.5 text-[var(--p-ink-soft)] hover:bg-slate-500/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="shrink-0 px-4 pt-3">
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--p-line)] bg-[var(--p-surface-2)] px-3 py-2">
+                <Search className="h-3.5 w-3.5 text-[var(--p-ink-soft)]" />
+                <input
+                  type="search"
+                  value={sozlukArama}
+                  onChange={(e) => setSozlukArama(e.target.value)}
+                  placeholder="Terim ara..."
+                  className="w-full bg-transparent text-xs focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-2 overflow-y-auto px-4 py-3">
+              {KAVRAM_ANAHTARLARI
+                .filter((k) => {
+                  const q = sozlukArama.trim().toLocaleLowerCase('tr-TR');
+                  if (!q) return true;
+                  return (
+                    k.toLocaleLowerCase('tr-TR').includes(q) ||
+                    KAVRAM_SOZLUGU[k].toLocaleLowerCase('tr-TR').includes(q)
+                  );
+                })
+                .sort((a, b) => a.localeCompare(b, 'tr'))
+                .map((k) => (
+                  <div key={k} className="rounded-xl border border-[var(--p-line)] bg-[var(--p-surface-2)] px-3 py-2">
+                    <div className="text-xs font-bold capitalize">{k}</div>
+                    <p className="mt-0.5 text-xs leading-relaxed text-[var(--p-ink-soft)]">{KAVRAM_SOZLUGU[k]}</p>
+                  </div>
+                ))}
             </div>
           </div>
         </div>

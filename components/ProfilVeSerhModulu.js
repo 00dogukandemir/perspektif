@@ -66,6 +66,11 @@ export function akademisyenMiKontrol(profil) {
   return AKADEMIK_UNVANLAR.includes(profil.unvan);
 }
 
+/** Uzman şerhi yayınlayabilir mi? Akademik kimlik + yönetici onayı gerekir. */
+export function onayliUzmanMi(profil) {
+  return akademisyenMiKontrol(profil) && Boolean(profil?.onayli);
+}
+
 /** Seçilen mesleğe ait geçerli unvanlar. */
 export function meslekUnvanlari(meslek) {
   return MESLEK_UNVAN_HARITASI[meslek] || [];
@@ -806,6 +811,14 @@ export function KullaniciProfilModal({
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-bold bg-amber-400/15 text-amber-500 border border-amber-400/30">
                     <BadgeCheck className="w-3 h-3" />
                     {profilBilgi.unvan}
+                  </span>
+                )}
+                {profilBilgi?.onayli && akademisyen && (
+                  <span
+                    title="Onaylı uzman"
+                    className="inline-flex items-center gap-1 rounded-md bg-sky-500/15 px-2 py-0.5 text-2xs font-bold text-sky-500"
+                  >
+                    <BadgeCheck className="w-3.5 h-3.5" /> Onaylı Uzman
                   </span>
                 )}
                 {akademisyen && <GraduationCap className="w-4 h-4 text-amber-500" />}

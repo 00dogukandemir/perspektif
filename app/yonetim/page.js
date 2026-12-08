@@ -1,0 +1,381 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Check,
+  Loader2,
+  Megaphone,
+  Search,
+  ShieldCheck,
+  UserCog,
+  X,
+} from 'lucide-react';
+import { supabase, supabaseYapilandirildi } from '../../lib/supabase';
+
+const SERIF = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
+
+const ROL_ADI = { okuyucu: 'Okuyucu', uzman: 'Uzman', admin: 'Yönetici' };
+
+function tarihYaz(deger) {
+  if (!deger) return '—';
+  const d = new Date(deger);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+export default function YonetimSayfasi() {
+  const [durum, setDurum] = useState('yukleniyor'); // yukleniyor | yok | yetkisiz | hazir
+  const [hata, setHata] = useState('');
+  const [veri, setVeri] = useState(null);
+  const [arama, setArama] = useState('');
+  const [duyuru, setDuyuru] = useState('');
+  const [duyuruKaydediliyor, setDuyuruKaydediliyor] = useState(false);
+  const [islemdeId, setIslemdeId] = useState('');
+  const [bilgi, setBilgi] = useState('');
+
+  useEffect(() => {
+    let iptal = false;
+
+    (async () => {
+      if (!supabaseYapilandirildi) {
+        if (!iptal) setDurum('yok');
+        return;
+      }
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      if (!token) {
+        if (!iptal) setDurum('yetkisiz');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/yonetim', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.error || 'Yönetim verisi okunamadı.');
+        if (iptal) return;
+        setVeri(json);
+        setDuyuru(json.duyuru || '');
+        setDurum('hazir');
+      } catch (err) {
+        if (!iptal) {
+          setHata(err.message);
+          setDurum('yetkisiz');
+        }
+      }
+    })();
+
+    return () => {
+      iptal = true;
+    };
+  }, []);
+
+  async function tokenAl() {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    return session?.access_token || '';
+  }
+
+  async function guncelle(govde, basariMesaji) {
+    const token = await tokenAl();
+    const res = await fetch('/api/yonetim', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(govde),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'Güncelleme yapılamadı.');
+    return { json, mesaj: basariMesaji };
+  }
+
+  async function profilGuncelle(profil, alan, deger) {
+    setIslemdeId(profil.id);
+    setHata('');
+    try {
+      const { json, mesaj } = await guncelle(
+        { id: profil.id, [alan]: deger },
+        deger === false ? 'Onay kaldırıldı.' : 'Kayıt güncellendi.'
+      );
+      setVeri((onceki) => {
+        if (!onceki) return onceki;
+        const liste = onceki.profiller.map((p) => (p.id === profil.id ? { ...p, ...json.profil } : p));
+        return {
+          ...onceki,
+          profiller: liste,
+          istatistik: {
+            ...onceki.istatistik,
+            onayli: liste.filter((p) => p.onayli).length,
+            bekleyen: liste.filter((p) => !p.onayli && p.meslek === 'Akademisyen').length,
+          },
+        };
+      });
+      setBilgi(mesaj);
+      setTimeout(() => setBilgi(''), 2500);
+    } catch (err) {
+      setHata(err.message);
+    }
+    setIslemdeId('');
+  }
+
+  async function duyuruKaydet() {
+    setDuyuruKaydediliyor(true);
+    setHata('');
+    try {
+      const { mesaj } = await guncelle({ duyuru }, 'Duyuru güncellendi.');
+      setBilgi(mesaj);
+      setTimeout(() => setBilgi(''), 2500);
+    } catch (err) {
+      setHata(err.message);
+    }
+    setDuyuruKaydediliyor(false);
+  }
+
+  const liste = useMemo(() => {
+    const kaynak = veri?.profiller || [];
+    const q = arama.trim().toLocaleLowerCase('tr-TR');
+    if (!q) return kaynak;
+    return kaynak.filter((p) =>
+      `${p.ad_soyad || ''} ${p.unvan || ''} ${p.kurum || ''} ${p.meslek || ''}`
+        .toLocaleLowerCase('tr-TR')
+        .includes(q)
+    );
+  }, [veri, arama]);
+
+  const icerik = (() => {
+    if (durum === 'yukleniyor') {
+      return (
+        <div className="flex items-center gap-2 text-sm text-[var(--p-ink-soft)]">
+          <Loader2 className="h-4 w-4 animate-spin" /> Yükleniyor...
+        </div>
+      );
+    }
+
+    if (durum === 'yok') {
+      return (
+        <p className="text-sm text-[var(--p-ink-soft)]">
+          Supabase bağlantısı yapılandırılmamış. Yönetim paneli için Supabase anahtarları gerekir.
+        </p>
+      );
+    }
+
+    if (durum === 'yetkisiz') {
+      return (
+        <div className="space-y-2">
+          <p className="text-sm text-[var(--p-ink)]">
+            {hata || 'Bu alan yalnızca yöneticilere açıktır.'}
+          </p>
+          <p className="text-xs text-[var(--p-ink-soft)]">
+            Yönetici hesabıyla giriş yapın. İlk yöneticiyi atamak için supabase/yonetim.sql
+            dosyasındaki e-posta satırını kullanın.
+          </p>
+        </div>
+      );
+    }
+
+    const ist = veri?.istatistik || {};
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+          {[
+            { ad: 'Profil', deger: ist.profil },
+            { ad: 'Onaylı uzman', deger: ist.onayli },
+            { ad: 'Onay bekleyen', deger: ist.bekleyen },
+            { ad: 'Yayında şerh', deger: ist.serh },
+            { ad: 'Değerlendirme', deger: ist.yorum },
+          ].map((k) => (
+            <div
+              key={k.ad}
+              className="rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] px-3 py-2.5"
+            >
+              <div className="text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">
+                {k.ad}
+              </div>
+              <div className="mt-0.5 text-lg font-bold">{k.deger ?? 0}</div>
+            </div>
+          ))}
+        </div>
+
+        <section className="space-y-2 rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
+            <Megaphone className="h-3.5 w-3.5" /> Site duyurusu
+          </div>
+          <p className="text-xs text-[var(--p-ink-soft)]">
+            Bu metin ana sayfanın üstünde ince bir şerit olarak görünür. Boş bırakırsanız şerit kapanır.
+          </p>
+          <textarea
+            rows={2}
+            maxLength={280}
+            value={duyuru}
+            onChange={(e) => setDuyuru(e.target.value)}
+            placeholder="Örn: Yeni haftalık dosya Pazar 19:00'da yayında."
+            className="w-full rounded-xl border border-[var(--p-line)] bg-[var(--p-surface-2)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/40"
+          />
+          <div className="flex items-center justify-between">
+            <span className="text-2xs text-[var(--p-ink-soft)]">{duyuru.length}/280</span>
+            <button
+              type="button"
+              onClick={duyuruKaydet}
+              disabled={duyuruKaydediliyor}
+              className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-50"
+            >
+              {duyuruKaydediliyor ? 'Kaydediliyor...' : 'Duyuruyu Kaydet'}
+            </button>
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 style={SERIF} className="text-base font-bold">
+              Üyeler ve uzman onayı
+            </h2>
+            <div className="flex items-center gap-2 rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] px-2.5 py-1.5">
+              <Search className="h-3.5 w-3.5 text-[var(--p-ink-soft)]" />
+              <input
+                type="search"
+                value={arama}
+                onChange={(e) => setArama(e.target.value)}
+                placeholder="Ad, kurum veya unvan ara..."
+                className="w-48 bg-transparent text-xs focus:outline-none"
+              />
+              {arama && (
+                <button type="button" onClick={() => setArama('')} aria-label="Aramayı temizle">
+                  <X className="h-3.5 w-3.5 text-[var(--p-ink-soft)]" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-[var(--p-line)]">
+            {liste.length === 0 ? (
+              <p className="bg-[var(--p-surface)] px-4 py-6 text-center text-xs text-[var(--p-ink-soft)]">
+                Eşleşen profil yok.
+              </p>
+            ) : (
+              liste.map((p) => (
+                <div
+                  key={p.id}
+                  className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--p-line)] bg-[var(--p-surface)] px-4 py-3 last:border-b-0"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-bold">{p.ad_soyad || 'İsimsiz'}</span>
+                      {p.onayli && <BadgeCheck className="h-3.5 w-3.5 text-sky-500" />}
+                      {p.rol === 'admin' && (
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-400/15 px-1.5 py-0.5 text-2xs font-bold text-amber-600">
+                          <ShieldCheck className="h-3 w-3" /> Yönetici
+                        </span>
+                      )}
+                      {!p.onayli && p.meslek === 'Akademisyen' && (
+                        <span className="rounded bg-amber-400/15 px-1.5 py-0.5 text-2xs font-bold text-amber-600">
+                          Onay bekliyor
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-2xs text-[var(--p-ink-soft)]">
+                      {[p.unvan, p.kurum, p.meslek, tarihYaz(p.created_at)].filter(Boolean).join(' • ') || 'Bilgi yok'}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {p.onayli ? (
+                      <button
+                        type="button"
+                        onClick={() => profilGuncelle(p, 'onayli', false)}
+                        disabled={islemdeId === p.id}
+                        className="rounded-lg border border-[var(--p-line)] px-2.5 py-1.5 text-2xs font-bold transition hover:bg-rose-500/10 hover:text-rose-500 disabled:opacity-50"
+                      >
+                        Onayı Kaldır
+                      </button>
+                    ) : p.meslek === 'Akademisyen' ? (
+                      <button
+                        type="button"
+                        onClick={() => profilGuncelle(p, 'onayli', true)}
+                        disabled={islemdeId === p.id}
+                        className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1.5 text-2xs font-bold text-white transition hover:bg-sky-500 disabled:opacity-50"
+                      >
+                        <Check className="h-3 w-3" /> Onayla
+                      </button>
+                    ) : (
+                      <span className="px-1 text-2xs text-[var(--p-ink-soft)]">
+                        Akademik kimlik yok
+                      </span>
+                    )}
+                    {p.rol === 'admin' ? (
+                      <button
+                        type="button"
+                        onClick={() => profilGuncelle(p, 'rol', 'uzman')}
+                        disabled={islemdeId === p.id}
+                        className="rounded-lg border border-[var(--p-line)] px-2.5 py-1.5 text-2xs font-bold transition hover:bg-slate-500/10 disabled:opacity-50"
+                      >
+                        Yetkiyi Al
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => profilGuncelle(p, 'rol', 'admin')}
+                        disabled={islemdeId === p.id}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--p-line)] px-2.5 py-1.5 text-2xs font-bold transition hover:bg-slate-500/10 disabled:opacity-50"
+                      >
+                        <UserCog className="h-3 w-3" /> Yönetici Yap
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      </div>
+    );
+  })();
+
+  return (
+    <div className="min-h-screen bg-[var(--p-bg)] text-[var(--p-ink)] antialiased">
+      <header className="sticky top-0 z-30 border-b border-[var(--p-line)] bg-[var(--p-header)]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-3 px-4">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-amber-500" />
+            <span style={SERIF} className="text-base font-bold tracking-tight">
+              PERSPEKTİF Yönetim
+            </span>
+          </div>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--p-line)] px-3 py-1.5 text-xs font-bold transition hover:bg-slate-500/10"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Bültene Dön
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-4xl space-y-4 px-4 py-6">
+        {bilgi && (
+          <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white shadow-2xl">
+            <Check className="h-3.5 w-3.5 text-emerald-400" /> {bilgi}
+          </div>
+        )}
+        {hata && durum === 'hazir' && (
+          <div className="rounded-xl border border-rose-300 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-600">
+            {hata}
+          </div>
+        )}
+
+        <div className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface-2)] px-4 py-3 text-xs leading-relaxed text-[var(--p-ink-soft)]">
+          Onaylı uzmanlar haberlerde uzman şerhi yayınlayabilir ve isimlerinin yanında mavi tik
+          görünür. Onay vermek için kişinin akademik kimliğini kontrol edin.
+        </div>
+
+        {icerik}
+      </main>
+    </div>
+  );
+}

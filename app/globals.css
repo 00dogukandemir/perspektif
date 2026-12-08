@@ -58,6 +58,64 @@ html[data-tema='karanlik'] {
   }
 }
 
+/* Metin ilk harf süslemesi (drop cap). Haber analizinin ilk paragrafında kullanılır. */
+.ilk-harf::first-letter {
+  float: left;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 3.2em;
+  line-height: 0.82;
+  font-weight: 700;
+  padding-right: 0.08em;
+  padding-top: 0.06em;
+  color: var(--p-ink);
+}
+
+/* Arka plan bulanıklığı: kartın arkasında yumuşak renk lekeleri durur.
+   Metin net kalır; yalnızca zemin bulanık görünür. */
+.arka-blur {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.arka-blur::before,
+.arka-blur::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 9999px;
+  filter: blur(26px);
+  pointer-events: none;
+}
+
+.arka-blur::before {
+  width: 22rem;
+  height: 22rem;
+  top: -8rem;
+  right: -5rem;
+  opacity: 0.8;
+  background: radial-gradient(
+    circle,
+    rgba(251, 191, 36, 0.85),
+    rgba(251, 191, 36, 0.25) 45%,
+    transparent 72%
+  );
+}
+
+.arka-blur::after {
+  width: 20rem;
+  height: 20rem;
+  bottom: -8rem;
+  left: -4rem;
+  opacity: 0.75;
+  background: radial-gradient(
+    circle,
+    rgba(56, 132, 255, 0.7),
+    rgba(139, 92, 246, 0.3) 50%,
+    transparent 75%
+  );
+}
+
 /* Yatay kaydırma çubuklarını gizler */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

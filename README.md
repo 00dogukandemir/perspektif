@@ -96,6 +96,10 @@ tarafından yazılır.
 Takip, profil ve uzman şerhi okuma/yazma izinleri için hazır politikalar:
 `supabase/kurulum.sql` dosyasını Supabase → SQL Editor içinde çalıştırın.
 
+Yönetim paneli, uzman onayı ve site duyurusu için `supabase/yonetim.sql`
+dosyasını çalıştırın. Bu dosya `profiller` tablosuna `onayli` ve `rol`
+kolonlarını, `site_ayarlari` tablosunu ve ilk yöneticiyi atama örneğini ekler.
+
 Profilde gerçek **avatar**, **kısa bio** ve **benzersiz @kullanıcıadı** için
 `supabase/kimlik.sql` dosyasını çalıştırın. Dosya; `profiller` tablosuna
 `avatar_url`, `bio`, `handle` kolonlarını, benzersizlik kısıtını, mevcut
@@ -137,10 +141,49 @@ Sol menüdeki **Kişiler & Uzmanlar** sekmesi;
 listelerini gösterir. Bir kişiye tıklandığında profili, yayınlanan uzman
 şerhleri ve son değerlendirmeleri açılır.
 
-Uzman şerhi yayınlama onay kutusu yalnızca akademisyen kimliği olan
-kullanıcılara görünür; diğer kullanıcılar notlarını kişisel dosyalarında
-saklamaya devam eder. Yayınlanmış bir şerh, sahibi tarafından haber
-ekranından veya profil merkezinden yayından kaldırılabilir.
+Uzman şerhi artık iki koşula bağlıdır: akademik kimlik **ve** yönetici onayı
+(`profiller.onayli = true`). Onaylı uzmanların adının yanında mavi tik görünür.
+Akademik kimliği olmayan kullanıcılar uzman şerhi panelini hiç görmez; onay
+bekleyen akademisyenler panelde durumu görür ve notlarını kişisel dosyalarında
+saklar. Yayınlanmış bir şerh, sahibi tarafından haber ekranından veya profil
+merkezinden yayından kaldırılabilir.
+
+### Yönetim paneli
+
+`/yonetim` adresi küçük bir yönetim paneli sunar:
+
+- site duyurusu (ana sayfanın üstünde ince şerit),
+- uzman onay kuyruğu (onayla / onayı kaldır),
+- yönetici yetkisi verme ve alma,
+- üye, onaylı uzman, şerh ve değerlendirme sayıları.
+
+Panel yalnızca `profiller.rol = 'admin'` olan hesaplara açılır. Yazma işlemleri
+`/api/yonetim` rotasında service role ile yapılır; tarayıcıdan doğrudan
+yazılmaz.
+
+Onay ve yayın kuralı yalnızca arayüzde değil, veritabanında da zorunludur
+(`supabase/yonetim.sql`):
+
+- `profiller` üzerindeki `before insert/update` tetikleyicisi, istemciden gelen
+  `onayli` ve `rol` değişikliklerini yok sayar; yalnızca service role yazabilir.
+- `kullanici_kayitlari` üzerindeki tetikleyici, `herkese_acik = true` yazımını
+  onaylı akademik kimlik yoksa `42501` hatasıyla reddeder. Yazar adı ve unvanı
+  profilden yazılır, böylece taklit engellenir.
+- Onay kaldırıldığında kullanıcının yayındaki şerhleri otomatik kapanır.
+- `site_ayarlari` tablosuna `anon` ve `authenticated` yazamaz. İlk yöneticiyi atamak için `supabase/yonetim.sql` dosyasının sonundaki
+örnek `update` satırını kendi e-postanızla çalıştırın.
+
+### Haber paneli
+
+- Başlığın yanındaki **Paylaş** düğmesi `/haber/<id>` adresini panoya kopyalar.
+- Analiz metninin ilk harfi büyük başlar (drop cap).
+- "Medyanın kör noktası" ve 30 günlük öngörü kartlarının arkasında yumuşak,
+  bulanık renk lekeleri vardır (`.arka-blur`). Metin her zaman nettir.
+- Üst çubuktaki "⋯" menüsünden tüm kavram sözlüğü açılır; terim aranabilir.
+- Haberin altında üç açılır düğme vardır: **Araştırma Notu**, **Uzman Şerhi**
+  (yalnızca akademisyenler) ve **Değerlendirmeler**.
+- Kavram sözlüğü haber metninde tıklanabilir terimler üretir; sözlük
+  `app/page.js` içindeki `KAVRAM_SOZLUGU` nesnesinden büyütülür.
 
 ## Proje Yapısı
 
@@ -149,6 +192,7 @@ app/
   layout.js                 # metadata, PWA manifest, viewport
   page.js                   # ana istemci bileşeni
   api/
+    yonetim/                # yönetim paneli (onay, duyuru, rol)
     bildirim/               # push aboneliği
     abone/                  # geriye dönük uyumluluk
     sabah-brifingi/         # sesli brifing metni
@@ -157,6 +201,7 @@ app/
     cron/sabah-bildirimi/   # sabah push
     cron/haftalik/          # haftalık analiz
   haber/[id]/               # paylaşılabilir haber sayfası (sunucu tarafı)
+  yonetim/                  # küçük yönetim paneli (yalnızca admin)
 components/                 # profil ve şerh modülleri
 lib/
   supabase.js               # istemci + service role istemcisi

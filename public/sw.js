@@ -1,6 +1,6 @@
 // Sürüm değişince activate adımı eski önbelleği siler.
 // Sürümü her yayın öncesi artırın.
-const CACHE_ADI = 'perspektif-v2';
+const CACHE_ADI = 'perspektif-v3';
 const ONBELLEK = ['/', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', function (event) {
