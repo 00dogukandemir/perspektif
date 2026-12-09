@@ -443,7 +443,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         const payload = JSON.stringify({
           title: `PERSPEKTİF • ${kritikHaber.kayit.kategori}`,
           body: kritikHaber.baslik,
-          url: '/',
+          url: `/haber/${kritikHaber.id}`,
         });
 
         const gonderim = await abonelereBildirimGonder({ supabase, abonelikler, payload });

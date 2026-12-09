@@ -145,24 +145,28 @@ export default function KisilerPaneli({
 
     async function yukle() {
       setYukleniyor(true);
-      const [{ data: pData }, { data: sData }] = await Promise.all([
+      const [{ data: pData, error: pErr }, { data: sData }] = await Promise.all([
         supabase
           .from('profiller')
-          .select('id, ad_soyad, meslek, unvan, kurum, uzmanlik_alanlari, updated_at')
-          .order('updated_at', { ascending: false })
+          .select('*')
           .limit(400),
         supabase
           .from('kullanici_kayitlari')
           .select('id, user_id, yazar_adi, yazar_unvan, updated_at')
           .eq('herkese_acik', true)
-          .order('updated_at', { ascending: false })
           .limit(60),
       ]);
 
       if (iptal) return;
 
-      setProfiller(pData || []);
+      const siraliProfiller = (pData || []).slice().sort((a, b) => {
+        const ta = a?.updated_at ? new Date(a.updated_at).getTime() : 0;
+        const tb = b?.updated_at ? new Date(b.updated_at).getTime() : 0;
+        return tb - ta;
+      });
+      setProfiller(siraliProfiller);
       setSerhler(sData || []);
+      if (pErr && typeof console !== 'undefined') console.warn('Profil yükleme hatası:', pErr.message);
       setYukleniyor(false);
     }
 
@@ -258,9 +262,10 @@ export default function KisilerPaneli({
     if (!q) return null;
     return profiller
       .filter((p) => {
-        const havuz = `${p.ad_soyad || ''} ${p.kurum || ''} ${p.unvan || ''} ${p.meslek || ''} ${(
-          p.uzmanlik_alanlari || []
-        ).join(' ')}`.toLocaleLowerCase('tr-TR');
+        const uzmanlik = Array.isArray(p.uzmanlik_alanlari)
+          ? p.uzmanlik_alanlari
+          : (p.uzmanlik_alanlari ? [p.uzmanlik_alanlari] : []);
+        const havuz = `${p.ad_soyad || ''} ${p.kurum || ''} ${p.unvan || ''} ${p.meslek || ''} ${p.handle || ''} ${uzmanlik.join(' ')}`.toLocaleLowerCase('tr-TR');
         return havuz.includes(q);
       })
       .map((p) => ({

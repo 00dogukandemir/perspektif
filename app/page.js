@@ -1720,7 +1720,22 @@ export default function PerspektifGazete() {
     }
 
     // Okunma sayacı: veritabanında tek seferde artar, sonuç karta yazılır.
-    if (h?.id) {
+    // Aynı oturumda aynı haber ikinci kez açılırsa sayma.
+    let okunmaSayildi = false;
+    try {
+      const anahtar = 'perspektif-okunan-haberler';
+      const liste = JSON.parse(sessionStorage.getItem(anahtar) || '[]');
+      if (Array.isArray(liste) && liste.includes(h.id)) {
+        okunmaSayildi = true;
+      } else {
+        liste.push(h.id);
+        sessionStorage.setItem(anahtar, JSON.stringify(liste));
+      }
+    } catch {
+      // sessionStorage erişilemezse sayacı yine de bir kez çalıştırmayı dene.
+    }
+
+    if (!okunmaSayildi && h?.id) {
       supabase
         .rpc('haber_okunma_arttir', { p_haber_id: h.id })
         .then(({ data, error }) => {

@@ -1,6 +1,6 @@
 // Sürüm değişince activate adımı eski önbelleği siler.
 // Sürümü her yayın öncesi artırın.
-const CACHE_ADI = 'perspektif-v3';
+const CACHE_ADI = 'perspektif-v4';
 const ONBELLEK = ['/', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', function (event) {
@@ -86,5 +86,16 @@ self.addEventListener('push', function (event) {
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  event.waitUntil(clients.openWindow(event.notification.data.url || '/'));
+  const hedefUrl = event.notification.data && event.notification.data.url ? event.notification.data.url : '/';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((pencereler) => {
+      const acik = pencereler.find((p) => p.url.includes(self.location.origin));
+      if (acik) {
+        acik.focus();
+        if ('navigate' in acik) return acik.navigate(hedefUrl);
+        return acik;
+      }
+      return clients.openWindow(hedefUrl);
+    })
+  );
 });
