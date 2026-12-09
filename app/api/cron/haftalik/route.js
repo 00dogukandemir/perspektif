@@ -6,6 +6,8 @@ import { geminiCagir, guvenliJsonParse } from '../../../../lib/gemini';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
+const GUN = 24 * 60 * 60 * 1000;
+
 export async function GET(request) {
   const yetki = await istekYetkiliMi(request);
   if (!yetki.ok) {
@@ -15,13 +17,22 @@ export async function GET(request) {
   try {
     const supabase = getServiceSupabase();
 
-    const yediGunOnce = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    const { data: haberler, error: hErr } = await supabase
-      .from('haberler')
-      .select('kategori, baslik, net_bilgi, arka_plan, onem_puani, created_at')
-      .gte('created_at', yediGunOnce)
-      .order('onem_puani', { ascending: false })
-      .limit(40);
+    const yediGunOnce = new Date(Date.now() - 7 * GUN).toISOString();
+    const onDortGunOnce = new Date(Date.now() - 14 * GUN).toISOString();
+
+    const [{ data: haberler, error: hErr }, { count: oncekiSayi }] = await Promise.all([
+      supabase
+        .from('haberler')
+        .select('kategori, baslik, net_bilgi, kilit_aktorler, onem_puani, created_at')
+        .gte('created_at', yediGunOnce)
+        .order('onem_puani', { ascending: false })
+        .limit(60),
+      supabase
+        .from('haberler')
+        .select('id', { count: 'exact', head: true })
+        .gte('created_at', onDortGunOnce)
+        .lt('created_at', yediGunOnce),
+    ]);
 
     if (hErr) {
       return NextResponse.json({ error: hErr.message }, { status: 500 });
@@ -34,38 +45,85 @@ export async function GET(request) {
       });
     }
 
+    // Haftanın sayısal nabzı veritabanından hesaplanır; yapay zekâya bırakılmaz.
+    const kategoriHarita = new Map();
+    const aktorHarita = new Map();
+    haberler.forEach((h) => {
+      kategoriHarita.set(h.kategori || 'Diğer', (kategoriHarita.get(h.kategori || 'Diğer') || 0) + 1);
+      (h.kilit_aktorler || []).forEach((a) => {
+        const ad = String(a).split('(').at(0).trim();
+        if (ad.length > 1) aktorHarita.set(ad, (aktorHarita.get(ad) || 0) + 1);
+      });
+    });
+
+    const kategoriDagilimi = Array.from(kategoriHarita.entries())
+      .map(([ad, sayi]) => ({ ad, sayi }))
+      .sort((a, b) => b.sayi - a.sayi)
+      .slice(0, 6);
+
+    const oneCikanAktorler = Array.from(aktorHarita.entries())
+      .sort((a, b) => b.at(1) - a.at(1))
+      .slice(0, 5)
+      .map(([ad]) => ad);
+
+    const nabiz = {
+      toplam: haberler.length,
+      kritik: haberler.filter((h) => (h.onem_puani || 0) >= 8).length,
+      degisim:
+        typeof oncekiSayi === 'number' && oncekiSayi > 0
+          ? Math.round(((haberler.length - oncekiSayi) / oncekiSayi) * 100)
+          : null,
+      kategori_dagilimi: kategoriDagilimi,
+      one_cikan_aktorler: oneCikanAktorler,
+    };
+
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir başeditörsün.
-Aşağıda son 7 günde yayınlanan analizlerin özeti yer almaktadır. Bu gelişmeleri sentezleyerek kapsamlı, ciddi ve akademik derinliği olan bir "PAZAR DOSYASI (Haftalık Stratejik Değerlendirme)" hazırla.
+Aşağıda son 7 günde yayınlanan analizlerin özeti ve haftanın sayısal verileri yer alıyor. Bu malzemeden "PAZAR DOSYASI" biçiminde, dergi üslubunda, ciddi ve akademik derinliği olan bir haftalık stratejik değerlendirme hazırla.
+
+HAFTANIN SAYILARI:
+Toplam gelişme: ${nabiz.toplam} • Kritik eşik: ${nabiz.kritik} • Öne çıkan aktörler: ${oneCikanAktorler.join(', ') || 'belirtilmedi'}
+Konu dağılımı: ${kategoriDagilimi.map((k) => `${k.ad} (${k.sayi})`).join(', ')}
 
 SON 7 GÜNÜN GELİŞMELERİ:
-${haberler.map((h, i) => `[${i + 1}] (${h.kategori} - Puan: ${h.onem_puani}) ${h.baslik}: ${h.net_bilgi}`).join('\n')}
+${haberler
+  .map((h, i) => `[${i + 1}] (${h.kategori} - Puan: ${h.onem_puani}) ${h.baslik}: ${h.net_bilgi}`)
+  .join('\n')}
 
-Çıktıyı SADECE geçerli bir JSON objesi olarak döndür:
+Kurallar:
+1. Tek tek haber özeti yazma; gelişmeler arasındaki nedensellik, güç dengesi değişimi ve kronolojik örüntüyü sentezle.
+2. Sayıları kendin uydurma; yalnızca yukarıdaki verileri kullan.
+3. Her tema için bir risk düzeyi ver: "Yüksek", "Orta" ya da "Düşük".
+4. Senaryolar birbirinden farklı ve somut olsun; olasılık toplamı 100'e yakın olsun.
+5. Yalnızca geçerli JSON döndür; markdown ve açıklama ekleme.
+
+JSON biçimi:
 {
   "hafta_basligi": "Haftanın ana eksenini özetleyen çarpıcı editoryal başlık",
-  "ozet": "Haftanın küresel ve bölgesel güç dengelerine etkisini özetleyen 3-4 cümlelik giriş paragrafı",
+  "ozet": "Haftanın küresel ve bölgesel güç dengelerine etkisini anlatan 3-4 cümlelik giriş",
   "temalar": [
-    {
-      "baslik": "1. Ana Tema Başlığı",
-      "detay": "Bu temadaki gelişmelerin diplomatik, ekonomik veya güvenlik boyutunu açıklayan derinlemesine paragraf"
-    },
-    {
-      "baslik": "2. Ana Tema Başlığı",
-      "detay": "Derinlemesine paragraf"
-    },
-    {
-      "baslik": "3. Ana Tema Başlığı",
-      "detay": "Derinlemesine paragraf"
-    }
+    { "baslik": "1. Ana Tema Başlığı", "detay": "Diplomatik, ekonomik veya güvenlik boyutunu açıklayan derinlemesine paragraf", "risk": "Yüksek" },
+    { "baslik": "2. Ana Tema Başlığı", "detay": "Derinlemesine paragraf", "risk": "Orta" },
+    { "baslik": "3. Ana Tema Başlığı", "detay": "Derinlemesine paragraf", "risk": "Düşük" }
   ],
-  "gelecek_hafta": "Önümüzdeki hafta takip edilmesi gereken kritik diplomatik zirveler, ekonomik kararlar ve risk alanları (2-3 cümle)"
+  "aktorler": [
+    { "isim": "Aktör adı", "hamle": "Bu hafta yaptığı belirleyici hamle ve sonucu (tek cümle)" }
+  ],
+  "senaryolar": [
+    { "baslik": "Senaryo başlığı", "olasilik": 45, "sonuc": "Gerçekleşirse doğuracağı sonuç (1-2 cümle)" },
+    { "baslik": "Senaryo başlığı", "olasilik": 35, "sonuc": "Sonuç" },
+    { "baslik": "Senaryo başlığı", "olasilik": 20, "sonuc": "Sonuç" }
+  ],
+  "takvim": [
+    { "gun": "Pazartesi", "olay": "Takip edilmesi gereken zirve, karar veya veri açıklaması" }
+  ],
+  "gelecek_hafta": "Önümüzdeki hafta izlenecek kritik göstergeler ve risk alanları (2-3 cümle)"
 }`;
 
     const geminiSonuc = await geminiCagir({
       apiKey: process.env.GEMINI_API_KEY,
       prompt,
       json: true,
-      temperature: 0.35,
+      temperature: 0.3,
     });
 
     if (!geminiSonuc.ok) {
@@ -81,6 +139,10 @@ ${haberler.map((h, i) => `[${i + 1}] (${h.kategori} - Puan: ${h.onem_puani}) ${h
         ozet: analiz.ozet,
         temalar: analiz.temalar || [],
         gelecek_hafta: analiz.gelecek_hafta || '',
+        nabiz,
+        aktorler: analiz.aktorler || [],
+        senaryolar: analiz.senaryolar || [],
+        takvim: analiz.takvim || [],
       })
       .select()
       .single();

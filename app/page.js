@@ -132,6 +132,143 @@ const KAVRAM_SOZLUGU = {
   'arz güvenliği': 'Enerji ve gıda gibi temel girdilerin kesintisiz ve uygun fiyatla bulunabilmesi.',
   'tahvil': 'Devletin ya da şirketin borçlanmak için çıkardığı, faiz getiren menkul kıymet.',
   'risk primi': 'Bir ülkenin borçlanma faizinin güvenli kabul edilen ülkelere göre ne kadar yüksek olduğunu gösteren fark.',
+
+  // Ticaret ve sanayi
+  'gümrük birliği': 'Üye ülkeler arasında gümrük vergilerinin kaldırıldığı, dışarıya karşı ortak tarife uygulanan ticaret düzeni.',
+  'tedarik zinciri': 'Bir ürünün hammaddeden son tüketiciye kadar geçtiği üretim, taşıma ve satış halkalarının bütünü.',
+  'korumacılık': 'Yerli üretimi korumak için ithalata vergi, kota veya yasak getiren ticaret politikası.',
+  'damping': 'Bir ülkenin malını dış pazarda maliyetinin altında satarak rakiplerini elemesi.',
+  'kota': 'Belirli bir üründen belirli bir sürede ithal edilebilecek azami miktarı sınırlayan ticari kısıt.',
+  'ihracat kontrolü': 'Stratejik mal, yazılım veya teknolojinin belirli ülkelere satışını yasaklayan devlet kısıtı.',
+  'sanayi politikası': 'Devletin seçili sektörleri vergi, kredi ve teşvikle büyütmeye yönelik planlı müdahalesi.',
+  'verimlilik': 'Aynı girdiyle daha fazla çıktı üretme kapasitesi; büyümenin uzun vadeli kaynağı.',
+  'birim işgücü maliyeti': 'Bir birim üretim için ödenen ücret yükü; rekabet gücünü ve enflasyonu etkiler.',
+  'kapasite kullanımı': 'Sanayinin mevcut üretim kapasitesinin ne kadarını fiilen kullandığı.',
+
+  // Enerji ve iklim
+  'arz kesintisi': 'Bir mal veya enerji kaynağının beklenmedik biçimde piyasaya sunulamaması.',
+  'spot piyasa': 'Teslimatın hemen yapıldığı, fiyatın anlık arz ve talebe göre oluştuğu piyasa.',
+  'uzun vadeli anlaşma': 'Fiyat ve miktarın yıllar öncesinden sabitlendiği enerji veya ticaret sözleşmesi.',
+  'stratejik rezerv': 'Kriz anında kullanılmak üzere devletin elinde tuttuğu petrol, gaz veya gıda stoğu.',
+  'yenilenebilir enerji': 'Güneş, rüzgâr, su ve jeotermal gibi kendini yenileyen kaynaklardan üretilen enerji.',
+  'karbon vergisi': 'Karbon salımına uygulanan vergi; fosil yakıtı pahalılaştırarak emisyonu azaltmayı amaçlar.',
+  'sınırda karbon düzenlemesi': 'İthal edilen ürünün üretiminde oluşan karbon için sınırda alınan ek ücret (AB mekanizması).',
+  'enerji geçişi': 'Fosil yakıtlardan düşük karbonlu kaynaklara geçiş süreci.',
+  'şebeke bağımsızlığı': 'Bir ülkenin elektrik ve gaz şebekesini dışa bağımlı olmadan işletme kapasitesi.',
+
+  // Güvenlik ve savunma
+  'asimetrik tehdit': 'Devlet dışı aktörlerin, terör örgütlerinin veya siber grupların zayıf noktalara yönelik saldırısı.',
+  'hibrit savaş': 'Askeri güç, siber saldırı, dezenformasyon ve ekonomik baskının birlikte kullanıldığı mücadele.',
+  'siber güvenlik': 'Bilgi sistemlerini yetkisiz erişim, saldırı ve veri kaybına karşı koruma alanı.',
+  'dezenformasyon': 'Kamuoyunu yanıltmak için kasıtlı olarak yayılan yanlış veya çarpıtılmış bilgi.',
+  'stratejik iletişim': 'Devletin mesajlarını hedef kitlelere tutarlı biçimde ulaştırma ve algıyı yönetme faaliyeti.',
+  'mobilizasyon': 'Silahlı kuvvetlerin veya kaynakların savaş hazırlığı için harekete geçirilmesi.',
+  'askeri tatbikat': 'Birliklerin hazırlık düzeyini sınamak için yapılan planlı eğitim ve gösteri faaliyeti.',
+  'güvenli bölge': 'Çatışma bölgesinde sivillerin korunması için ilan edilen, denetimi özel bir güce bırakılan alan.',
+  'ateşkes ihlali': 'Ateşkes anlaşmasına aykırı olarak yapılan silahlı eylem.',
+  'nükleer caydırıcılık': 'Nükleer silah kapasitesiyle saldırıyı önleme stratejisi.',
+  'füze kalkanı': 'Balistik füzelere karşı savunma amacıyla kurulan radar ve önleyici füze sistemi.',
+
+  // Hukuk ve yönetişim
+  'anayasa': 'Bir devletin temel kurumlarını, yetkilerini ve birey haklarını düzenleyen en üst hukuk metni.',
+  'olağanüstü hal': 'Kriz dönemlerinde temel hakların geçici olarak sınırlandığı özel yönetim rejimi.',
+  'yargı bağımsızlığı': 'Mahkemelerin siyasi baskıdan bağımsız, yalnızca hukuka göre karar vermesi ilkesi.',
+  'hukuk devleti': 'Devletin de hukuk kurallarına bağlı olduğu ve keyfi güç kullanamadığı düzen.',
+  'dokunulmazlık': 'Belirli görevdeki kişilerin soruşturma ve yargılamadan geçici olarak korunması.',
+  'veto': 'Bir kararı tek başına engelleme yetkisi; özellikle BM Güvenlik Konseyi daimî üyeleri için kullanılır.',
+  'mutabakat muhtırası': 'Tarafların ortak niyetini yazıya geçiren, genellikle bağlayıcı olmayan resmi belge.',
+  'uluslararası sözleşme': 'Devletlerin imzalayıp onayladığı, bağlayıcı yükümlülük doğuran anlaşma.',
+  'egemenlik devri': 'Bir devletin bazı yetkilerini ortak bir kuruma veya üst otoriteye aktarması.',
+  'idari gözetim': 'Göçmenlerin veya sığınmacıların sınır dışı edilmeden önce tutulduğu merkez.',
+
+  // Diplomasi
+  'zirve diplomasisi': 'Devlet veya hükümet başkanlarının doğrudan görüşerek sorun çözdüğü yüksek düzey diplomasi.',
+  'müzakere': 'Tarafların karşılıklı tavizlerle ortak sonuca varmaya çalıştığı görüşme süreci.',
+  'yol haritası': 'Bir hedefe varmak için sıralı adımları ve takvimi gösteren plan.',
+  'normalleşme': 'Kesilmiş diplomatik veya ekonomik ilişkilerin kademeli olarak yeniden kurulması.',
+  'karşılıklılık': 'Bir devletin aldığı adıma diğer devletin aynı ölçüde karşılık vermesi ilkesi.',
+  'dışişleri bakanı': 'Bir devletin dış politikasını yürüten ve temsil eden en üst düzey bakanı.',
+  'büyükelçi': 'Bir devleti başka bir ülkede temsil eden en yüksek dereceli diplomat.',
+  'maslahatgüzar': 'Büyükelçi yokken misyonu geçici olarak yöneten diplomat.',
+  'konsolosluk': 'Yurt dışında vatandaşlara hizmet veren ve ticari ilişkileri kolaylaştıran temsilcilik.',
+  'güven artırıcı önlemler': 'Taraflar arasındaki kuşkuyu azaltmak için alınan şeffaflık ve bildirim adımları.',
+
+  // Bölgesel ve küresel yapılar
+  'nato': 'Kuzey Atlantik Antlaşması Örgütü; ortak savunma taahhüdüne dayanan askeri ittifak.',
+  'birleşmiş milletler': 'Küresel barış, güvenlik ve işbirliği için kurulmuş uluslararası örgüt.',
+  'güvenlik konseyi': 'BM\'nin barış ve güvenlikten sorumlu, bağlayıcı karar alabilen ana organı.',
+  'avrupa birliği': 'Ekonomik ve siyasi bütünleşme amacı güden 27 üyeli devletler birliği.',
+  'konsey': 'Avrupa Birliği\'nde üye devlet hükümetlerini temsil eden karar organı.',
+  'komisyon': 'Avrupa Birliği\'nin yürütme organı ve yasa tekliflerini hazırlayan kurum.',
+  'şanghay işbirliği örgütü': 'Çin ve Rusya öncülüğünde kurulan bölgesel siyasi ve güvenlik işbirliği yapısı.',
+  'brics': 'Brezilya, Rusya, Hindistan, Çin ve Güney Afrika\'nın kurduğu, genişleyen ekonomik blok.',
+  'opec': 'Petrol üreticisi ülkelerin arz ve fiyatı birlikte yönettiği örgüt.',
+  'dünya ticaret örgütü': 'Uluslararası ticaret kurallarını belirleyen ve anlaşmazlıkları çözen küresel kurum.',
+  'imf': 'Uluslararası Para Fonu; ödemeler dengesi sorunu yaşayan ülkelere kredi veren kurum.',
+  'dünya bankası': 'Kalkınma projelerine uzun vadeli kredi sağlayan uluslararası finans kurumu.',
+  'tahkim': 'Anlaşmazlığın tarafsız bir hakem kurulu tarafından karara bağlanması.',
+
+  // Türkiye ve bölge
+  'cumhurbaşkanlığı kabinesi': 'Türkiye\'de yürütme yetkisini kullanan bakanlar kurulu.',
+  'milli güvenlik kurulu': 'Türkiye\'de güvenlik politikalarını koordine eden anayasal kurul.',
+  'tcmb': 'Türkiye Cumhuriyet Merkez Bankası; para politikası ve fiyat istikrarından sorumlu kurum.',
+  'spk': 'Sermaye Piyasası Kurulu; borsa ve yatırım araçlarını düzenleyen kamu kurumu.',
+  'bdk': 'Bankacılık Düzenleme ve Denetleme Kurumu; bankacılık sektörünün denetleyicisi.',
+  'reel sektör': 'Sanayi, tarım ve hizmet gibi mal ve hizmet üreten ekonomik kesim.',
+  'kamu ihalesi': 'Devletin mal veya hizmet alımını rekabet koşullarında yaptığı ihale süreci.',
+  'özelleştirme': 'Kamuya ait bir kuruluşun veya varlığın özel sektöre devredilmesi.',
+  'teşvik paketi': 'Yatırım, istihdam veya ihracatı artırmak için verilen vergi ve kredi destekleri.',
+  'asgari ücret': 'Bir işçiye yasal olarak ödenebilecek en düşük ücret.',
+  'enflasyon muhasebesi': 'Yüksek enflasyon döneminde mali tabloların fiyat değişimine göre düzeltilmesi.',
+
+  // Toplum, sağlık ve göç
+  'göç politikası': 'Bir devletin göçü düzenlemek için uyguladığı kabul, sınır ve uyum kuralları bütünü.',
+  'sığınmacı': 'Zulüm korkusu nedeniyle başka ülkede koruma talep eden kişi.',
+  'düzensiz göç': 'Yasal izin olmadan sınır geçişi veya ülkede kalma durumu.',
+  'geri kabul anlaşması': 'Bir devletin düzensiz göçmenleri kaynak veya transit ülkeye geri almayı kabul ettiği anlaşma.',
+  'uyum programı': 'Göçmenlerin dil, eğitim ve işgücü hayatına katılımını destekleyen devlet programı.',
+  'demografik kriz': 'Doğum oranının düşmesi ve nüfusun yaşlanmasıyla oluşan yapısal sorun.',
+  'gelir dağılımı': 'Ülke gelirinin bireyler ve gruplar arasında nasıl paylaşıldığı.',
+  'gini katsayısı': 'Gelir eşitsizliğini 0 ile 1 arasında ölçen gösterge; yükseldikçe eşitsizlik artar.',
+  'sosyal güvenlik': 'Hastalık, işsizlik ve yaşlılık risklerine karşı kurulan kamusal koruma sistemi.',
+  'kamu sağlığı': 'Toplumun bütününün sağlığını korumaya yönelik önlem ve politikalar.',
+  'salgın': 'Bir hastalığın geniş bir coğrafyada hızla yayılması.',
+  'aşı diplomasisi': 'Aşıyı dış politika aracı olarak kullanarak etki kurma çabası.',
+
+  // Teknoloji ve yapay zekâ
+  'yapay zekâ': 'İnsan zekâsı gerektiren görevleri makineyle yapan sistemler bütünü.',
+  'algoritma': 'Bir problemi çözmek için izlenen kesin ve sıralı işlem adımları.',
+  'yarı iletken': 'Çip üretiminin temel malzemesi; elektronik devrelerin ham maddesi.',
+  'çip krizi': 'Yarı iletken üretiminin talebi karşılayamamasıyla oluşan tedarik sorunu.',
+  'veri egemenliği': 'Bir ülkenin vatandaşlarına ait verinin kendi hukuku ve denetimi altında tutulması.',
+  'dijital egemenlik': 'Devletin dijital altyapı, veri ve platformlar üzerinde denetim kurma hedefi.',
+  'siber saldırı': 'Bilgi sistemlerine zarar vermek veya veri çalmak için yapılan izinsiz girişim.',
+  'kripto varlık': 'Blok zinciri üzerinde kayıtlı, merkez bankasına bağlı olmayan dijital değer.',
+  'dijital para': 'Merkez bankasının elektronik biçimde çıkardığı resmi para birimi.',
+  'platform düzenlemesi': 'Büyük teknoloji şirketlerine rekabet ve içerik kuralları getiren yasal çerçeve.',
+  'açık kaynak': 'Kaynak kodu herkese açık, birlikte geliştirilebilen yazılım modeli.',
+  'otomasyon': 'İşlerin insan müdahalesi olmadan makineyle yapılması.',
+
+  // Analiz kavramları
+  'kırılganlık': 'Bir sistemin veya devletin dış şoka karşı ne kadar kolay zarar gördüğü.',
+  'dayanıklılık': 'Bir sistemin şok sonrası işlevini hızla geri kazanma kapasitesi.',
+  'eşik': 'Bir durumun nitelik değiştirdiği kritik sınır değeri.',
+  'senaryo analizi': 'Farklı gelecek olasılıklarını ve sonuçlarını önceden değerlendirme yöntemi.',
+  'kaldıraç': 'Bir aktörün elindeki, karşı tarafı etkilemeye yarayan güç aracı.',
+  'bağımlılık': 'Bir tarafın ihtiyaç duyduğu mal, enerji veya teknoloji için başkasına bağlı olması.',
+  'çeşitlendirme': 'Riski azaltmak için kaynak, pazar veya tedarikçi sayısını artırma.',
+  'belirsizlik': 'Sonucun olasılıklarının öngörülemediği durum.',
+  'kritik eşik': 'Bir gelişmenin sistemde geri dönüşü zor sonuç doğurduğu sınır.',
+  'jeoekonomi': 'Ekonomik araçların (ticaret, yatırım, yaptırım) stratejik amaçla kullanılması.',
+  'güç dengesi': 'Devletler arasındaki kapasite dağılımı ve bunun istikrara etkisi.',
+  'çok kutupluluk': 'Gücün tek merkez yerine birkaç büyük güç arasında dağıldığı dünya düzeni.',
+  'tek kutupluluk': 'Tek bir devletin askeri ve ekonomik üstünlüğünün belirleyici olduğu dünya düzeni.',
+  'ittifak': 'Ortak çıkar veya güvenlik için devletlerin kurduğu resmi birlik.',
+  'stratejik ortaklık': 'İttifak kadar bağlayıcı olmayan, seçili alanlarda işbirliğine dayanan ilişki.',
+  'müttefik': 'Bir anlaşma veya ortak çıkar çerçevesinde birlikte hareket eden devlet.',
+  'yörünge': 'Bir devletin dış politikada bağlı kaldığı ana yön ve etki alanı.',
+  'kırmızı çizgi': 'Bir devletin aşıldığında sert tepki vereceğini açıkladığı sınır.',
+  'karşı önlem': 'Bir yaptırım veya hamleye misilleme olarak alınan eşdeğer adım.',
 };
 
 // Uzun terimler önce aranır: "çok taraflılık" tek başına "taraflılık"a bölünmesin.
@@ -165,7 +302,29 @@ const TEMATIK_EKSENLER = [
   { id: 'ekonomi', ad: 'Ekonomi & Finans' },
   { id: 'guvenlik', ad: 'Savunma & Güvenlik' },
   { id: 'enerji', ad: 'Enerji & Koridorlar' },
+  { id: 'ticaret', ad: 'Ticaret & Sanayi' },
+  { id: 'teknoloji', ad: 'Teknoloji & Dijital' },
+  { id: 'hukuk', ad: 'Hukuk & Yönetişim' },
+  { id: 'goc', ad: 'Göç & Toplum' },
+  { id: 'saglik', ad: 'Sağlık & Çevre' },
+  { id: 'bolge', ad: 'Bölgesel Krizler' },
+  { id: 'kuresel', ad: 'Küresel Düzen' },
 ];
+
+// Konu filtresi anahtar kelimeleri: haber metnine göre eksen puanı üretir.
+const EKSEN_ANAHTARLARI = {
+  siyaset: ['seçim', 'kabine', 'parlamento', 'meclis', 'cumhurbaşkanı', 'başbakan', 'diplomasi', 'zirve', 'görüşme', 'müzakere', 'büyükelçi', 'dışişleri', 'siyasi', 'hükümet', 'muhalefet', 'parti'],
+  ekonomi: ['faiz', 'enflasyon', 'tcmb', 'merkez bankası', 'dolar', 'euro', 'borsa', 'bütçe', 'vergi', 'ihracat', 'ithalat', 'kredi', 'ekonomi', 'piyasa', 'cari açık', 'yatırım', 'ücret', 'asgari', 'tahvil', 'rezerv', 'kur'],
+  guvenlik: ['savunma', 'nato', 'askeri', 'ordu', 'siha', 'iha', 'füze', 'terör', 'sınır ötesi', 'operasyon', 'istihbarat', 'güvenlik', 'çatışma', 'ateşkes', 'silah', 'saldırı', 'tatbikat'],
+  enerji: ['enerji', 'doğalgaz', 'petrol', 'lng', 'boru hattı', 'nükleer', 'koridor', 'elektrik', 'maden', 'opec', 'rafineri', 'rezerv'],
+  ticaret: ['ticaret', 'tarife', 'gümrük', 'ihracat', 'ithalat', 'tedarik zinciri', 'sanayi', 'üretim', 'fabrika', 'kota', 'damping', 'yatırım teşviki'],
+  teknoloji: ['yapay zekâ', 'yapay zeka', 'çip', 'yarı iletken', 'yazılım', 'dijital', 'siber', 'teknoloji', 'veri', 'internet', 'uydu', 'algoritma', 'platform'],
+  hukuk: ['mahkeme', 'yargı', 'dava', 'anayasa', 'hukuk', 'soruşturma', 'tutuklama', 'karar', 'mevzuat', 'düzenleme', 'sözleşme', 'tahkim'],
+  goc: ['göç', 'mülteci', 'sığınmacı', 'sınır', 'göçmen', 'geri kabul', 'uyum', 'nüfus', 'demografi', 'iltica'],
+  saglik: ['sağlık', 'salgın', 'aşı', 'hastane', 'ilaç', 'çevre', 'iklim', 'karbon', 'kuraklık', 'deprem', 'afet', 'yangın'],
+  bolge: ['orta doğu', 'ortadoğu', 'avrasya', 'balkan', 'kafkas', 'afrika', 'asya', 'latin amerika', 'körfez', 'akdeniz', 'karadeniz', 'iran', 'israil', 'filistin', 'suriye', 'ukrayna', 'rusya'],
+  kuresel: ['birleşmiş milletler', 'bm', 'g20', 'brics', 'imf', 'dünya bankası', 'dünya ticaret örgütü', 'küresel', 'batı', 'ab', 'avrupa birliği', 'çok kutuplu', 'hegemonya'],
+};
 
 function haberTemasiBul(haber) {
   if (haber.konu_ekseni) {
@@ -175,20 +334,23 @@ function haberTemasiBul(haber) {
 
   const metin = `${haber.baslik || ''} ${haber.net_bilgi || ''} ${haber.arka_plan || ''} ${(haber.kilit_aktorler || []).join(' ')}`.toLocaleLowerCase('tr-TR');
 
-  const ekonomiSkor = ['faiz', 'enflasyon', 'tcmb', 'merkez bankası', 'dolar', 'euro', 'borsa', 'bütçe', 'vergi', 'ihracat', 'ithalat', 'kredi', 'ekonomi', 'piyasa', 'cari açık', 'yatırım', 'ücret', 'asgari'].filter((k) => metin.includes(k)).length;
-  const guvenlikSkor = ['savunma', 'nato', 'askeri', 'ordu', 'siha', 'iha', 'füze', 'terör', 'sınır ötesi', 'operasyon', 'istihbarat', 'güvenlik', 'çatışma', 'ateşkes', 'silah'].filter((k) => metin.includes(k)).length;
-  const enerjiSkor = ['enerji', 'doğalgaz', 'petrol', 'lng', 'boru hattı', 'nükleer', 'koridor', 'liman', 'lojistik', 'ticaret yolu', 'elektrik', 'maden'].filter((k) => metin.includes(k)).length;
+  let enIyi = { id: 'siyaset', ad: 'Siyaset & Diplomasi' };
+  let enIyiSkor = 0;
 
-  if (haber.kategori === 'Ekonomi' || (ekonomiSkor >= 2 && ekonomiSkor >= guvenlikSkor && ekonomiSkor >= enerjiSkor)) {
+  Object.entries(EKSEN_ANAHTARLARI).forEach(([id, anahtarlar]) => {
+    const skor = anahtarlar.filter((k) => metin.includes(k)).length;
+    if (skor > enIyiSkor) {
+      enIyiSkor = skor;
+      const eksen = TEMATIK_EKSENLER.find((e) => e.id === id);
+      if (eksen) enIyi = eksen;
+    }
+  });
+
+  if (haber.kategori === 'Ekonomi' && enIyiSkor < 2) {
     return { id: 'ekonomi', ad: 'Ekonomi & Finans' };
   }
-  if (enerjiSkor >= 2 && enerjiSkor > guvenlikSkor) {
-    return { id: 'enerji', ad: 'Enerji & Koridorlar' };
-  }
-  if (guvenlikSkor >= 2) {
-    return { id: 'guvenlik', ad: 'Savunma & Güvenlik' };
-  }
-  return { id: 'siyaset', ad: 'Siyaset & Diplomasi' };
+
+  return enIyi;
 }
 
 function kaynakAdiBul(url) {
@@ -299,12 +461,9 @@ export default function PerspektifGazete() {
   });
   const [okumaHizi, setOkumaHizi] = useState(1.1);
   const okumaHiziRef = useRef(1.1);
-  const workerRef = useRef(null);
-  const audioRef = useRef(null);
   const sesOturumRef = useRef(0);
   const sesCumlelerRef = useRef([]);
   const sesIndeksRef = useRef(0);
-  const sesKuyrukRef = useRef(new Map());
 
   const [brifingYukleniyor, setBrifingYukleniyor] = useState(false);
   const [brifingMetni, setBrifingMetni] = useState('');
@@ -347,6 +506,8 @@ export default function PerspektifGazete() {
   const [duyuru, setDuyuru] = useState('');
   const [sozlukAcik, setSozlukAcik] = useState(false);
   const [sozlukArama, setSozlukArama] = useState('');
+  const [filtrePanelAcik, setFiltrePanelAcik] = useState(false);
+  const [aktorArama, setAktorArama] = useState('');
   const [yeniKlasorInputAcik, setYeniKlasorInputAcik] = useState(false);
   const [yeniKlasorAdi, setYeniKlasorAdi] = useState('');
   const [notKaydediliyor, setNotKaydediliyor] = useState(false);
@@ -429,13 +590,8 @@ export default function PerspektifGazete() {
     return () => {
       subscription.unsubscribe();
       window.removeEventListener('keydown', escKapat);
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-      if (workerRef.current) {
-        workerRef.current.terminate();
-        workerRef.current = null;
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
       }
     };
   }, []);
@@ -587,11 +743,16 @@ export default function PerspektifGazete() {
     return () => { iptal = true; };
   }, [kategori, tematikEksen, sadeceKritik, sekme, aramaMetni]);
 
-  function workerHazirla() {
-    if (workerRef.current) return workerRef.current;
-    const w = new Worker('/tts-worker.js', { type: 'module' });
-    workerRef.current = w;
-    return w;
+  // Tarayıcının kendi Türkçe konuşma motoru kullanılır.
+  // Hugging Face modeli indirme kaldırıldı: yetkisiz dosya hatası ve gecikme yok.
+  function turkceSesiBul() {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return null;
+    const sesler = window.speechSynthesis.getVoices() || [];
+    return (
+      sesler.find((s) => (s.lang || '').toLocaleLowerCase('tr-TR').startsWith('tr')) ||
+      sesler.find((s) => (s.lang || '').toLowerCase().startsWith('tr')) ||
+      null
+    );
   }
 
   function metniCumlelereBol(metin) {
@@ -603,45 +764,16 @@ export default function PerspektifGazete() {
       .filter((s) => s.length > 1);
   }
 
-  function cumleSentezle(worker, id, text) {
-    return new Promise((resolve, reject) => {
-      const dinleyici = (event) => {
-        const msg = event.data;
-        if (msg.type === 'status') {
-          setSesDurumu((prev) => (prev.aktif ? { ...prev, durumMetni: msg.message } : prev));
-        } else if (msg.type === 'ready') {
-          setSesDurumu((prev) => (prev.aktif ? { ...prev, durumMetni: 'Ses sentezleniyor...' } : prev));
-        } else if (msg.type === 'audio' && msg.id === id) {
-          worker.removeEventListener('message', dinleyici);
-          const blob = new Blob([msg.wavBuffer], { type: 'audio/wav' });
-          resolve(URL.createObjectURL(blob));
-        } else if (msg.type === 'error' && msg.id === id) {
-          worker.removeEventListener('message', dinleyici);
-          reject(new Error(msg.error));
-        }
-      };
-      worker.addEventListener('message', dinleyici);
-      worker.postMessage({ id, text });
-    });
-  }
-
   async function sesliMetinOku(metin, tur, baslik) {
     if (typeof window === 'undefined') return;
+    if (!window.speechSynthesis) {
+      uyari('Tarayıcınız sesli okumayı desteklemiyor.');
+      return;
+    }
 
     sesOturumRef.current += 1;
     const aktifOturum = sesOturumRef.current;
-
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
-    }
-
-    sesKuyrukRef.current.forEach((url) => {
-      if (typeof url === 'string' && url.startsWith('blob:')) {
-        URL.revokeObjectURL(url);
-      }
-    });
-    sesKuyrukRef.current.clear();
+    window.speechSynthesis.cancel();
 
     const cumleler = metniCumlelereBol(metin);
     if (cumleler.length === 0) return;
@@ -653,117 +785,82 @@ export default function PerspektifGazete() {
       aktif: true,
       duraklatildi: false,
       hazirlaniyor: true,
-      durumMetni: 'Meta Türkçe Nöral Ses hazırlanıyor...',
+      durumMetni: 'Türkçe ses hazırlanıyor...',
       tur,
       baslik,
       metin,
     });
 
-    const worker = workerHazirla();
+    // Ses listesi bazı tarayıcılarda gecikmeli yüklenir.
+    let ses = turkceSesiBul();
+    if (!ses) {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      ses = turkceSesiBul();
+    }
 
-    const oncedenHazirla = (indeks) => {
-      if (indeks >= cumleler.length || sesKuyrukRef.current.has(indeks)) return;
-      sesKuyrukRef.current.set(indeks, 'bekliyor');
-      cumleSentezle(worker, `${aktifOturum}-${indeks}`, cumleler.at(indeks))
-        .then((url) => {
-          if (sesOturumRef.current === aktifOturum) {
-            sesKuyrukRef.current.set(indeks, url);
-          } else {
-            URL.revokeObjectURL(url);
-          }
-        })
-        .catch(() => {
-          sesKuyrukRef.current.delete(indeks);
-        });
-    };
-
-    const siradakiParcaCal = async () => {
+    const konus = () => {
       if (sesOturumRef.current !== aktifOturum) return;
-
       const idx = sesIndeksRef.current;
       if (idx >= cumleler.length) {
         sesTamamenDurdur();
         return;
       }
 
-      oncedenHazirla(idx + 1);
+      const soyleyiş = new SpeechSynthesisUtterance(cumleler.at(idx));
+      soyleyiş.lang = 'tr-TR';
+      if (ses) soyleyiş.voice = ses;
+      soyleyiş.rate = okumaHiziRef.current;
+      soyleyiş.pitch = 1;
 
-      try {
-        let audioUrl = sesKuyrukRef.current.get(idx);
-        if (!audioUrl || audioUrl === 'bekliyor') {
-          setSesDurumu((prev) => ({
-            ...prev,
-            hazirlaniyor: true,
-            durumMetni: idx === 0 ? 'Meta Türkçe Nöral Ses hazırlanıyor...' : 'Sonraki cümle hazırlanıyor...',
-          }));
-          audioUrl = await cumleSentezle(worker, `${aktifOturum}-${idx}`, cumleler.at(idx));
-          if (sesOturumRef.current !== aktifOturum) {
-            URL.revokeObjectURL(audioUrl);
-            return;
-          }
-          sesKuyrukRef.current.set(idx, audioUrl);
-        }
-
-        const audio = new Audio(audioUrl);
-        audio.playbackRate = okumaHiziRef.current;
-        audioRef.current = audio;
-
-        setSesDurumu((prev) => ({
-          ...prev,
-          hazirlaniyor: false,
-          duraklatildi: false,
-          durumMetni: 'META MMS-TTS TÜRKÇE AKTİF',
-        }));
-
-        audio.onended = () => {
-          if (sesOturumRef.current !== aktifOturum) return;
-          URL.revokeObjectURL(audioUrl);
-          sesKuyrukRef.current.delete(idx);
-          sesIndeksRef.current += 1;
-          siradakiParcaCal();
-        };
-
-        audio.onerror = () => {
-          if (sesOturumRef.current !== aktifOturum) return;
-          sesIndeksRef.current += 1;
-          siradakiParcaCal();
-        };
-
-        await audio.play();
-      } catch (err) {
+      soyleyiş.onend = () => {
         if (sesOturumRef.current !== aktifOturum) return;
-        uyari('Ses motoru hatası: ' + err.message);
-        sesTamamenDurdur();
-      }
+        sesIndeksRef.current += 1;
+        konus();
+      };
+      soyleyiş.onerror = (event) => {
+        if (sesOturumRef.current !== aktifOturum) return;
+        const neden = event?.error || '';
+        if (neden === 'interrupted' || neden === 'canceled') return;
+        if (neden === 'not-allowed') {
+          uyari('Ses için tarayıcı izni gerekli. Sayfaya bir kez dokunun.');
+          sesTamamenDurdur();
+          return;
+        }
+        sesIndeksRef.current += 1;
+        konus();
+      };
+
+      setSesDurumu((prev) => ({
+        ...prev,
+        hazirlaniyor: false,
+        duraklatildi: false,
+        durumMetni: ses ? 'TÜRKÇE SESLİ OKUMA AKTİF' : 'TÜRKÇE SES PAKETİ YOK — VARSAYILAN SES',
+      }));
+
+      window.speechSynthesis.speak(soyleyiş);
     };
 
-    siradakiParcaCal();
+    konus();
   }
 
   function sesDuraklatDevam() {
-    if (!sesDurumu.aktif || !audioRef.current) return;
+    if (!sesDurumu.aktif) return;
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
 
     if (sesDurumu.duraklatildi) {
-      audioRef.current.play().catch(() => {});
+      window.speechSynthesis.resume();
       setSesDurumu((prev) => ({ ...prev, duraklatildi: false }));
     } else {
-      audioRef.current.pause();
+      window.speechSynthesis.pause();
       setSesDurumu((prev) => ({ ...prev, duraklatildi: true }));
     }
   }
 
   function sesTamamenDurdur() {
     sesOturumRef.current += 1;
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
     }
-    sesKuyrukRef.current.forEach((val) => {
-      if (typeof val === 'string' && val.startsWith('blob:')) {
-        URL.revokeObjectURL(val);
-      }
-    });
-    sesKuyrukRef.current.clear();
     sesCumlelerRef.current = [];
     sesIndeksRef.current = 0;
     setSesDurumu({
@@ -782,9 +879,8 @@ export default function PerspektifGazete() {
     const sonrakiHiz = hizlar.at((hizlar.indexOf(okumaHiziRef.current) + 1) % hizlar.length);
     okumaHiziRef.current = sonrakiHiz;
     setOkumaHizi(sonrakiHiz);
-    if (audioRef.current) {
-      audioRef.current.playbackRate = sonrakiHiz;
-    }
+
+    // Hız bir sonraki cümlede uygulanır: aktif konuşmayı baştan başlatmıyoruz.
   }
 
   async function sabahBrifingiBaslat(sadeceMetinAc = false, zorlaYenile = false) {
@@ -1622,6 +1718,17 @@ export default function PerspektifGazete() {
     if (typeof window !== 'undefined' && h?.id) {
       window.history.replaceState(null, '', `/haber/${h.id}`);
     }
+
+    // Okunma sayacı: veritabanında tek seferde artar, sonuç karta yazılır.
+    if (h?.id) {
+      supabase
+        .rpc('haber_okunma_arttir', { p_haber_id: h.id })
+        .then(({ data, error }) => {
+          if (error || typeof data !== 'number') return;
+          setDetay((prev) => (prev && prev.id === h.id ? { ...prev, okunma_sayisi: data } : prev));
+        })
+        .catch(() => {});
+    }
     setAktifNot(kayitlarMap[h.id]?.kisisel_not || '');
     setAktifKlasor(kayitlarMap[h.id]?.klasor || 'Genel');
     setAcikPanel(null);
@@ -2329,6 +2436,28 @@ export default function PerspektifGazete() {
 
   const aktifFiltreSayisi = (kategori !== 'Tümü' ? 1 : 0) + (tematikEksen !== 'Tümü' ? 1 : 0) + (sadeceKritik ? 1 : 0);
 
+  // Aktör arama havuzu: gündem nabzı ve haberlerdeki kilit aktörler.
+  const aktorHavuzu = useMemo(() => {
+    const harita = new Map();
+    const ekle = (ad) => {
+      const temiz = String(ad || '').split('(').at(0).trim();
+      if (temiz.length < 2) return;
+      harita.set(temiz, (harita.get(temiz) || 0) + 1);
+    };
+    (gununNabzi?.topAktorler || []).forEach(ekle);
+    [...haberler, ...arsivHaberler].forEach((h) => (h.kilit_aktorler || []).forEach(ekle));
+    return Array.from(harita.entries())
+      .sort((a, b) => b.at(1) - b.at(0))
+      .map(([ad]) => ad)
+      .slice(0, 300);
+  }, [gununNabzi, haberler, arsivHaberler]);
+
+  const aktorAramaSonuclari = useMemo(() => {
+    const q = aktorArama.trim().toLocaleLowerCase('tr-TR');
+    if (!q) return [];
+    return aktorHavuzu.filter((a) => a.toLocaleLowerCase('tr-TR').includes(q)).slice(0, 14);
+  }, [aktorArama, aktorHavuzu]);
+
   const toplamOy = ongoruOylari.katiliyorum + ongoruOylari.gerceklesmez;
   const katiliyorumYuzde = toplamOy > 0 ? Math.round((ongoruOylari.katiliyorum / toplamOy) * 100) : 50;
   const gerceklesmezYuzde = 100 - katiliyorumYuzde;
@@ -2352,7 +2481,7 @@ export default function PerspektifGazete() {
 
   const brifingKarti = (
         <div
-          className={`rounded-2xl p-5 shadow-sm space-y-3.5 border ${
+          className={`rounded-2xl p-4 shadow-sm space-y-2.5 border ${
             karanlik ? 'bg-[#161B24] border-slate-800 text-white' : 'bg-slate-900 border-slate-900 text-white'
           }`}
         >
@@ -2367,7 +2496,7 @@ export default function PerspektifGazete() {
                     ? 'KİŞİSEL ODAK • 09:00'
                     : 'SABAH BRİFİNGİ • 09:00'}
                 </span>
-                <h3 style={SERIF} className="text-base font-bold text-white leading-snug">
+                <h3 style={SERIF} className="text-sm font-bold text-white leading-snug">
                   {kullanici && (dosyamKlasorleri.length > 1 || ilgiProfili.aktif)
                     ? 'Size Özel Stratejik Özet'
                     : 'Günün Stratejik Özeti'}
@@ -2387,13 +2516,13 @@ export default function PerspektifGazete() {
             )}
           </div>
 
-          <p className="text-xs text-slate-300 leading-relaxed">
+          <p className="text-2xs leading-snug text-slate-400">
             {kullanici && (dosyamKlasorleri.length > 1 || ilgiProfili.aktif)
-              ? 'Çalışma klasörleriniz ve takip ettiğiniz masalar önceliklendirilerek hazırlanan 2 dakikalık spiker özeti.'
-              : 'Son 24 saatin en kritik gelişmelerini, perde arkasındaki kör noktaları ve Türkiye piyasalarına etkisini 2 dakikada dinleyin.'}
+              ? 'Klasörlerinize göre 2 dakikalık spiker özeti.'
+              : 'Son 24 saatin kritik gelişmeleri, 2 dakikada.'}
           </p>
 
-          <div className="flex items-center gap-2 pt-1">
+          <div className="flex items-center gap-2">
             <button
               onClick={() => sabahBrifingiBaslat(false, false)}
               disabled={brifingYukleniyor}
@@ -2884,6 +3013,46 @@ export default function PerspektifGazete() {
 
           {sekme === 'gunluk' && (
             <div className="space-y-1.5">
+              <button
+                type="button"
+                onClick={() => setFiltrePanelAcik((onceki) => !onceki)}
+                aria-expanded={filtrePanelAcik}
+                aria-label="Filtreleri aç veya kapat"
+                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                  filtrePanelAcik || aktifFiltreSayisi > 0
+                    ? 'border-[var(--p-secili-bg)] bg-[var(--p-secili-bg)] text-[var(--p-secili-ink)]'
+                    : 'border-[var(--p-line)] bg-[var(--p-surface)] text-[var(--p-ink-soft)] hover:border-[var(--p-ink-soft)]'
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <Filter className="h-3.5 w-3.5 shrink-0" />
+                  <span className="shrink-0">Filtreler</span>
+                  {aktifFiltreSayisi > 0 && (
+                    <span className="shrink-0 rounded-md bg-black/15 px-1.5 py-0.2 text-2xs font-bold">
+                      {aktifFiltreSayisi}
+                    </span>
+                  )}
+                  {!filtrePanelAcik && (
+                    <span className="truncate opacity-80">
+                      {[
+                        kategori !== 'Tümü' ? kategori : null,
+                        tematikEksen !== 'Tümü'
+                          ? TEMATIK_EKSENLER.find((e) => e.id === tematikEksen)?.ad
+                          : null,
+                        sadeceKritik ? 'Kritik (8+)' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' • ') || 'Tümü'}
+                    </span>
+                  )}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 transition-transform ${filtrePanelAcik ? 'rotate-180' : ''}`}
+                />
+              </button>
+
+              {filtrePanelAcik && (
+                <>
               <div
                 role="group"
                 aria-label="Coğrafya filtresi"
@@ -2915,7 +3084,7 @@ export default function PerspektifGazete() {
               <div
                 role="group"
                 aria-label="Konu filtresi"
-                className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 lg:flex-wrap lg:overflow-visible"
+                className="flex flex-wrap items-center gap-1.5 py-0.5"
               >
                 {TEMATIK_EKSENLER.map((eksen) => {
                   const aktif = tematikEksen === eksen.id;
@@ -2966,6 +3135,8 @@ export default function PerspektifGazete() {
                   </button>
                 )}
               </div>
+                </>
+              )}
             </div>
           )}
 
@@ -3514,6 +3685,58 @@ export default function PerspektifGazete() {
                   </div>
                 </div>
 
+                <div className="space-y-2">
+                  <div
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${
+                      karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-[#F8F7F4] border-slate-200'
+                    }`}
+                  >
+                    <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <input
+                      type="search"
+                      value={aktorArama}
+                      onChange={(e) => setAktorArama(e.target.value)}
+                      placeholder="Aktör ara: ülke, kurum, lider..."
+                      aria-label="Aktör ara"
+                      className="w-full bg-transparent text-xs text-[var(--p-ink)] placeholder:text-slate-400 focus:outline-none"
+                    />
+                    {aktorArama && (
+                      <button
+                        type="button"
+                        onClick={() => setAktorArama('')}
+                        aria-label="Aramayı temizle"
+                        className="text-slate-400 hover:text-slate-600"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {aktorArama.trim() && (
+                    <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+                      {aktorAramaSonuclari.map((aktor) => (
+                        <button
+                          key={aktor}
+                          type="button"
+                          onClick={() => {
+                            setAktorArama('');
+                            krizZamanTuneliAc(aktor, null, '');
+                          }}
+                          className={`text-xs2 font-semibold px-2.5 py-1 rounded-lg transition ${
+                            karanlik
+                              ? 'bg-slate-800 text-amber-300 hover:bg-slate-700'
+                              : 'bg-white border border-slate-200 text-slate-800 hover:bg-blue-50'
+                          }`}
+                        >
+                          + {aktor}
+                        </button>
+                      ))}
+                      {aktorAramaSonuclari.length === 0 && (
+                        <span className="text-xs text-slate-400">Eşleşen aktör yok.</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 {kiyasSeciciAcik && !tunelIkinciAktor && (
                   <div
                     className={`p-3 rounded-xl border space-y-2 ${
@@ -3698,37 +3921,188 @@ export default function PerspektifGazete() {
               </div>
             </div>
           ) : haftalik ? (
-            <div
-              className={`border rounded-2xl p-6 sm:p-8 space-y-5 bg-[var(--p-surface)] border-[var(--p-line)]`}
-            >
-              <div>
-                <span className="text-2xs font-bold uppercase tracking-widest text-slate-400">PAZAR DOSYASI • HAFTALIK SENTEZ</span>
-                <h2 style={SERIF} className={`text-2xl font-bold leading-snug mt-1 text-[var(--p-ink)]`}>
-                  {haftalik.hafta_basligi}
-                </h2>
-              </div>
-              <p
-                className={`text-sm leading-relaxed pb-4 border-b ${
-                  karanlik ? 'text-slate-300 border-slate-800' : 'text-slate-700 border-slate-200'
-                }`}
+            <div className="space-y-4">
+              <div
+                className={`overflow-hidden rounded-2xl border bg-[var(--p-surface)] border-[var(--p-line)]`}
               >
-                {haftalik.ozet}
-              </p>
-              <div className="space-y-4">
-                {haftalik.temalar?.map((t, i) => (
-                  <div
-                    key={i}
-                    className={`p-4 rounded-xl border bg-[var(--p-surface-2)] border-[var(--p-line)]`}
-                  >
-                    <h3 style={SERIF} className={`font-bold text-base mb-1.5 text-[var(--p-ink)]`}>{t.baslik}</h3>
-                    <p className={`text-sm2 leading-relaxed text-[var(--p-ink-soft)]`}>{t.detay}</p>
+                <div className={`border-b px-5 py-4 sm:px-7 ${karanlik ? 'border-slate-800 bg-[#141820]' : 'border-slate-200 bg-[#F8F7F4]'}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-2xs font-bold uppercase tracking-widest text-slate-400">
+                      PAZAR DOSYASI • HAFTALIK SENTEZ
+                    </span>
+                    <span className="text-2xs font-semibold text-[var(--p-ink-soft)]">
+                      {new Date(haftalik.created_at || Date.now()).toLocaleDateString('tr-TR', {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      })}
+                    </span>
                   </div>
-                ))}
+                  <h2 style={SERIF} className="mt-1.5 text-xl font-bold leading-snug text-[var(--p-ink)] sm:text-2xl">
+                    {haftalik.hafta_basligi}
+                  </h2>
+                </div>
+
+                {haftalik.nabiz && (
+                  <div className="grid grid-cols-2 gap-px border-b border-[var(--p-line)] bg-[var(--p-line)] sm:grid-cols-4">
+                    {[
+                      { ad: 'GELİŞME', deger: haftalik.nabiz.toplam ?? '—' },
+                      { ad: 'KRİTİK EŞİK', deger: haftalik.nabiz.kritik ?? '—' },
+                      {
+                        ad: 'ÖNCEKİ HAFTAYA GÖRE',
+                        deger:
+                          typeof haftalik.nabiz.degisim === 'number'
+                            ? `${haftalik.nabiz.degisim > 0 ? '+' : ''}${haftalik.nabiz.degisim}%`
+                            : '—',
+                      },
+                      { ad: 'ÖNE ÇIKAN AKTÖR', deger: haftalik.nabiz.one_cikan_aktorler?.[0] || '—' },
+                    ].map((kutu) => (
+                      <div key={kutu.ad} className="bg-[var(--p-surface)] px-4 py-3">
+                        <span className="block text-2xs font-bold uppercase tracking-wider text-slate-400">
+                          {kutu.ad}
+                        </span>
+                        <span style={SERIF} className="mt-0.5 block truncate text-lg font-bold text-[var(--p-ink)]">
+                          {kutu.deger}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="space-y-4 px-5 py-5 sm:px-7">
+                  <p className={`text-sm leading-relaxed text-[var(--p-ink-soft)]`}>{haftalik.ozet}</p>
+
+                  {haftalik.nabiz?.kategori_dagilimi?.length > 0 && (
+                    <div className="space-y-1.5">
+                      <span className="block text-2xs font-bold uppercase tracking-wider text-slate-400">
+                        HAFTANIN KONU DAĞILIMI
+                      </span>
+                      {haftalik.nabiz.kategori_dagilimi.map((k) => {
+                        const toplam = haftalik.nabiz.toplam || 1;
+                        const oran = Math.max(4, Math.round((k.sayi / toplam) * 100));
+                        return (
+                          <div key={k.ad} className="flex items-center gap-2 text-xs2">
+                            <span className="w-24 shrink-0 truncate text-[var(--p-ink-soft)]">{k.ad}</span>
+                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--p-line)]">
+                              <span
+                                className={`block h-full rounded-full ${karanlik ? 'bg-amber-400' : 'bg-slate-900'}`}
+                                style={{ width: `${oran}%` }}
+                              />
+                            </span>
+                            <span className="w-6 shrink-0 text-right font-bold text-[var(--p-ink)]">{k.sayi}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
+
+              {haftalik.temalar?.length > 0 && (
+                <div className="space-y-2.5">
+                  <span className="block px-0.5 text-2xs font-bold uppercase tracking-widest text-slate-400">
+                    HAFTANIN ÜÇ ANA EKSENİ
+                  </span>
+                  {haftalik.temalar.map((t, i) => {
+                    const risk = String(t.risk || '').toLocaleLowerCase('tr-TR');
+                    const riskStil =
+                      risk.startsWith('yüksek') || risk.startsWith('yuksek')
+                        ? karanlik ? 'bg-rose-500/15 text-rose-300' : 'bg-rose-50 text-rose-800'
+                        : risk.startsWith('orta')
+                        ? karanlik ? 'bg-amber-500/15 text-amber-300' : 'bg-amber-50 text-amber-900'
+                        : karanlik ? 'bg-emerald-500/15 text-emerald-300' : 'bg-emerald-50 text-emerald-900';
+                    return (
+                      <div
+                        key={i}
+                        className={`rounded-2xl border bg-[var(--p-surface)] p-4 sm:p-5 border-[var(--p-line)]`}
+                      >
+                        <div className="mb-1.5 flex items-start justify-between gap-2">
+                          <h3 style={SERIF} className="text-base font-bold text-[var(--p-ink)]">
+                            {t.baslik}
+                          </h3>
+                          {t.risk && (
+                            <span className={`shrink-0 rounded-md px-2 py-0.5 text-2xs font-bold ${riskStil}`}>
+                              {t.risk} risk
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm2 leading-relaxed text-[var(--p-ink-soft)]">{t.detay}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {haftalik.aktorler?.length > 0 && (
+                <div className={`rounded-2xl border p-4 sm:p-5 bg-[var(--p-surface)] border-[var(--p-line)]`}>
+                  <span className="mb-2 block text-2xs font-bold uppercase tracking-widest text-slate-400">
+                    AKTÖR HAMLELERİ
+                  </span>
+                  <div className="divide-y divide-[var(--p-line)]">
+                    {haftalik.aktorler.map((a, i) => (
+                      <div key={i} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0">
+                        <button
+                          type="button"
+                          onClick={() => krizZamanTuneliAc(a.isim, null, '')}
+                          className="w-32 shrink-0 truncate text-left text-xs font-bold text-[var(--p-ink)] hover:underline"
+                        >
+                          {a.isim}
+                        </button>
+                        <p className="min-w-0 flex-1 text-xs leading-relaxed text-[var(--p-ink-soft)]">{a.hamle}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {haftalik.senaryolar?.length > 0 && (
+                <div className={`rounded-2xl border p-4 sm:p-5 space-y-3 bg-[var(--p-surface)] border-[var(--p-line)]`}>
+                  <span className="block text-2xs font-bold uppercase tracking-widest text-slate-400">
+                    GELECEK 30 GÜN — SENARYOLAR
+                  </span>
+                  {haftalik.senaryolar.map((s, i) => {
+                    const olasilik = Math.max(0, Math.min(100, Number(s.olasilik) || 0));
+                    return (
+                      <div key={i} className="space-y-1">
+                        <div className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--p-ink)]">
+                          <span className="min-w-0 truncate">{s.baslik}</span>
+                          <span className="shrink-0 text-2xs text-[var(--p-ink-soft)]">%{olasilik}</span>
+                        </div>
+                        <span className="block h-1.5 overflow-hidden rounded-full bg-[var(--p-line)]">
+                          <span
+                            className={`block h-full rounded-full ${karanlik ? 'bg-blue-400' : 'bg-blue-700'}`}
+                            style={{ width: `${olasilik}%` }}
+                          />
+                        </span>
+                        <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]">{s.sonuc}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {haftalik.takvim?.length > 0 && (
+                <div className={`rounded-2xl border p-4 sm:p-5 space-y-2 bg-[var(--p-surface)] border-[var(--p-line)]`}>
+                  <span className="block text-2xs font-bold uppercase tracking-widest text-slate-400">
+                    GELECEK HAFTA TAKVİMİ
+                  </span>
+                  {haftalik.takvim.map((t, i) => (
+                    <div key={i} className="flex items-start gap-2.5 text-xs">
+                      <span className={`shrink-0 rounded-md px-2 py-0.5 text-2xs font-bold ${karanlik ? 'bg-slate-800 text-amber-300' : 'bg-slate-100 text-slate-800'}`}>
+                        {t.gun}
+                      </span>
+                      <span className="min-w-0 leading-relaxed text-[var(--p-ink-soft)]">{t.olay}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {haftalik.gelecek_hafta && (
-                <div className={`pt-4 border-t border-[var(--p-line)]`}>
-                  <h4 className={`text-xs font-bold uppercase tracking-wider mb-1 ${karanlik ? 'text-amber-300' : 'text-slate-900'}`}>Gelecek Hafta Gündemi</h4>
-                  <p className={`text-sm2 leading-relaxed text-[var(--p-ink-soft)]`}>{haftalik.gelecek_hafta}</p>
+                <div className={`rounded-2xl border p-4 sm:p-5 bg-[var(--p-surface)] border-[var(--p-line)]`}>
+                  <h4 className={`mb-1 text-xs font-bold uppercase tracking-wider ${karanlik ? 'text-amber-300' : 'text-slate-900'}`}>
+                    Gelecek Hafta Gündemi
+                  </h4>
+                  <p className="text-sm2 leading-relaxed text-[var(--p-ink-soft)]">{haftalik.gelecek_hafta}</p>
                 </div>
               )}
             </div>
@@ -3839,7 +4213,7 @@ export default function PerspektifGazete() {
                     ? sesDurumu.durumMetni
                     : sesDurumu.duraklatildi
                     ? 'DURAKLATILDI'
-                    : 'META MMS-TTS TÜRKÇE AKTİF'}
+                    : sesDurumu.durumMetni || 'TÜRKÇE SESLİ OKUMA AKTİF'}
                 </span>
                 <p className="text-xs font-bold truncate text-white">
                   {sesDurumu.baslik}
@@ -3897,7 +4271,6 @@ export default function PerspektifGazete() {
           { id: 'tunel', ad: 'Aktör', ikon: GitCommit, onClick: () => krizZamanTuneliAc('', null) },
           { id: 'haftalik', ad: 'Haftalık', ikon: Calendar },
           { id: 'kisiler', ad: 'Kişiler', ikon: Users },
-          { id: 'dosyam', ad: 'Profilim', ikon: User, onClick: () => (kullanici ? setProfilMerkeziAcik(true) : setAuthModal(true)) },
         ].map((item) => {
           const Ikon = item.ikon;
           const aktif = sekme === item.id;
@@ -4146,6 +4519,14 @@ export default function PerspektifGazete() {
                   {detay.konu_ekseni && (
                     <span className="rounded-md border border-[var(--p-line)] px-2 py-0.5 text-[var(--p-ink-soft)]">
                       {TEMATIK_EKSENLER.find((x) => x.id === detay.konu_ekseni)?.ad}
+                    </span>
+                  )}
+                  {(detay.okunma_sayisi || 0) > 0 && (
+                    <span
+                      className="rounded-md border border-[var(--p-line)] px-2 py-0.5 text-[var(--p-ink-soft)]"
+                      title="Bu haberin toplam okunma sayısı"
+                    >
+                      {detay.okunma_sayisi} okunma
                     </span>
                   )}
                 </div>

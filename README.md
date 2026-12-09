@@ -197,6 +197,13 @@ sürümü değiştirir.
 - "Medyanın kör noktası" ve 30 günlük öngörü kartlarının arkasında yumuşak,
   bulanık renk lekeleri vardır (`.arka-blur`). Metin her zaman nettir.
 - Üst çubuktaki "⋯" menüsünden tüm kavram sözlüğü açılır; terim aranabilir.
+  Sözlük uluslararası ilişkiler, ekonomi, ticaret, enerji, güvenlik, hukuk,
+  diplomasi, bölge, toplum, sağlık ve teknoloji başlıklarını kapsar.
+- Haber panelinde **okunma sayısı** görünür. Sayaç `haber_okunma_arttir`
+  fonksiyonuyla artar; her açılışta bir kez işlenir.
+- Sesli okuma tarayıcının kendi Türkçe konuşma motorunu kullanır
+  (`speechSynthesis`). Dış model indirilmez, internet ve yetki hatası çıkmaz.
+  Tarayıcıda Türkçe ses paketi yoksa varsayılan ses devreye girer.
 - Haberin altında üç açılır düğme vardır: **Araştırma Notu**, **Uzman Şerhi**
   (yalnızca akademisyenler) ve **Değerlendirmeler**.
 - Kavram sözlüğü haber metninde tıklanabilir terimler üretir; sözlük
@@ -230,7 +237,6 @@ lib/
 public/
   sw.js                     # service worker (push + önbellek)
   manifest.json             # PWA manifesti
-  tts-worker.js             # tarayıcı içi Türkçe TTS
 arsiv/tasarim-oncesi/       # tasarım değişikliğinden önceki yedek
 ```
 
@@ -240,7 +246,14 @@ arsiv/tasarim-oncesi/       # tasarım değişikliğinden önceki yedek
   Kök öğe `data-tema="aydinlik"` ya da `data-tema="karanlik"` alır.
 - Yazı boyutları `tailwind.config.js` içindeki ölçekten gelir:
   `text-2xs` (10 px), `text-xs2` (11.5 px), `text-sm2` (13 px), `text-base2` (15 px).
-- Sol menü yalnızca bülten bölümlerini taşır. Coğrafya ve konu filtreleri
-  akışın üstündeki düğmelerdedir.
+- Sol menü yalnızca bülten bölümlerini taşır. Akışın üstündeki **Filtreler**
+  düğmesi başta kapalıdır; açıldığında coğrafya, konu ve kritik eşik
+  seçeneklerinin tümü görünür. Seçili filtreler kapalı halde de yazılır.
+- **Pazar Dosyası** yeni düzende çalışır: haftanın sayıları (gelişme, kritik
+  eşik, önceki haftaya göre değişim, öne çıkan aktör) veritabanından hesaplanır.
+  Ardından konu dağılımı, risk etiketli üç ana eksen, aktör hamleleri, 30 günlük
+  senaryolar ve gelecek hafta takvimi gösterilir. Bu alanlar
+  `haftalik_analiz` tablosundaki `nabiz`, `aktorler`, `senaryolar` ve `takvim`
+  kolonlarından gelir.
 - Bir haber açıldığında adres çubuğu `/haber/<id>` olur. Bu adres paylaşılabilir
   ve ayrı bir sunucu sayfası olarak da açılır.

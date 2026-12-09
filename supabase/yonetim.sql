@@ -1,5 +1,37 @@
 -- PERSPEKTİF — yönetim ve uzman onayı
 -- Bu dosyayı Supabase → SQL Editor içinde bir kez çalıştırın.
+-- Dosyayı yeniden çalıştırmak güvenlidir: tüm adımlar "if not exists" ile korunur.
+
+-- 0) Haber okunma sayacı ve haftalık analiz ek alanları
+alter table public.haberler
+  add column if not exists okunma_sayisi integer not null default 0;
+
+alter table public.haftalik_analiz
+  add column if not exists nabiz jsonb,
+  add column if not exists aktorler jsonb default '[]'::jsonb,
+  add column if not exists senaryolar jsonb default '[]'::jsonb,
+  add column if not exists takvim jsonb default '[]'::jsonb;
+
+-- Okuma sayacını tek adımda artırır. Anonim okuyucu da çağırabilir;
+-- doğrudan güncelleme yetkisi verilmez.
+create or replace function public.haber_okunma_arttir(p_haber_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  yeni integer;
+begin
+  update public.haberler
+    set okunma_sayisi = coalesce(okunma_sayisi, 0) + 1
+    where id = p_haber_id
+    returning okunma_sayisi into yeni;
+  return coalesce(yeni, 0);
+end;
+$$;
+
+grant execute on function public.haber_okunma_arttir(uuid) to anon, authenticated, service_role;
 
 -- 1) Profillere onay ve rol kolonları
 alter table public.profiller
