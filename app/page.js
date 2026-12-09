@@ -450,6 +450,12 @@ export default function PerspektifGazete() {
 
   const [seciliKavram, setSeciliKavram] = useState(null);
 
+  const [makaleler, setMakaleler] = useState([]);
+  const [makaleYorum, setMakaleYorum] = useState('');
+  const [makalelerYukleniyor, setMakalelerYukleniyor] = useState(false);
+  const [makaleAnalizleri, setMakaleAnalizleri] = useState({});
+  const [makaleAnalizYukleniyor, setMakaleAnalizYukleniyor] = useState(null);
+
   const [sesDurumu, setSesDurumu] = useState({
     aktif: false,
     duraklatildi: false,
@@ -1713,6 +1719,9 @@ export default function PerspektifGazete() {
 
   async function haberiAc(h, hedefBolum = 'analiz') {
     setSeciliKavram(null);
+    setMakaleler([]);
+    setMakaleYorum('');
+    setMakaleAnalizleri({});
     setAktifBolum(hedefBolum);
     setDetay(h);
     if (typeof window !== 'undefined' && h?.id) {
@@ -1896,12 +1905,61 @@ export default function PerspektifGazete() {
 
   function haberiKapat() {
     setSeciliKavram(null);
+    setMakaleler([]);
+    setMakaleYorum('');
+    setMakaleAnalizleri({});
     setModalAcik(false);
     setCekmeY(0);
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', '/');
     }
     setTimeout(() => setDetay(null), 320);
+  }
+
+  async function makaleleriGetir() {
+    if (!detay || makalelerYukleniyor) return;
+    setMakalelerYukleniyor(true);
+    setMakaleler([]);
+    setMakaleYorum('');
+    try {
+      const res = await fetch('/api/makaleler', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
+        body: JSON.stringify({ haber: detay }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setMakaleler(Array.isArray(data.makaleler) ? data.makaleler : []);
+        setMakaleYorum(data.yorum || '');
+      } else {
+        uyari(data.error || 'Makaleler alınamadı.');
+      }
+    } catch {
+      uyari('Makale servisine bağlanılamadı.');
+    }
+    setMakalelerYukleniyor(false);
+  }
+
+  async function makaleAnalizEt(makale) {
+    if (!detay || !makale?.paperId) return;
+    if (makaleAnalizleri[makale.paperId]) return;
+    setMakaleAnalizYukleniyor(makale.paperId);
+    try {
+      const res = await fetch('/api/makaleler', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
+        body: JSON.stringify({ islem: 'analiz', haber: detay, makale }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setMakaleAnalizleri((prev) => ({ ...prev, [makale.paperId]: data.analiz || '' }));
+      } else {
+        uyari(data.error || 'Analiz alınamadı.');
+      }
+    } catch {
+      uyari('Analiz servisine bağlanılamadı.');
+    }
+    setMakaleAnalizYukleniyor(null);
   }
 
   // Derin bağlantı: /haber/<id> veya ?haber=<id> ile açılan haber.
@@ -4780,6 +4838,119 @@ export default function PerspektifGazete() {
                   </div>
                 </section>
               )}
+
+              <section
+                id="bolum-makaleler"
+                className={`scroll-mt-4 pt-6 border-t-2 space-y-4 ${
+                  karanlik ? 'border-slate-800' : 'border-slate-200/80'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-xs2 font-black tracking-widest uppercase px-2.5 py-1 rounded bg-[var(--p-secili-bg)] text-[var(--p-secili-ink)]">
+                    {perspektifVar ? '03A' : '02A'}
+                  </span>
+                  <span className={`text-xs font-bold uppercase tracking-widest ${karanlik ? 'text-slate-200' : 'text-slate-900'}`}>
+                    Akademik Zemin & Okuma Listesi
+                  </span>
+                  <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
+                </div>
+
+                <p className={`text-xs leading-relaxed ${karanlik ? 'text-slate-400' : 'text-slate-600'}`}>
+                  Semantic Scholar üzerinden bu haberle ilgili akademik makaleler taranır; seçilenlerin habere katkısı yorumlanır.
+                </p>
+
+                <button
+                  onClick={makaleleriGetir}
+                  disabled={makalelerYukleniyor}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+                    karanlik
+                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-50'
+                      : 'bg-slate-100 hover:bg-blue-50 hover:text-blue-900 text-slate-800 disabled:opacity-50'
+                  }`}
+                >
+                  {makalelerYukleniyor ? 'Taranıyor...' : makaleler.length > 0 ? 'Yeniden Tara' : 'Makaleleri Tara'}
+                </button>
+
+                {makaleYorum && (
+                  <div
+                    className={`rounded-2xl border p-4 ${
+                      karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/90'
+                    }`}
+                  >
+                    <div className={`text-2xs font-bold uppercase tracking-wider mb-1.5 ${karanlik ? 'text-blue-400' : 'text-blue-900'}`}>
+                      Literatürün Bakışı
+                    </div>
+                    <p className={`text-xs sm:text-sm2 leading-relaxed ${karanlik ? 'text-slate-200' : 'text-slate-800'}`}>
+                      {makaleYorum}
+                    </p>
+                  </div>
+                )}
+
+                {makaleler.length > 0 && (
+                  <div className="space-y-3">
+                    {makaleler.map((m) => (
+                      <div
+                        key={m.paperId}
+                        className={`rounded-2xl border p-4 space-y-2 ${
+                          karanlik ? 'bg-[#181C25] border-slate-800' : 'bg-white border-slate-200/90'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <a
+                            href={m.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`text-sm font-semibold leading-snug hover:underline ${karanlik ? 'text-slate-100' : 'text-slate-900'}`}
+                          >
+                            {m.title}
+                            <ExternalLink className="inline w-3 h-3 ml-1 opacity-60" />
+                          </a>
+                        </div>
+                        <div className={`text-2xs ${karanlik ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {(m.authors || []).join(', ')}
+                          {m.year ? ` · ${m.year}` : ''}
+                          {m.citationCount ? ` · ${m.citationCount} atıf` : ''}
+                          {m.openAccessPdf ? (
+                            <a
+                              href={m.openAccessPdf}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ml-2 text-emerald-500 hover:underline"
+                            >
+                              PDF
+                            </a>
+                          ) : null}
+                        </div>
+                        {m.ilgi && (
+                          <p className={`text-xs leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>
+                            {m.ilgi}
+                          </p>
+                        )}
+                        {makaleAnalizleri[m.paperId] && (
+                          <div className={`mt-2 pt-2 border-t text-xs leading-relaxed whitespace-pre-line ${karanlik ? 'border-slate-800 text-slate-200' : 'border-slate-200 text-slate-800'}`}>
+                            {makaleAnalizleri[m.paperId]}
+                          </div>
+                        )}
+                        <button
+                          onClick={() => makaleAnalizEt(m)}
+                          disabled={makaleAnalizYukleniyor === m.paperId}
+                          className={`text-2xs font-bold px-3 py-1.5 rounded-lg transition ${
+                            karanlik
+                              ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-50'
+                              : 'bg-slate-100 hover:bg-blue-50 hover:text-blue-900 text-slate-800 disabled:opacity-50'
+                          }`}
+                        >
+                          {makaleAnalizYukleniyor === m.paperId
+                            ? 'İnceleniyor...'
+                            : makaleAnalizleri[m.paperId]
+                            ? 'İnceleme Hazır'
+                            : 'Bu Makaleyi İncele'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
 
               <section
                 id="bolum-etki"
