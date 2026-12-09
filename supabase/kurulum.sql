@@ -105,7 +105,13 @@ create policy "Kullanici kendi yorumunu siler"
 --    tablo izni de olmalıdır. Bu izinler eksikse takip kaydı sessizce
 --    kaybolur, profil ve arşiv okumaları boş döner.
 -- ---------------------------------------------------------------
-grant usage on schema public to authenticated, service_role;
+grant usage on schema public to anon, authenticated, service_role;
+
+-- Misafir okuma: Kişiler paneli, profil penceresi ve haber altındaki herkese
+-- açık uzman şerhleri giriş yapmadan da görünmeli. RLS satırları zaten
+-- sınırlıyor (profiller herkese açık, kayıtlar yalnızca herkese_acik = true).
+grant select on public.profiller to anon;
+grant select on public.kullanici_kayitlari to anon;
 
 grant select, insert, delete on public.takip_iliskileri to authenticated, service_role;
 grant select, insert, update on public.profiller to authenticated, service_role;

@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { X, BookOpen, ExternalLink, Loader2, Save, FileText } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { X, BookOpen, ExternalLink, Loader2, Save, FileText, ChevronDown, Bookmark, Quote } from 'lucide-react';
 
 const KATEGORILER = [
   'Dış Politika',
@@ -16,6 +16,15 @@ const KATEGORILER = [
   'Sağlık & Pandemi',
 ];
 
+const SERIF = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
+
+function tarihYaz(deger) {
+  if (!deger) return '';
+  const d = new Date(deger);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 export default function GunlukOkumaModulu({
   acik,
   kapat,
@@ -28,6 +37,7 @@ export default function GunlukOkumaModulu({
   const [sonuc, setSonuc] = useState(null);
   const [hata, setHata] = useState('');
   const [notMetni, setNotMetni] = useState('');
+  const [notAcik, setNotAcik] = useState(false);
   const [kaydediliyor, setKaydediliyor] = useState(false);
   const [durum, setDurum] = useState('');
 
@@ -36,21 +46,35 @@ export default function GunlukOkumaModulu({
       setSonuc(null);
       setHata('');
       setNotMetni('');
+      setNotAcik(false);
       setDurum('');
     }
   }, [acik]);
+
+  const paragraflar = useMemo(() => {
+    const metin = String(sonuc?.analiz || '').trim();
+    if (!metin) return [];
+    return metin
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+  }, [sonuc]);
 
   if (!acik) return null;
 
   const zemin = koyuTema ? 'bg-[#0B0E14] text-slate-100' : 'bg-[#F6F6F4] text-slate-900';
   const kart = koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-white border-slate-200';
   const ikincil = koyuTema ? 'text-slate-400' : 'text-slate-500';
+  const seciliStil = koyuTema
+    ? 'bg-amber-400 text-slate-950 border-amber-400'
+    : 'bg-slate-900 text-white border-slate-900';
 
   async function olustur() {
     setYukleniyor(true);
     setHata('');
     setSonuc(null);
     setDurum('');
+    setNotAcik(false);
     try {
       const res = await fetch('/api/gunluk-okuma', {
         method: 'POST',
@@ -115,32 +139,46 @@ export default function GunlukOkumaModulu({
             <X className="w-4 h-4" />
           </button>
           <div className="min-w-0">
-            <p className="text-sm font-black leading-tight">Okuma Zamanı</p>
+            <p style={SERIF} className="text-sm font-black leading-tight">Okuma Zamanı</p>
             <p className={`text-2xs ${ikincil}`}>Son 30 gün · hakem onaylı dergi makalesi</p>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={kategori}
-              onChange={(e) => setKategori(e.target.value)}
-              className={`text-xs px-3 py-2 rounded-xl border ${koyuTema ? 'bg-[#12151C] border-slate-700' : 'bg-white border-slate-200'}`}
-            >
-              {KATEGORILER.map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+          <div className={`rounded-2xl border p-3 space-y-2 ${kart}`}>
+            <span className={`block text-2xs font-bold uppercase tracking-widest ${ikincil}`}>
+              Kategori seç
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {KATEGORILER.map((k) => {
+                const aktif = kategori === k;
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={aktif}
+                    onClick={() => setKategori(k)}
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+                      aktif
+                        ? seciliStil
+                        : koyuTema
+                        ? 'bg-[#0B0E14] text-slate-300 border-slate-700 hover:border-slate-500'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
+                    }`}
+                  >
+                    {k}
+                  </button>
+                );
+              })}
+            </div>
             <button
               type="button"
               onClick={olustur}
               disabled={yukleniyor}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+              className="mt-1 inline-flex w-full items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 disabled:opacity-50"
             >
               {yukleniyor ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <BookOpen className="w-3.5 h-3.5" />}
-              {yukleniyor ? 'Oluşturuluyor...' : 'Oluştur'}
+              {yukleniyor ? 'Makale aranıyor...' : `${kategori} için oluştur`}
             </button>
           </div>
 
@@ -150,65 +188,163 @@ export default function GunlukOkumaModulu({
             </div>
           )}
 
+          {yukleniyor && !m && (
+            <div className={`rounded-2xl border p-5 space-y-3 animate-pulse ${kart}`}>
+              <div className={`h-3 w-24 rounded ${koyuTema ? 'bg-slate-700' : 'bg-slate-200'}`} />
+              <div className={`h-5 w-4/5 rounded ${koyuTema ? 'bg-slate-700' : 'bg-slate-200'}`} />
+              <div className={`h-3 w-2/3 rounded ${koyuTema ? 'bg-slate-800' : 'bg-slate-100'}`} />
+              <div className={`h-3 w-full rounded ${koyuTema ? 'bg-slate-800' : 'bg-slate-100'}`} />
+            </div>
+          )}
+
           {m && (
-            <div className={`rounded-2xl border p-4 space-y-3 ${kart}`}>
-              <a
-                href={m.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`text-sm font-semibold leading-snug hover:underline ${koyuTema ? 'text-slate-100' : 'text-slate-900'}`}
+            <article className={`rounded-2xl border p-4 sm:p-6 space-y-3 ${kart}`}>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`text-2xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
+                    koyuTema ? 'bg-slate-800/90 text-slate-200 border-slate-700' : 'bg-slate-100 text-slate-800 border-slate-200'
+                  }`}
+                >
+                  {kategori}
+                </span>
+                <span
+                  className={`text-2xs font-bold px-2 py-0.5 rounded-md border ${
+                    koyuTema ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' : 'text-emerald-800 bg-emerald-50 border-emerald-200'
+                  }`}
+                >
+                  Hakemli dergi
+                </span>
+                {sonuc?.pencere && (
+                  <span className={`text-2xs font-semibold px-2 py-0.5 rounded-md ${koyuTema ? 'text-slate-300 bg-slate-800' : 'text-slate-600 bg-slate-100'}`}>
+                    {sonuc.pencere}
+                  </span>
+                )}
+                <span className={`ml-auto text-2xs ${ikincil}`}>{tarihYaz(m.publicationDate)}</span>
+              </div>
+
+              <h2
+                style={SERIF}
+                className={`text-lg sm:text-2xl font-bold leading-snug tracking-tight ${koyuTema ? 'text-white' : 'text-slate-950'}`}
               >
-                {m.title}
-                <ExternalLink className="inline w-3 h-3 ml-1 opacity-60" />
-              </a>
-              <div className={`text-2xs ${ikincil}`}>
-                {sonuc?.pencere ? `${sonuc.pencere} · ` : ''}
-                {(m.authors || []).join(', ')}
+                <a href={m.url} target="_blank" rel="noopener noreferrer" className="hover:underline underline-offset-4">
+                  {m.title}
+                </a>
+              </h2>
+
+              <p className={`text-2xs ${ikincil}`}>
+                {(m.authors || []).join(', ') || 'Yazar bilgisi yok'}
                 {m.journal ? ` · ${m.journal}` : ''}
                 {m.year ? ` · ${m.year}` : ''}
                 {m.citationCount ? ` · ${m.citationCount} atıf` : ''}
-                {m.pdfUrl ? (
-                  <a href={m.pdfUrl} target="_blank" rel="noopener noreferrer" className="ml-2 text-emerald-500 hover:underline">
-                    PDF
-                  </a>
-                ) : null}
-              </div>
+              </p>
 
-              {sonuc?.analiz && (
-                <div className={`pt-2 border-t text-xs leading-relaxed whitespace-pre-line ${koyuTema ? 'border-slate-800 text-slate-200' : 'border-slate-200 text-slate-800'}`}>
-                  {sonuc.analiz}
-                </div>
+              {m.abstract && (
+                <p
+                  style={SERIF}
+                  className={`border-l-2 pl-3 text-sm italic leading-relaxed ${koyuTema ? 'border-slate-700 text-slate-300' : 'border-slate-300 text-slate-700'}`}
+                >
+                  {m.abstract.length > 420 ? `${m.abstract.slice(0, 420).trim()}…` : m.abstract}
+                </p>
               )}
 
-              <div className="space-y-2 pt-2">
-                <label className={`block text-xs2 font-semibold ${ikincil}`}>Not (isteğe bağlı)</label>
-                <textarea
-                  value={notMetni}
-                  onChange={(e) => setNotMetni(e.target.value)}
-                  rows={3}
-                  placeholder="Bu makale hakkında notunuz..."
-                  className={`w-full text-xs p-3 rounded-xl border resize-none ${koyuTema ? 'bg-[#0B0E14] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'}`}
-                />
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={profileEkle}
-                    disabled={kaydediliyor}
-                    className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
-                  >
-                    {kaydediliyor ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                    Profile Ekle
-                  </button>
-                  {durum && <span className={`text-xs ${ikincil}`}>{durum}</span>}
+              <div className={`h-px ${koyuTema ? 'bg-slate-800' : 'bg-slate-200'}`} />
+
+              <div className="space-y-3">
+                <div className="flex items-center gap-1.5">
+                  <Quote className={`w-3.5 h-3.5 ${koyuTema ? 'text-amber-400' : 'text-amber-700'}`} />
+                  <span className={`text-2xs font-bold uppercase tracking-widest ${ikincil}`}>
+                    Analiz
+                  </span>
                 </div>
+                {paragraflar.length > 0 ? (
+                  paragraflar.map((p, i) => (
+                    <p
+                      key={i}
+                      className={`text-sm leading-[1.8] ${koyuTema ? 'text-slate-200' : 'text-slate-800'}`}
+                    >
+                      {p}
+                    </p>
+                  ))
+                ) : (
+                  <p className={`text-sm ${ikincil}`}>Analiz metni üretilemedi.</p>
+                )}
               </div>
-            </div>
+
+              <div className={`flex flex-wrap items-center gap-2 pt-3 border-t ${koyuTema ? 'border-slate-800' : 'border-slate-200'}`}>
+                <a
+                  href={m.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                    koyuTema
+                      ? 'bg-slate-800 text-slate-100 border-slate-700 hover:bg-slate-700'
+                      : 'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200'
+                  }`}
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Makaleyi aç
+                </a>
+                {m.pdfUrl && (
+                  <a
+                    href={m.pdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    PDF
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setNotAcik((o) => !o)}
+                  aria-expanded={notAcik}
+                  className={`ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                    koyuTema
+                      ? 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  <Bookmark className="w-3.5 h-3.5" />
+                  Profile ekle
+                  <ChevronDown className={`w-3 h-3 transition-transform ${notAcik ? 'rotate-180' : ''}`} />
+                </button>
+              </div>
+
+              {notAcik && (
+                <div className="space-y-2">
+                  <label className={`block text-2xs font-semibold ${ikincil}`}>Not (isteğe bağlı)</label>
+                  <textarea
+                    value={notMetni}
+                    onChange={(e) => setNotMetni(e.target.value)}
+                    rows={3}
+                    placeholder="Bu makale hakkında notunuz..."
+                    className={`w-full text-xs p-3 rounded-xl border resize-none ${
+                      koyuTema ? 'bg-[#0B0E14] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+                    }`}
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={profileEkle}
+                      disabled={kaydediliyor}
+                      className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+                    >
+                      {kaydediliyor ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                      Profile kaydet
+                    </button>
+                    {durum && <span className={`text-xs ${ikincil}`}>{durum}</span>}
+                  </div>
+                </div>
+              )}
+            </article>
           )}
 
           {!m && !hata && !yukleniyor && (
             <div className={`py-12 text-center text-xs ${ikincil}`}>
               <FileText className="w-8 h-8 mx-auto mb-2 opacity-40" />
-              Kategori seçip “Oluştur” düğmesine basın.
+              Kategori seçip “Oluştur” düğmesine basın. Son 30 günün en çok atıf alan
+              hakemli makalesi analiz edilir.
             </div>
           )}
         </div>

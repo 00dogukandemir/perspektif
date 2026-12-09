@@ -373,6 +373,18 @@ function kaynakAdiBul(url) {
   if (u.includes('aa.com.tr')) return 'AA';
   if (u.includes('bbc')) return 'BBC';
   if (u.includes('trthaber')) return 'TRT';
+  if (u.includes('t24.com.tr')) return 'T24';
+  if (u.includes('cumhuriyet.com.tr')) return 'Cumhuriyet';
+  if (u.includes('birgun.net')) return 'BirGün';
+  if (u.includes('medyascope')) return 'Medyascope';
+  if (u.includes('dunya.com')) return 'Dünya';
+  if (u.includes('foreignpolicy.com')) return 'Foreign Policy';
+  if (u.includes('ecfr.eu')) return 'ECFR';
+  if (u.includes('warontherocks.com')) return 'War on the Rocks';
+  if (u.includes('al-monitor.com')) return 'Al-Monitor';
+  if (u.includes('themoscowtimes.com')) return 'The Moscow Times';
+  if (u.includes('news.un.org')) return 'UN News';
+  if (u.includes('crisisgroup.org')) return 'Crisis Group';
   try {
     return new URL(url).hostname.replace('www.', '').split('.').at(0) || '';
   } catch {
@@ -520,6 +532,11 @@ export default function PerspektifGazete() {
   const [notKaydediliyor, setNotKaydediliyor] = useState(false);
   const [aktifUzmanSerhleri, setAktifUzmanSerhleri] = useState([]);
   const [gunlukOkumaAcik, setGunlukOkumaAcik] = useState(false);
+  // Kişisel akış: kullanıcının akışından çıkardığı kaynaklar ve takip ettiği öngörüler.
+  const [gorunumYuklendi, setGorunumYuklendi] = useState(false);
+  const [gizliKaynaklar, setGizliKaynaklar] = useState([]);
+  const [takipEdilenOngoruler, setTakipEdilenOngoruler] = useState([]);
+  const [sadeceTakiptekiOngoruler, setSadeceTakiptekiOngoruler] = useState(false);
 
   const [dosyamKlasorFiltre, setDosyamKlasorFiltre] = useState('Tümü');
   const [dosyamDurumFiltre, setDosyamDurumFiltre] = useState('tumu');
@@ -544,13 +561,43 @@ export default function PerspektifGazete() {
         const kayitliTema = localStorage.getItem('perspektif_tema');
         if (kayitliTema === 'light') setKaranlik(false);
         else setKaranlik(true);
-      } catch {}
+
+        const kayitliGizli = localStorage.getItem('perspektif_gizli_kaynaklar');
+        if (kayitliGizli) {
+          const liste = JSON.parse(kayitliGizli);
+          if (Array.isArray(liste)) setGizliKaynaklar(liste);
+        }
+        const kayitliTakip = localStorage.getItem('perspektif_ongoru_takip');
+        if (kayitliTakip) {
+          const liste = JSON.parse(kayitliTakip);
+          if (Array.isArray(liste)) setTakipEdilenOngoruler(liste);
+        }
+
+        // Sayfa yenilendiğinde nerede kalındıysa oraya dön.
+        const gorunum = JSON.parse(sessionStorage.getItem('perspektif_gorunum') || 'null');
+        if (gorunum && typeof gorunum === 'object') {
+          if (gorunum.sekme) setSekme(gorunum.sekme);
+          if (gorunum.kategori) setKategori(gorunum.kategori);
+          if (gorunum.tematikEksen) setTematikEksen(gorunum.tematikEksen);
+          if (typeof gorunum.sadeceKritik === 'boolean') setSadeceKritik(gorunum.sadeceKritik);
+          if (typeof gorunum.sadeceTakiptekiOngoruler === 'boolean')
+            setSadeceTakiptekiOngoruler(gorunum.sadeceTakiptekiOngoruler);
+          if (typeof gorunum.aramaMetni === 'string') setAramaMetni(gorunum.aramaMetni);
+          if (gorunum.profilModalId) setProfilModalId(gorunum.profilModalId);
+          if (gorunum.detayId) window.__perspektifBekleyenHaber = gorunum.detayId;
+        }
+        setGorunumYuklendi(true);
+      } catch {
+        setGorunumYuklendi(true);
+      }
 
       const params = new URLSearchParams(window.location.search);
       if (params.get('brifing') === '1') {
         sabahBrifingiBaslat(true);
         window.history.replaceState({}, '', '/');
       }
+      const urlHaberId = params.get('haber');
+      if (urlHaberId) window.__perspektifBekleyenHaber = urlHaberId;
 
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker
@@ -665,6 +712,111 @@ export default function PerspektifGazete() {
     try {
       localStorage.setItem('perspektif_tema', yeni ? 'dark' : 'light');
     } catch {}
+  }
+
+  // Kişisel akış tercihleri kalıcı: kaynaklar ve takip edilen öngörüler.
+  useEffect(() => {
+    // Kayıtlı tercihler okunmadan boş listeyle üzerine yazma.
+    if (!gorunumYuklendi) return;
+    try {
+      localStorage.setItem('perspektif_gizli_kaynaklar', JSON.stringify(gizliKaynaklar));
+    } catch {}
+  }, [gizliKaynaklar, gorunumYuklendi]);
+
+  useEffect(() => {
+    if (!gorunumYuklendi) return;
+    try {
+      localStorage.setItem('perspektif_ongoru_takip', JSON.stringify(takipEdilenOngoruler));
+    } catch {}
+  }, [takipEdilenOngoruler, gorunumYuklendi]);
+
+  // Görünüm durumu: sekme, filtreler, açık haber ve profil. Yenilemede geri gelir.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    // İlk açılışta kayıtlı görünüm okunmadan üzerine yazma.
+    if (!gorunumYuklendi) return;
+    try {
+      sessionStorage.setItem(
+        'perspektif_gorunum',
+        JSON.stringify({
+          sekme,
+          kategori,
+          tematikEksen,
+          sadeceKritik,
+          sadeceTakiptekiOngoruler,
+          aramaMetni,
+          detayId: detay?.id || null,
+          profilModalId: profilModalId || null,
+        })
+      );
+    } catch {}
+  }, [
+    sekme,
+    kategori,
+    tematikEksen,
+    sadeceKritik,
+    sadeceTakiptekiOngoruler,
+    aramaMetni,
+    detay?.id,
+    profilModalId,
+    gorunumYuklendi,
+  ]);
+
+  // Kaydırma konumu: ana akışta nerede kalındıysa oradan devam edilir.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let bekliyor = false;
+    function kaydet() {
+      if (bekliyor) return;
+      bekliyor = true;
+      requestAnimationFrame(() => {
+        bekliyor = false;
+        try {
+          sessionStorage.setItem('perspektif_kaydirma', String(window.scrollY || 0));
+        } catch {}
+      });
+    }
+    window.addEventListener('scroll', kaydet, { passive: true });
+    return () => window.removeEventListener('scroll', kaydet);
+  }, []);
+
+  useEffect(() => {
+    if (yukleniyor || typeof window === 'undefined') return;
+    const y = Number(sessionStorage.getItem('perspektif_kaydirma') || '0');
+    if (Number.isFinite(y) && y > 0) {
+      requestAnimationFrame(() => window.scrollTo(0, y));
+    }
+  }, [yukleniyor]);
+
+  // Yenilemeden sonra açık haberi veri geldiğinde geri aç.
+  useEffect(() => {
+    if (typeof window === 'undefined' || yukleniyor) return;
+    const bekleyenId = window.__perspektifBekleyenHaber;
+    if (!bekleyenId) return;
+    const hedef = haberler.find((h) => h.id === bekleyenId);
+    if (!hedef) return;
+    window.__perspektifBekleyenHaber = null;
+    haberiAc(hedef, 'analiz');
+  }, [haberler, yukleniyor]);
+
+  function ongoruTakipDegistir(id) {
+    if (!id) return;
+    const takipte = takipEdilenOngoruler.includes(id);
+    setTakipEdilenOngoruler((onceki) =>
+      takipte ? onceki.filter((x) => x !== id) : [...onceki, id]
+    );
+    uyari(
+      takipte
+        ? 'Öngörü takipten çıkarıldı.'
+        : 'Öngörü takibe alındı. Akışta "Takipte" rozetiyle görünecek.'
+    );
+  }
+
+  function kaynakGorunurlukDegistir(ad) {
+    if (!ad) return;
+    setGizliKaynaklar((onceki) =>
+      onceki.includes(ad) ? onceki.filter((x) => x !== ad) : [...onceki, ad]
+    );
   }
 
   useEffect(() => {
@@ -1727,7 +1879,7 @@ export default function PerspektifGazete() {
     setAktifBolum(hedefBolum);
     setDetay(h);
     if (typeof window !== 'undefined' && h?.id) {
-      window.history.replaceState(null, '', `/haber/${h.id}`);
+      window.history.replaceState(null, '', `/?haber=${h.id}`);
     }
 
     // Okunma sayacı: veritabanında tek seferde artar, sonuç karta yazılır.
@@ -2491,9 +2643,22 @@ export default function PerspektifGazete() {
       const tema = haberTemasiBul(h);
       if (tematikEksen !== 'Tümü' && tema.id !== tematikEksen) return false;
       if (sadeceKritik && (h.onem_puani || 0) < 8) return false;
+      if (gizliKaynaklar.length > 0 && gizliKaynaklar.includes(kaynakAdiBul(h.kaynak_url))) return false;
+      if (sadeceTakiptekiOngoruler && !takipEdilenOngoruler.includes(h.id)) return false;
       return true;
     });
-  }, [sekme, filtrelenmisDosyam, aramaMetni, arsivAramaSonuclari, kategori, tematikEksen, sadeceKritik, haberler, filtreliArsivHaberler, sadeceTakipEdilenUzmanlar, uzmanSerhliHaberIdler]);
+  }, [sekme, filtrelenmisDosyam, aramaMetni, arsivAramaSonuclari, kategori, tematikEksen, sadeceKritik, haberler, filtreliArsivHaberler, sadeceTakipEdilenUzmanlar, uzmanSerhliHaberIdler, gizliKaynaklar, sadeceTakiptekiOngoruler, takipEdilenOngoruler]);
+
+  // Kişisel akış için kaynak listesi: akışta görünen kaynaklar ve haber sayıları.
+  const kaynakSecenekleri = useMemo(() => {
+    const harita = new Map();
+    [...haberler, ...arsivHaberler].forEach((h) => {
+      const ad = kaynakAdiBul(h.kaynak_url);
+      if (!ad) return;
+      harita.set(ad, (harita.get(ad) || 0) + 1);
+    });
+    return Array.from(harita.entries()).sort((a, b) => b.at(1) - a.at(1));
+  }, [haberler, arsivHaberler]);
 
   const gunlukGorunum = useMemo(() => {
     const ogeler = [];
@@ -2509,7 +2674,12 @@ export default function PerspektifGazete() {
     return ogeler;
   }, [liste]);
 
-  const aktifFiltreSayisi = (kategori !== 'Tümü' ? 1 : 0) + (tematikEksen !== 'Tümü' ? 1 : 0) + (sadeceKritik ? 1 : 0);
+  const aktifFiltreSayisi =
+    (kategori !== 'Tümü' ? 1 : 0) +
+    (tematikEksen !== 'Tümü' ? 1 : 0) +
+    (sadeceKritik ? 1 : 0) +
+    (gizliKaynaklar.length > 0 ? 1 : 0) +
+    (sadeceTakiptekiOngoruler ? 1 : 0);
 
   // Aktör arama havuzu: gündem nabzı ve haberlerdeki kilit aktörler.
   const aktorHavuzu = useMemo(() => {
@@ -2536,6 +2706,16 @@ export default function PerspektifGazete() {
   const toplamOy = ongoruOylari.katiliyorum + ongoruOylari.gerceklesmez;
   const katiliyorumYuzde = toplamOy > 0 ? Math.round((ongoruOylari.katiliyorum / toplamOy) * 100) : 50;
   const gerceklesmezYuzde = 100 - katiliyorumYuzde;
+
+  // Öngörü penceresi: haberin yayınlandığı günden 30 gün sonrası.
+  const ongoruTakipEdiliyor = Boolean(detay?.id && takipEdilenOngoruler.includes(detay.id));
+  const gecenGunSayisi = detay?.created_at
+    ? Math.min(
+        30,
+        Math.max(0, Math.floor((Date.now() - new Date(detay.created_at).getTime()) / 86400000))
+      )
+    : 0;
+  const kalanGunSayisi = Math.max(0, 30 - gecenGunSayisi);
 
   const brifingCalisiyor = sesDurumu.aktif && sesDurumu.tur === 'brifing' && !sesDurumu.duraklatildi;
   const haberCalisiyor = sesDurumu.aktif && sesDurumu.tur === 'haber' && !sesDurumu.duraklatildi;
@@ -3124,6 +3304,8 @@ export default function PerspektifGazete() {
                           ? TEMATIK_EKSENLER.find((e) => e.id === tematikEksen)?.ad
                           : null,
                         sadeceKritik ? 'Kritik (8+)' : null,
+                        sadeceTakiptekiOngoruler ? 'Takipteki öngörüler' : null,
+                        gizliKaynaklar.length > 0 ? `${gizliKaynaklar.length} kaynak gizli` : null,
                       ]
                         .filter(Boolean)
                         .join(' • ') || 'Tümü'}
@@ -3205,6 +3387,23 @@ export default function PerspektifGazete() {
                   Kritik (8+)
                 </button>
 
+                <button
+                  type="button"
+                  aria-pressed={sadeceTakiptekiOngoruler}
+                  onClick={() => setSadeceTakiptekiOngoruler((onceki) => !onceki)}
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                    sadeceTakiptekiOngoruler
+                      ? 'bg-blue-700 text-white border-blue-700'
+                      : 'bg-[var(--p-surface)] text-[var(--p-ink-soft)] border-[var(--p-line)] hover:border-[var(--p-ink-soft)]'
+                  }`}
+                >
+                  <Bookmark className={`w-3 h-3 ${sadeceTakiptekiOngoruler ? 'fill-white' : ''}`} />
+                  Takipteki Öngörüler
+                  {takipEdilenOngoruler.length > 0 && (
+                    <span className="rounded bg-black/15 px-1 text-2xs font-bold">{takipEdilenOngoruler.length}</span>
+                  )}
+                </button>
+
                 {aktifFiltreSayisi > 0 && (
                   <button
                     type="button"
@@ -3218,6 +3417,59 @@ export default function PerspektifGazete() {
                     Temizle
                   </button>
                 )}
+              </div>
+
+              <div
+                role="group"
+                aria-label="Kaynak filtresi"
+                className="space-y-1.5 border-t border-[var(--p-line)] pt-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
+                    Kaynaklar · kişisel akış
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xs text-[var(--p-ink-soft)]">{gizliKaynaklar.length} gizli</span>
+                    {gizliKaynaklar.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setGizliKaynaklar([])}
+                        className="text-2xs font-semibold text-[var(--p-ink)] hover:underline"
+                      >
+                        Tümünü göster
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {kaynakSecenekleri.length === 0 && (
+                    <span className="text-2xs text-[var(--p-ink-soft)]">Henüz kaynak yok.</span>
+                  )}
+                  {kaynakSecenekleri.map(([ad, sayi]) => {
+                    const gizli = gizliKaynaklar.includes(ad);
+                    return (
+                      <button
+                        key={ad}
+                        type="button"
+                        aria-pressed={!gizli}
+                        title={gizli ? 'Akışa geri ekle' : 'Akıştan çıkar'}
+                        onClick={() => kaynakGorunurlukDegistir(ad)}
+                        className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+                          gizli
+                            ? 'bg-[var(--p-surface-2)] text-[var(--p-ink-soft)] border-[var(--p-line)] line-through'
+                            : 'bg-[var(--p-secili-bg)] text-[var(--p-secili-ink)] border-[var(--p-secili-bg)]'
+                        }`}
+                      >
+                        <span aria-hidden="true" className="font-bold">{gizli ? '+' : '−'}</span>
+                        <span>{ad}</span>
+                        <span className="opacity-60">{sayi}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-2xs leading-relaxed text-[var(--p-ink-soft)]">
+                  Kaynağa dokunarak akışınızdan çıkarın. Tekrar dokununca geri gelir. Tercih bu tarayıcıda saklanır.
+                </p>
               </div>
                 </>
               )}
@@ -3567,6 +3819,18 @@ export default function PerspektifGazete() {
                               >
                                 <AlertCircle className="w-3 h-3" />
                                 <span>Senaryo Değişti</span>
+                              </span>
+                            )}
+                            {takipEdilenOngoruler.includes(h.id) && (
+                              <span
+                                className={`inline-flex items-center gap-1 text-2xs font-bold px-2 py-0.5 rounded-md border ${
+                                  karanlik
+                                    ? 'text-blue-300 bg-blue-500/15 border-blue-500/30'
+                                    : 'text-blue-800 bg-blue-50 border-blue-200'
+                                }`}
+                              >
+                                <Bookmark className="w-3 h-3" />
+                                <span>Takipte</span>
                               </span>
                             )}
                             {sekme === 'dosyam' && (
@@ -5076,6 +5340,47 @@ export default function PerspektifGazete() {
                     <p style={SERIF} className={`text-base2 font-bold leading-relaxed text-[var(--p-ink)]`}>
                       “{detay.ongoruler.tahmin}”
                     </p>
+
+                    <div className="space-y-1.5">
+                      <div className={`flex items-center justify-between text-2xs font-semibold ${karanlik ? 'text-amber-200/80' : 'text-amber-900/80'}`}>
+                        <span>30 GÜNLÜK PENCERE</span>
+                        <span>
+                          {gecenGunSayisi}/30 gün · {kalanGunSayisi > 0 ? `${kalanGunSayisi} gün kaldı` : 'süre doldu'}
+                        </span>
+                      </div>
+                      <div className={`h-1.5 w-full overflow-hidden rounded-full ${karanlik ? 'bg-slate-700/60' : 'bg-amber-200/70'}`}>
+                        <div
+                          className={`h-full rounded-full transition-all ${kalanGunSayisi === 0 ? 'bg-slate-500' : 'bg-amber-500'}`}
+                          style={{ width: `${Math.round((gecenGunSayisi / 30) * 100)}%` }}
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => ongoruTakipDegistir(detay.id)}
+                          aria-pressed={ongoruTakipEdiliyor}
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-2xs font-bold border transition ${
+                            ongoruTakipEdiliyor
+                              ? 'bg-blue-700 text-white border-blue-700'
+                              : karanlik
+                              ? 'bg-[#12151C] text-slate-200 border-slate-700 hover:border-amber-400/60'
+                              : 'bg-white text-slate-800 border-amber-300 hover:border-amber-500'
+                          }`}
+                        >
+                          <Bookmark className={`w-3 h-3 ${ongoruTakipEdiliyor ? 'fill-white' : ''}`} />
+                          {ongoruTakipEdiliyor ? 'Takipten Çıkar' : 'Bu Öngörüyü Takip Et'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setSekme('gunluk'); setSadeceTakiptekiOngoruler(true); haberiKapat(); }}
+                          className={`text-2xs font-semibold px-2 py-1.5 rounded-lg transition ${
+                            karanlik ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-amber-100'
+                          }`}
+                        >
+                          Takipteki öngörüleri akışta gör
+                        </button>
+                      </div>
+                    </div>
 
                     <div className={`pt-3 border-t space-y-2.5 ${karanlik ? 'border-slate-800' : 'border-amber-200/70'}`}>
                       <div className="flex items-center justify-between text-xs2 font-semibold text-slate-400">

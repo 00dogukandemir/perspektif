@@ -42,7 +42,56 @@ const RSS_KAYNAKLARI = [
   // Küresel Ekonomi & Enerji
   { ad: 'CNBC World', url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362' },
   { ad: 'MarketWatch', url: 'https://feeds.content.dowjones.io/public/rss/mw_topstories' },
+
+  // Türkiye: bağımsız ve köklü yayınlar
+  // T24 kendi RSS adresini veri merkezi IP'lerine kapatıyor (403). Bing Haberler
+  // RSS'i aynı haberleri orijinal t24.com.tr bağlantısıyla veriyor.
+  { ad: 'T24', url: 'https://www.bing.com/news/search?q=site%3At24.com.tr&format=RSS' },
+  { ad: 'Cumhuriyet', url: 'https://www.cumhuriyet.com.tr/rss/1.xml' },
+  { ad: 'BirGün', url: 'https://www.birgun.net/rss/home' },
+  { ad: 'Medyascope', url: 'https://medyascope.tv/feed/' },
+  { ad: 'TRT Haber', url: 'https://www.trthaber.com/manset_articles.rss' },
+  { ad: 'Dünya', url: 'https://www.dunya.com/rss?list=ekonomi' },
+
+  // Analiz, düşünce kuruluşları ve çok taraflı kurumlar
+  { ad: 'Foreign Policy', url: 'https://foreignpolicy.com/feed/' },
+  { ad: 'ECFR', url: 'https://ecfr.eu/feed/' },
+  { ad: 'War on the Rocks', url: 'https://warontherocks.com/feed/' },
+  { ad: 'Al-Monitor', url: 'https://www.al-monitor.com/rss' },
+  { ad: 'The Moscow Times', url: 'https://www.themoscowtimes.com/rss/news' },
+  { ad: 'UN News', url: 'https://news.un.org/feed/subscribe/en/news/all/rss.xml' },
+  { ad: 'Crisis Group', url: 'https://www.crisisgroup.org/rss' },
 ];
+
+// RSS metinlerindeki HTML varlıkları: Bing başlıkları "&#231;" gibi sayısal
+// varlıklar, bağlantıları "&amp;" ile geliyor. Çözülmezse T24 bağlantısı
+// Bing yönlendirmesinde kalıyor ve başlık bozuk görünüyor.
+function varlikCoz(metin) {
+  return String(metin || '')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&');
+}
+
+// Bing Haberler RSS bağlantıları kendi yönlendirmesini kullanır; hedef adresi
+// "url" parametresinden alırız. Böylece kaynak adı ve orijinal bağlantı doğru kalır.
+function gercekBaglanti(link) {
+  try {
+    const u = new URL(link);
+    if (/bing\.com$/i.test(u.hostname) && u.pathname.includes('apiclick')) {
+      const hedef = u.searchParams.get('url');
+      if (hedef && /^https?:\/\//i.test(hedef)) return hedef;
+    }
+    return link;
+  } catch {
+    return link;
+  }
+}
 
 const GECERLI_KONU_EKSENLERI = new Set(['siyaset', 'ekonomi', 'guvenlik', 'enerji']);
 
@@ -64,7 +113,12 @@ async function rssCek(kaynak) {
                     .replace(/\s+/g, ' ')
                     .trim()
                     .slice(0, 260);
-      return { kaynak: kaynak.ad, title, link, desc };
+      return {
+        kaynak: kaynak.ad,
+        title: varlikCoz(title).replace(/\s+-\s+[^-]{2,30}$/, '').trim(),
+        link: gercekBaglanti(varlikCoz(link)),
+        desc: varlikCoz(desc),
+      };
     }).filter((x) => x.title && x.link);
   } catch {
     return [];
