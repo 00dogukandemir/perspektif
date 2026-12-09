@@ -61,7 +61,7 @@ export default function GunlukOkumaModulu({
       if (!res.ok) {
         setHata(data.error || 'Makale alınamadı.');
       } else if (!data.makale) {
-        setHata(data.analiz || 'Uygun makale bulunamadı.');
+        setHata(data.analiz || data.error || 'Uygun makale bulunamadı.');
       } else {
         setSonuc(data);
       }
@@ -115,7 +115,7 @@ export default function GunlukOkumaModulu({
             <X className="w-4 h-4" />
           </button>
           <div className="min-w-0">
-            <p className="text-sm font-black leading-tight">Günlük Okuma</p>
+            <p className="text-sm font-black leading-tight">Okuma Zamanı</p>
             <p className={`text-2xs ${ikincil}`}>Son 30 gün · hakem onaylı dergi makalesi</p>
           </div>
         </div>
@@ -162,6 +162,7 @@ export default function GunlukOkumaModulu({
                 <ExternalLink className="inline w-3 h-3 ml-1 opacity-60" />
               </a>
               <div className={`text-2xs ${ikincil}`}>
+                {sonuc?.pencere ? `${sonuc.pencere} · ` : ''}
                 {(m.authors || []).join(', ')}
                 {m.journal ? ` · ${m.journal}` : ''}
                 {m.year ? ` · ${m.year}` : ''}
