@@ -115,6 +115,52 @@ grant select, insert, delete on public.haber_yorumlari to authenticated, service
 -- bigserial kimlik kolonları için dizi izni (takip kaydı eklerken gerekir).
 grant usage, select on all sequences in schema public to authenticated, service_role;
 
+-- ---------------------------------------------------------------
+-- 6) Günlük okuma makale kayıtları
+-- ---------------------------------------------------------------
+create table if not exists public.makale_kayitlari (
+  id bigserial primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  paper_id text,
+  title text not null,
+  url text,
+  pdf_url text,
+  authors jsonb default '[]'::jsonb,
+  year integer,
+  citation_count integer default 0,
+  journal text,
+  kategori text,
+  not_metni text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.makale_kayitlari enable row level security;
+
+drop policy if exists "Kendi makale kayitlari" on public.makale_kayitlari;
+create policy "Kendi makale kayitlari"
+  on public.makale_kayitlari for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "Kullanici makale kaydi ekler" on public.makale_kayitlari;
+create policy "Kullanici makale kaydi ekler"
+  on public.makale_kayitlari for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Kullanici makale kaydini gunceller" on public.makale_kayitlari;
+create policy "Kullanici makale kaydini gunceller"
+  on public.makale_kayitlari for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Kullanici makale kaydini siler" on public.makale_kayitlari;
+create policy "Kullanici makale kaydini siler"
+  on public.makale_kayitlari for delete
+  using (auth.uid() = user_id);
+
+grant select, insert, update, delete on public.makale_kayitlari to authenticated, service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+
 -- Not: Uzman şerhi yayınlama yetkisi uygulama tarafında akademisyen
 -- kimliğiyle sınırlandırıldı. Veritabanı seviyesinde de zorunlu kılmak
 -- isterseniz, yayınlama işlemini bir Edge Function üzerinden yapmanız gerekir.

@@ -65,6 +65,7 @@ import {
   profilKullaniciAdi,
 } from '../components/ProfilVeSerhModulu';
 import KisilerPaneli from '../components/KisilerPaneli';
+import GunlukOkumaModulu from '../components/GunlukOkumaModulu';
 
 const KATEGORI_STIL = {
   'Türkiye': { dot: 'bg-rose-600', badge: 'bg-rose-50 text-rose-800 border-rose-200/70' },
@@ -518,6 +519,7 @@ export default function PerspektifGazete() {
   const [yeniKlasorAdi, setYeniKlasorAdi] = useState('');
   const [notKaydediliyor, setNotKaydediliyor] = useState(false);
   const [aktifUzmanSerhleri, setAktifUzmanSerhleri] = useState([]);
+  const [gunlukOkumaAcik, setGunlukOkumaAcik] = useState(false);
 
   const [dosyamKlasorFiltre, setDosyamKlasorFiltre] = useState('Tümü');
   const [dosyamDurumFiltre, setDosyamDurumFiltre] = useState('tumu');
@@ -2898,6 +2900,15 @@ export default function PerspektifGazete() {
                     >
                       <BookOpen className="w-3.5 h-3.5 shrink-0" />
                       Kavram Sözlüğü
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setDahaFazlaAcik(false); setGunlukOkumaAcik(true); }}
+                      className="flex w-full items-center gap-2.5 border-t border-[var(--p-line)] px-3.5 py-2.5 text-left text-xs font-semibold text-[var(--p-ink)] transition hover:bg-slate-500/10"
+                    >
+                      <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                      Günlük Okuma
                     </button>
                   </div>
                 </>
@@ -5735,6 +5746,14 @@ export default function PerspektifGazete() {
           NEXT_PUBLIC_SUPABASE_ANON_KEY tanımlanmalı.
         </div>
       )}
+
+      <GunlukOkumaModulu
+        acik={gunlukOkumaAcik}
+        kapat={() => setGunlukOkumaAcik(false)}
+        koyuTema={karanlik}
+        kullanici={kullanici}
+        supabase={supabase}
+      />
 
       <ProfilMerkeziModal
         acik={profilMerkeziAcik}

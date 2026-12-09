@@ -13,18 +13,26 @@ function s2Basliklari() {
   return h;
 }
 
-async function s2Ara(sorgu, limit = 6, deneme = 0) {
+async function s2Ara(sorgu, limit = 8, deneme = 0) {
   const url = `${S2_BASE}?query=${encodeURIComponent(sorgu)}&limit=${limit}&fields=paperId,title,abstract,url,authors,year,citationCount,openAccessPdf,externalIds`;
   try {
-    const res = await fetch(url, { headers: s2Basliklari(), signal: AbortSignal.timeout(12000) });
-    if (res.status === 429 && deneme < 3) {
-      await new Promise((r) => setTimeout(r, 1200 * (deneme + 1)));
+    const res = await fetch(url, { headers: s2Basliklari(), signal: AbortSignal.timeout(15000) });
+    if (res.status === 429 && deneme < 5) {
+      await new Promise((r) => setTimeout(r, 1500 * (deneme + 1)));
+      return s2Ara(sorgu, limit, deneme + 1);
+    }
+    if (res.status >= 500 && deneme < 3) {
+      await new Promise((r) => setTimeout(r, 1000 * (deneme + 1)));
       return s2Ara(sorgu, limit, deneme + 1);
     }
     if (!res.ok) return [];
     const data = await res.json();
     return Array.isArray(data?.data) ? data.data : [];
   } catch {
+    if (deneme < 3) {
+      await new Promise((r) => setTimeout(r, 1000 * (deneme + 1)));
+      return s2Ara(sorgu, limit, deneme + 1);
+    }
     return [];
   }
 }
@@ -114,8 +122,8 @@ ${haberMetni(haber)}
       } catch {}
     }
     if (sorgular.length === 0) {
-      // Yedek: başlıktan anahtar kelimeler
-      sorgular = [haber?.baslik || 'geopolitics'].slice(0, 1);
+      // Yedek: başlıktan anahtar kelimeler + genel terim
+      sorgular = [haber?.baslik || 'geopolitics international relations'].slice(0, 1);
     }
 
     // 2. Semantic Scholar'da ara
@@ -123,16 +131,19 @@ ${haberMetni(haber)}
     for (const s of sorgular) {
       const sonuclar = await s2Ara(s, 6);
       tumSonuclar.push(...sonuclar);
-      // Hafif bekleme: rate limit
-      await new Promise((r) => setTimeout(r, 250));
+      // Rate limit için bekleme
+      await new Promise((r) => setTimeout(r, 600));
     }
 
     // Tekilleştir
+    // Önce özetli makaleleri tercih et; bulunamazsa özetsizleri de kullan.
     const gorulen = new Set();
     const benzersiz = [];
-    for (const m of tumSonuclar) {
+    const havuz = tumSonuclar.filter((m) => m?.paperId && m?.title);
+    const ozetli = havuz.filter((m) => m?.abstract);
+    const secilecekHavuz = ozetli.length > 0 ? ozetli : havuz;
+    for (const m of secilecekHavuz) {
       if (!m?.paperId || gorulen.has(m.paperId)) continue;
-      if (!m.title || !m.abstract) continue;
       gorulen.add(m.paperId);
       benzersiz.push(makaleNormalize(m));
     }

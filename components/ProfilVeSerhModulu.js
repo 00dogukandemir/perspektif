@@ -17,6 +17,7 @@ import {
   EyeOff,
   ArrowLeft,
   Calendar,
+  Heart,
   BadgeCheck,
   Pencil,
   UserPlus,
@@ -344,6 +345,7 @@ export function KullaniciProfilModal({
   const [takipListesi, setTakipListesi] = useState([]);
   const [sekme, setSekme] = useState('gonderiler');
   const [yukleniyor, setYukleniyor] = useState(false);
+  const [begenilenHaberler, setBegenilenHaberler] = useState([]);
 
   useEffect(() => {
     if (!acik) return;
@@ -369,6 +371,7 @@ export function KullaniciProfilModal({
     setYorumlar([]);
     setTakipciListesi([]);
     setTakipListesi([]);
+    setBegenilenHaberler([]);
 
     async function profilDetayYukle() {
       try {
@@ -432,6 +435,25 @@ export function KullaniciProfilModal({
           takipci: takipciCount ?? (takipciBag || []).length,
           takip: takipCount ?? (takipBag || []).length,
         });
+
+        // Beğenilen haberler
+        try {
+          const { data: bData } = await supabase
+            .from('haber_begenileri')
+            .select('haber_id')
+            .eq('user_id', hedefUserId);
+          const begenilenIds = (bData || []).map((b) => b.haber_id).filter(Boolean);
+          if (begenilenIds.length > 0) {
+            const { data: begenilenHaberVerisi } = await supabase
+              .from('haberler')
+              .select('id, baslik, kategori, net_bilgi, created_at')
+              .in('id', begenilenIds)
+              .limit(40);
+            if (!iptal) setBegenilenHaberler(begenilenHaberVerisi || []);
+          }
+        } catch {
+          // Beğeniler yüklenemezse sekme boş kalır.
+        }
 
         const kisiIdleri = Array.from(
           new Set([
@@ -498,6 +520,7 @@ export function KullaniciProfilModal({
   const ikincilMetin = koyuTema ? 'text-slate-400' : 'text-slate-500';
   const sekmeler = [
     { id: 'gonderiler', ad: 'Gönderiler', sayi: etkinlik.length },
+    { id: 'begeniler', ad: 'Beğeniler', sayi: begenilenHaberler.length },
     { id: 'serhler', ad: 'Uzman Şerhleri', sayi: sayilar.serh },
     { id: 'yorumlar', ad: 'Değerlendirmeler', sayi: sayilar.yorum },
     { id: 'takipciler', ad: 'Takipçiler', sayi: takipciSayisi },
@@ -656,6 +679,31 @@ export function KullaniciProfilModal({
     );
   }
 
+  function begeniKarti(haber) {
+    return (
+      <article
+        key={`b-${haber.id}`}
+        onClick={() => habereGit(haber)}
+        className={`p-4 rounded-xl border cursor-pointer transition space-y-2 ${kart} ${
+          koyuTema ? 'hover:border-slate-700' : 'hover:border-slate-300'
+        }`}
+      >
+        <div className="flex items-start gap-3">
+          <Heart className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+          <div className="min-w-0 flex-1">
+            <p className={`text-xs2 font-bold uppercase tracking-wider ${ikincil}`}>{haber.kategori || 'Analiz'}</p>
+            <p className="text-sm2 font-semibold leading-snug mt-0.5">{haber.baslik}</p>
+            {haber.net_bilgi && (
+              <p className={`text-xs leading-relaxed mt-1.5 line-clamp-2 ${ikincil}`}>
+                {haber.net_bilgi}
+              </p>
+            )}
+          </div>
+        </div>
+      </article>
+    );
+  }
+
   function hakkindaKarti() {
     return (
       <div className={`p-4 rounded-xl border space-y-3 ${kart}`}>
@@ -715,7 +763,15 @@ export function KullaniciProfilModal({
   }
 
   const gosterilecekler =
-    sekme === 'serhler' ? serhler : sekme === 'yorumlar' ? yorumlar : sekme === 'gonderiler' ? etkinlik : [];
+    sekme === 'serhler'
+      ? serhler
+      : sekme === 'yorumlar'
+      ? yorumlar
+      : sekme === 'begeniler'
+      ? begenilenHaberler
+      : sekme === 'gonderiler'
+      ? etkinlik
+      : [];
 
   return (
     <div className={`fixed inset-0 z-[60] flex justify-center ${zemin}`}>
@@ -952,6 +1008,8 @@ export function KullaniciProfilModal({
                     ? 'Henüz yayınlanmış uzman şerhi yok.'
                     : sekme === 'yorumlar'
                     ? 'Henüz kamuya açık değerlendirme yok.'
+                    : sekme === 'begeniler'
+                    ? 'Henüz beğenilen haber yok.'
                     : 'Henüz gönderi yok.'}
                 </div>
               ) : (
@@ -963,6 +1021,8 @@ export function KullaniciProfilModal({
                         : yorumKarti(oge.veri)
                       : sekme === 'serhler'
                       ? serhKarti(oge)
+                      : sekme === 'begeniler'
+                      ? begeniKarti(oge)
                       : yorumKarti(oge)
                   )}
                 </div>
