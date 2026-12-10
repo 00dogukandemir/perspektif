@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../lib/supabase';
 import { geminiCagir } from '../../../lib/gemini';
+import { hizSiniriAsildiMi, istemciAnahtari, sinirMesaji } from '../../../lib/hizSiniri';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -132,7 +133,48 @@ ${ozetMetin}`;
   };
 }
 
-export async function GET() {
+// Brifing tarayıcıdan tetiklenir: IP başına 10 dakikada 10 istek.
+function sinirKontrol(request, anahtar, sinir = 10) {
+  const kontrol = hizSiniriAsildiMi(`${anahtar}:${istemciAnahtari(request)}`, {
+    sinir,
+    pencereMs: 10 * 60 * 1000,
+  });
+  if (!kontrol.asildi) return null;
+  return NextResponse.json({ error: sinirMesaji(kontrol.kalanSaniye) }, { status: 429 });
+}
+
+function temizMetin(deger, uzunluk) {
+  return String(deger ?? '').slice(0, uzunluk);
+}
+
+function temizListe(deger, adet = 12) {
+  if (!Array.isArray(deger)) return [];
+  return deger.slice(0, adet).map((x) => temizMetin(x, 120)).filter(Boolean);
+}
+
+// İstemciden gelen kişisel bağlam prompt'a girmeden önce kısaltılır.
+function kisiselBaglamTemizle(ham) {
+  if (!ham || typeof ham !== 'object') return null;
+  return {
+    adSoyad: temizMetin(ham.adSoyad, 80) || null,
+    klasorler: temizListe(ham.klasorler),
+    kategoriler: temizListe(ham.kategoriler),
+    aktorler: temizListe(ham.aktorler),
+    uzmanGorusleri: Array.isArray(ham.uzmanGorusleri)
+      ? ham.uzmanGorusleri.slice(0, 6).map((u) => ({
+          uzman: temizMetin(u?.uzman, 80),
+          unvan: temizMetin(u?.unvan, 80),
+          gorus: temizMetin(u?.gorus, 600),
+          baslik: temizMetin(u?.baslik, 200),
+        }))
+      : [],
+  };
+}
+
+export async function GET(request) {
+  const sinirYaniti = sinirKontrol(request, 'brifing-oku', 10);
+  if (sinirYaniti) return sinirYaniti;
+
   try {
     const sonuc = await brifingOlustur(null);
     if (sonuc.hata) {
@@ -145,9 +187,12 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const sinirYaniti = sinirKontrol(request, 'brifing-kisisel', 10);
+  if (sinirYaniti) return sinirYaniti;
+
   try {
     const body = await request.json().catch(() => ({}));
-    const kisiselBaglam = body?.kisiselBaglam || null;
+    const kisiselBaglam = kisiselBaglamTemizle(body?.kisiselBaglam);
     const sonuc = await brifingOlustur(kisiselBaglam);
     if (sonuc.hata) {
       return NextResponse.json({ error: sonuc.hata }, { status: sonuc.status });

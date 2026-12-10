@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../../lib/supabase';
 import { istekYetkiliMi } from '../../../../lib/yetki';
+import { hizSiniriAsildiMi, sinirMesaji } from '../../../../lib/hizSiniri';
 import { abonelereBildirimGonder } from '../../../../lib/webpush';
 import { geminiCagir } from '../../../../lib/gemini';
 import {
@@ -168,6 +169,20 @@ export async function GET(request) {
   const yetki = await istekYetkiliMi(request);
   if (!yetki.ok) {
     return NextResponse.json({ error: yetki.hata }, { status: yetki.status });
+  }
+
+  // Elle tetiklemede kullanıcı başına 5 dakikada 1 tarama. Cron anahtarı sınırsız.
+  if (yetki.tur === 'kullanici') {
+    const sinir = hizSiniriAsildiMi(`cron-guncelle:${yetki.kullanici.id}`, {
+      sinir: 1,
+      pencereMs: 5 * 60 * 1000,
+    });
+    if (sinir.asildi) {
+      return NextResponse.json(
+        { ok: false, bekleme: true, hata: sinirMesaji(sinir.kalanSaniye) },
+        { status: 429 }
+      );
+    }
   }
 
   try {

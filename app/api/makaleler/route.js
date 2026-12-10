@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { geminiCagir } from '../../../lib/gemini';
+import { hizSiniriAsildiMi, istemciAnahtari, sinirMesaji } from '../../../lib/hizSiniri';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -50,17 +51,34 @@ function makaleNormalize(m) {
   };
 }
 
+// Prompt'a giren istemci metni kısaltılır: çok uzun gövde maliyeti şişirir.
+function metin(deger, uzunluk) {
+  return String(deger ?? '').slice(0, uzunluk);
+}
+
 function haberMetni(haber) {
   return [
-    haber?.baslik || '',
-    haber?.net_bilgi || '',
-    haber?.arka_plan || '',
-    haber?.karsit_tezler?.kor_nokta || '',
-    (haber?.kilit_aktorler || []).join(', '),
+    metin(haber?.baslik, 300),
+    metin(haber?.net_bilgi, 1500),
+    metin(haber?.arka_plan, 3000),
+    metin(haber?.karsit_tezler?.kor_nokta, 600),
+    (Array.isArray(haber?.kilit_aktorler) ? haber.kilit_aktorler : [])
+      .slice(0, 12)
+      .map((a) => metin(a, 80))
+      .join(', '),
   ].filter(Boolean).join('\n');
 }
 
 export async function POST(request) {
+  // Her istekte yapay zekâ ve dış servis çağrısı var: IP başına 10 dakikada 25 istek.
+  const sinir = hizSiniriAsildiMi(`makaleler:${istemciAnahtari(request)}`, {
+    sinir: 25,
+    pencereMs: 10 * 60 * 1000,
+  });
+  if (sinir.asildi) {
+    return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
+  }
+
   try {
     const body = await request.json().catch(() => ({}));
     const haber = body?.haber || {};
@@ -78,16 +96,16 @@ export async function POST(request) {
 Aşağıdaki haber ve akademik makaleyi birlikte değerlendir. Makalenin haberle ilgisi, literatürdeki yeri, bulgularının habere nasıl ışık tuttuğu ve eksik kalan noktaları Türkçe olarak 3-4 paragraf hâlinde anlat. Markdown kullanma, düz paragraflar yaz.
 
 HABER:
-Başlık: ${haber.baslik || ''}
-Özet: ${haber.net_bilgi || ''}
-Arka plan: ${haber.arka_plan || ''}
+Başlık: ${metin(haber.baslik, 300)}
+Özet: ${metin(haber.net_bilgi, 1500)}
+Arka plan: ${metin(haber.arka_plan, 3000)}
 
 MAKALE:
-Başlık: ${m.title || ''}
-Yazarlar: ${(m.authors || []).join(', ')}
-Yıl: ${m.year || '-'}
-Atıf sayısı: ${m.citationCount || 0}
-Özet: ${m.abstract || '(özet yok)'}
+Başlık: ${metin(m.title, 300)}
+Yazarlar: ${(Array.isArray(m.authors) ? m.authors : []).slice(0, 6).map((a) => metin(a, 80)).join(', ')}
+Yıl: ${metin(m.year, 10) || '-'}
+Atıf sayısı: ${Number(m.citationCount) || 0}
+Özet: ${metin(m.abstract, 4000) || '(özet yok)'}
 
 Çıktıyı SADECE geçerli bir JSON olarak ver:
 {"analiz":"..."}`;

@@ -1,10 +1,20 @@
 import { NextResponse } from 'next/server';
 import { geminiCagir, guvenliJsonParse } from '../../../lib/gemini';
+import { hizSiniriAsildiMi, istemciAnahtari, sinirMesaji } from '../../../lib/hizSiniri';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function POST(request) {
+  // Sentez yapay zekâ çağrısı yapar: IP başına 10 dakikada 6 istek.
+  const sinir = hizSiniriAsildiMi(`dosya-sentez:${istemciAnahtari(request)}`, {
+    sinir: 6,
+    pencereMs: 10 * 60 * 1000,
+  });
+  if (sinir.asildi) {
+    return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
+  }
+
   try {
     const { haberler, klasorAdi } = await request.json();
 
@@ -15,18 +25,22 @@ export async function POST(request) {
       );
     }
 
+    const metin = (deger, uzunluk) => String(deger ?? '').slice(0, uzunluk);
+
     const icerikListesi = haberler
       .slice(0, 15)
       .map((h, i) => {
         const notSatiri = h.kisisel_not
-          ? `\n   [Araştırmacının Kişisel Notu]: ${h.kisisel_not}`
+          ? `\n   [Araştırmacının Kişisel Notu]: ${metin(h.kisisel_not, 4000)}`
           : '';
-        return `[${i + 1}] (${h.kategori} - ${h.tarih}) ${h.baslik}\n   Özet: ${h.net_bilgi}\n   Arka Plan: ${(h.arka_plan || '').slice(0, 500)}${notSatiri}`;
+        return `[${i + 1}] (${metin(h.kategori, 60)} - ${metin(h.tarih, 40)}) ${metin(h.baslik, 300)}\n   Özet: ${metin(h.net_bilgi, 1500)}\n   Arka Plan: ${metin(h.arka_plan, 500)}${notSatiri}`;
       })
       .join('\n\n');
 
+    const temizKlasorAdi = metin(klasorAdi, 120) || 'Kişisel Araştırma Dosyası';
+
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir araştırma danışmanısın.
-Kullanıcının "${klasorAdi || 'Kişisel Araştırma Dosyası'}" başlıklı dosyasında biriktirdiği aşağıdaki haber analizlerini ve varsa kullanıcının kendi düştüğü araştırma notlarını sentezleyerek tutarlı, akademik ve stratejik bir brifing raporu hazırla.
+Kullanıcının "${temizKlasorAdi}" başlıklı dosyasında biriktirdiği aşağıdaki haber analizlerini ve varsa kullanıcının kendi düştüğü araştırma notlarını sentezleyerek tutarlı, akademik ve stratejik bir brifing raporu hazırla.
 
 KURALLAR:
 1. Haberleri tek tek özetlemek yerine aralarındaki nedensellik bağlarını, ortak aktörleri, güç dengesi değişimlerini ve kronolojik örüntüyü ortaya koy.

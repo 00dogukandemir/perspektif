@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { geminiCagir } from '../../../lib/gemini';
+import { hizSiniriAsildiMi, istemciAnahtari, sinirMesaji } from '../../../lib/hizSiniri';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -202,9 +203,19 @@ async function makaleAra(kategori, eslesme, baslangic) {
 
 export async function POST(request) {
   const baslangic = Date.now();
+
+  // OpenAlex ve Gemini çağrısı yapar: IP başına 10 dakikada 12 istek.
+  const sinir = hizSiniriAsildiMi(`gunluk-okuma:${istemciAnahtari(request)}`, {
+    sinir: 12,
+    pencereMs: 10 * 60 * 1000,
+  });
+  if (sinir.asildi) {
+    return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
+  }
+
   try {
     const body = await request.json().catch(() => ({}));
-    const kategori = (body?.kategori || '').trim() || 'Dış Politika';
+    const kategori = String(body?.kategori || '').trim().slice(0, 80) || 'Dış Politika';
 
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
 

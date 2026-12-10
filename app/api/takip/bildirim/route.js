@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../../lib/supabase';
 import { oturumKullanicisi } from '../../../../lib/yetki';
 import { abonelereBildirimGonder, vapidHazirla } from '../../../../lib/webpush';
+import { hizSiniriAsildiMi, sinirMesaji } from '../../../../lib/hizSiniri';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,6 +88,15 @@ export async function POST(req) {
     const kullanici = await oturumKullanicisi(req);
     if (!kullanici) {
       return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
+    }
+
+    // Bildirim gönderme: kullanıcı başına 10 dakikada 3 istek.
+    const sinir = hizSiniriAsildiMi(`takip-bildirim:${kullanici.id}`, {
+      sinir: 3,
+      pencereMs: 10 * 60 * 1000,
+    });
+    if (sinir.asildi) {
+      return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
     }
 
     const govde = await req.json().catch(() => ({}));
