@@ -8,6 +8,10 @@ const nextConfig = {
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          // Site başka bir çerçeve içinde açılamaz.
+          { key: 'X-Frame-Options', value: 'DENY' },
+          // Tarayıcı izinleri: kamera, mikrofon ve konum gereksiz.
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
     ];

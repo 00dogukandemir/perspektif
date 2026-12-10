@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import Link from 'next/link';
 import {
   RefreshCw,
   Check,
@@ -429,6 +430,7 @@ export default function PerspektifGazete() {
   const [dahaFazlaAcik, setDahaFazlaAcik] = useState(false);
   const [haberler, setHaberler] = useState([]);
   const [haftalik, setHaftalik] = useState(null);
+  const [haftaliklar, setHaftaliklar] = useState([]);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [dahaFazlaYukleniyor, setDahaFazlaYukleniyor] = useState(false);
   const [dahaFazlaVar, setDahaFazlaVar] = useState(true);
@@ -594,12 +596,15 @@ export default function PerspektifGazete() {
       }
 
       const params = new URLSearchParams(window.location.search);
+      // Dış bağlantıdan gelen sekme: /?sekme=haftalik gibi.
+      const urlSekme = params.get('sekme');
+      if (urlSekme) setSekme(urlSekme);
       if (params.get('brifing') === '1') {
         sabahBrifingiBaslat(true);
         window.history.replaceState({}, '', '/');
       }
-      const urlHaberId = params.get('haber');
-      if (urlHaberId) window.__perspektifBekleyenHaber = urlHaberId;
+      // `?haber=<id>` aşağıdaki derin bağlantı efekti tarafından açılır;
+      // burada ikinci kez işaretlenirse haber iki kez açılıyordu.
 
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker
@@ -1818,8 +1823,25 @@ export default function PerspektifGazete() {
         const { data: { session } } = await supabase.auth.getSession();
         etkilesimleriGetir(hData.map((x) => x.id), session?.user?.id);
       }
-      const { data: wData } = await supabase.from('haftalik_analiz').select('*').order('created_at', { ascending: false }).limit(1);
-      if (wData?.at(0)) setHaftalik(wData.at(0));
+      // Geçmiş haftaların dosyaları da okunur: arşivden seçilebilir.
+      const { data: wData } = await supabase
+        .from('haftalik_analiz')
+        .select('id, hafta_basligi, ozet, temalar, nabiz, aktorler, senaryolar, takvim, gelecek_hafta, created_at')
+        .order('created_at', { ascending: false })
+        .limit(8);
+      // Eski sürüm her çağrıda yeni satır ekliyordu: aynı gün ve aynı başlık
+      // için tek dosya gösterilir.
+      const gorulenDosya = new Set();
+      const benzersizDosyalar = (wData || []).filter((dosya) => {
+        const anahtar = `${dosya.hafta_basligi}|${String(dosya.created_at || '').slice(0, 10)}`;
+        if (gorulenDosya.has(anahtar)) return false;
+        gorulenDosya.add(anahtar);
+        return true;
+      });
+      if (benzersizDosyalar.length > 0) {
+        setHaftalik(benzersizDosyalar.at(0));
+        setHaftaliklar(benzersizDosyalar);
+      }
 
       // Site duyurusu: yönetim panelinden yazılır. Tablo yoksa sessizce atlanır.
       const { data: duyuruVeri } = await supabase
@@ -2694,6 +2716,29 @@ export default function PerspektifGazete() {
     });
     return Array.from(harita.entries()).sort((a, b) => b.at(1) - a.at(1));
   }, [haberler, arsivHaberler]);
+
+  // Aynı gün birden çok dosya varsa etikete saat eklenir.
+  const haftalikGunEtiketleri = useMemo(() => {
+    const tarihYaz = (deger) => new Date(deger || Date.now());
+    const gunEtiketi = (tarih) =>
+      tarih.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+    const sayac = new Map();
+    haftaliklar.forEach((dosya) => {
+      const gun = gunEtiketi(tarihYaz(dosya.created_at));
+      sayac.set(gun, (sayac.get(gun) || 0) + 1);
+    });
+    return new Map(
+      haftaliklar.map((dosya) => {
+        const tarih = tarihYaz(dosya.created_at);
+        const gun = gunEtiketi(tarih);
+        const etiket =
+          (sayac.get(gun) || 0) > 1
+            ? `${gun} ${tarih.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`
+            : gun;
+        return [dosya.id, etiket];
+      })
+    );
+  }, [haftaliklar]);
 
   const gunlukGorunum = useMemo(() => {
     const ogeler = [];
@@ -4305,6 +4350,42 @@ export default function PerspektifGazete() {
             </div>
           ) : haftalik ? (
             <div className="space-y-4">
+              {haftaliklar.length > 1 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-2xs font-bold uppercase tracking-wider text-slate-400">
+                    GEÇMİŞ DOSYALAR
+                  </span>
+                  {haftaliklar.map((dosya) => {
+                    const secili = dosya.id === haftalik.id;
+                    return (
+                      <button
+                        key={dosya.id}
+                        type="button"
+                        onClick={() => setHaftalik(dosya)}
+                        className={`rounded-full border px-2.5 py-1 text-2xs font-bold transition ${
+                          secili
+                            ? 'border-slate-900 bg-slate-900 text-white'
+                            : 'border-[var(--p-line)] bg-[var(--p-surface)] text-[var(--p-ink-soft)] hover:border-slate-400'
+                        }`}
+                      >
+                        {haftalikGunEtiketleri.get(dosya.id) ||
+                          new Date(dosya.created_at || Date.now()).toLocaleDateString('tr-TR', {
+                            day: 'numeric',
+                            month: 'short',
+                          })}
+                      </button>
+                    );
+                  })}
+                  {haftalik.id && (
+                    <Link
+                      href={`/pazar/${haftalik.id}`}
+                      className="ml-auto text-2xs font-bold text-[var(--p-ink-soft)] underline underline-offset-4 hover:text-[var(--p-ink)]"
+                    >
+                      Dosyayı paylaş
+                    </Link>
+                  )}
+                </div>
+              )}
               <div
                 className={`overflow-hidden rounded-2xl border bg-[var(--p-surface)] border-[var(--p-line)]`}
               >

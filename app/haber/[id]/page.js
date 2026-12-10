@@ -58,6 +58,16 @@ export default async function HaberSayfasi({ params }) {
 
   const etkiler = Array.isArray(haber.olasi_etkiler) ? haber.olasi_etkiler : [];
   const aktorler = Array.isArray(haber.kilit_aktorler) ? haber.kilit_aktorler : [];
+  const tezler = haber.karsit_tezler || {};
+  const tezListesi = [
+    { ad: 'Batı Okuması', metin: tezler.bati_okumasi },
+    { ad: 'Bölgesel Okuma', metin: tezler.bolgesel_okuma },
+    { ad: 'Kör Nokta', metin: tezler.kor_nokta },
+  ].filter((t) => t.metin);
+  const etki = haber.somut_etki || {};
+  const kazananlar = Array.isArray(etki.kazananlar) ? etki.kazananlar : [];
+  const kaybedenler = Array.isArray(etki.kaybedenler) ? etki.kaybedenler : [];
+  const ongoru = haber.ongoruler || {};
   const paragraflar = String(haber.arka_plan || '')
     .split('\n\n')
     .map((p) => p.trim())
@@ -118,6 +128,86 @@ export default async function HaberSayfasi({ params }) {
           </section>
         )}
 
+        {tezListesi.length > 0 && (
+          <section className="mt-8 space-y-3">
+            <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
+              Çoklu Perspektif
+            </h2>
+            {tezListesi.map((t) => (
+              <div
+                key={t.ad}
+                className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4"
+              >
+                <span className="block text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">
+                  {t.ad}
+                </span>
+                <p className="mt-1 text-sm2 leading-relaxed">{t.metin}</p>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {(etki.turkiye_etkisi || etki.cuzdan_etkisi || kazananlar.length > 0 || kaybedenler.length > 0) && (
+          <section className="mt-8 space-y-2">
+            <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
+              Somut Etki
+            </h2>
+            {etki.turkiye_etkisi && (
+              <p className="text-sm2 leading-relaxed">
+                <strong>Türkiye etkisi:</strong> {etki.turkiye_etkisi}
+              </p>
+            )}
+            {etki.cuzdan_etkisi && (
+              <p className="text-sm2 leading-relaxed">
+                <strong>Cüzdan etkisi:</strong> {etki.cuzdan_etkisi}
+              </p>
+            )}
+            {(kazananlar.length > 0 || kaybedenler.length > 0) && (
+              <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                {kazananlar.length > 0 && (
+                  <div>
+                    <span className="text-2xs font-bold uppercase tracking-wider text-emerald-700">
+                      Kazananlar
+                    </span>
+                    <ul className="mt-1 space-y-1 text-xs leading-relaxed">
+                      {kazananlar.map((k, i) => (
+                        <li key={i}>{k}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {kaybedenler.length > 0 && (
+                  <div>
+                    <span className="text-2xs font-bold uppercase tracking-wider text-rose-700">
+                      Kaybedenler
+                    </span>
+                    <ul className="mt-1 space-y-1 text-xs leading-relaxed">
+                      {kaybedenler.map((k, i) => (
+                        <li key={i}>{k}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        {ongoru.tahmin && (
+          <section className="mt-8 rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4">
+            <h2 className="mb-1 text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
+              30 Günlük Öngörü
+            </h2>
+            <p className="text-sm2 leading-relaxed">{ongoru.tahmin}</p>
+            {ongoru.durum && ongoru.durum !== 'bekliyor' && (
+              <p className="mt-2 text-xs text-[var(--p-ink-soft)]">
+                Durum: <strong>{ongoru.durum}</strong>
+                {ongoru.kanit ? ` — ${ongoru.kanit}` : ''}
+              </p>
+            )}
+          </section>
+        )}
+
         {etkiler.length > 0 && (
           <section className="mt-8 space-y-2">
             <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
@@ -168,6 +258,15 @@ export default async function HaberSayfasi({ params }) {
             </a>
           </div>
         )}
+
+        <div className="mt-8 border-t border-[var(--p-line)] pt-4">
+          <Link
+            href={`/?haber=${haber.id}`}
+            className="inline-flex rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-700"
+          >
+            PERSPEKTİF'te aç — yorumlar ve uzman şerhleri
+          </Link>
+        </div>
 
         <p className="mt-10 text-xs text-[var(--p-ink-soft)]">
           Bu dosya PERSPEKTİF bülteninde yayınlandı.

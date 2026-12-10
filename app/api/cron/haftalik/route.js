@@ -132,26 +132,48 @@ JSON biçimi:
 
     const analiz = guvenliJsonParse(geminiSonuc.metin);
 
-    const { data: kayit, error: kErr } = await supabase
+    const kayitVerisi = {
+      hafta_basligi: analiz.hafta_basligi,
+      ozet: analiz.ozet,
+      temalar: analiz.temalar || [],
+      gelecek_hafta: analiz.gelecek_hafta || '',
+      nabiz,
+      aktorler: analiz.aktorler || [],
+      senaryolar: analiz.senaryolar || [],
+      takvim: analiz.takvim || [],
+    };
+
+    // Haftada tek satır: aynı hafta içinde yeniden çalışırsa yeni satır
+    // eklenmez, var olan dosya güncellenir.
+    const { data: sonDosya } = await supabase
       .from('haftalik_analiz')
-      .insert({
-        hafta_basligi: analiz.hafta_basligi,
-        ozet: analiz.ozet,
-        temalar: analiz.temalar || [],
-        gelecek_hafta: analiz.gelecek_hafta || '',
-        nabiz,
-        aktorler: analiz.aktorler || [],
-        senaryolar: analiz.senaryolar || [],
-        takvim: analiz.takvim || [],
-      })
-      .select()
-      .single();
+      .select('id, created_at')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const ayniHafta =
+      sonDosya?.created_at && Date.now() - new Date(sonDosya.created_at).getTime() < 7 * GUN;
+
+    const { data: kayit, error: kErr } = ayniHafta
+      ? await supabase
+          .from('haftalik_analiz')
+          .update(kayitVerisi)
+          .eq('id', sonDosya.id)
+          .select()
+          .single()
+      : await supabase.from('haftalik_analiz').insert(kayitVerisi).select().single();
 
     if (kErr) {
       return NextResponse.json({ error: kErr.message }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, haftalik: kayit, model: geminiSonuc.model });
+    return NextResponse.json({
+      ok: true,
+      haftalik: kayit,
+      guncellendi: Boolean(ayniHafta),
+      model: geminiSonuc.model,
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err.message || 'Haftalık analiz hatası' },
