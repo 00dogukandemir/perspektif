@@ -24,7 +24,9 @@ import {
   Camera,
   AtSign,
   BookOpen,
+  Bell,
 } from 'lucide-react';
+import { KONULAR } from '../lib/konular';
 
 export const MESLEK_SECENEKLERI = [
   'Akademisyen',
@@ -1278,6 +1280,9 @@ export function ProfilMerkeziModal({
   const [gizliProfil, setGizliProfil] = useState(false);
   const [gizlilik, setGizlilik] = useState({});
   const [gizlilikKaydediliyor, setGizlilikKaydediliyor] = useState(false);
+  const [bildirimTercih, setBildirimTercih] = useState({ konular: [], kritik: true, sabah: true });
+  const [bildirimYukleniyor, setBildirimYukleniyor] = useState(false);
+  const [bildirimKaydediliyor, setBildirimKaydediliyor] = useState(false);
 
   // Okuma Zamanı'ndan profile eklenen makaleler.
   useEffect(() => {
@@ -1302,6 +1307,64 @@ export function ProfilMerkeziModal({
       iptal = true;
     };
   }, [acik, kullanici, supabase]);
+
+  // Bildirim tercihleri yalnızca ilgili sekme açıkken yüklenir.
+  useEffect(() => {
+    if (!acik || sekme !== 'bildirimler' || !kullanici) return;
+    let iptal = false;
+    setBildirimYukleniyor(true);
+    (async () => {
+      try {
+        const { data } = await supabase
+          .from('bildirim_tercihleri')
+          .select('konular, kritik, sabah')
+          .eq('user_id', kullanici.id)
+          .maybeSingle();
+        if (!iptal) {
+          setBildirimTercih({
+            konular: Array.isArray(data?.konular) ? data.konular : [],
+            kritik: data?.kritik !== false,
+            sabah: data?.sabah !== false,
+          });
+        }
+      } catch {
+        // Tercihler okunamazsa varsayılanlar gösterilir.
+      }
+      if (!iptal) setBildirimYukleniyor(false);
+    })();
+    return () => {
+      iptal = true;
+    };
+  }, [acik, sekme, kullanici, supabase]);
+
+  async function bildirimTercihKaydet(yeni) {
+    if (!kullanici) return;
+    setBildirimKaydediliyor(true);
+    setHataMesaji('');
+    const { error } = await supabase.from('bildirim_tercihleri').upsert({
+      user_id: kullanici.id,
+      konular: yeni.konular,
+      kritik: yeni.kritik,
+      sabah: yeni.sabah,
+      guncellendi: new Date().toISOString(),
+    });
+    setBildirimKaydediliyor(false);
+    if (error) {
+      setHataMesaji('Bildirim tercihleri kaydedilemedi: ' + error.message);
+      return;
+    }
+    setBildirimTercih(yeni);
+    setDurumMesaj('Bildirim tercihleriniz kaydedildi.');
+    setTimeout(() => setDurumMesaj(''), 3000);
+  }
+
+  function bildirimKonuDegistir(konuId) {
+    const secili = bildirimTercih.konular || [];
+    const yeniKonular = secili.includes(konuId)
+      ? secili.filter((k) => k !== konuId)
+      : [...secili, konuId];
+    bildirimTercihKaydet({ ...bildirimTercih, konular: yeniKonular });
+  }
 
   // Takip sekmesi ilk açıldığında takip edilen kişiler ve şerh akışı
   // sunucudan (service role) yüklenir.
@@ -1600,6 +1663,19 @@ export function ProfilMerkeziModal({
               }`}
             >
               Gizlilik
+            </button>
+            <button
+              type="button"
+              onClick={() => setSekme('bildirimler')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                sekme === 'bildirimler'
+                  ? 'bg-amber-400 text-slate-950'
+                  : koyuTema
+                  ? 'text-slate-400 hover:text-white'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              Bildirimler
             </button>
           </div>
           <button
@@ -2028,6 +2104,119 @@ export function ProfilMerkeziModal({
                       </div>
                     );
                   })}
+                </div>
+              </div>
+            </div>
+          ) : sekme === 'bildirimler' ? (
+            <div className="space-y-4">
+              <div
+                className={`p-4 rounded-xl border space-y-3 ${
+                  koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <p className="text-xs font-bold flex items-center gap-1.5">
+                  <Bell className="w-3.5 h-3.5 text-amber-400" />
+                  Hangi konularda bildirim almak istersiniz?
+                </p>
+                <p className="text-2xs leading-relaxed text-slate-400">
+                  Hiç konu seçmezseniz bütün konulardaki bildirimleri alırsınız.
+                  Seçim yaptığınızda yalnızca o konulardaki bildirimler gelir.
+                </p>
+
+                {bildirimYukleniyor ? (
+                  <p className="text-xs text-slate-400">Tercihler yükleniyor...</p>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap gap-1.5">
+                      {KONULAR.map((konu) => {
+                        const secili = (bildirimTercih.konular || []).includes(konu.id);
+                        return (
+                          <button
+                            key={konu.id}
+                            type="button"
+                            aria-pressed={secili}
+                            disabled={bildirimKaydediliyor}
+                            onClick={() => bildirimKonuDegistir(konu.id)}
+                            className={`px-2.5 py-1 rounded-lg text-2xs font-bold border transition disabled:opacity-60 ${
+                              secili
+                                ? 'bg-amber-400 border-amber-400 text-slate-950'
+                                : koyuTema
+                                ? 'border-slate-700 text-slate-300 hover:border-slate-500'
+                                : 'border-slate-300 text-slate-600 hover:border-slate-400'
+                            }`}
+                          >
+                            {konu.ad}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {(bildirimTercih.konular || []).length > 0 && (
+                      <button
+                        type="button"
+                        disabled={bildirimKaydediliyor}
+                        onClick={() => bildirimTercihKaydet({ ...bildirimTercih, konular: [] })}
+                        className="text-2xs font-semibold text-slate-400 hover:text-amber-400"
+                      >
+                        Seçimi temizle (bütün konular)
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div
+                className={`p-4 rounded-xl border space-y-3 ${
+                  koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold">Kritik gelişme bildirimleri</p>
+                    <p className="mt-1 text-2xs leading-relaxed text-slate-400">
+                      Kapalıysa yalnızca kritik olmayan bildirimler gelir.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={bildirimTercih.kritik}
+                    disabled={bildirimKaydediliyor}
+                    onClick={() => bildirimTercihKaydet({ ...bildirimTercih, kritik: !bildirimTercih.kritik })}
+                    className={`shrink-0 relative h-6 w-11 rounded-full transition disabled:opacity-60 ${
+                      bildirimTercih.kritik ? 'bg-amber-400' : koyuTema ? 'bg-slate-700' : 'bg-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
+                        bildirimTercih.kritik ? 'left-[22px]' : 'left-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="flex items-start justify-between gap-3 pt-2 border-t border-slate-800/40">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold">Sabah 09:00 brifingi</p>
+                    <p className="mt-1 text-2xs leading-relaxed text-slate-400">
+                      Kapalıysa sabah brifing bildirimi gelmez.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={bildirimTercih.sabah}
+                    disabled={bildirimKaydediliyor}
+                    onClick={() => bildirimTercihKaydet({ ...bildirimTercih, sabah: !bildirimTercih.sabah })}
+                    className={`shrink-0 relative h-6 w-11 rounded-full transition disabled:opacity-60 ${
+                      bildirimTercih.sabah ? 'bg-amber-400' : koyuTema ? 'bg-slate-700' : 'bg-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
+                        bildirimTercih.sabah ? 'left-[22px]' : 'left-0.5'
+                      }`}
+                    />
+                  </button>
                 </div>
               </div>
             </div>

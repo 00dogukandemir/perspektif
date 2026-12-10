@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../../lib/supabase';
 import { istekYetkiliMi } from '../../../../lib/yetki';
 import { abonelereBildirimGonder } from '../../../../lib/webpush';
+import { abonelikleriTerciheGoreFiltrele } from '../../../../lib/bildirimler';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -50,7 +51,19 @@ export async function GET(request) {
       url: '/?brifing=1',
     });
 
-    const gonderim = await abonelereBildirimGonder({ supabase, abonelikler, payload });
+    const hedefAbonelikler = await abonelikleriTerciheGoreFiltrele(supabase, abonelikler, {
+      tur: 'sabah',
+    });
+
+    if (hedefAbonelikler.length === 0) {
+      return NextResponse.json({ ok: true, gonderilen: 0, mesaj: 'Sabah brifingini isteyen abone yok.' });
+    }
+
+    const gonderim = await abonelereBildirimGonder({
+      supabase,
+      abonelikler: hedefAbonelikler,
+      payload,
+    });
 
     if (!gonderim.ok) {
       return NextResponse.json({ error: gonderim.hata }, { status: 500 });

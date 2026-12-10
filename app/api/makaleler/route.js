@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { geminiCagir } from '../../../lib/gemini';
+import { getServiceSupabase } from '../../../lib/supabase';
 import { hizSiniriAsildiMi, istemciAnahtari, sinirMesaji } from '../../../lib/hizSiniri';
 
 export const dynamic = 'force-dynamic';
@@ -83,6 +84,22 @@ export async function POST(request) {
     const body = await request.json().catch(() => ({}));
     const haber = body?.haber || {};
     const islem = body?.islem || 'tara';
+    const supabase = getServiceSupabase();
+
+    // Daha önce üretilmiş analizleri topluca döndür: tekrar analiz gerekmez.
+    if (islem === 'kayitli') {
+      const haberId = String(haber?.id || '');
+      if (!haberId) return NextResponse.json({ analizler: {} });
+      const { data } = await supabase
+        .from('makale_analizleri')
+        .select('paper_id, analiz')
+        .eq('haber_id', haberId);
+      const analizler = {};
+      (data || []).forEach((satir) => {
+        if (satir.paper_id) analizler[satir.paper_id] = satir.analiz;
+      });
+      return NextResponse.json({ analizler });
+    }
 
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
     if (!apiKey) {
@@ -92,6 +109,21 @@ export async function POST(request) {
     // Tek bir makalenin derinlemesine incelemesi
     if (islem === 'analiz' && body?.makale) {
       const m = body.makale;
+      const haberId = String(haber?.id || '');
+      const paperId = String(m.paperId || '');
+
+      if (haberId && paperId) {
+        const { data: kayitli } = await supabase
+          .from('makale_analizleri')
+          .select('analiz')
+          .eq('haber_id', haberId)
+          .eq('paper_id', paperId)
+          .maybeSingle();
+        if (kayitli?.analiz) {
+          return NextResponse.json({ analiz: kayitli.analiz, kayitli: true });
+        }
+      }
+
       const prompt = `Sen strateji ve uluslararası ilişkiler alanında akademik literatürü yorumlayan bir analistsin.
 Aşağıdaki haber ve akademik makaleyi birlikte değerlendir. Makalenin haberle ilgisi, literatürdeki yeri, bulgularının habere nasıl ışık tuttuğu ve eksik kalan noktaları Türkçe olarak 3-4 paragraf hâlinde anlat. Markdown kullanma, düz paragraflar yaz.
 
@@ -120,7 +152,21 @@ Atıf sayısı: ${Number(m.citationCount) || 0}
       } catch {
         parsed = { analiz: sonuc.metin };
       }
-      return NextResponse.json({ analiz: parsed?.analiz || sonuc.metin, model: sonuc.model });
+      const analiz = parsed?.analiz || sonuc.metin;
+
+      if (haberId && paperId && analiz) {
+        await supabase.from('makale_analizleri').upsert(
+          {
+            haber_id: haberId,
+            paper_id: paperId,
+            analiz,
+            model: sonuc.model || null,
+          },
+          { onConflict: 'haber_id,paper_id' }
+        );
+      }
+
+      return NextResponse.json({ analiz, model: sonuc.model });
     }
 
     // 1. Gemini ile İngilizce akademik arama sorguları üret

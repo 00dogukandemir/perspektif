@@ -3,18 +3,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, BookOpen, ExternalLink, Loader2, Save, FileText, ChevronDown, Bookmark, Quote } from 'lucide-react';
 
-const KATEGORILER = [
-  'Dış Politika',
-  'Güvenlik & Savunma',
-  'Ekonomi & Finans',
-  'Enerji & Koridorlar',
-  'Avrupa Birliği',
-  'Ortadoğu & Avrasya',
-  'Uluslararası Hukuk',
-  'Teknoloji & Yapay Zeka',
-  'Çevre & İklim',
-  'Sağlık & Pandemi',
-];
+import { KONULAR } from '../lib/konular';
+
+// Birleşik ad yok: her konu tek başına listelenir.
+const KATEGORILER = KONULAR.map((k) => k.ad);
 
 const SERIF = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
 
@@ -32,7 +24,7 @@ export default function GunlukOkumaModulu({
   kullanici,
   supabase,
 }) {
-  const [kategori, setKategori] = useState('Dış Politika');
+  const [kategori, setKategori] = useState('Diplomasi');
   const [yukleniyor, setYukleniyor] = useState(false);
   const [sonuc, setSonuc] = useState(null);
   const [hata, setHata] = useState('');

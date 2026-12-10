@@ -102,28 +102,42 @@ export async function POST(req) {
     const govde = await req.json().catch(() => ({}));
     const haberBaslik = String(govde?.baslik || '').slice(0, 160);
     const haberId = String(govde?.haberId || '');
+    const tur = govde?.tur === 'begeni' ? 'begeni' : 'serh';
 
     const supabase = getServiceSupabase();
 
-    // Yalnızca gerçekten yayınlanmış bir şerh için bildirim gönderilir.
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(haberId)) {
       return NextResponse.json({ error: 'Geçersiz haber.' }, { status: 400 });
     }
 
-    const { data: yayindakiSerh, error: serhHatasi } = await supabase
-      .from('kullanici_kayitlari')
-      .select('id')
-      .eq('user_id', kullanici.id)
-      .eq('haber_id', haberId)
-      .eq('herkese_acik', true)
-      .maybeSingle();
+    if (tur === 'begeni') {
+      // Bildirim yalnızca gerçekten beğenilmiş bir haber için gider.
+      const { data: begeni } = await supabase
+        .from('haber_begenileri')
+        .select('haber_id')
+        .eq('user_id', kullanici.id)
+        .eq('haber_id', haberId)
+        .maybeSingle();
+      if (!begeni) {
+        return NextResponse.json({ error: 'Beğeni bulunamadı.' }, { status: 400 });
+      }
+    } else {
+      // Yalnızca gerçekten yayınlanmış bir şerh için bildirim gönderilir.
+      const { data: yayindakiSerh, error: serhHatasi } = await supabase
+        .from('kullanici_kayitlari')
+        .select('id')
+        .eq('user_id', kullanici.id)
+        .eq('haber_id', haberId)
+        .eq('herkese_acik', true)
+        .maybeSingle();
 
-    if (serhHatasi) throw new Error(serhHatasi.message);
-    if (!yayindakiSerh) {
-      return NextResponse.json(
-        { error: 'Yayınlanmış uzman şerhi bulunamadı.' },
-        { status: 400 }
-      );
+      if (serhHatasi) throw new Error(serhHatasi.message);
+      if (!yayindakiSerh) {
+        return NextResponse.json(
+          { error: 'Yayınlanmış uzman şerhi bulunamadı.' },
+          { status: 400 }
+        );
+      }
     }
 
     const [{ data: takipciler, error: takipHatasi }, { data: profil }] = await Promise.all([
@@ -162,7 +176,7 @@ export async function POST(req) {
       });
     }
 
-    const bildirimAnahtari = `${kullanici.id}:${haberId}`;
+    const bildirimAnahtari = `${kullanici.id}:${haberId}:${tur}`;
     if (!bildirimGonderilebilirMi(bildirimAnahtari)) {
       return NextResponse.json({
         ok: true,
@@ -178,9 +192,12 @@ export async function POST(req) {
     const unvan = profil?.unvan ? ` (${profil.unvan})` : '';
 
     const payload = JSON.stringify({
-      title: `${yazar}${unvan} yeni uzman şerhi paylaştı`,
+      title:
+        tur === 'begeni'
+          ? `${yazar}${unvan} bir haberi beğendi`
+          : `${yazar}${unvan} yeni uzman şerhi paylaştı`,
       body: haberBaslik || 'Takip ettiğiniz uzman yeni bir görüş yayınladı.',
-      url: '/',
+      url: haberId ? `/haber/${haberId}` : '/',
     });
 
     const sonuc = await abonelereBildirimGonder({ supabase, abonelikler, payload });

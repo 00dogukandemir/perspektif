@@ -31,6 +31,7 @@ import {
   Copy,
   Filter,
   EyeOff,
+  Eye,
   TrendingUp,
   TrendingDown,
   CheckCircle2,
@@ -56,6 +57,7 @@ import {
 } from 'lucide-react';
 import { supabase, supabaseYapilandirildi } from '../lib/supabase';
 import { aramaFiltresiOlustur } from '../lib/metin';
+import { KONULAR, konuBul, konuEtiketi } from '../lib/konular';
 import {
   AkademikKimlikFormu,
   ProfilMerkeziModal,
@@ -298,61 +300,18 @@ function gunBasligi(anahtar) {
   });
 }
 
+// Konular tek tek durur; "Siyaset & Diplomasi" gibi birleşik ad yoktur.
 const TEMATIK_EKSENLER = [
   { id: 'Tümü', ad: 'Tüm Konular' },
-  { id: 'siyaset', ad: 'Siyaset & Diplomasi' },
-  { id: 'ekonomi', ad: 'Ekonomi & Finans' },
-  { id: 'guvenlik', ad: 'Savunma & Güvenlik' },
-  { id: 'enerji', ad: 'Enerji & Koridorlar' },
-  { id: 'ticaret', ad: 'Ticaret & Sanayi' },
-  { id: 'teknoloji', ad: 'Teknoloji & Dijital' },
-  { id: 'hukuk', ad: 'Hukuk & Yönetişim' },
-  { id: 'goc', ad: 'Göç & Toplum' },
-  { id: 'saglik', ad: 'Sağlık & Çevre' },
-  { id: 'bolge', ad: 'Bölgesel Krizler' },
-  { id: 'kuresel', ad: 'Küresel Düzen' },
+  ...KONULAR.map((k) => ({ id: k.id, ad: k.ad })),
 ];
-
-// Konu filtresi anahtar kelimeleri: haber metnine göre eksen puanı üretir.
-const EKSEN_ANAHTARLARI = {
-  siyaset: ['seçim', 'kabine', 'parlamento', 'meclis', 'cumhurbaşkanı', 'başbakan', 'diplomasi', 'zirve', 'görüşme', 'müzakere', 'büyükelçi', 'dışişleri', 'siyasi', 'hükümet', 'muhalefet', 'parti'],
-  ekonomi: ['faiz', 'enflasyon', 'tcmb', 'merkez bankası', 'dolar', 'euro', 'borsa', 'bütçe', 'vergi', 'ihracat', 'ithalat', 'kredi', 'ekonomi', 'piyasa', 'cari açık', 'yatırım', 'ücret', 'asgari', 'tahvil', 'rezerv', 'kur'],
-  guvenlik: ['savunma', 'nato', 'askeri', 'ordu', 'siha', 'iha', 'füze', 'terör', 'sınır ötesi', 'operasyon', 'istihbarat', 'güvenlik', 'çatışma', 'ateşkes', 'silah', 'saldırı', 'tatbikat'],
-  enerji: ['enerji', 'doğalgaz', 'petrol', 'lng', 'boru hattı', 'nükleer', 'koridor', 'elektrik', 'maden', 'opec', 'rafineri', 'rezerv'],
-  ticaret: ['ticaret', 'tarife', 'gümrük', 'ihracat', 'ithalat', 'tedarik zinciri', 'sanayi', 'üretim', 'fabrika', 'kota', 'damping', 'yatırım teşviki'],
-  teknoloji: ['yapay zekâ', 'yapay zeka', 'çip', 'yarı iletken', 'yazılım', 'dijital', 'siber', 'teknoloji', 'veri', 'internet', 'uydu', 'algoritma', 'platform'],
-  hukuk: ['mahkeme', 'yargı', 'dava', 'anayasa', 'hukuk', 'soruşturma', 'tutuklama', 'karar', 'mevzuat', 'düzenleme', 'sözleşme', 'tahkim'],
-  goc: ['göç', 'mülteci', 'sığınmacı', 'sınır', 'göçmen', 'geri kabul', 'uyum', 'nüfus', 'demografi', 'iltica'],
-  saglik: ['sağlık', 'salgın', 'aşı', 'hastane', 'ilaç', 'çevre', 'iklim', 'karbon', 'kuraklık', 'deprem', 'afet', 'yangın'],
-  bolge: ['orta doğu', 'ortadoğu', 'avrasya', 'balkan', 'kafkas', 'afrika', 'asya', 'latin amerika', 'körfez', 'akdeniz', 'karadeniz', 'iran', 'israil', 'filistin', 'suriye', 'ukrayna', 'rusya'],
-  kuresel: ['birleşmiş milletler', 'bm', 'g20', 'brics', 'imf', 'dünya bankası', 'dünya ticaret örgütü', 'küresel', 'batı', 'ab', 'avrupa birliği', 'çok kutuplu', 'hegemonya'],
-};
 
 function haberTemasiBul(haber) {
   if (haber.konu_ekseni) {
     const eslesen = TEMATIK_EKSENLER.find((e) => e.id === haber.konu_ekseni);
     if (eslesen && eslesen.id !== 'Tümü') return eslesen;
   }
-
-  const metin = `${haber.baslik || ''} ${haber.net_bilgi || ''} ${haber.arka_plan || ''} ${(haber.kilit_aktorler || []).join(' ')}`.toLocaleLowerCase('tr-TR');
-
-  let enIyi = { id: 'siyaset', ad: 'Siyaset & Diplomasi' };
-  let enIyiSkor = 0;
-
-  Object.entries(EKSEN_ANAHTARLARI).forEach(([id, anahtarlar]) => {
-    const skor = anahtarlar.filter((k) => metin.includes(k)).length;
-    if (skor > enIyiSkor) {
-      enIyiSkor = skor;
-      const eksen = TEMATIK_EKSENLER.find((e) => e.id === id);
-      if (eksen) enIyi = eksen;
-    }
-  });
-
-  if (haber.kategori === 'Ekonomi' && enIyiSkor < 2) {
-    return { id: 'ekonomi', ad: 'Ekonomi & Finans' };
-  }
-
-  return enIyi;
+  return konuBul(haber);
 }
 
 function kaynakAdiBul(url) {
@@ -516,7 +475,20 @@ export default function PerspektifGazete() {
   const [kayitUzmanliklar, setKayitUzmanliklar] = useState([]);
   const [email, setEmail] = useState('');
   const [sifre, setSifre] = useState('');
+  const [sifreTekrar, setSifreTekrar] = useState('');
+  const [sifreGorunur, setSifreGorunur] = useState(false);
   const [authYukleniyor, setAuthYukleniyor] = useState(false);
+
+  // Şifre sıfırlama bağlantısından gelen kullanıcıdan yeni şifre istenir.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const hash = window.location.hash || '';
+    const sorgu = window.location.search || '';
+    if (hash.includes('type=recovery') || sorgu.includes('sifre=sifirla')) {
+      setAuthMod('yeniSifre');
+      setAuthModal(true);
+    }
+  }, []);
 
   const [kayitlarMap, setKayitlarMap] = useState({});
   // Kayıtlar sunucudan okunmadan yazma yapılmaz: boş harita, kişisel notu siler.
@@ -555,7 +527,7 @@ export default function PerspektifGazete() {
   const [yeniYorum, setYeniYorum] = useState('');
   const [yorumGonderiliyor, setYorumGonderiliyor] = useState(false);
 
-  const kategoriler = ['Tümü', 'Türkiye', 'Dış Politika', 'Ortadoğu & Avrasya', 'Ekonomi'];
+  const kategoriler = ['Tümü', ...KONULAR.map((k) => k.ad)];
 
   useEffect(() => {
     verileriGetir();
@@ -1478,7 +1450,7 @@ export default function PerspektifGazete() {
       const kayit = kayitlarMap[h.id] || {};
       const tarih = new Date(h.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
       md += `### ${i + 1}. ${h.baslik}\n`;
-      md += `- **Kategori:** ${h.kategori} | **Klasör:** ${kayit.klasor || 'Genel'} | **Tarih:** ${tarih}\n`;
+      md += `- **Kategori:** ${konuEtiketi(h)} | **Klasör:** ${kayit.klasor || 'Genel'} | **Tarih:** ${tarih}\n`;
       md += `- **Özet:** ${h.net_bilgi}\n`;
       if (h.karsit_tezler?.kor_nokta) md += `- **Kör Nokta:** ${h.karsit_tezler.kor_nokta}\n`;
       if (h.somut_etki?.turkiye_etkisi) md += `- **Türkiye Etkisi:** ${h.somut_etki.turkiye_etkisi}\n`;
@@ -2111,8 +2083,26 @@ export default function PerspektifGazete() {
       });
       const data = await res.json();
       if (res.ok) {
-        setMakaleler(Array.isArray(data.makaleler) ? data.makaleler : []);
+        const liste = Array.isArray(data.makaleler) ? data.makaleler : [];
+        setMakaleler(liste);
         setMakaleYorum(data.yorum || '');
+
+        // Daha önce üretilmiş analizleri yükle: aynı makale tekrar analiz edilmez.
+        if (liste.length > 0) {
+          try {
+            const onbellekRes = await fetch('/api/makaleler', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
+              body: JSON.stringify({ islem: 'kayitli', haber: detay }),
+            });
+            const onbellek = await onbellekRes.json();
+            if (onbellekRes.ok && onbellek?.analizler) {
+              setMakaleAnalizleri(onbellek.analizler);
+            }
+          } catch {
+            // Önbellek okunamazsa analiz düğmesi görünür.
+          }
+        }
       } else {
         uyari(data.error || 'Makaleler alınamadı.');
       }
@@ -2142,6 +2132,36 @@ export default function PerspektifGazete() {
       uyari('Analiz servisine bağlanılamadı.');
     }
     setMakaleAnalizYukleniyor(null);
+  }
+
+  // İncelenmiş makaleyi profildeki Okuma Makaleleri sekmesine ekler.
+  async function makaleyiProfileEkle(makale) {
+    if (!kullanici) {
+      setAuthModal(true);
+      uyari('Makaleyi profilinize eklemek için giriş yapın.');
+      return;
+    }
+    if (!detay || !makale?.paperId) return;
+
+    const { error } = await supabase.from('makale_kayitlari').insert({
+      user_id: kullanici.id,
+      paper_id: makale.paperId,
+      title: makale.title,
+      url: makale.url,
+      pdf_url: makale.openAccessPdf || null,
+      authors: makale.authors || [],
+      year: makale.year ? Number(makale.year) : null,
+      citation_count: makale.citationCount || 0,
+      journal: 'Semantic Scholar',
+      kategori: konuEtiketi(detay),
+      not_metni: makaleAnalizleri[makale.paperId] || makale.ilgi || null,
+    });
+
+    if (error) {
+      uyari('Makale profilinize eklenemedi: ' + error.message);
+    } else {
+      uyari('Makale profilinize eklendi. Profil > Okuma Makaleleri.');
+    }
   }
 
   // Derin bağlantı: /haber/<id> veya ?haber=<id> ile açılan haber.
@@ -2185,7 +2205,22 @@ export default function PerspektifGazete() {
       if (error) uyari('Beğeni güncellenemedi: ' + error.message);
     } else {
       const { error } = await supabase.from('haber_begenileri').insert({ user_id: kullanici.id, haber_id: haberId });
-      if (error) uyari('Beğeni kaydedilemedi: ' + error.message);
+      if (error) {
+        uyari('Beğeni kaydedilemedi: ' + error.message);
+      } else {
+        // Beğeni takipçilere bildirilir; hata akışı bozmaz.
+        const begenilenBaslik =
+          haberler.find((h) => h.id === haberId)?.baslik || detay?.baslik || '';
+        try {
+          await fetch('/api/takip/bildirim', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
+            body: JSON.stringify({ haberId, baslik: begenilenBaslik, tur: 'begeni' }),
+          });
+        } catch {
+          // Bildirim gönderilemezse beğeni geçerli kalır.
+        }
+      }
     }
   }
 
@@ -2558,9 +2593,36 @@ export default function PerspektifGazete() {
     e.preventDefault();
     setAuthYukleniyor(true);
     try {
+      if (authMod === 'sifre') {
+        if (!email.trim()) throw new Error('E-posta adresinizi girin.');
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/?sifre=sifirla`,
+        });
+        if (error) throw error;
+        uyari('Şifre sıfırlama bağlantısı e-postanıza gönderildi. Gelen kutunuzu kontrol edin.');
+        setAuthMod('giris');
+        setAuthYukleniyor(false);
+        return;
+      }
+
+      if (authMod === 'yeniSifre') {
+        if (sifre.length < 6) throw new Error('Yeni şifre en az 6 karakter olmalı.');
+        if (sifre !== sifreTekrar) throw new Error('Şifreler birbiriyle uyuşmuyor.');
+        const { error } = await supabase.auth.updateUser({ password: sifre });
+        if (error) throw error;
+        uyari('Şifreniz güncellendi. Artık giriş yapabilirsiniz.');
+        setAuthMod('giris');
+        setSifre('');
+        setSifreTekrar('');
+        setAuthYukleniyor(false);
+        return;
+      }
+
       if (authMod === 'kayit') {
         const temizAd = adSoyad.trim();
         if (!temizAd) throw new Error('Lütfen isim ve soyisminizi girin.');
+        if (sifre.length < 6) throw new Error('Şifre en az 6 karakter olmalı.');
+        if (sifre !== sifreTekrar) throw new Error('Şifreler birbiriyle uyuşmuyor.');
 
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -2623,6 +2685,8 @@ export default function PerspektifGazete() {
       setKayitUzmanliklar([]);
       setEmail('');
       setSifre('');
+      setSifreTekrar('');
+      setSifreGorunur(false);
     } catch (err) {
       uyari(err.message || 'İşlem başarısız.');
     }
@@ -2696,7 +2760,7 @@ export default function PerspektifGazete() {
 
     return kaynakListe.filter((h) => {
       if (sadeceTakipEdilenUzmanlar && !uzmanSerhliHaberIdler.has(h.id)) return false;
-      if (kategori !== 'Tümü' && h.kategori !== kategori) return false;
+      if (kategori !== 'Tümü' && konuEtiketi(h) !== kategori) return false;
       const tema = haberTemasiBul(h);
       if (tematikEksen !== 'Tümü' && tema.id !== tematikEksen) return false;
       if (sadeceKritik && (h.onem_puani || 0) < 8) return false;
@@ -3401,34 +3465,6 @@ export default function PerspektifGazete() {
                 <>
               <div
                 role="group"
-                aria-label="Coğrafya filtresi"
-                className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 lg:flex-wrap lg:overflow-visible"
-              >
-                {kategoriler.map((kat) => {
-                  const aktif = kategori === kat;
-                  return (
-                    <button
-                      key={kat}
-                      type="button"
-                      aria-pressed={aktif}
-                      onClick={() => { setKategori(kat); setAramaMetni(''); }}
-                      className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
-                        aktif
-                          ? 'bg-[var(--p-secili-bg)] text-[var(--p-secili-ink)] border-[var(--p-secili-bg)]'
-                          : 'bg-[var(--p-surface)] text-[var(--p-ink-soft)] border-[var(--p-line)] hover:border-[var(--p-ink-soft)]'
-                      }`}
-                    >
-                      {KATEGORI_STIL[kat] && (
-                        <span className={`w-1.5 h-1.5 rounded-full ${KATEGORI_STIL[kat].dot}`} />
-                      )}
-                      {kat}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div
-                role="group"
                 aria-label="Konu filtresi"
                 className="flex flex-wrap items-center gap-1.5 py-0.5"
               >
@@ -3812,7 +3848,8 @@ export default function PerspektifGazete() {
                     const begenildi = kullaniciBegenileri.has(h.id);
                     const bSayi = begeniSayilari[h.id] || 0;
                     const ySayi = yorumSayilari[h.id] || 0;
-                    const stil = KATEGORI_STIL[h.kategori] || { dot: 'bg-slate-600', badge: 'bg-slate-100 text-slate-800' };
+                    const hKonu = konuEtiketi(h);
+                    const stil = KATEGORI_STIL[hKonu] || { dot: 'bg-slate-600', badge: 'bg-slate-100 text-slate-800' };
                     const kaynak = kaynakAdiBul(h.kaynak_url);
                     const tema = haberTemasiBul(h);
 
@@ -3841,9 +3878,9 @@ export default function PerspektifGazete() {
                                 karanlik ? 'bg-slate-800/90 text-slate-200 border-slate-700' : stil.badge
                               }`}
                             >
-                              {h.kategori}
+                              {hKonu}
                             </span>
-                            {h.kategori !== 'Ekonomi' && (
+                            {hKonu !== 'Ekonomi' && (
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -4308,7 +4345,7 @@ export default function PerspektifGazete() {
                               {new Date(zh.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}
                             </span>
                             <span>•</span>
-                            <span>{zh.kategori}</span>
+                            <span>{konuEtiketi(zh)}</span>
                             {tunelIkinciAktor && (
                               <span
                                 className={`text-2xs font-bold px-2 py-0.2 rounded ${
@@ -4763,14 +4800,24 @@ export default function PerspektifGazete() {
           >
             <div className="flex items-center justify-between mb-4">
               <span style={SERIF} className="text-xl font-bold">
-                {authMod === 'giris' ? 'Okuyucu Girişi' : 'Hesap Oluştur'}
+                {authMod === 'giris'
+                  ? 'Okuyucu Girişi'
+                  : authMod === 'kayit'
+                  ? 'Hesap Oluştur'
+                  : authMod === 'sifre'
+                  ? 'Şifremi Unuttum'
+                  : 'Yeni Şifre Belirle'}
               </span>
               <button onClick={() => setAuthModal(false)} className="text-xs text-slate-400 hover:text-slate-600">✕</button>
             </div>
             <p className={`text-xs mb-4 leading-relaxed ${karanlik ? 'text-slate-300' : 'text-slate-500'}`}>
               {authMod === 'giris'
                 ? 'Kişisel dosyanıza erişmek, öngörü oylamak ve uzman şerhi düşmek için giriş yapın.'
-                : 'Size özel analiz önerileri almak ve akademik araştırma arşivinizi oluşturmak için bilgilerinizi girin.'}
+                : authMod === 'kayit'
+                ? 'Size özel analiz önerileri almak ve akademik araştırma arşivinizi oluşturmak için bilgilerinizi girin.'
+                : authMod === 'sifre'
+                ? 'E-posta adresinizi girin. Şifre sıfırlama bağlantısı gönderelim.'
+                : 'Hesabınız için yeni bir şifre belirleyin.'}
             </p>
             <form onSubmit={authIslem} className="space-y-3">
               {authMod === 'kayit' && (
@@ -4813,31 +4860,81 @@ export default function PerspektifGazete() {
                   />
                 </>
               )}
-              <div>
-                <input
-                  type="email"
-                  required
-                  placeholder="E-posta adresiniz"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={`w-full px-3.5 py-2 text-sm border rounded-xl focus:outline-none ${
-                    karanlik ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'border-slate-200 focus:border-slate-900'
-                  }`}
-                />
-              </div>
-              <div>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  placeholder="Şifreniz (en az 6 karakter)"
-                  value={sifre}
-                  onChange={(e) => setSifre(e.target.value)}
-                  className={`w-full px-3.5 py-2 text-sm border rounded-xl focus:outline-none ${
-                    karanlik ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'border-slate-200 focus:border-slate-900'
-                  }`}
-                />
-              </div>
+              {authMod !== 'yeniSifre' && (
+                <div>
+                  <input
+                    type="email"
+                    required
+                    placeholder="E-posta adresiniz"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={`w-full px-3.5 py-2 text-sm border rounded-xl focus:outline-none ${
+                      karanlik ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'border-slate-200 focus:border-slate-900'
+                    }`}
+                  />
+                </div>
+              )}
+              {authMod !== 'sifre' && (
+                <div className="space-y-3">
+                  <div className="relative">
+                    <input
+                      type={sifreGorunur ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      placeholder={authMod === 'yeniSifre' ? 'Yeni şifreniz (en az 6 karakter)' : 'Şifreniz (en az 6 karakter)'}
+                      value={sifre}
+                      onChange={(e) => setSifre(e.target.value)}
+                      className={`w-full pl-3.5 pr-11 py-2 text-sm border rounded-xl focus:outline-none ${
+                        karanlik ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'border-slate-200 focus:border-slate-900'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setSifreGorunur((o) => !o)}
+                      aria-label={sifreGorunur ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                      className={`absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition ${
+                        karanlik ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-900'
+                      }`}
+                    >
+                      {sifreGorunur ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {authMod !== 'giris' && (
+                    <div className="relative">
+                      <input
+                        type={sifreGorunur ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        placeholder="Şifrenizi tekrar yazın"
+                        value={sifreTekrar}
+                        onChange={(e) => setSifreTekrar(e.target.value)}
+                        className={`w-full pl-3.5 pr-11 py-2 text-sm border rounded-xl focus:outline-none ${
+                          karanlik ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'border-slate-200 focus:border-slate-900'
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setSifreGorunur((o) => !o)}
+                        aria-label={sifreGorunur ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                        className={`absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition ${
+                          karanlik ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-900'
+                        }`}
+                      >
+                        {sifreGorunur ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  )}
+                  {authMod === 'giris' && (
+                    <button
+                      type="button"
+                      onClick={() => { setAuthMod('sifre'); setSifre(''); }}
+                      className={`text-2xs font-semibold ${karanlik ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
+                    >
+                      Şifremi unuttum
+                    </button>
+                  )}
+                </div>
+              )}
               <button
                 type="submit"
                 disabled={authYukleniyor}
@@ -4845,15 +4942,35 @@ export default function PerspektifGazete() {
                   karanlik ? 'bg-amber-400 text-slate-950 hover:bg-amber-300' : 'bg-slate-900 hover:bg-slate-800 text-white'
                 }`}
               >
-                {authYukleniyor ? 'İşleniyor...' : authMod === 'giris' ? 'Giriş Yap' : 'Kayıt Ol'}
+                {authYukleniyor
+                  ? 'İşleniyor...'
+                  : authMod === 'giris'
+                  ? 'Giriş Yap'
+                  : authMod === 'kayit'
+                  ? 'Kayıt Ol'
+                  : authMod === 'sifre'
+                  ? 'Sıfırlama Bağlantısı Gönder'
+                  : 'Şifreyi Güncelle'}
               </button>
             </form>
             <div className={`mt-4 pt-3 border-t text-center ${karanlik ? 'border-slate-800' : 'border-slate-100'}`}>
               <button
-                onClick={() => setAuthMod(authMod === 'giris' ? 'kayit' : 'giris')}
+                onClick={() => {
+                  if (authMod === 'sifre' || authMod === 'yeniSifre') {
+                    setAuthMod('giris');
+                    setSifre('');
+                    setSifreTekrar('');
+                    return;
+                  }
+                  setAuthMod(authMod === 'giris' ? 'kayit' : 'giris');
+                }}
                 className={`text-xs font-semibold ${karanlik ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-950'}`}
               >
-                {authMod === 'giris' ? 'Hesabınız yok mu? Hemen oluşturun' : 'Zaten hesabınız var mı? Giriş yapın'}
+                {authMod === 'giris'
+                  ? 'Hesabınız yok mu? Hemen oluşturun'
+                  : authMod === 'kayit'
+                  ? 'Zaten hesabınız var mı? Giriş yapın'
+                  : 'Girişe dön'}
               </button>
             </div>
           </div>
@@ -4892,7 +5009,7 @@ export default function PerspektifGazete() {
 
             <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--p-line)] px-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-2 text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
-                <span className="truncate">{detay.kategori}</span>
+                <span className="truncate">{konuEtiketi(detay)}</span>
                 {kaynakAdiBul(detay.kaynak_url) && (
                   <>
                     <span className="shrink-0 text-[var(--p-line)]">/</span>
@@ -5259,17 +5376,19 @@ export default function PerspektifGazete() {
                   Semantic Scholar üzerinden bu haberle ilgili akademik makaleler taranır; seçilenlerin habere katkısı yorumlanır.
                 </p>
 
-                <button
-                  onClick={makaleleriGetir}
-                  disabled={makalelerYukleniyor}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
-                    karanlik
-                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-50'
-                      : 'bg-slate-100 hover:bg-blue-50 hover:text-blue-900 text-slate-800 disabled:opacity-50'
-                  }`}
-                >
-                  {makalelerYukleniyor ? 'Taranıyor...' : makaleler.length > 0 ? 'Yeniden Tara' : 'Makaleleri Tara'}
-                </button>
+                {makaleler.length === 0 && (
+                  <button
+                    onClick={makaleleriGetir}
+                    disabled={makalelerYukleniyor}
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+                      karanlik
+                        ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-50'
+                        : 'bg-slate-100 hover:bg-blue-50 hover:text-blue-900 text-slate-800 disabled:opacity-50'
+                    }`}
+                  >
+                    {makalelerYukleniyor ? 'Taranıyor...' : 'Makaleleri Tara'}
+                  </button>
+                )}
 
                 {makaleYorum && (
                   <div
@@ -5331,21 +5450,30 @@ export default function PerspektifGazete() {
                             {makaleAnalizleri[m.paperId]}
                           </div>
                         )}
-                        <button
-                          onClick={() => makaleAnalizEt(m)}
-                          disabled={makaleAnalizYukleniyor === m.paperId}
-                          className={`text-2xs font-bold px-3 py-1.5 rounded-lg transition ${
-                            karanlik
-                              ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-50'
-                              : 'bg-slate-100 hover:bg-blue-50 hover:text-blue-900 text-slate-800 disabled:opacity-50'
-                          }`}
-                        >
-                          {makaleAnalizYukleniyor === m.paperId
-                            ? 'İnceleniyor...'
-                            : makaleAnalizleri[m.paperId]
-                            ? 'İnceleme Hazır'
-                            : 'Bu Makaleyi İncele'}
-                        </button>
+                        {!makaleAnalizleri[m.paperId] ? (
+                          <button
+                            onClick={() => makaleAnalizEt(m)}
+                            disabled={makaleAnalizYukleniyor === m.paperId}
+                            className={`text-2xs font-bold px-3 py-1.5 rounded-lg transition ${
+                              karanlik
+                                ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-50'
+                                : 'bg-slate-100 hover:bg-blue-50 hover:text-blue-900 text-slate-800 disabled:opacity-50'
+                            }`}
+                          >
+                            {makaleAnalizYukleniyor === m.paperId ? 'İnceleniyor...' : 'Bu Makaleyi İncele'}
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => makaleyiProfileEkle(m)}
+                            className={`text-2xs font-bold px-3 py-1.5 rounded-lg transition ${
+                              karanlik
+                                ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                                : 'bg-slate-900 text-white hover:bg-slate-800'
+                            }`}
+                          >
+                            Profile Ekle
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -5570,7 +5698,7 @@ export default function PerspektifGazete() {
                       {iliskiliGecmisHaberler.map((gh) => (
                         <div key={gh.id} onClick={() => haberiAc(gh, 'analiz')} className="cursor-pointer group">
                           <span className="text-2xs text-slate-400 block">
-                            {new Date(gh.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} • {gh.kategori}
+                            {new Date(gh.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} • {konuEtiketi(gh)}
                           </span>
                           <p style={SERIF} className={`text-xs font-bold transition ${karanlik ? 'text-slate-200 group-hover:text-amber-300' : 'text-slate-800 group-hover:text-blue-800'}`}>
                             {gh.baslik}

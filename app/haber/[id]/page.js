@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
+import { konuEtiketi } from '../../../lib/konular';
 
 export const dynamic = 'force-dynamic';
 
@@ -93,7 +94,7 @@ export default async function HaberSayfasi({ params }) {
         <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-[var(--p-ink-soft)]">
           {haber.kategori && (
             <span className="rounded-md border border-[var(--p-line)] bg-[var(--p-surface)] px-2 py-0.5">
-              {haber.kategori}
+              {konuEtiketi(haber)}
             </span>
           )}
           {tarihYaz(haber.created_at) && <span>{tarihYaz(haber.created_at)}</span>}

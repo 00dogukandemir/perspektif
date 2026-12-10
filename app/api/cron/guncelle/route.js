@@ -3,6 +3,8 @@ import { getServiceSupabase } from '../../../../lib/supabase';
 import { istekYetkiliMi } from '../../../../lib/yetki';
 import { hizSiniriAsildiMi, sinirMesaji } from '../../../../lib/hizSiniri';
 import { abonelereBildirimGonder } from '../../../../lib/webpush';
+import { abonelikleriTerciheGoreFiltrele } from '../../../../lib/bildirimler';
+import { KONULAR, konuBul } from '../../../../lib/konular';
 import { geminiCagir } from '../../../../lib/gemini';
 import {
   ayniOlayMi,
@@ -94,7 +96,7 @@ function gercekBaglanti(link) {
   }
 }
 
-const GECERLI_KONU_EKSENLERI = new Set(['siyaset', 'ekonomi', 'guvenlik', 'enerji']);
+const GECERLI_KONU_EKSENLERI = new Set(KONULAR.map((k) => k.id));
 
 /**
  * Karşıt tezleri temizler. Boş veya çok kısa alanlar atılır; böylece
@@ -293,8 +295,8 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
 {
   "yeni_haberler": [
     {
-      "kategori": "Türkiye" | "Dış Politika" | "Ortadoğu & Avrasya" | "Ekonomi",
-      "konu_ekseni": "siyaset" | "ekonomi" | "guvenlik" | "enerji",
+      "kategori": "Tek konu seç: Siyaset | Diplomasi | Ekonomi | Finans | Savunma | Güvenlik | Enerji | Ticaret | Sanayi | Teknoloji | Dijital | Hukuk | Yönetişim | Göç | Toplum | Sağlık | Çevre | Bölgesel Krizler | Küresel Düzen. Birleşik ad yazma (ör. \"Siyaset & Diplomasi\" yasak).",
+      "konu_ekseni": "siyaset" | "diplomasi" | "ekonomi" | "finans" | "savunma" | "guvenlik" | "enerji" | "ticaret" | "sanayi" | "teknoloji" | "dijital" | "hukuk" | "yonetim" | "goc" | "toplum" | "saglik" | "cevre" | "bolge" | "kuresel",
       "baslik": "Çarpıcı, ciddi gazete manşeti",
       "net_bilgi": "Olayın ne olduğunu özetleyen 2 net cümle",
       "arka_plan": "Olayın tarihsel, diplomatik ve jeopolitik arka planını açıklayan 2 paragraf (paragraflar arası \\n\\n kullan)",
@@ -443,10 +445,24 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         continue;
       }
 
-      const kategori = aday.kategori || 'Dış Politika';
+      // Birleşik kategori adlarını tek konuya ayır: "Siyaset & Diplomasi"
+      // gibi etiketler kaydedilmez.
+      const hamKategori = String(aday.kategori || '').trim();
+      const konu = konuBul({
+        kategori: hamKategori,
+        baslik: aday.baslik,
+        net_bilgi: aday.net_bilgi,
+        arka_plan: aday.arka_plan,
+        kilit_aktorler: aday.kilit_aktorler,
+      });
+      const birlesik =
+        !hamKategori ||
+        /&|\bve\b|\//i.test(hamKategori) ||
+        !KONULAR.some((k) => k.ad.toLocaleLowerCase('tr-TR') === hamKategori.toLocaleLowerCase('tr-TR'));
+      const kategori = birlesik ? konu.ad : hamKategori;
       let konuEkseni = (aday.konu_ekseni || '').toLowerCase().trim();
       if (!GECERLI_KONU_EKSENLERI.has(konuEkseni)) {
-        konuEkseni = kategori === 'Ekonomi' ? 'ekonomi' : 'siyaset';
+        konuEkseni = konu.id;
       }
 
       const kapsam = aday.kaynak_url
@@ -528,10 +544,15 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
     if (kritikHaber) {
       const { data: tumAbonelikler } = await supabase
         .from('bildirim_abonelikleri')
-        .select('id, endpoint, p256dh, auth');
+        .select('id, user_id, endpoint, p256dh, auth');
 
       // Anahtarı boş abonelikler push servisinde reddedilir; hiç göndermeyelim.
-      const abonelikler = (tumAbonelikler || []).filter((a) => a.p256dh && a.auth);
+      // Kullanıcı yalnızca seçtiği konularda ve kritik bildirimleri açıksa alır.
+      const abonelikler = await abonelikleriTerciheGoreFiltrele(
+        supabase,
+        (tumAbonelikler || []).filter((a) => a.p256dh && a.auth),
+        { tur: 'kritik', konu: kritikHaber.kayit.konu_ekseni || null }
+      );
 
       if (abonelikler.length > 0) {
         const payload = JSON.stringify({
