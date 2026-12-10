@@ -517,6 +517,8 @@ export default function PerspektifGazete() {
   const [authYukleniyor, setAuthYukleniyor] = useState(false);
 
   const [kayitlarMap, setKayitlarMap] = useState({});
+  // Kayıtlar sunucudan okunmadan yazma yapılmaz: boş harita, kişisel notu siler.
+  const [kayitlarYuklendi, setKayitlarYuklendi] = useState(false);
   const [arsivHaberler, setArsivHaberler] = useState([]);
   const [aktifNot, setAktifNot] = useState('');
   const [aktifKlasor, setAktifKlasor] = useState('Genel');
@@ -631,6 +633,7 @@ export default function PerspektifGazete() {
         setUzmanSerhliHaberIdler(new Set());
         setSadeceTakipEdilenUzmanlar(false);
         setKayitlarMap({});
+        setKayitlarYuklendi(false);
         setArsivHaberler([]);
         setKullaniciBegenileri(new Set());
         setDosyaSentezRaporu(null);
@@ -1699,11 +1702,17 @@ export default function PerspektifGazete() {
 
     await takipOzetiniYenile();
 
-    const { data } = await supabase
+    const { data, error: kayitHatasi } = await supabase
       .from('kullanici_kayitlari')
       .select('*, haberler(*)')
       .eq('user_id', userId)
       .order('updated_at', { ascending: false });
+
+    if (kayitHatasi) {
+      // Harita eksikken yazmak notu ve yayındaki şerhi siler: yazmayı kapat.
+      uyari('Kayıtlarınız yüklenemedi. Not ve klasör değişiklikleri şimdilik kapalı: ' + kayitHatasi.message);
+    }
+    setKayitlarYuklendi(!kayitHatasi);
 
     if (data) {
       const map = {};
@@ -1983,17 +1992,14 @@ export default function PerspektifGazete() {
     if (kullanici && !kayitlarMap[h.id]?.okundu) {
       const mevcut = kayitlarMap[h.id] || { kayitli: false, kisisel_not: '', klasor: 'Genel' };
       setKayitlarMap((prev) => ({ ...prev, [h.id]: { ...mevcut, okundu: true } }));
-      await supabase.from('kullanici_kayitlari').upsert(
-        {
-          user_id: kullanici.id,
-          haber_id: h.id,
-          okundu: true,
-          kayitli: mevcut.kayitli,
-          kisisel_not: mevcut.kisisel_not,
-          klasor: mevcut.klasor || 'Genel',
-        },
-        { onConflict: 'user_id,haber_id' }
-      );
+      // Yalnızca okundu alanı yazılır: diğer alanlar olduğu gibi kalır.
+      const okunduVerisi = { user_id: kullanici.id, haber_id: h.id, okundu: true };
+      if (kayitlarYuklendi && !kayitlarMap[h.id]) {
+        Object.assign(okunduVerisi, { kayitli: false, kisisel_not: '', klasor: 'Genel' });
+      }
+      await supabase
+        .from('kullanici_kayitlari')
+        .upsert(okunduVerisi, { onConflict: 'user_id,haber_id' });
     }
   }
 
@@ -2258,6 +2264,10 @@ export default function PerspektifGazete() {
       uyari('Haberi arşivinize kaydetmek için giriş yapın.');
       return;
     }
+    if (!kayitlarYuklendi) {
+      uyari('Kayıtlarınız henüz yüklenmedi. Bir saniye sonra tekrar deneyin.');
+      return;
+    }
     const mevcut = kayitlarMap[haber.id] || { kayitli: false, okundu: true, kisisel_not: '', klasor: 'Genel' };
     const yeniKayitli = !mevcut.kayitli;
     const hedefKlasor = mevcut.klasor || 'Genel';
@@ -2268,7 +2278,7 @@ export default function PerspektifGazete() {
         haber_id: haber.id,
         kayitli: yeniKayitli,
         okundu: true,
-        kisisel_not: mevcut.kisisel_not,
+        kisisel_not: mevcut.kisisel_not || '',
         klasor: hedefKlasor,
         updated_at: new Date().toISOString(),
       },
@@ -2292,9 +2302,12 @@ export default function PerspektifGazete() {
 
   async function klasorDegistir(secilenKlasor) {
     if (!kullanici || !detay) return;
+    if (!kayitlarYuklendi) {
+      uyari('Kayıtlarınız henüz yüklenmedi. Bir saniye sonra tekrar deneyin.');
+      return;
+    }
     const temizKlasor = secilenKlasor.trim() || 'Genel';
     setAktifKlasor(temizKlasor);
-
     const mevcut = kayitlarMap[detay.id] || { kayitli: false, okundu: true, kisisel_not: '' };
     const { error } = await supabase.from('kullanici_kayitlari').upsert(
       {
@@ -2304,34 +2317,42 @@ export default function PerspektifGazete() {
         okundu: true,
         kisisel_not: aktifNot,
         alinti_metni: mevcut.alinti_metni || '',
-        herkese_acik: Boolean(mevcut.herkese_acik),
+        // Kayıt yoksa yayın durumu bilinmez: yayındaki şerhi sessizce kapatma.
+        ...(kayitlarMap[detay.id] ? { herkese_acik: Boolean(mevcut.herkese_acik) } : {}),
         klasor: temizKlasor,
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'user_id,haber_id' }
     );
 
-    if (!error) {
-      setKayitlarMap((prev) => ({
-        ...prev,
-        [detay.id]: {
-          ...mevcut,
-          kayitli: true,
-          kisisel_not: aktifNot,
-          klasor: temizKlasor,
-          klasor_adi: temizKlasor,
-        },
-      }));
-      if (!arsivHaberler.some((x) => x.id === detay.id)) {
-        setArsivHaberler((prev) => [detay, ...prev]);
-      }
-      uyari(`Klasör "${temizKlasor}" olarak güncellendi.`);
+    if (error) {
+      uyari('Klasör güncellenemedi: ' + error.message);
+      return;
     }
+
+    setKayitlarMap((prev) => ({
+      ...prev,
+      [detay.id]: {
+        ...mevcut,
+        kayitli: true,
+        kisisel_not: aktifNot,
+        klasor: temizKlasor,
+        klasor_adi: temizKlasor,
+      },
+    }));
+    if (!arsivHaberler.some((x) => x.id === detay.id)) {
+      setArsivHaberler((prev) => [detay, ...prev]);
+    }
+    uyari(`Klasör "${temizKlasor}" olarak güncellendi.`);
   }
 
   // tur: 'not' kişisel notu kaydeder, 'serh' uzman şerhini yayınlar.
   async function notuKaydet(tur = 'not') {
     if (!kullanici || !detay) return;
+    if (!kayitlarYuklendi) {
+      uyari('Kayıtlarınız henüz yüklenmedi. Bir saniye sonra tekrar deneyin.');
+      return;
+    }
     if (tur === 'serh' && !aktifNot.trim()) {
       uyari('Yayınlamak için önce şerh metnini yazın.');
       return;
@@ -2545,9 +2566,23 @@ export default function PerspektifGazete() {
             kurum: kayitKurum.trim() || null,
             uzmanlik_alanlari: kayitUzmanliklar,
           };
-          await supabase.from('profiller').upsert(profilVeri);
+          const { error: profilHatasi } = await supabase.from('profiller').upsert(profilVeri);
+          if (profilHatasi) {
+            throw new Error('Hesap açıldı ama profil kaydedilemedi: ' + profilHatasi.message);
+          }
           setKullaniciAdSoyad(temizAd);
           setKullaniciProfil(profilVeri);
+        }
+
+        // E-posta doğrulaması açıksa oturum açılmaz: kullanıcıya söyle.
+        if (!data?.session) {
+          uyari(
+            `Kayıt alındı, ${temizAd}. E-postanıza gelen doğrulama bağlantısına tıklayın, sonra giriş yapın.`
+          );
+          setAuthModal(false);
+          setAuthMod('giris');
+          setSifre('');
+          return;
         }
 
         uyari(`Hoş geldiniz, ${temizAd}. Akademik profiliniz oluşturuldu.`);
@@ -2692,7 +2727,7 @@ export default function PerspektifGazete() {
     (gununNabzi?.topAktorler || []).forEach(ekle);
     [...haberler, ...arsivHaberler].forEach((h) => (h.kilit_aktorler || []).forEach(ekle));
     return Array.from(harita.entries())
-      .sort((a, b) => b.at(1) - b.at(0))
+      .sort((a, b) => b.at(1) - a.at(1))
       .map(([ad]) => ad)
       .slice(0, 300);
   }, [gununNabzi, haberler, arsivHaberler]);
