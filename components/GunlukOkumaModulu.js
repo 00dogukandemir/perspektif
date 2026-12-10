@@ -33,6 +33,27 @@ export default function GunlukOkumaModulu({
   const [kaydediliyor, setKaydediliyor] = useState(false);
   const [durum, setDurum] = useState('');
   const [gorulen, setGorulen] = useState([]);
+  // Profile eklerken kategori ve klasör seçilebilir.
+  const [kayitKategori, setKayitKategori] = useState('');
+  const [klasorler, setKlasorler] = useState([]);
+  const [seciliKlasor, setSeciliKlasor] = useState('');
+  const [yeniKlasor, setYeniKlasor] = useState('');
+
+  useEffect(() => {
+    if (!acik || !kullanici) return;
+    let iptal = false;
+    (async () => {
+      try {
+        const { data } = await supabase.from('makale_klasorleri').select('id, ad').order('ad');
+        if (!iptal) setKlasorler(data || []);
+      } catch {
+        // Klasörler okunamazsa yalnızca "Klasörsüz" seçeneği görünür.
+      }
+    })();
+    return () => {
+      iptal = true;
+    };
+  }, [acik, kullanici, supabase]);
 
   useEffect(() => {
     if (!acik) {
@@ -42,6 +63,8 @@ export default function GunlukOkumaModulu({
       setNotAcik(false);
       setDurum('');
       setGorulen([]);
+      setSeciliKlasor('');
+      setYeniKlasor('');
     }
   }, [acik]);
 
@@ -82,6 +105,9 @@ export default function GunlukOkumaModulu({
         setHata(data.analiz || data.error || 'Uygun makale bulunamadı.');
       } else {
         setSonuc(data);
+        setKayitKategori(kategori);
+        setSeciliKlasor('');
+        setYeniKlasor('');
         if (data.makale?.paperId) {
           setGorulen((o) => [...o, data.makale.paperId].slice(-30));
         }
@@ -102,6 +128,41 @@ export default function GunlukOkumaModulu({
     setDurum('');
     try {
       const m = sonuc.makale;
+
+      // Yeni klasör adı yazıldıysa önce klasörü oluştur.
+      let klasorId = seciliKlasor ? Number(seciliKlasor) : null;
+      const ad = yeniKlasor.trim();
+      if (ad) {
+        const { data, error } = await supabase
+          .from('makale_klasorleri')
+          .insert({ user_id: kullanici.id, ad })
+          .select('id')
+          .single();
+        if (error) {
+          if (error.code === '23505') {
+            const { data: mevcut } = await supabase
+              .from('makale_klasorleri')
+              .select('id')
+              .eq('user_id', kullanici.id)
+              .eq('ad', ad)
+              .maybeSingle();
+            klasorId = mevcut?.id || null;
+          } else {
+            setDurum('Klasör oluşturulamadı: ' + error.message);
+            setKaydediliyor(false);
+            return;
+          }
+        } else {
+          klasorId = data?.id || null;
+          setKlasorler((o) => [...o, { id: klasorId, ad }]);
+        }
+      }
+
+      // Not yoksa bile analiz metni profile taşınır.
+      const notIcerik = [notMetni.trim(), String(sonuc?.analiz || '').trim()]
+        .filter(Boolean)
+        .join('\n\n');
+
       const { error } = await supabase.from('makale_kayitlari').insert({
         user_id: kullanici.id,
         paper_id: m.paperId,
@@ -112,13 +173,15 @@ export default function GunlukOkumaModulu({
         year: m.year ? Number(m.year) : null,
         citation_count: m.citationCount || 0,
         journal: m.journal,
-        kategori,
-        not_metni: notMetni.trim() || null,
+        kategori: kayitKategori || kategori,
+        klasor_id: klasorId,
+        not_metni: notIcerik || null,
       });
       if (error) {
         setDurum('Kaydedilemedi: ' + error.message);
       } else {
         setDurum('Makale profile kaydedildi.');
+        setYeniKlasor('');
       }
     } catch (e) {
       setDurum('Kaydedilemedi: ' + (e.message || 'bilinmeyen hata'));
@@ -326,6 +389,51 @@ export default function GunlukOkumaModulu({
 
               {notAcik && (
                 <div className="space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className={`block text-2xs font-semibold mb-1 ${ikincil}`}>Kategori</label>
+                      <select
+                        value={kayitKategori}
+                        onChange={(e) => setKayitKategori(e.target.value)}
+                        className={`w-full text-xs p-2.5 rounded-xl border ${
+                          koyuTema ? 'bg-[#0B0E14] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+                        }`}
+                      >
+                        <option value="">Kategori seçme</option>
+                        {KATEGORILER.map((k) => (
+                          <option key={k} value={k}>
+                            {k}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={`block text-2xs font-semibold mb-1 ${ikincil}`}>Klasör</label>
+                      <select
+                        value={seciliKlasor}
+                        onChange={(e) => setSeciliKlasor(e.target.value)}
+                        className={`w-full text-xs p-2.5 rounded-xl border ${
+                          koyuTema ? 'bg-[#0B0E14] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+                        }`}
+                      >
+                        <option value="">Klasörsüz</option>
+                        {klasorler.map((k) => (
+                          <option key={k.id} value={k.id}>
+                            {k.ad}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={yeniKlasor}
+                    onChange={(e) => setYeniKlasor(e.target.value)}
+                    placeholder="Yeni klasör adı (isteğe bağlı)"
+                    className={`w-full text-xs p-3 rounded-xl border ${
+                      koyuTema ? 'bg-[#0B0E14] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+                    }`}
+                  />
                   <label className={`block text-2xs font-semibold ${ikincil}`}>Not (isteğe bağlı)</label>
                   <textarea
                     value={notMetni}

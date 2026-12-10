@@ -86,10 +86,11 @@ export async function POST(request) {
     const islem = body?.islem || 'tara';
     const supabase = getServiceSupabase();
 
-    // Daha önce üretilmiş analizleri topluca döndür: tekrar analiz gerekmez.
+    // Daha önce üretilmiş tarama ve analizleri topluca döndür:
+    // aynı haber için tekrar arama ve analiz gerekmez.
     if (islem === 'kayitli') {
       const haberId = String(haber?.id || '');
-      if (!haberId) return NextResponse.json({ analizler: {} });
+      if (!haberId) return NextResponse.json({ analizler: {}, makaleler: [], yorum: '' });
       const { data } = await supabase
         .from('makale_analizleri')
         .select('paper_id, analiz')
@@ -98,7 +99,40 @@ export async function POST(request) {
       (data || []).forEach((satir) => {
         if (satir.paper_id) analizler[satir.paper_id] = satir.analiz;
       });
-      return NextResponse.json({ analizler });
+      const { data: tarama } = await supabase
+        .from('haber_makaleleri')
+        .select('makaleler, yorum')
+        .eq('haber_id', haberId)
+        .maybeSingle();
+      return NextResponse.json({
+        analizler,
+        makaleler: Array.isArray(tarama?.makaleler) ? tarama.makaleler : [],
+        yorum: tarama?.yorum || '',
+      });
+    }
+
+    // Aynı haber daha önce tarandıysa kayıtlı sonucu döndür.
+    // Böylece haber kapatılıp açılınca tarama kaybolmaz.
+    if (islem === 'tara') {
+      const haberId = String(haber?.id || '');
+      if (haberId) {
+        const [{ data: tarama }, { data: analizSatirlari }] = await Promise.all([
+          supabase.from('haber_makaleleri').select('makaleler, yorum').eq('haber_id', haberId).maybeSingle(),
+          supabase.from('makale_analizleri').select('paper_id, analiz').eq('haber_id', haberId),
+        ]);
+        if (tarama && Array.isArray(tarama.makaleler) && tarama.makaleler.length > 0) {
+          const analizler = {};
+          (analizSatirlari || []).forEach((satir) => {
+            if (satir.paper_id) analizler[satir.paper_id] = satir.analiz;
+          });
+          return NextResponse.json({
+            makaleler: tarama.makaleler,
+            yorum: tarama.yorum || '',
+            analizler,
+            kayitli: true,
+          });
+        }
+      }
     }
 
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -216,6 +250,7 @@ ${haberMetni(haber)}
       return NextResponse.json({ makaleler: [], yorum: 'Bu konuyla ilgili akademik makale bulunamadı.' });
     }
 
+
     // 3. Gemini ile en ilgili 4-6 makaleyi seç ve yorumla
     const listeMetni = benzersiz
       .slice(0, 18)
@@ -266,6 +301,24 @@ ${listeMetni}
       ...m,
       ilgi: secilenMap.get(m.paperId) || '',
     }));
+
+    // Tarama sonucunu kaydet: aynı haber tekrar açılınca API'ye gidilmez.
+    const haberId = String(haber?.id || '');
+    if (haberId && makaleler.length > 0) {
+      try {
+        await supabase.from('haber_makaleleri').upsert(
+          {
+            haber_id: haberId,
+            makaleler,
+            yorum: yorum || null,
+            model: secimSonuc.model || sorguSonuc.model || null,
+          },
+          { onConflict: 'haber_id' }
+        );
+      } catch {
+        // Kayıt başarısız olsa da sonuç istemciye döner.
+      }
+    }
 
     return NextResponse.json({ makaleler, yorum, model: secimSonuc.model || sorguSonuc.model });
   } catch (err) {

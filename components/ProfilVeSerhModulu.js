@@ -1277,6 +1277,11 @@ export function ProfilMerkeziModal({
   const [takipYukleniyor, setTakipYukleniyor] = useState(false);
   const [makaleler, setMakaleler] = useState([]);
   const [makaleYukleniyor, setMakaleYukleniyor] = useState(false);
+  // Kullanıcının kendi makale klasörleri.
+  const [makaleKlasorleri, setMakaleKlasorleri] = useState([]);
+  const [makaleKlasorFiltre, setMakaleKlasorFiltre] = useState(0);
+  const [yeniKlasorAd, setYeniKlasorAd] = useState('');
+  const [klasorHatasi, setKlasorHatasi] = useState('');
   const [gizliProfil, setGizliProfil] = useState(false);
   const [gizlilik, setGizlilik] = useState({});
   const [gizlilikKaydediliyor, setGizlilikKaydediliyor] = useState(false);
@@ -1291,13 +1296,19 @@ export function ProfilMerkeziModal({
     setMakaleYukleniyor(true);
     (async () => {
       try {
-        const { data } = await supabase
-          .from('makale_kayitlari')
-          .select('id, title, url, pdf_url, authors, year, journal, kategori, not_metni, citation_count, created_at')
-          .eq('user_id', kullanici.id)
-          .order('created_at', { ascending: false })
-          .limit(60);
-        if (!iptal) setMakaleler(data || []);
+        const [{ data }, { data: klasorData }] = await Promise.all([
+          supabase
+            .from('makale_kayitlari')
+            .select('id, title, url, pdf_url, authors, year, journal, kategori, not_metni, citation_count, created_at, klasor_id')
+            .eq('user_id', kullanici.id)
+            .order('created_at', { ascending: false })
+            .limit(60),
+          supabase.from('makale_klasorleri').select('id, ad').eq('user_id', kullanici.id).order('ad'),
+        ]);
+        if (!iptal) {
+          setMakaleler(data || []);
+          setMakaleKlasorleri(klasorData || []);
+        }
       } catch {
         // Kayıtlar yüklenemezse sekme boş kalır.
       }
@@ -1307,6 +1318,46 @@ export function ProfilMerkeziModal({
       iptal = true;
     };
   }, [acik, kullanici, supabase]);
+
+  async function makaleKlasorEkle() {
+    const ad = yeniKlasorAd.trim();
+    if (!ad || !kullanici) return;
+    setKlasorHatasi('');
+    const { data, error } = await supabase
+      .from('makale_klasorleri')
+      .insert({ user_id: kullanici.id, ad })
+      .select('id, ad')
+      .single();
+    if (error) {
+      setKlasorHatasi(
+        error.code === '23505' ? 'Bu adla bir klasörünüz var.' : 'Klasör oluşturulamadı: ' + error.message
+      );
+      return;
+    }
+    setMakaleKlasorleri((o) => [...o, data].sort((a, b) => a.ad.localeCompare(b.ad, 'tr')));
+    setYeniKlasorAd('');
+  }
+
+  async function makaleKlasorSil(klasor) {
+    const { error } = await supabase.from('makale_klasorleri').delete().eq('id', klasor.id);
+    if (error) {
+      setKlasorHatasi('Klasör silinemedi: ' + error.message);
+      return;
+    }
+    setMakaleKlasorleri((o) => o.filter((k) => k.id !== klasor.id));
+    setMakaleler((o) => o.map((m) => (m.klasor_id === klasor.id ? { ...m, klasor_id: null } : m)));
+    if (makaleKlasorFiltre === klasor.id) setMakaleKlasorFiltre(0);
+  }
+
+  async function makaleKlasorDegistir(id, klasorId) {
+    const deger = klasorId ? Number(klasorId) : null;
+    const { error } = await supabase.from('makale_kayitlari').update({ klasor_id: deger }).eq('id', id);
+    if (error) {
+      setKlasorHatasi('Klasör değiştirilemedi: ' + error.message);
+      return;
+    }
+    setMakaleler((o) => o.map((m) => (m.id === id ? { ...m, klasor_id: deger } : m)));
+  }
 
   // Bildirim tercihleri yalnızca ilgili sekme açıkken yüklenir.
   useEffect(() => {
@@ -1953,6 +2004,87 @@ export function ProfilMerkeziModal({
             </form>
           ) : sekme === 'makaleler' ? (
             <div className="space-y-3">
+              <div
+                className={`p-3 rounded-xl border space-y-2 ${
+                  koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <p className="text-2xs font-bold uppercase tracking-widest text-slate-400">
+                  Klasörler
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setMakaleKlasorFiltre(0)}
+                    className={`px-2.5 py-1 rounded-full text-2xs font-semibold border transition ${
+                      makaleKlasorFiltre === 0
+                        ? 'bg-amber-400 text-slate-950 border-amber-400'
+                        : koyuTema
+                        ? 'bg-[#0B0E14] text-slate-300 border-slate-700'
+                        : 'bg-white text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    Tümü
+                  </button>
+                  {makaleKlasorleri.map((k) => (
+                    <span
+                      key={k.id}
+                      className={`inline-flex items-center rounded-full border text-2xs font-semibold ${
+                        makaleKlasorFiltre === k.id
+                          ? 'bg-amber-400 text-slate-950 border-amber-400'
+                          : koyuTema
+                          ? 'bg-[#0B0E14] text-slate-300 border-slate-700'
+                          : 'bg-white text-slate-600 border-slate-200'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setMakaleKlasorFiltre(k.id)}
+                        className="px-2.5 py-1"
+                      >
+                        {k.ad}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => makaleKlasorSil(k)}
+                        aria-label={`${k.ad} klasörünü sil`}
+                        className="pr-2 pl-0.5 opacity-60 hover:opacity-100"
+                      >
+                        ✕
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={yeniKlasorAd}
+                    onChange={(e) => setYeniKlasorAd(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        makaleKlasorEkle();
+                      }
+                    }}
+                    placeholder="Yeni klasör adı"
+                    className={`flex-1 min-w-0 px-2.5 py-1.5 text-2xs rounded-lg border ${
+                      koyuTema
+                        ? 'bg-[#0B0E14] border-slate-700 text-white'
+                        : 'bg-white border-slate-200 text-slate-900'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={makaleKlasorEkle}
+                    disabled={!yeniKlasorAd.trim()}
+                    className="px-2.5 py-1.5 rounded-lg text-2xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 disabled:opacity-40 transition"
+                  >
+                    Klasör oluştur
+                  </button>
+                </div>
+                {klasorHatasi && <p className="text-2xs text-rose-400">{klasorHatasi}</p>}
+              </div>
+
               {makaleYukleniyor ? (
                 <p className="text-xs text-slate-400">Makaleler yükleniyor...</p>
               ) : makaleler.length === 0 ? (
@@ -1960,8 +2092,15 @@ export function ProfilMerkeziModal({
                   Henüz kaydedilmiş okuma makalesi yok. “Okuma Zamanı” bölümünden bir makale
                   açıp “Profile ekle” düğmesini kullanabilirsiniz.
                 </div>
+              ) : makaleler.filter((m) => !makaleKlasorFiltre || m.klasor_id === makaleKlasorFiltre)
+                  .length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400">
+                  Bu klasörde makale yok. Başka bir klasör seçin veya makale taşıyın.
+                </div>
               ) : (
-                makaleler.map((m) => {
+                makaleler
+                  .filter((m) => !makaleKlasorFiltre || m.klasor_id === makaleKlasorFiltre)
+                  .map((m) => {
                   const yazarlar = Array.isArray(m.authors) ? m.authors : [];
                   return (
                     <div
@@ -1997,20 +2136,39 @@ export function ProfilMerkeziModal({
                           <p className="text-xs italic text-slate-400 line-clamp-3">{m.not_metni}</p>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const { error } = await supabase
-                            .from('makale_kayitlari')
-                            .delete()
-                            .eq('id', m.id);
-                          if (!error) setMakaleler((prev) => prev.filter((x) => x.id !== m.id));
-                        }}
-                        aria-label="Makaleyi profilden kaldır"
-                        className="shrink-0 p-1.5 text-slate-400 hover:text-rose-500 transition"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="shrink-0 flex flex-col items-end gap-1.5">
+                        <select
+                          value={m.klasor_id || ''}
+                          onChange={(e) => makaleKlasorDegistir(m.id, e.target.value)}
+                          aria-label="Makalenin klasörü"
+                          className={`text-2xs rounded-lg border px-1.5 py-1 max-w-[9rem] ${
+                            koyuTema
+                              ? 'bg-[#0B0E14] border-slate-700 text-slate-200'
+                              : 'bg-white border-slate-200 text-slate-700'
+                          }`}
+                        >
+                          <option value="">Klasörsüz</option>
+                          {makaleKlasorleri.map((k) => (
+                            <option key={k.id} value={k.id}>
+                              {k.ad}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const { error } = await supabase
+                              .from('makale_kayitlari')
+                              .delete()
+                              .eq('id', m.id);
+                            if (!error) setMakaleler((prev) => prev.filter((x) => x.id !== m.id));
+                          }}
+                          aria-label="Makaleyi profilden kaldır"
+                          className="p-1.5 text-slate-400 hover:text-rose-500 transition"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   );
                 })

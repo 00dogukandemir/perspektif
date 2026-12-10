@@ -429,6 +429,13 @@ export default function PerspektifGazete() {
   const [makalelerYukleniyor, setMakalelerYukleniyor] = useState(false);
   const [makaleAnalizleri, setMakaleAnalizleri] = useState({});
   const [makaleAnalizYukleniyor, setMakaleAnalizYukleniyor] = useState(null);
+  // Profile ekleme penceresi: kategori ve klasör seçimi.
+  const [profilMakaleHedef, setProfilMakaleHedef] = useState(null);
+  const [profilMakaleKategori, setProfilMakaleKategori] = useState('');
+  const [profilMakaleKlasor, setProfilMakaleKlasor] = useState('');
+  const [profilMakaleYeniKlasor, setProfilMakaleYeniKlasor] = useState('');
+  const [makaleKlasorleri, setMakaleKlasorleri] = useState([]);
+  const [profilMakaleKaydediliyor, setProfilMakaleKaydediliyor] = useState(false);
 
   const [sesDurumu, setSesDurumu] = useState({
     aktif: false,
@@ -2076,6 +2083,8 @@ export default function PerspektifGazete() {
     setMakaleler([]);
     setMakaleYorum('');
     try {
+      // Sunucu daha önce taranmış haberde kayıtlı sonucu döndürür:
+      // haber kapatılıp açılınca tarama ve analizler korunur.
       const res = await fetch('/api/makaleler', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
@@ -2086,23 +2095,7 @@ export default function PerspektifGazete() {
         const liste = Array.isArray(data.makaleler) ? data.makaleler : [];
         setMakaleler(liste);
         setMakaleYorum(data.yorum || '');
-
-        // Daha önce üretilmiş analizleri yükle: aynı makale tekrar analiz edilmez.
-        if (liste.length > 0) {
-          try {
-            const onbellekRes = await fetch('/api/makaleler', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
-              body: JSON.stringify({ islem: 'kayitli', haber: detay }),
-            });
-            const onbellek = await onbellekRes.json();
-            if (onbellekRes.ok && onbellek?.analizler) {
-              setMakaleAnalizleri(onbellek.analizler);
-            }
-          } catch {
-            // Önbellek okunamazsa analiz düğmesi görünür.
-          }
-        }
+        if (data.analizler) setMakaleAnalizleri(data.analizler);
       } else {
         uyari(data.error || 'Makaleler alınamadı.');
       }
@@ -2134,14 +2127,84 @@ export default function PerspektifGazete() {
     setMakaleAnalizYukleniyor(null);
   }
 
-  // İncelenmiş makaleyi profildeki Okuma Makaleleri sekmesine ekler.
-  async function makaleyiProfileEkle(makale) {
+  // Kullanıcının kendi makale klasörlerini okur.
+  async function makaleKlasorleriniYukle() {
+    if (!kullanici) return;
+    try {
+      const { data } = await supabase.from('makale_klasorleri').select('id, ad').order('ad');
+      setMakaleKlasorleri(data || []);
+    } catch {
+      // Klasörler okunamazsa seçim kutusu boş kalır.
+    }
+  }
+
+  // Profile ekleme penceresini açar: kategori ve klasör isteğe bağlıdır.
+  function makaleyiProfileEkle(makale) {
     if (!kullanici) {
       setAuthModal(true);
       uyari('Makaleyi profilinize eklemek için giriş yapın.');
       return;
     }
     if (!detay || !makale?.paperId) return;
+    setProfilMakaleHedef(makale);
+    setProfilMakaleKategori(konuEtiketi(detay));
+    setProfilMakaleKlasor('');
+    setProfilMakaleYeniKlasor('');
+    makaleKlasorleriniYukle();
+  }
+
+  // İncelenmiş makaleyi profildeki Okuma Makaleleri sekmesine ekler.
+  async function makaleProfileKaydet() {
+    const makale = profilMakaleHedef;
+    if (!kullanici || !detay || !makale?.paperId) return;
+    setProfilMakaleKaydediliyor(true);
+
+    // Analiz yoksa üret: profil kartı yalnızca bağlantı göstermesin.
+    let analiz = makaleAnalizleri[makale.paperId] || '';
+    if (!analiz) {
+      try {
+        const res = await fetch('/api/makaleler', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
+          body: JSON.stringify({ islem: 'analiz', haber: detay, makale }),
+        });
+        const data = await res.json();
+        if (res.ok && data.analiz) {
+          analiz = data.analiz;
+          setMakaleAnalizleri((prev) => ({ ...prev, [makale.paperId]: analiz }));
+        }
+      } catch {
+        // Analiz alınamazsa haberin ilgi notu kullanılır.
+      }
+    }
+
+    // Yeni klasör adı yazıldıysa önce klasörü oluştur.
+    let klasorId = profilMakaleKlasor ? Number(profilMakaleKlasor) : null;
+    const yeniAd = profilMakaleYeniKlasor.trim();
+    if (yeniAd) {
+      const { data, error } = await supabase
+        .from('makale_klasorleri')
+        .insert({ user_id: kullanici.id, ad: yeniAd })
+        .select('id')
+        .single();
+      if (error) {
+        if (error.code === '23505') {
+          const { data: mevcut } = await supabase
+            .from('makale_klasorleri')
+            .select('id')
+            .eq('user_id', kullanici.id)
+            .eq('ad', yeniAd)
+            .maybeSingle();
+          klasorId = mevcut?.id || null;
+        } else {
+          setProfilMakaleKaydediliyor(false);
+          uyari('Klasör oluşturulamadı: ' + error.message);
+          return;
+        }
+      } else {
+        klasorId = data?.id || null;
+      }
+    }
 
     const { error } = await supabase.from('makale_kayitlari').insert({
       user_id: kullanici.id,
@@ -2153,13 +2216,17 @@ export default function PerspektifGazete() {
       year: makale.year ? Number(makale.year) : null,
       citation_count: makale.citationCount || 0,
       journal: 'Semantic Scholar',
-      kategori: konuEtiketi(detay),
-      not_metni: makaleAnalizleri[makale.paperId] || makale.ilgi || null,
+      kategori: profilMakaleKategori || konuEtiketi(detay),
+      klasor_id: klasorId,
+      not_metni: analiz || makale.ilgi || null,
     });
 
+    setProfilMakaleKaydediliyor(false);
     if (error) {
       uyari('Makale profilinize eklenemedi: ' + error.message);
     } else {
+      setProfilMakaleHedef(null);
+      setMakaleKlasorleri([]);
       uyari('Makale profilinize eklendi. Profil > Okuma Makaleleri.');
     }
   }
@@ -6302,6 +6369,112 @@ export default function PerspektifGazete() {
         <div className="fixed bottom-3 left-1/2 z-[90] w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 rounded-xl border border-amber-300 bg-amber-400 px-4 py-3 text-center text-xs2 font-semibold text-slate-950 shadow-lg">
           Supabase bağlantısı yapılandırılmamış. .env.local içinde NEXT_PUBLIC_SUPABASE_URL ve
           NEXT_PUBLIC_SUPABASE_ANON_KEY tanımlanmalı.
+        </div>
+      )}
+
+      {profilMakaleHedef && (
+        <div
+          onClick={() => (!profilMakaleKaydediliyor ? setProfilMakaleHedef(null) : null)}
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[80] flex items-center justify-center p-4 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md rounded-2xl p-5 shadow-2xl border my-auto max-h-[90vh] overflow-y-auto space-y-4 ${
+              karanlik ? 'bg-[#161A22] border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p style={SERIF} className="text-base font-bold leading-snug">
+                  Makaleyi profile ekle
+                </p>
+                <p className={`mt-1 text-xs leading-snug ${karanlik ? 'text-slate-400' : 'text-slate-500'}`}>
+                  {profilMakaleHedef.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfilMakaleHedef(null)}
+                className="shrink-0 text-xs text-slate-400 hover:text-slate-600"
+                aria-label="Kapat"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div>
+              <label className={`block text-2xs font-bold uppercase tracking-wider mb-1.5 ${karanlik ? 'text-slate-400' : 'text-slate-500'}`}>
+                Kategori (isteğe bağlı)
+              </label>
+              <select
+                value={profilMakaleKategori}
+                onChange={(e) => setProfilMakaleKategori(e.target.value)}
+                className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none ${
+                  karanlik ? 'bg-[#12151C] border-slate-700 text-white' : 'bg-white border-slate-200'
+                }`}
+              >
+                <option value="">Kategori seçme</option>
+                {KONULAR.map((k) => (
+                  <option key={k.id} value={k.ad}>
+                    {k.ad}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <label className={`block text-2xs font-bold uppercase tracking-wider ${karanlik ? 'text-slate-400' : 'text-slate-500'}`}>
+                Klasör (isteğe bağlı)
+              </label>
+              <select
+                value={profilMakaleKlasor}
+                onChange={(e) => setProfilMakaleKlasor(e.target.value)}
+                className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none ${
+                  karanlik ? 'bg-[#12151C] border-slate-700 text-white' : 'bg-white border-slate-200'
+                }`}
+              >
+                <option value="">Klasörsüz</option>
+                {makaleKlasorleri.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.ad}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={profilMakaleYeniKlasor}
+                onChange={(e) => setProfilMakaleYeniKlasor(e.target.value)}
+                placeholder="Yeni klasör adı (isteğe bağlı)"
+                className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none ${
+                  karanlik ? 'bg-[#12151C] border-slate-700 text-white' : 'bg-white border-slate-200'
+                }`}
+              />
+              <p className={`text-2xs leading-relaxed ${karanlik ? 'text-slate-500' : 'text-slate-400'}`}>
+                Yeni klasör adı yazarsanız klasör oluşturulur ve makale ona eklenir.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setProfilMakaleHedef(null)}
+                disabled={profilMakaleKaydediliyor}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition disabled:opacity-50 ${
+                  karanlik ? 'bg-slate-800 text-slate-200 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                Vazgeç
+              </button>
+              <button
+                type="button"
+                onClick={makaleProfileKaydet}
+                disabled={profilMakaleKaydediliyor}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 disabled:opacity-50 transition"
+              >
+                {profilMakaleKaydediliyor ? 'Kaydediliyor...' : 'Profile ekle'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
