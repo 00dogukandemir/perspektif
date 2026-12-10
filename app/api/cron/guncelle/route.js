@@ -96,6 +96,22 @@ function gercekBaglanti(link) {
 
 const GECERLI_KONU_EKSENLERI = new Set(['siyaset', 'ekonomi', 'guvenlik', 'enerji']);
 
+/**
+ * Karşıt tezleri temizler. Boş veya çok kısa alanlar atılır; böylece
+ * dayanağı olmayan bir haber için zorlama "kör nokta" kaydı oluşmaz.
+ */
+function temizTezler(tezler) {
+  if (!tezler || typeof tezler !== 'object') return {};
+  const temiz = {};
+  ['bati_okumasi', 'bolgesel_okuma', 'kor_nokta'].forEach((alan) => {
+    const deger = typeof tezler[alan] === 'string' ? tezler[alan].trim() : '';
+    if (deger.length >= 20) temiz[alan] = deger;
+  });
+  if (Object.keys(temiz).length === 0) return {};
+  temiz.guven = tezler.guven === 'orta' ? 'orta' : 'yuksek';
+  return temiz;
+}
+
 async function rssCek(kaynak) {
   try {
     const res = await fetch(kaynak.url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(8000) });
@@ -247,6 +263,14 @@ MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI:
 5. "kaynak_url" alanına mutlaka ilgili ham haberin URL'sini birebir kopyala.
 6. Listeden yeterli sayıda farklı olay bulabiliyorsan 8'e kadar doldur; aynı olayı bölerek yapay sayı üretme.
 
+ÇOKLU PERSPEKTİF VE KÖR NOKTA KURALI (ÖNEMLİ):
+1. "karsit_tezler" alanını her haber için doldurmak zorunlu değildir. Elinde yeterli dayanak yoksa alanı boş string ("") olarak bırak. Boş alan normaldir.
+2. Bir alanı yalnızca ham haberde açıkça geçen somut bir bilgi, belge, resmi açıklama, karar veya doğrulanmış zamanlama varsa doldur. Kendi çıkarımını gerçekmiş gibi yazma.
+3. "kor_nokta" yalnızca ana akım medyanın atladığı, haberde geçen somut bir pazarlık, zamanlama veya iç siyaset hesabı varsa yazılır. Kulis, isimsiz iddia, söylenti, komplo teorisi veya spekülasyon yazma. Böyle bir bilgi yoksa kor_nokta = "".
+4. Yazdığın her cümle haber metnindeki bir bilgiyle desteklenebilir olmalı. Emin değilsen alanı boş bırak.
+5. "guven": bütün doldurduğun alanlar somut habere dayanıyorsa "yuksek"; en az bir alan yorum içeriyorsa "orta"; hiç alan doldurmadıysan boş string.
+6. Haber akışında gerçek bir dayanak yoksa "doğrulanmış okuma" görünümü verme: uydurma cümle yerine boşluk bırak.
+
 ÖNEM PUANLAMA (KRİTİKLİK) KURALI:
 Serbest bir "1-10" hissi puanı verme. Her haber için aşağıdaki beş ölçütü ayrı ayrı puanla; sistem ağırlıklı toplamı kendisi hesaplayacak.
 - "kuresel_etki" (0-4): Kaç bölgeyi/pazarı etkiliyor? 0 = yalnızca yerel ve rutin, 4 = küresel sistemik (savaş, büyük merkez bankası kararı, küresel enerji arzı).
@@ -277,7 +301,8 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       "karsit_tezler": {
         "bati_okumasi": "Washington/Brüksel ve küresel piyasaların bu olayı nasıl okuduğu (1-2 net cümle)",
         "bolgesel_okuma": "Ankara, Moskova, Pekin veya ilgili bölgesel aktörlerin karşı perspektifi (1-2 net cümle)",
-        "kor_nokta": "Ana akım medyanın manşete taşımadığı asıl pazarlık, zamanlama veya iç siyaset hesabı (1-2 net cümle)"
+        "kor_nokta": "Yalnızca haberde geçen somut bir pazarlık, zamanlama veya iç siyaset hesabı varsa (1-2 net cümle); yoksa boş string",
+        "guven": "yuksek" | "orta"
       },
       "somut_etki": {
         "turkiye_etkisi": "Türkiye'nin dış politikası, ticareti veya piyasalarına doğrudan yansıması (1-2 cümle)",
@@ -435,7 +460,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         baslik: aday.baslik,
         net_bilgi: aday.net_bilgi,
         arka_plan: aday.arka_plan || '',
-        karsit_tezler: aday.karsit_tezler || {},
+        karsit_tezler: temizTezler(aday.karsit_tezler),
         somut_etki: aday.somut_etki || {},
         ongoruler: aday.ongoruler || {},
         olasi_etkiler: Array.isArray(aday.olasi_etkiler) ? aday.olasi_etkiler : [],

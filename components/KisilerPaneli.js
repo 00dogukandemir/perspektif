@@ -164,7 +164,8 @@ export default function KisilerPaneli({
         const tb = b?.updated_at ? new Date(b.updated_at).getTime() : 0;
         return tb - ta;
       });
-      setProfiller(siraliProfiller);
+      // Gizli profiller yalnızca sahibine görünür.
+      setProfiller(siraliProfiller.filter((p) => !p?.gizli_profil || p.id === kullanici?.id));
       setSerhler(sData || []);
       if (pErr && typeof console !== 'undefined') console.warn('Profil yükleme hatası:', pErr.message);
       setYukleniyor(false);

@@ -23,6 +23,7 @@ import {
   UserPlus,
   Camera,
   AtSign,
+  BookOpen,
 } from 'lucide-react';
 
 export const MESLEK_SECENEKLERI = [
@@ -70,6 +71,30 @@ export function akademisyenMiKontrol(profil) {
 /** Uzman şerhi yayınlayabilir mi? Akademik kimlik + yönetici onayı gerekir. */
 export function onayliUzmanMi(profil) {
   return akademisyenMiKontrol(profil) && Boolean(profil?.onayli);
+}
+
+/** Profilde tek tek gizlenebilen bölümler. Gizli = başkaları göremez. */
+export const GIZLILIK_ALANLARI = [
+  { id: 'avatar', ad: 'Profil fotoğrafı' },
+  { id: 'bio', ad: 'Kısa bio' },
+  { id: 'meslek', ad: 'Meslek ve unvan' },
+  { id: 'kurum', ad: 'Kurum' },
+  { id: 'uzmanliklar', ad: 'Uzmanlık alanları' },
+  { id: 'katilim', ad: 'Katılım tarihi' },
+  { id: 'gonderiler', ad: 'Gönderiler' },
+  { id: 'serhler', ad: 'Uzman şerhleri' },
+  { id: 'yorumlar', ad: 'Değerlendirmeler' },
+  { id: 'begeniler', ad: 'Beğeniler' },
+  { id: 'takipciler', ad: 'Takipçiler' },
+  { id: 'takip', ad: 'Takip listesi' },
+  { id: 'makaleler', ad: 'Okuma makaleleri' },
+];
+
+/** Bir bölümün başka kullanıcılara gizli olup olmadığını söyler. */
+export function alanGizliMi(profil, alan) {
+  const ayar = profil?.gizlilik;
+  if (!ayar || typeof ayar !== 'object') return false;
+  return ayar[alan] === true;
 }
 
 /** Seçilen mesleğe ait geçerli unvanlar. */
@@ -346,6 +371,7 @@ export function KullaniciProfilModal({
   const [sekme, setSekme] = useState('gonderiler');
   const [yukleniyor, setYukleniyor] = useState(false);
   const [begenilenHaberler, setBegenilenHaberler] = useState([]);
+  const [makaleKayitlari, setMakaleKayitlari] = useState([]);
 
   useEffect(() => {
     if (!acik) return;
@@ -372,6 +398,7 @@ export function KullaniciProfilModal({
     setTakipciListesi([]);
     setTakipListesi([]);
     setBegenilenHaberler([]);
+    setMakaleKayitlari([]);
 
     async function profilDetayYukle() {
       try {
@@ -455,6 +482,22 @@ export function KullaniciProfilModal({
           // Beğeniler yüklenemezse sekme boş kalır.
         }
 
+        // Okuma Zamanı'ndan profile eklenen makaleler.
+        // RLS yalnızca kendi kayıtlarını okumaya izin verir.
+        if (mevcutKullanici?.id === hedefUserId) {
+          try {
+            const { data: mData } = await supabase
+              .from('makale_kayitlari')
+              .select('id, title, url, pdf_url, authors, year, journal, kategori, not_metni, citation_count, created_at')
+              .eq('user_id', hedefUserId)
+              .order('created_at', { ascending: false })
+              .limit(60);
+            if (!iptal) setMakaleKayitlari(mData || []);
+          } catch {
+            // Makale kayıtları yüklenemezse sekme boş kalır.
+          }
+        }
+
         const kisiIdleri = Array.from(
           new Set([
             ...(takipciBag || []).map((b) => b.takip_eden_id),
@@ -509,24 +552,80 @@ export function KullaniciProfilModal({
   const akademisyen = akademisyenMiKontrol(profilBilgi);
   const adSoyad = profilBilgi?.ad_soyad || 'PERSPEKTİF Okuyucusu';
   const kullaniciAdi = profilKullaniciAdi(profilBilgi, adSoyad);
-  const avatarAdresi = profilBilgi?.avatar_url || null;
+  // Kullanıcı kendi profilinde her şeyi görür; gizlilik yalnızca başkalarına uygulanır.
+  const gizli = (alan) => !kendisiMi && alanGizliMi(profilBilgi, alan);
+  const profilGizli = Boolean(profilBilgi?.gizli_profil) && !kendisiMi;
+  const avatarAdresi = gizli('avatar') ? null : profilBilgi?.avatar_url || null;
+
   const takipciSayisi = sayilar.takipci || takipSayilari[hedefUserId] || 0;
-  const katilim = uzunTarih(profilBilgi?.created_at);
-  const uzmanliklar = Array.isArray(profilBilgi?.uzmanlik_alanlari) ? profilBilgi.uzmanlik_alanlari : [];
+  const katilim = gizli('katilim') ? '' : uzunTarih(profilBilgi?.created_at);
+  const uzmanliklar =
+    !gizli('uzmanliklar') && Array.isArray(profilBilgi?.uzmanlik_alanlari)
+      ? profilBilgi.uzmanlik_alanlari
+      : [];
 
   const zemin = koyuTema ? 'bg-[#0B0E14] text-slate-100' : 'bg-[#F6F6F4] text-slate-900';
   const cizgi = koyuTema ? 'border-slate-800' : 'border-slate-200';
   const kart = koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-white border-slate-200';
   const ikincilMetin = koyuTema ? 'text-slate-400' : 'text-slate-500';
   const sekmeler = [
-    { id: 'gonderiler', ad: 'Gönderiler', sayi: etkinlik.length },
-    { id: 'begeniler', ad: 'Beğeniler', sayi: begenilenHaberler.length },
-    { id: 'serhler', ad: 'Uzman Şerhleri', sayi: sayilar.serh },
-    { id: 'yorumlar', ad: 'Değerlendirmeler', sayi: sayilar.yorum },
-    { id: 'takipciler', ad: 'Takipçiler', sayi: takipciSayisi },
-    { id: 'takip', ad: 'Takip', sayi: sayilar.takip },
+    ...(gizli('gonderiler') ? [] : [{ id: 'gonderiler', ad: 'Gönderiler', sayi: etkinlik.length }]),
+    ...(gizli('begeniler') ? [] : [{ id: 'begeniler', ad: 'Beğeniler', sayi: begenilenHaberler.length }]),
+    ...(kendisiMi && !gizli('makaleler')
+      ? [{ id: 'makaleler', ad: 'Okuma Makaleleri', sayi: makaleKayitlari.length }]
+      : []),
+    ...(gizli('serhler') ? [] : [{ id: 'serhler', ad: 'Uzman Şerhleri', sayi: sayilar.serh }]),
+    ...(gizli('yorumlar') ? [] : [{ id: 'yorumlar', ad: 'Değerlendirmeler', sayi: sayilar.yorum }]),
+    ...(gizli('takipciler') ? [] : [{ id: 'takipciler', ad: 'Takipçiler', sayi: takipciSayisi }]),
+    ...(gizli('takip') ? [] : [{ id: 'takip', ad: 'Takip', sayi: sayilar.takip }]),
     { id: 'hakkinda', ad: 'Hakkında', sayi: null },
   ];
+
+  // Tamamen gizli profil: sahibi dışında kimse içeriği görmez.
+  if (profilGizli) {
+    return (
+      <div className={`fixed inset-0 z-[60] flex justify-center ${zemin}`}>
+        <div className={`w-full max-w-5xl h-full flex flex-col border-x ${cizgi}`}>
+          <div
+            className={`h-12 shrink-0 flex items-center gap-4 px-3 sm:px-4 border-b ${
+              koyuTema ? 'bg-[#0B0E14]/90 border-slate-800' : 'bg-white/90 border-slate-200'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={kapat}
+              aria-label="Profili kapat"
+              className={`p-2 rounded-full transition ${
+                koyuTema ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-slate-100 text-slate-700'
+              }`}
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <p className="text-sm font-black truncate">{adSoyad}</p>
+            <button
+              type="button"
+              onClick={kapat}
+              aria-label="Kapat"
+              className={`ml-auto p-2 rounded-full transition ${
+                koyuTema ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-slate-100 text-slate-700'
+              }`}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 grid place-items-center p-6">
+            <div className={`max-w-sm text-center space-y-2 p-6 rounded-2xl border ${kart}`}>
+              <EyeOff className="w-8 h-8 mx-auto text-amber-500" />
+              <p className="text-sm font-bold">Bu profil gizli</p>
+              <p className={`text-xs leading-relaxed ${ikincilMetin}`}>
+                Bu kullanıcı profilini yalnızca kendisi görebilecek şekilde ayarladı.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   function habereGit(haber) {
     if (!haber) return;
@@ -590,7 +689,9 @@ export function KullaniciProfilModal({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-1.5 text-xs">
               <span className="font-bold truncate">{adSoyad}</span>
-              {profilBilgi?.unvan && <span className={`truncate ${ikincilMetin}`}>· {profilBilgi.unvan}</span>}
+              {!gizli('meslek') && profilBilgi?.unvan && (
+                <span className={`truncate ${ikincilMetin}`}>· {profilBilgi.unvan}</span>
+              )}
               <span className={`truncate ${ikincilMetin}`}>{kullaniciAdi}</span>
               <span className={ikincilMetin}>·</span>
               <span className={ikincilMetin}>{goreliZaman(serh.updated_at)}</span>
@@ -691,10 +792,10 @@ export function KullaniciProfilModal({
         <div className="flex items-start gap-3">
           <Heart className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
           <div className="min-w-0 flex-1">
-            <p className={`text-xs2 font-bold uppercase tracking-wider ${ikincil}`}>{haber.kategori || 'Analiz'}</p>
+            <p className={`text-xs2 font-bold uppercase tracking-wider ${ikincilMetin}`}>{haber.kategori || 'Analiz'}</p>
             <p className="text-sm2 font-semibold leading-snug mt-0.5">{haber.baslik}</p>
             {haber.net_bilgi && (
-              <p className={`text-xs leading-relaxed mt-1.5 line-clamp-2 ${ikincil}`}>
+              <p className={`text-xs leading-relaxed mt-1.5 line-clamp-2 ${ikincilMetin}`}>
                 {haber.net_bilgi}
               </p>
             )}
@@ -704,17 +805,71 @@ export function KullaniciProfilModal({
     );
   }
 
+  async function makaleKaydiSil(kayit) {
+    const { error } = await supabase.from('makale_kayitlari').delete().eq('id', kayit.id);
+    if (!error) setMakaleKayitlari((prev) => prev.filter((m) => m.id !== kayit.id));
+  }
+
+  function makaleKarti(makale) {
+    const yazarlar = Array.isArray(makale.authors) ? makale.authors : [];
+    return (
+      <article
+        key={`m-${makale.id}`}
+        className={`p-4 rounded-xl border space-y-2 ${kart} ${
+          koyuTema ? 'hover:border-amber-400/40' : 'hover:border-amber-400/70'
+        }`}
+      >
+        <div className="flex items-start gap-3">
+          <BookOpen className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className={`text-xs2 font-bold uppercase tracking-wider ${ikincilMetin}`}>
+              {makale.kategori || 'Okuma'}
+            </p>
+            <a
+              href={makale.url || makale.pdf_url || '#'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block text-sm2 font-semibold leading-snug hover:underline underline-offset-4"
+            >
+              {makale.title}
+            </a>
+            {(yazarlar.length > 0 || makale.journal || makale.year) && (
+              <p className={`text-2xs ${ikincilMetin}`}>
+                {yazarlar.join(', ')}
+                {makale.journal ? ` · ${makale.journal}` : ''}
+                {makale.year ? ` · ${makale.year}` : ''}
+              </p>
+            )}
+            {makale.not_metni && (
+              <p className="text-xs leading-relaxed pt-1">{makale.not_metni}</p>
+            )}
+          </div>
+          {kendisiMi && (
+            <button
+              type="button"
+              onClick={() => makaleKaydiSil(makale)}
+              aria-label="Makaleyi profilden kaldır"
+              className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-rose-400 transition"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </article>
+    );
+  }
+
   function hakkindaKarti() {
     return (
       <div className={`p-4 rounded-xl border space-y-3 ${kart}`}>
         <span className="text-xs2 font-bold uppercase tracking-widest text-amber-500">Hakkında</span>
-        {profilBilgi?.kurum && (
+        {!gizli('kurum') && profilBilgi?.kurum && (
           <p className={`text-xs flex items-center gap-2 ${ikincilMetin}`}>
             <Building2 className="w-3.5 h-3.5 shrink-0" />
             <span>{profilBilgi.kurum}</span>
           </p>
         )}
-        {profilBilgi?.meslek && (
+        {!gizli('meslek') && profilBilgi?.meslek && (
           <p className={`text-xs flex items-center gap-2 ${ikincilMetin}`}>
             <GraduationCap className="w-3.5 h-3.5 shrink-0" />
             <span>{profilBilgi.meslek}</span>
@@ -740,24 +895,30 @@ export function KullaniciProfilModal({
             ))}
           </div>
         )}
-        <div className={`grid grid-cols-2 gap-2 pt-2 border-t ${cizgi}`}>
-          <button
-            type="button"
-            onClick={() => setSekme('takipciler')}
-            className={`text-left rounded-lg px-2 py-1.5 ${koyuTema ? 'hover:bg-slate-800/60' : 'hover:bg-slate-100'}`}
-          >
-            <span className="block text-sm font-black">{takipciSayisi}</span>
-            <span className={`text-2xs ${ikincilMetin}`}>Takipçi</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSekme('takip')}
-            className={`text-left rounded-lg px-2 py-1.5 ${koyuTema ? 'hover:bg-slate-800/60' : 'hover:bg-slate-100'}`}
-          >
-            <span className="block text-sm font-black">{sayilar.takip}</span>
-            <span className={`text-2xs ${ikincilMetin}`}>Takip</span>
-          </button>
-        </div>
+        {(!gizli('takipciler') || !gizli('takip')) && (
+          <div className={`grid grid-cols-2 gap-2 pt-2 border-t ${cizgi}`}>
+            {!gizli('takipciler') && (
+              <button
+                type="button"
+                onClick={() => setSekme('takipciler')}
+                className={`text-left rounded-lg px-2 py-1.5 ${koyuTema ? 'hover:bg-slate-800/60' : 'hover:bg-slate-100'}`}
+              >
+                <span className="block text-sm font-black">{takipciSayisi}</span>
+                <span className={`text-2xs ${ikincilMetin}`}>Takipçi</span>
+              </button>
+            )}
+            {!gizli('takip') && (
+              <button
+                type="button"
+                onClick={() => setSekme('takip')}
+                className={`text-left rounded-lg px-2 py-1.5 ${koyuTema ? 'hover:bg-slate-800/60' : 'hover:bg-slate-100'}`}
+              >
+                <span className="block text-sm font-black">{sayilar.takip}</span>
+                <span className={`text-2xs ${ikincilMetin}`}>Takip</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
   }
@@ -769,6 +930,8 @@ export function KullaniciProfilModal({
       ? yorumlar
       : sekme === 'begeniler'
       ? begenilenHaberler
+      : sekme === 'makaleler'
+      ? makaleKayitlari
       : sekme === 'gonderiler'
       ? etkinlik
       : [];
@@ -863,7 +1026,7 @@ export function KullaniciProfilModal({
                 <h2 style={{ fontFamily: 'Georgia, serif' }} className="text-xl sm:text-2xl font-bold leading-tight">
                   {adSoyad}
                 </h2>
-                {profilBilgi?.unvan && (
+                {!gizli('meslek') && profilBilgi?.unvan && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-bold bg-amber-400/15 text-amber-500 border border-amber-400/30">
                     <BadgeCheck className="w-3 h-3" />
                     {profilBilgi.unvan}
@@ -881,13 +1044,13 @@ export function KullaniciProfilModal({
               </div>
               <p className={`text-xs ${ikincilMetin}`}>{kullaniciAdi}</p>
               <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-xs pt-1 ${ikincilMetin}`}>
-                {profilBilgi?.meslek && (
+                {!gizli('meslek') && profilBilgi?.meslek && (
                   <span className="inline-flex items-center gap-1">
                     <GraduationCap className="w-3.5 h-3.5" />
                     {profilBilgi.meslek}
                   </span>
                 )}
-                {profilBilgi?.kurum && (
+                {!gizli('kurum') && profilBilgi?.kurum && (
                   <span className="inline-flex items-center gap-1">
                     <Building2 className="w-3.5 h-3.5" />
                     {profilBilgi.kurum}
@@ -900,7 +1063,7 @@ export function KullaniciProfilModal({
                   </span>
                 )}
               </div>
-              {profilBilgi?.bio && (
+              {!gizli('bio') && profilBilgi?.bio && (
                 <p className="text-sm2 leading-relaxed pt-2 max-w-2xl whitespace-pre-line">
                   {profilBilgi.bio}
                 </p>
@@ -922,18 +1085,26 @@ export function KullaniciProfilModal({
             </div>
 
             <div className={`flex flex-wrap items-center gap-x-5 gap-y-1 py-3 text-xs ${ikincilMetin}`}>
-              <span>
-                <b className={koyuTema ? 'text-slate-100' : 'text-slate-900'}>{sayilar.serh}</b> uzman şerhi
-              </span>
-              <span>
-                <b className={koyuTema ? 'text-slate-100' : 'text-slate-900'}>{sayilar.yorum}</b> değerlendirme
-              </span>
-              <button type="button" onClick={() => setSekme('takipciler')} className="hover:underline">
-                <b className={koyuTema ? 'text-slate-100' : 'text-slate-900'}>{takipciSayisi}</b> takipçi
-              </button>
-              <button type="button" onClick={() => setSekme('takip')} className="hover:underline">
-                <b className={koyuTema ? 'text-slate-100' : 'text-slate-900'}>{sayilar.takip}</b> takip
-              </button>
+              {!gizli('serhler') && (
+                <span>
+                  <b className={koyuTema ? 'text-slate-100' : 'text-slate-900'}>{sayilar.serh}</b> uzman şerhi
+                </span>
+              )}
+              {!gizli('yorumlar') && (
+                <span>
+                  <b className={koyuTema ? 'text-slate-100' : 'text-slate-900'}>{sayilar.yorum}</b> değerlendirme
+                </span>
+              )}
+              {!gizli('takipciler') && (
+                <button type="button" onClick={() => setSekme('takipciler')} className="hover:underline">
+                  <b className={koyuTema ? 'text-slate-100' : 'text-slate-900'}>{takipciSayisi}</b> takipçi
+                </button>
+              )}
+              {!gizli('takip') && (
+                <button type="button" onClick={() => setSekme('takip')} className="hover:underline">
+                  <b className={koyuTema ? 'text-slate-100' : 'text-slate-900'}>{sayilar.takip}</b> takip
+                </button>
+              )}
             </div>
           </div>
 
@@ -1010,6 +1181,8 @@ export function KullaniciProfilModal({
                     ? 'Henüz kamuya açık değerlendirme yok.'
                     : sekme === 'begeniler'
                     ? 'Henüz beğenilen haber yok.'
+                    : sekme === 'makaleler'
+                    ? 'Henüz kaydedilmiş okuma makalesi yok.'
                     : 'Henüz gönderi yok.'}
                 </div>
               ) : (
@@ -1023,6 +1196,8 @@ export function KullaniciProfilModal({
                       ? serhKarti(oge)
                       : sekme === 'begeniler'
                       ? begeniKarti(oge)
+                      : sekme === 'makaleler'
+                      ? makaleKarti(oge)
                       : yorumKarti(oge)
                   )}
                 </div>
@@ -1098,6 +1273,35 @@ export function ProfilMerkeziModal({
   const [hataMesaji, setHataMesaji] = useState('');
   const [takipVerisi, setTakipVerisi] = useState(null);
   const [takipYukleniyor, setTakipYukleniyor] = useState(false);
+  const [makaleler, setMakaleler] = useState([]);
+  const [makaleYukleniyor, setMakaleYukleniyor] = useState(false);
+  const [gizliProfil, setGizliProfil] = useState(false);
+  const [gizlilik, setGizlilik] = useState({});
+  const [gizlilikKaydediliyor, setGizlilikKaydediliyor] = useState(false);
+
+  // Okuma Zamanı'ndan profile eklenen makaleler.
+  useEffect(() => {
+    if (!acik || !kullanici) return;
+    let iptal = false;
+    setMakaleYukleniyor(true);
+    (async () => {
+      try {
+        const { data } = await supabase
+          .from('makale_kayitlari')
+          .select('id, title, url, pdf_url, authors, year, journal, kategori, not_metni, citation_count, created_at')
+          .eq('user_id', kullanici.id)
+          .order('created_at', { ascending: false })
+          .limit(60);
+        if (!iptal) setMakaleler(data || []);
+      } catch {
+        // Kayıtlar yüklenemezse sekme boş kalır.
+      }
+      if (!iptal) setMakaleYukleniyor(false);
+    })();
+    return () => {
+      iptal = true;
+    };
+  }, [acik, kullanici, supabase]);
 
   // Takip sekmesi ilk açıldığında takip edilen kişiler ve şerh akışı
   // sunucudan (service role) yüklenir.
@@ -1139,6 +1343,8 @@ export function ProfilMerkeziModal({
       setHandle(profil.handle || '');
       setBio(profil.bio || '');
       setAvatarUrl(profil.avatar_url || '');
+      setGizliProfil(Boolean(profil.gizli_profil));
+      setGizlilik(profil.gizlilik && typeof profil.gizlilik === 'object' ? profil.gizlilik : {});
     }
   }, [profil, acik]);
 
@@ -1271,6 +1477,45 @@ export function ProfilMerkeziModal({
     setTimeout(() => setDurumMesaj(''), 3000);
   }
 
+  async function gizlilikKaydet(degisim = {}) {
+    const yeniGizliProfil = degisim.gizli_profil ?? gizliProfil;
+    const yeniGizlilik = degisim.gizlilik ?? gizlilik;
+    setHataMesaji('');
+    setGizlilikKaydediliyor(true);
+    const { error } = await supabase.from('profiller').upsert({
+      id: kullanici.id,
+      gizli_profil: yeniGizliProfil,
+      gizlilik: yeniGizlilik,
+      updated_at: new Date().toISOString(),
+    });
+    setGizlilikKaydediliyor(false);
+    if (error) {
+      const kolonEksik = error.code === '42703' || /column .* does not exist/i.test(error.message || '');
+      setHataMesaji(
+        kolonEksik
+          ? 'Gizlilik kolonları veritabanında yok. Supabase SQL Editor içinde supabase/gizlilik.sql dosyasını çalıştırın.'
+          : 'Gizlilik ayarları kaydedilemedi: ' + error.message
+      );
+      return;
+    }
+    setGizliProfil(yeniGizliProfil);
+    setGizlilik(yeniGizlilik);
+    setProfil?.({ ...(profil || {}), gizli_profil: yeniGizliProfil, gizlilik: yeniGizlilik });
+    setDurumMesaj(
+      yeniGizliProfil
+        ? 'Profiliniz gizli. Artık profilinizi yalnızca siz görebilirsiniz.'
+        : 'Gizlilik ayarları kaydedildi.'
+    );
+    setTimeout(() => setDurumMesaj(''), 3000);
+  }
+
+  function gizlilikAlanDegistir(alan) {
+    const yeni = { ...gizlilik };
+    if (yeni[alan]) delete yeni[alan];
+    else yeni[alan] = true;
+    gizlilikKaydet({ gizlilik: yeni });
+  }
+
   async function kayitSil(haberId) {
     await supabase
       .from('kullanici_kayitlari')
@@ -1329,6 +1574,32 @@ export function ProfilMerkeziModal({
               }`}
             >
               Takip Ettiklerim ({takipEdilenIdler.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSekme('makaleler')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                sekme === 'makaleler'
+                  ? 'bg-amber-400 text-slate-950'
+                  : koyuTema
+                  ? 'text-slate-400 hover:text-white'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              Okuma Makaleleri ({makaleler.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSekme('gizlilik')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                sekme === 'gizlilik'
+                  ? 'bg-amber-400 text-slate-950'
+                  : koyuTema
+                  ? 'text-slate-400 hover:text-white'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              Gizlilik
             </button>
           </div>
           <button
@@ -1604,6 +1875,162 @@ export function ProfilMerkeziModal({
                 </button>
               </div>
             </form>
+          ) : sekme === 'makaleler' ? (
+            <div className="space-y-3">
+              {makaleYukleniyor ? (
+                <p className="text-xs text-slate-400">Makaleler yükleniyor...</p>
+              ) : makaleler.length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-400">
+                  Henüz kaydedilmiş okuma makalesi yok. “Okuma Zamanı” bölümünden bir makale
+                  açıp “Profile ekle” düğmesini kullanabilirsiniz.
+                </div>
+              ) : (
+                makaleler.map((m) => {
+                  const yazarlar = Array.isArray(m.authors) ? m.authors : [];
+                  return (
+                    <div
+                      key={m.id}
+                      className={`p-4 rounded-xl border flex items-start gap-3 ${
+                        koyuTema ? 'bg-[#181C25] border-slate-800' : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <BookOpen className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-2 text-2xs text-slate-400">
+                          <span className="font-bold text-amber-400">{m.kategori || 'Okuma'}</span>
+                          <span>•</span>
+                          <span>{tarihKisa(m.created_at)}</span>
+                        </div>
+                        <a
+                          href={m.url || m.pdf_url || '#'}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ fontFamily: 'Georgia, serif' }}
+                          className="block text-sm font-bold hover:underline underline-offset-4"
+                        >
+                          {m.title}
+                        </a>
+                        {(yazarlar.length > 0 || m.journal || m.year) && (
+                          <p className="text-2xs text-slate-400">
+                            {yazarlar.join(', ')}
+                            {m.journal ? ` · ${m.journal}` : ''}
+                            {m.year ? ` · ${m.year}` : ''}
+                          </p>
+                        )}
+                        {m.not_metni && (
+                          <p className="text-xs italic text-slate-400 line-clamp-3">{m.not_metni}</p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const { error } = await supabase
+                            .from('makale_kayitlari')
+                            .delete()
+                            .eq('id', m.id);
+                          if (!error) setMakaleler((prev) => prev.filter((x) => x.id !== m.id));
+                        }}
+                        aria-label="Makaleyi profilden kaldır"
+                        className="shrink-0 p-1.5 text-slate-400 hover:text-rose-500 transition"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          ) : sekme === 'gizlilik' ? (
+            <div className="space-y-4">
+              {durumMesaj && (
+                <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+                  <Check className="w-4 h-4" />
+                  <span>{durumMesaj}</span>
+                </div>
+              )}
+              {hataMesaji && (
+                <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+                  <X className="w-4 h-4 shrink-0" />
+                  <span>{hataMesaji}</span>
+                </div>
+              )}
+
+              <div
+                className={`p-4 rounded-xl border space-y-3 ${
+                  koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold flex items-center gap-1.5">
+                      <EyeOff className="w-3.5 h-3.5 text-amber-400" />
+                      Profilimi tamamen gizle
+                    </p>
+                    <p className="mt-1 text-2xs leading-relaxed text-slate-400">
+                      Açıkken profiliniz Kişiler panelinde listelenmez. Profilinizi açan başka
+                      kullanıcılar yalnızca “Bu profil gizli” uyarısını görür. Kendi profilinizi
+                      her zaman görmeye devam edersiniz.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={gizliProfil}
+                    aria-label="Profilimi tamamen gizle"
+                    disabled={gizlilikKaydediliyor}
+                    onClick={() => gizlilikKaydet({ gizli_profil: !gizliProfil })}
+                    className={`shrink-0 relative h-6 w-11 rounded-full transition disabled:opacity-60 ${
+                      gizliProfil ? 'bg-amber-400' : koyuTema ? 'bg-slate-700' : 'bg-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
+                        gizliProfil ? 'left-[22px]' : 'left-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              <div
+                className={`p-4 rounded-xl border space-y-2 ${
+                  koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <p className="text-xs font-bold">Profilde gizlenecek bölümler</p>
+                <p className="text-2xs leading-relaxed text-slate-400">
+                  Seçtiğiniz bölümler başka kullanıcılara görünmez. Her seçim anında kaydedilir.
+                  Kendi profilinizde bütün bölümleri görmeye devam edersiniz.
+                </p>
+                <div className="divide-y divide-slate-800/60 pt-1">
+                  {GIZLILIK_ALANLARI.map((alan) => {
+                    const gizli = gizlilik[alan.id] === true;
+                    return (
+                      <div key={alan.id} className="flex items-center justify-between gap-3 py-2">
+                        <span className="text-xs">{alan.ad}</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={gizli}
+                          aria-label={`${alan.ad} bölümünü gizle`}
+                          disabled={gizlilikKaydediliyor}
+                          onClick={() => gizlilikAlanDegistir(alan.id)}
+                          className={`shrink-0 px-2.5 py-1 rounded-lg text-2xs font-bold border transition disabled:opacity-60 ${
+                            gizli
+                              ? 'bg-amber-400 border-amber-400 text-slate-950'
+                              : koyuTema
+                              ? 'border-slate-700 text-slate-300 hover:border-slate-500'
+                              : 'border-slate-300 text-slate-600 hover:border-slate-400'
+                          }`}
+                        >
+                          {gizli ? 'Gizli' : 'Açık'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="space-y-6">
               <div

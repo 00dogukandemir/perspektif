@@ -100,7 +100,7 @@ Aşağıdaki gelişmeleri kullanarak okuyucuya 2 dakikada dinleyebileceği akıc
 KURALLAR:
 1. Metin sesli okunacağı için markdown işaretleri (*, #, -, madde imi vb.) kullanma. Düz paragraflar yaz.
 2. Başlangıçta ${hitap} şeklinde kısa bir giriş yap.
-3. Gelişmeleri doğal geçişlerle bağla; perde arkasındaki kör noktayı ve Türkiye'ye etkisini vurgula.
+3. Gelişmeleri doğal geçişlerle bağla. Kör nokta yalnızca veride somut bir karşılığı varsa anılır; yoksa o haberde kör noktadan söz etme, uydurma. Türkiye'ye etkisini vurgula.
 ${
   uzmanMetni
     ? '4. Takip ettiği uzmanların görüşlerinden en az birini doğal biçimde aktar; listede olmayan görüş uydurma.'

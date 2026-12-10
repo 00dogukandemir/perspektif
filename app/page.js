@@ -5181,6 +5181,15 @@ export default function PerspektifGazete() {
                     </span>
                     <div className={`h-px flex-1 ${karanlik ? 'bg-slate-800' : 'bg-slate-200'}`} />
                   </div>
+                  {perspektifVar && (
+                    <p className={`text-2xs leading-relaxed ${karanlik ? 'text-slate-500' : 'text-slate-500'}`}>
+                      Bu bölüm yalnızca haberdeki somut bilgiye dayanan okumalarla doldurulur.
+                      Dayanak yoksa alan boş bırakılır ve gösterilmez; yorum ve tahmin eklenmez.
+                      {detay.karsit_tezler.guven === 'yuksek' && (
+                        <span className="ml-1 font-bold text-emerald-600">Doğrulanmış okuma.</span>
+                      )}
+                    </p>
+                  )}
                   {detay.karsit_tezler.kor_nokta && (
                     <div
                       className={`arka-blur rounded-2xl border p-5 space-y-2.5 sm:p-6 ${
