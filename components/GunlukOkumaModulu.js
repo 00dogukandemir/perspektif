@@ -40,6 +40,7 @@ export default function GunlukOkumaModulu({
   const [notAcik, setNotAcik] = useState(false);
   const [kaydediliyor, setKaydediliyor] = useState(false);
   const [durum, setDurum] = useState('');
+  const [gorulen, setGorulen] = useState([]);
 
   useEffect(() => {
     if (!acik) {
@@ -48,6 +49,7 @@ export default function GunlukOkumaModulu({
       setNotMetni('');
       setNotAcik(false);
       setDurum('');
+      setGorulen([]);
     }
   }, [acik]);
 
@@ -79,7 +81,7 @@ export default function GunlukOkumaModulu({
       const res = await fetch('/api/gunluk-okuma', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kategori }),
+        body: JSON.stringify({ kategori, haric: gorulen }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -88,6 +90,9 @@ export default function GunlukOkumaModulu({
         setHata(data.analiz || data.error || 'Uygun makale bulunamadı.');
       } else {
         setSonuc(data);
+        if (data.makale?.paperId) {
+          setGorulen((o) => [...o, data.makale.paperId].slice(-30));
+        }
       }
     } catch {
       setHata('Servise bağlanılamadı.');
@@ -130,6 +135,7 @@ export default function GunlukOkumaModulu({
   }
 
   const m = sonuc?.makale;
+  const baslik = m?.baslikTr || m?.title || '';
 
   return (
     <div className={`fixed inset-0 z-[70] flex justify-center ${zemin}`}>
@@ -227,9 +233,15 @@ export default function GunlukOkumaModulu({
                 className={`text-lg sm:text-2xl font-bold leading-snug tracking-tight ${koyuTema ? 'text-white' : 'text-slate-950'}`}
               >
                 <a href={m.url} target="_blank" rel="noopener noreferrer" className="hover:underline underline-offset-4">
-                  {m.title}
+                  {baslik}
                 </a>
               </h2>
+
+              {m.baslikTr && m.title && m.baslikTr !== m.title && (
+                <p className={`text-xs leading-snug ${ikincil}`}>
+                  Özgün başlık: {m.title}
+                </p>
+              )}
 
               <p className={`text-2xs ${ikincil}`}>
                 {(m.authors || []).join(', ') || 'Yazar bilgisi yok'}
@@ -238,12 +250,12 @@ export default function GunlukOkumaModulu({
                 {m.citationCount ? ` · ${m.citationCount} atıf` : ''}
               </p>
 
-              {m.abstract && (
+              {sonuc?.kesif && (
                 <p
                   style={SERIF}
-                  className={`border-l-2 pl-3 text-sm italic leading-relaxed ${koyuTema ? 'border-slate-700 text-slate-300' : 'border-slate-300 text-slate-700'}`}
+                  className={`border-l-2 pl-3 text-sm italic leading-relaxed ${koyuTema ? 'border-amber-400/70 text-slate-200' : 'border-amber-600 text-slate-800'}`}
                 >
-                  {m.abstract.length > 420 ? `${m.abstract.slice(0, 420).trim()}…` : m.abstract}
+                  {sonuc.kesif}
                 </p>
               )}
 
@@ -271,6 +283,15 @@ export default function GunlukOkumaModulu({
               </div>
 
               <div className={`flex flex-wrap items-center gap-2 pt-3 border-t ${koyuTema ? 'border-slate-800' : 'border-slate-200'}`}>
+                <button
+                  type="button"
+                  onClick={() => olustur()}
+                  disabled={yukleniyor}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition bg-amber-400 text-slate-950 border-amber-400 hover:bg-amber-300 disabled:opacity-50"
+                >
+                  {yukleniyor ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <BookOpen className="w-3.5 h-3.5" />}
+                  Başka makale
+                </button>
                 <a
                   href={m.url}
                   target="_blank"

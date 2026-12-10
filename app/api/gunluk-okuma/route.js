@@ -120,6 +120,8 @@ function makaleNormalize(work) {
 // Kademeli filtre: katıdan gevşeğe. İlk sonuç veren katman kullanılır.
 async function makaleAra(kategori, eslesme, baslangic) {
   const topicId = await openAlexKonuBul(eslesme.konu, baslangic);
+  // Her istekte farklı bir sayfadan başla: aynı kategori hep aynı listeyi vermesin.
+  const rastgeleSayfa = 1 + Math.floor(Math.random() * 3);
 
   const denemeler = [];
   for (const gun of [30, 120]) {
@@ -130,18 +132,20 @@ async function makaleAra(kategori, eslesme, baslangic) {
         {
           params: {
             search: eslesme.arama,
-            filter: `topics.id:${topicId},from_publication_date:${from},to_publication_date:${to},type:article,has_abstract:true,primary_location.source.type:journal,has_doi:true`,
+            filter: `topics.id:${topicId},from_publication_date:${from},to_publication_date:${to},type:article,has_abstract:true,primary_location.source.type:journal,has_doi:true,language:en`,
             sort: 'cited_by_count:desc',
             per_page: 12,
+            page: rastgeleSayfa,
           },
           pencere,
         },
         {
           params: {
             search: eslesme.arama,
-            filter: `topics.id:${topicId},from_publication_date:${from},to_publication_date:${to},has_abstract:true`,
+            filter: `topics.id:${topicId},from_publication_date:${from},to_publication_date:${to},has_abstract:true,language:en`,
             sort: 'cited_by_count:desc',
             per_page: 12,
+            page: rastgeleSayfa,
           },
           pencere,
         },
@@ -159,7 +163,17 @@ async function makaleAra(kategori, eslesme, baslangic) {
       {
         params: {
           search: eslesme.arama,
-          filter: `from_publication_date:${from},to_publication_date:${to},type:article,has_abstract:true,has_doi:true`,
+          filter: `from_publication_date:${from},to_publication_date:${to},type:article,has_abstract:true,has_doi:true,language:en`,
+          sort: 'cited_by_count:desc',
+          per_page: 12,
+          page: rastgeleSayfa,
+        },
+        pencere,
+      },
+      {
+        params: {
+          search: eslesme.arama,
+          filter: `from_publication_date:${from},to_publication_date:${to},language:en`,
           sort: 'cited_by_count:desc',
           per_page: 12,
         },
@@ -168,15 +182,7 @@ async function makaleAra(kategori, eslesme, baslangic) {
       {
         params: {
           search: eslesme.arama,
-          filter: `from_publication_date:${from},to_publication_date:${to}`,
-          sort: 'cited_by_count:desc',
-          per_page: 12,
-        },
-        pencere,
-      },
-      {
-        params: {
-          search: eslesme.arama,
+          filter: 'language:en',
           sort: 'publication_date:desc',
           per_page: 12,
         },
@@ -216,6 +222,13 @@ export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
     const kategori = String(body?.kategori || '').trim().slice(0, 80) || 'Dış Politika';
+    // İstemci daha önce gösterilen makaleleri yollar: aynı makale tekrar gelmesin.
+    const haric = new Set(
+      (Array.isArray(body?.haric) ? body.haric : [])
+        .map((v) => String(v || ''))
+        .filter(Boolean)
+        .slice(-40)
+    );
 
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
 
@@ -239,31 +252,38 @@ export async function POST(request) {
       });
     }
 
-    // En çok atıf alan makale: 30 günlük pencerede atıf sayıları küçük olduğu için
-    // önce en çok atıf, eşitlikte en güncel olan seçilir.
-    const secilenWork = works
+    // Konuyla ilgili havuz: en çok atıf alan ilk 10 makale.
+    const sirali = works
       .slice()
       .sort((a, b) => {
         const atif = (b?.cited_by_count || 0) - (a?.cited_by_count || 0);
         if (atif !== 0) return atif;
         return (b?.publication_date || '').localeCompare(a?.publication_date || '');
-      })[0];
+      });
+
+    const havuz = sirali.slice(0, 10).filter((w) => w?.id && !haric.has(String(w.id)));
+    // Havuz tükendiyse baştan başla: yine de sonuç dön.
+    const secenekler = havuz.length > 0 ? havuz : sirali.slice(0, 10);
+    const secilenWork = secenekler[Math.floor(Math.random() * secenekler.length)];
 
     const secilen = makaleNormalize(secilenWork);
 
     if (!apiKey) {
       return NextResponse.json({
         makale: secilen,
-        analiz: secilen.abstract
-          ? secilen.abstract + '\n\n(Otomatik analiz için GEMINI_API_KEY tanımlı değil.)'
-          : '(Otomatik analiz için GEMINI_API_KEY tanımlı değil.)',
+        kesif: '',
+        analiz: 'Türkçe analiz için sunucuda GEMINI_API_KEY tanımlı olmalı.',
         pencere,
         model: null,
       });
     }
 
     const prompt = `Sen uluslararası ilişkiler ve strateji alanında akademik literatürü yorumlayan bir analistsin.
-Aşağıdaki makaleyi ve ait olduğu kategoriyi değerlendir. Makalenin konusu, yöntemi/bulguları, literatürdeki yeri ve okuyucuya sağladığı katkıyı orta detayda, anlaşılır bir Türkçe ile 3-4 paragraf hâlinde anlat. Markdown kullanma, düz paragraflar yaz.
+Aşağıdaki İngilizce makaleyi Türk okuyucu için hazırla.
+
+1) "baslik_tr": Makalenin başlığını Türkçeye çevir. Akademik ama anlaşılır olsun; tırnak ve markdown kullanma.
+2) "kesif": Okuyucunun ilgisini çekecek 2-3 cümlelik bir kesit yaz. Makalenin neyi sorduğunu ve neden önemli olduğunu söyle. Son cümle mutlaka bir soru olsun ve soru işaretiyle bitsin. Türkçe yaz, İngilizce cümle kullanma.
+3) "analiz": Makalenin konusu, yöntemi/bulguları, literatürdeki yeri ve okuyucuya sağladığı katkıyı orta detayda, anlaşılır bir Türkçe ile 3-4 paragraf hâlinde anlat. Paragrafları \\n\\n ile ayır. Markdown kullanma.
 
 KATEGORİ: ${kategori}
 MAKALE:
@@ -275,7 +295,7 @@ Atıf sayısı: ${secilen.citationCount}
 Özet: ${secilen.abstract || '(özet yok)'}
 
 Çıktıyı SADECE geçerli bir JSON olarak ver:
-{"analiz":"..."}`;
+{"baslik_tr":"...","kesif":"...","analiz":"..."}`;
 
     const sonuc = await geminiCagir({
       apiKey,
@@ -287,23 +307,25 @@ Atıf sayısı: ${secilen.citationCount}
     });
 
     let analiz = '';
+    let kesif = '';
+    let baslikTr = '';
     if (sonuc.ok) {
       try {
         const p = JSON.parse(sonuc.metin);
         analiz = p?.analiz || sonuc.metin;
+        kesif = String(p?.kesif || '').trim();
+        baslikTr = String(p?.baslik_tr || '').trim();
       } catch {
         analiz = sonuc.metin;
       }
     } else {
-      analiz =
-        (secilen.abstract ? secilen.abstract + '\n\n' : '') +
-        '(Otomatik analiz üretilemedi: ' +
-        (sonuc.hata || 'bilinmeyen hata') +
-        ')';
+      // Yapay zekâ düşerse özgün dildeki özeti gösterme: Türkçe not ver.
+      analiz = 'Türkçe analiz şu an üretilemedi. (' + (sonuc.hata || 'bilinmeyen hata') + ')';
     }
 
     return NextResponse.json({
-      makale: secilen,
+      makale: { ...secilen, baslikTr: baslikTr || null },
+      kesif,
       analiz,
       pencere,
       model: sonuc.model,
