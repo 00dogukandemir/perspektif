@@ -79,7 +79,7 @@ export async function GET(req) {
 
     const [{ data: profiller }, { data: serhler }, { data: sayimlar }] = await Promise.all([
       supabase
-        .from('profiller')
+        .from('profiller_herkese_acik')
         .select('id, ad_soyad, meslek, unvan, kurum, uzmanlik_alanlari')
         .in('id', idler),
       supabase

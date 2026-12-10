@@ -1684,7 +1684,7 @@ export default function PerspektifGazete() {
     const userId = userObj.id;
 
     const { data: profil } = await supabase
-      .from('profiller')
+      .from('profiller_herkese_acik')
       .select('*')
       .eq('id', userId)
       .maybeSingle();
@@ -1980,7 +1980,7 @@ export default function PerspektifGazete() {
     let profilHaritasi = new Map();
     if (yazarIdleri.length > 0) {
       const { data: yazarProfilleri } = await supabase
-        .from('profiller')
+        .from('profiller_herkese_acik')
         .select('id, onayli, unvan, avatar_url')
         .in('id', yazarIdleri);
       profilHaritasi = new Map((yazarProfilleri || []).map((p) => [p.id, p]));

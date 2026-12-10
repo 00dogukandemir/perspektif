@@ -147,7 +147,7 @@ export default function KisilerPaneli({
       setYukleniyor(true);
       const [{ data: pData, error: pErr }, { data: sData }] = await Promise.all([
         supabase
-          .from('profiller')
+          .from('profiller_herkese_acik')
           .select('*')
           .limit(400),
         supabase

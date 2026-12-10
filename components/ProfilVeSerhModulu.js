@@ -409,7 +409,7 @@ export function KullaniciProfilModal({
           { data: takipciBag, count: takipciCount },
           { data: takipBag, count: takipCount },
         ] = await Promise.all([
-          supabase.from('profiller').select('*').eq('id', hedefUserId).maybeSingle(),
+          supabase.from('profiller_herkese_acik').select('*').eq('id', hedefUserId).maybeSingle(),
           supabase
             .from('kullanici_kayitlari')
             .select(
@@ -507,7 +507,7 @@ export function KullaniciProfilModal({
         let kisiMap = new Map();
         if (kisiIdleri.length > 0) {
           const { data: kisiData } = await supabase
-            .from('profiller')
+            .from('profiller_herkese_acik')
             .select('id, ad_soyad, unvan, kurum, meslek, uzmanlik_alanlari, handle, avatar_url')
             .in('id', kisiIdleri);
           kisiMap = new Map((kisiData || []).map((k) => [k.id, k]));
@@ -1432,7 +1432,7 @@ export function ProfilMerkeziModal({
 
     if (temizHandle) {
       const { data: cakisan } = await supabase
-        .from('profiller')
+        .from('profiller_herkese_acik')
         .select('id')
         .eq('handle', temizHandle)
         .neq('id', kullanici.id)

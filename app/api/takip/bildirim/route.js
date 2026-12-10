@@ -132,7 +132,7 @@ export async function POST(req) {
         .select('takip_eden_id')
         .eq('takip_edilen_id', kullanici.id),
       supabase
-        .from('profiller')
+        .from('profiller_herkese_acik')
         .select('ad_soyad, unvan')
         .eq('id', kullanici.id)
         .maybeSingle(),
