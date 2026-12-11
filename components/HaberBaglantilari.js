@@ -2,10 +2,35 @@
 
 import React from 'react';
 
-function ortakAktorVar(a, b) {
+function ortakAktorler(a, b) {
   const setA = new Set((a?.kilit_aktorler || []).map((x) => String(x).toLowerCase()));
-  return (b?.kilit_aktorler || []).some((x) => setA.has(String(x).toLowerCase()));
+  return (b?.kilit_aktorler || []).filter((x) => setA.has(String(x).toLowerCase()));
 }
+
+function iliskiBilgisi(haber, h) {
+  if (haber.olay_id && h.olay_id && String(haber.olay_id) === String(h.olay_id)) {
+    return { etiket: 'aynı olay', kanit: 'Aynı olay kimliği paylaşılıyor.' };
+  }
+  const ortak = ortakAktorler(haber, h);
+  if (ortak.length > 0) {
+    return { etiket: 'ortak aktör', kanit: `Ortak aktörler: ${ortak.slice(0, 3).join(', ')}.` };
+  }
+  if (haber.konu_ekseni && h.konu_ekseni === haber.konu_ekseni) {
+    return { etiket: 'konu benzerliği', kanit: 'Aynı konu ekseni.' };
+  }
+  if (haber.kategori && h.kategori === haber.kategori) {
+    return { etiket: 'aynı kategori', kanit: `Aynı kategori: ${haber.kategori}.` };
+  }
+  return { etiket: 'ilgili', kanit: 'Genel konu yakınlığı.' };
+}
+
+const ETIKET_RENK = {
+  'aynı olay': 'bg-blue-100 text-blue-700',
+  'ortak aktör': 'bg-violet-100 text-violet-700',
+  'konu benzerliği': 'bg-emerald-100 text-emerald-700',
+  'aynı kategori': 'bg-slate-100 text-slate-700',
+  'ilgili': 'bg-amber-100 text-amber-700',
+};
 
 export default function HaberBaglantilari({ haber, haberler, karanlik }) {
   if (!haber) return null;
@@ -13,10 +38,12 @@ export default function HaberBaglantilari({ haber, haberler, karanlik }) {
   const iliskili = (Array.isArray(haberler) ? haberler : [])
     .filter((h) => h && String(h.id) !== String(haber.id))
     .filter((h) => {
+      if (haber.olay_id && h.olay_id && String(haber.olay_id) === String(h.olay_id)) return true;
       if (haber.konu_ekseni && h.konu_ekseni === haber.konu_ekseni) return true;
       if (haber.kategori && h.kategori === haber.kategori) return true;
-      return ortakAktorVar(haber, h);
+      return ortakAktorler(haber, h).length > 0;
     })
+    .map((h) => ({ ...h, iliski: iliskiBilgisi(haber, h) }))
     .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
     .slice(0, 6);
 
@@ -43,11 +70,17 @@ export default function HaberBaglantilari({ haber, haberler, karanlik }) {
         <ul className="space-y-2">
           {iliskili.map((h) => (
             <li key={h.id} className={`text-sm2 leading-snug ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>
-              <span className="font-semibold">{h.baslik}</span>
-              <span className="text-2xs text-slate-400 ml-2">
-                {h.kategori}
+              <div className="flex items-start gap-2 flex-wrap">
+                <span className={`text-2xs px-2 py-0.5 rounded-full font-bold ${ETIKET_RENK[h.iliski.etiket] || 'bg-slate-100 text-slate-700'}`}>
+                  {h.iliski.etiket}
+                </span>
+                <span className="font-semibold">{h.baslik}</span>
+              </div>
+              <div className="text-2xs text-slate-400 ml-1 mt-0.5">
+                {h.iliski.kanit}
+                {h.kategori ? ` · ${h.kategori}` : ''}
                 {h.created_at ? ` · ${new Date(h.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}` : ''}
-              </span>
+              </div>
             </li>
           ))}
         </ul>
