@@ -16,6 +16,7 @@
 - Tamamlandı: haber doğrulama kartı.
 - Mevcut: çoklu perspektif sekmeleri.
 - Tamamlandı: ülke profili sayfası ve haber detayından bağlantılar.
+- Tamamlandı: ülke karşılaştırma sayfası.
 - Tamamlandı: haber arşivi ve arama sayfası.
 
 ## Aşama 3 — Kişiselleştirme
