@@ -306,6 +306,14 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       },
       "olasi_etkiler": ["Stratejik sonuç 1", "Stratejik sonuç 2"],
       "kilit_aktorler": ["İsim/Kurum (Görevi/Rolü)"],
+      "aktor_iliskileri": [
+        {
+          "aktor_a": "Aktör A",
+          "aktor_b": "Aktör B",
+          "tur": "diplomatik iş birliği | ekonomik ortaklık | askeri iş birliği | rekabet | çatışma | müzakere | stratejik bağımlılık",
+          "kanit": "İlişki türünü destekleyen haberden kısa cümle"
+        }
+      ],
       "onem_degerlendirmesi": {
         "kuresel_etki": 0-4 arası tam sayı,
         "kalici_sonuc": 0-4 arası tam sayı,
@@ -490,6 +498,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         ongoruler: ongoruNormalize(aday.ongoruler),
         olasi_etkiler: Array.isArray(aday.olasi_etkiler) ? aday.olasi_etkiler : [],
         kilit_aktorler: Array.isArray(aday.kilit_aktorler) ? aday.kilit_aktorler : [],
+        aktor_iliskileri: Array.isArray(aday.aktor_iliskileri) ? aday.aktor_iliskileri : [],
         onem_puani: onem.puan,
         kaynak_url: aday.kaynak_url || null,
         olay_id: olayId,
