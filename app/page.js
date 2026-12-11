@@ -502,6 +502,7 @@ export default function PerspektifGazete() {
   const [kurulumModalAcik, setKurulumModalAcik] = useState(false);
   const [onboardingAcik, setOnboardingAcik] = useState(false);
   const [onboardingAdim, setOnboardingAdim] = useState(1);
+  const [onboardingSecili, setOnboardingSecili] = useState([]);
   const [kurulumYuklendi, setKurulumYuklendi] = useState(false);
   const [kurulumPlatform, setKurulumPlatform] = useState('masaustu');
 
@@ -3760,11 +3761,29 @@ export default function PerspektifGazete() {
                   Hangi masaları takip etmek istersiniz? Konuları sonra da değiştirebilirsiniz.
                 </p>
                 <div className="flex flex-wrap gap-1.5 mb-4">
-                  {KATEGORILER.slice(0, 8).map((k) => (
-                    <span key={k.id} className="text-2xs px-2.5 py-1 rounded-lg border border-[var(--p-line)]">
-                      {k.ad}
-                    </span>
-                  ))}
+                  {KATEGORILER.slice(0, 8).map((k) => {
+                    const secili = onboardingSecili.includes(k.id);
+                    return (
+                      <button
+                        key={k.id}
+                        type="button"
+                        onClick={() =>
+                          setOnboardingSecili((onceki) =>
+                            onceki.includes(k.id)
+                              ? onceki.filter((x) => x !== k.id)
+                              : [...onceki, k.id]
+                          )
+                        }
+                        className={`text-2xs px-2.5 py-1 rounded-lg border transition ${
+                          secili
+                            ? 'bg-amber-400 text-slate-950 border-amber-400'
+                            : 'border-[var(--p-line)] text-[var(--p-ink-soft)] hover:border-[var(--p-ink-soft)]'
+                        }`}
+                      >
+                        {k.ad}
+                      </button>
+                    );
+                  })}
                 </div>
                 <button type="button" onClick={() => setOnboardingAdim(2)} className="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950">
                   Devam
@@ -3776,10 +3795,10 @@ export default function PerspektifGazete() {
                   Önemli gelişmelerde bildirim almak ister misiniz? Daha sonra profilden değiştirebilirsiniz.
                 </p>
                 <div className="flex gap-2 mb-4">
-                  <button type="button" onClick={() => { setOnboardingAcik(false); try { localStorage.setItem('perspektif_onboarding', '1'); } catch {} }} className="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950">
+                  <button type="button" onClick={() => { try { localStorage.setItem('perspektif_onboarding', '1'); localStorage.setItem('perspektif_onboarding_konular', JSON.stringify(onboardingSecili)); } catch {} setOnboardingAcik(false); }} className="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950">
                     Bildirimleri Aç
                   </button>
-                  <button type="button" onClick={() => { setOnboardingAcik(false); try { localStorage.setItem('perspektif_onboarding', '1'); } catch {} }} className="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-bold border border-[var(--p-line)]">
+                  <button type="button" onClick={() => { try { localStorage.setItem('perspektif_onboarding', '1'); localStorage.setItem('perspektif_onboarding_konular', JSON.stringify(onboardingSecili)); } catch {} setOnboardingAcik(false); }} className="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-bold border border-[var(--p-line)]">
                     Şimdi Değil
                   </button>
                 </div>
