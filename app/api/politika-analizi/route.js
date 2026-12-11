@@ -1,13 +1,19 @@
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../lib/supabase';
 import { geminiCagir, guvenliJsonParse } from '../../../lib/gemini';
-import { hizSiniriAsildiMi, istemciAnahtari, sinirMesaji } from '../../../lib/hizSiniri';
+import { hizSiniriAsildiMi, sinirMesaji } from '../../../lib/hizSiniri';
+import { oturumKullanicisi } from '../../../lib/yetki';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function POST(request) {
-  const sinir = await hizSiniriAsildiMi(`politika-analizi:${istemciAnahtari(request)}`, {
+  const kullanici = await oturumKullanicisi(request);
+  if (!kullanici) {
+    return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
+  }
+
+  const sinir = await hizSiniriAsildiMi(`politika-analizi:${kullanici.id}`, {
     sinir: 5,
     pencereMs: 10 * 60 * 1000,
   });

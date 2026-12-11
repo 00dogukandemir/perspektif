@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { X, BookOpen, ExternalLink, Loader2, Save, FileText, ChevronDown, Bookmark, Quote } from 'lucide-react';
 
 import { KONULAR } from '../lib/konular';
+import { supabase } from '../lib/supabase';
 
 // Birleşik ad yok: her konu tek başına listelenir.
 const KATEGORILER = KONULAR.map((k) => k.ad);
@@ -94,9 +95,11 @@ export default function GunlukOkumaModulu({
     setDurum('');
     setNotAcik(false);
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const yetki = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
       const res = await fetch('/api/gunluk-okuma', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...yetki },
         body: JSON.stringify({ kategori, haric: gorulen }),
       });
       const data = await res.json();

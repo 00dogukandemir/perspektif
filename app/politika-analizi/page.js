@@ -63,9 +63,11 @@ export default function PolitikaAnaliziSayfasi() {
     setHata('');
     setAnaliz(null);
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const yetki = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
       const res = await fetch('/api/politika-analizi', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...yetki },
         body: JSON.stringify({ haberId: secilen.id }),
       });
       const data = await res.json();

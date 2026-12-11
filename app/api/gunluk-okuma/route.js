@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { geminiCagir } from '../../../lib/gemini';
 import { KATEGORILER } from '../../../lib/konular';
-import { hizSiniriAsildiMi, istemciAnahtari, sinirMesaji } from '../../../lib/hizSiniri';
+import { hizSiniriAsildiMi, sinirMesaji } from '../../../lib/hizSiniri';
+import { oturumKullanicisi } from '../../../lib/yetki';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -210,9 +211,13 @@ async function makaleAra(kategori, eslesme, baslangic) {
 
 export async function POST(request) {
   const baslangic = Date.now();
+  const kullanici = await oturumKullanicisi(request);
+  if (!kullanici) {
+    return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
+  }
 
-  // OpenAlex ve Gemini çağrısı yapar: IP başına 10 dakikada 12 istek.
-  const sinir = await hizSiniriAsildiMi(`gunluk-okuma:${istemciAnahtari(request)}`, {
+  // OpenAlex ve Gemini çağrısı yapar: kullanıcı başına 10 dakikada 12 istek.
+  const sinir = await hizSiniriAsildiMi(`gunluk-okuma:${kullanici.id}`, {
     sinir: 12,
     pencereMs: 10 * 60 * 1000,
   });

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../lib/supabase';
 import { geminiCagir } from '../../../lib/gemini';
-import { hizSiniriAsildiMi, istemciAnahtari, sinirMesaji } from '../../../lib/hizSiniri';
+import { hizSiniriAsildiMi, sinirMesaji } from '../../../lib/hizSiniri';
+import { oturumKullanicisi } from '../../../lib/yetki';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -133,9 +134,9 @@ ${ozetMetin}`;
   };
 }
 
-// Brifing tarayıcıdan tetiklenir: IP başına 10 dakikada 10 istek.
-async function sinirKontrol(request, anahtar, sinir = 10) {
-  const kontrol = await hizSiniriAsildiMi(`${anahtar}:${istemciAnahtari(request)}`, {
+// Brifing tarayıcıdan tetiklenir: kullanıcı başına 10 dakikada 10 istek.
+async function sinirKontrol(kullaniciId, anahtar, sinir = 10) {
+  const kontrol = await hizSiniriAsildiMi(`${anahtar}:${kullaniciId}`, {
     sinir,
     pencereMs: 10 * 60 * 1000,
   });
@@ -172,7 +173,11 @@ function kisiselBaglamTemizle(ham) {
 }
 
 export async function GET(request) {
-  const sinirYaniti = await sinirKontrol(request, 'brifing-oku', 10);
+  const kullanici = await oturumKullanicisi(request);
+  if (!kullanici) {
+    return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
+  }
+  const sinirYaniti = await sinirKontrol(kullanici.id, 'brifing-oku', 10);
   if (sinirYaniti) return sinirYaniti;
 
   try {
@@ -187,7 +192,11 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const sinirYaniti = await sinirKontrol(request, 'brifing-kisisel', 10);
+  const kullanici = await oturumKullanicisi(request);
+  if (!kullanici) {
+    return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
+  }
+  const sinirYaniti = await sinirKontrol(kullanici.id, 'brifing-kisisel', 10);
   if (sinirYaniti) return sinirYaniti;
 
   try {

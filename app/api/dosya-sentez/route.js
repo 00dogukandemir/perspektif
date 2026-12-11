@@ -1,13 +1,19 @@
 import { NextResponse } from 'next/server';
 import { geminiCagir, guvenliJsonParse } from '../../../lib/gemini';
-import { hizSiniriAsildiMi, istemciAnahtari, sinirMesaji } from '../../../lib/hizSiniri';
+import { hizSiniriAsildiMi, sinirMesaji } from '../../../lib/hizSiniri';
+import { oturumKullanicisi } from '../../../lib/yetki';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function POST(request) {
-  // Sentez yapay zekâ çağrısı yapar: IP başına 10 dakikada 6 istek.
-  const sinir = await hizSiniriAsildiMi(`dosya-sentez:${istemciAnahtari(request)}`, {
+  const kullanici = await oturumKullanicisi(request);
+  if (!kullanici) {
+    return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
+  }
+
+  // Sentez yapay zekâ çağrısı yapar: kullanıcı başına 10 dakikada 6 istek.
+  const sinir = await hizSiniriAsildiMi(`dosya-sentez:${kullanici.id}`, {
     sinir: 6,
     pencereMs: 10 * 60 * 1000,
   });

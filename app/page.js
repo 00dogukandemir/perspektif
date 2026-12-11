@@ -1067,7 +1067,7 @@ export default function PerspektifGazete() {
 
         res = await fetch('/api/sabah-brifingi', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
           body: JSON.stringify({
             kisiselBaglam: {
               adSoyad: kullaniciAdSoyad || '',
@@ -1079,7 +1079,7 @@ export default function PerspektifGazete() {
           }),
         });
       } else {
-        res = await fetch('/api/sabah-brifingi');
+        res = await fetch('/api/sabah-brifingi', { headers: await yetkiBasligi() });
       }
 
       const data = await res.json();
@@ -1523,7 +1523,7 @@ export default function PerspektifGazete() {
 
       const res = await fetch('/api/dosya-sentez', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
         body: JSON.stringify({
           haberler: payloadHaberler,
           klasorAdi: aktifKlasorSecim !== 'Tümü' ? aktifKlasorSecim : 'Kişisel Araştırma Dosyası',

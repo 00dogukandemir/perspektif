@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { geminiCagir } from '../../../lib/gemini';
 import { getServiceSupabase } from '../../../lib/supabase';
-import { hizSiniriAsildiMi, istemciAnahtari, sinirMesaji } from '../../../lib/hizSiniri';
+import { hizSiniriAsildiMi, sinirMesaji } from '../../../lib/hizSiniri';
+import { oturumKullanicisi } from '../../../lib/yetki';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -71,8 +72,13 @@ function haberMetni(haber) {
 }
 
 export async function POST(request) {
-  // Her istekte yapay zekâ ve dış servis çağrısı var: IP başına 10 dakikada 25 istek.
-  const sinir = await hizSiniriAsildiMi(`makaleler:${istemciAnahtari(request)}`, {
+  const kullanici = await oturumKullanicisi(request);
+  if (!kullanici) {
+    return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
+  }
+
+  // Her istekte yapay zekâ ve dış servis çağrısı var: kullanıcı başına 10 dakikada 25 istek.
+  const sinir = await hizSiniriAsildiMi(`makaleler:${kullanici.id}`, {
     sinir: 25,
     pencereMs: 10 * 60 * 1000,
   });
