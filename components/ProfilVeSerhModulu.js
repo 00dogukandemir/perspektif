@@ -1286,9 +1286,18 @@ export function ProfilMerkeziModal({
   const [gizlilik, setGizlilik] = useState({});
   const [gizlilikKaydediliyor, setGizlilikKaydediliyor] = useState(false);
   const [bildirimTercih, setBildirimTercih] = useState({ konular: [], kritik: true, sabah: true });
+  const [takipAktorler, setTakipAktorler] = useState([]);
+  const [aktorInput, setAktorInput] = useState('');
   const [acikBildirimKategori, setAcikBildirimKategori] = useState(null);
   const [bildirimYukleniyor, setBildirimYukleniyor] = useState(false);
   const [bildirimKaydediliyor, setBildirimKaydediliyor] = useState(false);
+
+  useEffect(() => {
+    try {
+      const liste = JSON.parse(localStorage.getItem('perspektif_takip_aktorler') || '[]');
+      if (Array.isArray(liste)) setTakipAktorler(liste);
+    } catch {}
+  }, []);
 
   // Okuma Zamanı'ndan profile eklenen makaleler.
   useEffect(() => {
@@ -1416,6 +1425,21 @@ export function ProfilMerkeziModal({
       ? secili.filter((k) => k !== konuId)
       : [...secili, konuId];
     bildirimTercihKaydet({ ...bildirimTercih, konular: yeniKonular });
+  }
+
+  function aktorEkle() {
+    const ad = aktorInput.trim();
+    if (!ad || takipAktorler.includes(ad)) return;
+    const yeni = [...takipAktorler, ad];
+    setTakipAktorler(yeni);
+    try { localStorage.setItem('perspektif_takip_aktorler', JSON.stringify(yeni)); } catch {}
+    setAktorInput('');
+  }
+
+  function aktorKaldir(ad) {
+    const yeni = takipAktorler.filter((a) => a !== ad);
+    setTakipAktorler(yeni);
+    try { localStorage.setItem('perspektif_takip_aktorler', JSON.stringify(yeni)); } catch {}
   }
 
   // Takip sekmesi ilk açıldığında takip edilen kişiler ve şerh akışı
@@ -2350,6 +2374,42 @@ export function ProfilMerkeziModal({
                       </button>
                     )}
                   </>
+                )}
+              </div>
+
+              <div
+                className={`p-4 rounded-xl border space-y-3 ${
+                  koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <p className="text-xs font-bold flex items-center gap-1.5">
+                  <Bell className="w-3.5 h-3.5 text-amber-400" />
+                  Takip edilen aktörler
+                </p>
+                <p className="text-2xs leading-relaxed text-slate-400">
+                  İsim girip ekleyin. Haberlerde bu aktörler geçtiğinde işaretlenir.
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={aktorInput}
+                    onChange={(e) => setAktorInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') aktorEkle(); }}
+                    placeholder="Örn: Erdoğan, Putin"
+                    className={`flex-1 px-3 py-2 text-xs border rounded-xl focus:outline-none ${
+                      koyuTema ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
+                    }`}
+                  />
+                  <button type="button" onClick={aktorEkle} className="px-3 py-2 text-xs font-bold rounded-xl bg-amber-400 text-slate-950">Ekle</button>
+                </div>
+                {takipAktorler.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {takipAktorler.map((a) => (
+                      <button key={a} type="button" onClick={() => aktorKaldir(a)} className="text-2xs px-2.5 py-1 rounded-lg border border-[var(--p-line)] text-[var(--p-ink-soft)] hover:border-rose-400 hover:text-rose-400">
+                        {a} ×
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
 

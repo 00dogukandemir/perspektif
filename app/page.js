@@ -422,6 +422,7 @@ export default function PerspektifGazete() {
   const [sadeceKritik, setSadeceKritik] = useState(false);
   const [dahaFazlaAcik, setDahaFazlaAcik] = useState(false);
   const [haberler, setHaberler] = useState([]);
+  const [cevrimdisi, setCevrimdisi] = useState(false);
   const [haftalik, setHaftalik] = useState(null);
   const [haftaliklar, setHaftaliklar] = useState([]);
   const [yukleniyor, setYukleniyor] = useState(true);
@@ -584,6 +585,17 @@ export default function PerspektifGazete() {
 
   const kategoriler = ['Tümü', ...KONULAR.map((k) => k.ad)];
   const seciliKategori = seciliKategoriBul(tematikEksen);
+
+  useEffect(() => {
+    const durumGuncelle = () => setCevrimdisi(!navigator.onLine);
+    durumGuncelle();
+    window.addEventListener('online', durumGuncelle);
+    window.addEventListener('offline', durumGuncelle);
+    return () => {
+      window.removeEventListener('online', durumGuncelle);
+      window.removeEventListener('offline', durumGuncelle);
+    };
+  }, []);
 
   useEffect(() => {
     verileriGetir();
@@ -1972,6 +1984,7 @@ export default function PerspektifGazete() {
       if (hData) {
         setHaberler(hData);
         setDahaFazlaVar(hData.length === SAYFA_BOYUTU);
+        try { localStorage.setItem('perspektif_haberler_cache', JSON.stringify(hData.slice(0, 60))); } catch {}
         const { data: { session } } = await supabase.auth.getSession();
         etkilesimleriGetir(hData.map((x) => x.id), session?.user?.id);
       }
@@ -2002,7 +2015,13 @@ export default function PerspektifGazete() {
         .eq('anahtar', 'duyuru')
         .maybeSingle();
       if (duyuruVeri?.deger) setDuyuru(duyuruVeri.deger);
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      console.error(e);
+      try {
+        const cache = JSON.parse(localStorage.getItem('perspektif_haberler_cache') || '[]');
+        if (Array.isArray(cache) && cache.length > 0) setHaberler(cache);
+      } catch {}
+    }
     setYukleniyor(false);
   }
 
@@ -3808,6 +3827,14 @@ export default function PerspektifGazete() {
         </div>
       )}
 
+      {cevrimdisi && (
+        <div className="mx-auto mt-3 max-w-7xl px-3 sm:px-4">
+          <div className="flex items-start gap-2 rounded-xl border border-rose-400/40 bg-rose-400/10 px-3.5 py-2 text-xs2 leading-relaxed text-[var(--p-ink)]">
+            <span>Çevrimdışı mod: son yüklenen haberler gösteriliyor.</span>
+          </div>
+        </div>
+      )}
+
       {duyuru && (
         <div className="mx-auto mt-3 max-w-7xl px-3 sm:px-4">
           <div className="flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-xs2 leading-relaxed text-[var(--p-ink)]">
@@ -5069,6 +5096,19 @@ export default function PerspektifGazete() {
                   <h2 style={SERIF} className="mt-1.5 text-xl font-bold leading-snug text-[var(--p-ink)] sm:text-2xl">
                     {haftalik.hafta_basligi}
                   </h2>
+                  {(() => {
+                    const idx = haftaliklar.findIndex((d) => d.id === haftalik.id);
+                    const onceki = idx >= 0 ? haftaliklar[idx + 1] : null;
+                    const simdikiTemalar = Array.isArray(haftalik.temalar) ? haftalik.temalar : [];
+                    const oncekiTemalar = Array.isArray(onceki?.temalar) ? onceki.temalar : [];
+                    const yeni = simdikiTemalar.filter((t) => !oncekiTemalar.includes(t));
+                    if (!onceki || yeni.length === 0) return null;
+                    return (
+                      <p className="mt-1 text-2xs font-semibold text-amber-500">
+                        Gündem hafızası: geçen haftaya göre yeni tema{yeni.length > 1 ? 'lar' : ''} — {yeni.join(', ')}
+                      </p>
+                    );
+                  })()}
                 </div>
 
                 {haftalik.nabiz && (
