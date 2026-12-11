@@ -27,6 +27,8 @@
 - Tamamlandı: gelişmiş araştırma dosyaları ve dosya sentezi.
 - Tamamlandı: uzman takip bildirimleri.
 - Tamamlandı: literatür karşılaştırma sayfası.
+- Tamamlandı: kullanıcı katkılı kaynak önerisi.
+- Tamamlandı: haber düzeltme önerisi.
 
 ## Aşama 4 — Akademik platform
 - Akademik kavram öğrenme sistemi.
