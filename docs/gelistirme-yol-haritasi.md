@@ -15,7 +15,7 @@
 - Tamamlandı: aktör ilişki ağı.
 - Tamamlandı: haber doğrulama kartı.
 - Mevcut: çoklu perspektif sekmeleri.
-- Sıradaki: ülke profilleri ve ülke karşılaştırması (ayrı plan ister).
+- Tamamlandı: ülke profili sayfası ve haber detayından bağlantılar.
 
 ## Aşama 3 — Kişiselleştirme
 - Kişisel gündem haritası.
