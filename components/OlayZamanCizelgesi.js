@@ -13,6 +13,11 @@ export default function OlayZamanCizelgesi({ haber, haberler, karanlik }) {
   const iliskili = (Array.isArray(haberler) ? haberler : [])
     .filter((h) => h && String(h.id) !== String(haber.id))
     .filter((h) => {
+      // Olay kimliği varsa yalnızca aynı olayın haberleri gösterilir.
+      if (haber.olay_id && h.olay_id) {
+        return String(h.olay_id) === String(haber.olay_id);
+      }
+      // Eski kayıtlar için geriye dönük eşleştirme.
       if (haber.konu_ekseni && h.konu_ekseni === haber.konu_ekseni) return true;
       if (haber.kategori && h.kategori === haber.kategori) return true;
       return ortakAktorVar(haber, h);

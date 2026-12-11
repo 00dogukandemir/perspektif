@@ -52,6 +52,17 @@ function gercekBaglanti(link) {
 
 const GECERLI_KONU_EKSENLERI = new Set(KONULAR.map((k) => k.id));
 
+function ortakAktorSayisi(aday, mevcut) {
+  const set = new Set((aday?.kilit_aktorler || []).map((x) => String(x).toLowerCase()));
+  return (mevcut?.kilit_aktorler || []).filter((x) => set.has(String(x).toLowerCase())).length;
+}
+
+function olayAilesiMi(aday, mevcut, konuEkseni) {
+  if (!mevcut) return false;
+  if (mevcut.konu_ekseni && konuEkseni && mevcut.konu_ekseni !== konuEkseni) return false;
+  return ortakAktorSayisi(aday, mevcut) >= 2;
+}
+
 /**
  * Karşıt tezleri temizler. Boş veya çok kısa alanlar atılır; böylece
  * dayanağı olmayan bir haber için zorlama "kör nokta" kaydı oluşmaz.
@@ -124,7 +135,7 @@ async function tumHaberleriGetir(supabase) {
   for (let baslangic = 0; baslangic < EN_FAZLA_KARSILASTIRMA; baslangic += SAYFA_BOYUTU) {
     const { data, error } = await supabase
       .from('haberler')
-      .select('id, kategori, baslik, net_bilgi, kaynak_url, kilit_aktorler, ongoruler, created_at')
+      .select('id, kategori, baslik, net_bilgi, kaynak_url, kilit_aktorler, ongoruler, created_at, olay_id, konu_ekseni')
       .order('created_at', { ascending: false })
       .range(baslangic, baslangic + SAYFA_BOYUTU - 1);
 
@@ -445,6 +456,27 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       const kapsam = aday.kaynak_url
         ? kapsamHaritasi.get(urlAnahtari(aday.kaynak_url)) || 1
         : 1;
+
+      let eslesenOlay = null;
+      for (const mevcut of karsilastirmaHavuzu) {
+        if (olayAilesiMi(aday, mevcut, konuEkseni)) {
+          eslesenOlay = mevcut;
+          break;
+        }
+      }
+
+      let olayId;
+      if (eslesenOlay) {
+        if (!eslesenOlay.olay_id) {
+          const yeniOlayId = eslesenOlay.id ? String(eslesenOlay.id) : crypto.randomUUID();
+          await supabase.from('haberler').update({ olay_id: yeniOlayId }).eq('id', eslesenOlay.id);
+          eslesenOlay.olay_id = yeniOlayId;
+        }
+        olayId = eslesenOlay.olay_id || (eslesenOlay.id ? String(eslesenOlay.id) : crypto.randomUUID());
+      } else {
+        olayId = crypto.randomUUID();
+      }
+
       const onem = onemDegerlendir(aday, kapsam);
 
       const yeniKayit = {
@@ -460,6 +492,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         kilit_aktorler: Array.isArray(aday.kilit_aktorler) ? aday.kilit_aktorler : [],
         onem_puani: onem.puan,
         kaynak_url: aday.kaynak_url || null,
+        olay_id: olayId,
       };
 
       onaylananHaberler.push(yeniKayit);
