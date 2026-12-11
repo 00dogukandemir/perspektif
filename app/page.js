@@ -436,6 +436,8 @@ export default function PerspektifGazete() {
   const [aramaMetni, setAramaMetni] = useState('');
   const [arsivAramaSonuclari, setArsivAramaSonuclari] = useState(null);
   const [araniyor, setAraniyor] = useState(false);
+  const [aramaKaynak, setAramaKaynak] = useState('');
+  const [aramaTarih, setAramaTarih] = useState('tumu');
   const aramaInputRef = useRef(null);
 
   const [detay, setDetay] = useState(null);
@@ -2967,7 +2969,16 @@ export default function PerspektifGazete() {
   const liste = useMemo(() => {
     if (sekme === 'dosyam') return filtrelenmisDosyam;
     if (aramaMetni.trim().length > 0) {
-      return arsivAramaSonuclari || [];
+      let sonuclar = arsivAramaSonuclari || [];
+      if (aramaKaynak) {
+        sonuclar = sonuclar.filter((h) => kaynakAdiBul(h.kaynak_url) === aramaKaynak);
+      }
+      if (aramaTarih !== 'tumu') {
+        const gun = aramaTarih === '7' ? 7 : 30;
+        const esik = Date.now() - gun * 86400000;
+        sonuclar = sonuclar.filter((h) => new Date(h.created_at).getTime() >= esik);
+      }
+      return sonuclar;
     }
 
     const filtreAktif = kategori !== 'Tümü' || tematikEksen !== 'Tümü' || sadeceKritik;
@@ -2982,7 +2993,7 @@ export default function PerspektifGazete() {
       if (sadeceTakiptekiOngoruler && !takipEdilenOngoruler.includes(h.id)) return false;
       return true;
     });
-  }, [sekme, filtrelenmisDosyam, aramaMetni, arsivAramaSonuclari, kategori, tematikEksen, sadeceKritik, haberler, filtreliArsivHaberler, sadeceTakipEdilenUzmanlar, uzmanSerhliHaberIdler, gizliKaynaklar, sadeceTakiptekiOngoruler, takipEdilenOngoruler]);
+  }, [sekme, filtrelenmisDosyam, aramaMetni, arsivAramaSonuclari, kategori, tematikEksen, sadeceKritik, haberler, filtreliArsivHaberler, sadeceTakipEdilenUzmanlar, uzmanSerhliHaberIdler, gizliKaynaklar, sadeceTakiptekiOngoruler, takipEdilenOngoruler, aramaKaynak, aramaTarih]);
 
   // Kişisel akış için kaynak listesi: akışta görünen kaynaklar ve haber sayıları.
   const kaynakSecenekleri = useMemo(() => {
@@ -4007,6 +4018,44 @@ export default function PerspektifGazete() {
                   Kaynağa dokunarak akışınızdan çıkarın. Tekrar dokununca geri gelir. Tercih bu tarayıcıda saklanır.
                 </p>
               </div>
+
+              {aramaMetni.trim() && (
+                <div className="space-y-2 border-t border-[var(--p-line)] pt-2">
+                  <span className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
+                    Arama filtreleri
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={aramaKaynak}
+                      onChange={(e) => setAramaKaynak(e.target.value)}
+                      className="rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] px-2.5 py-1.5 text-xs"
+                    >
+                      <option value="">Tüm kaynaklar</option>
+                      {kaynakSecenekleri.map(([ad]) => (
+                        <option key={ad} value={ad}>{ad}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={aramaTarih}
+                      onChange={(e) => setAramaTarih(e.target.value)}
+                      className="rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] px-2.5 py-1.5 text-xs"
+                    >
+                      <option value="tumu">Tüm tarihler</option>
+                      <option value="7">Son 7 gün</option>
+                      <option value="30">Son 30 gün</option>
+                    </select>
+                    {(aramaKaynak || aramaTarih !== 'tumu') && (
+                      <button
+                        type="button"
+                        onClick={() => { setAramaKaynak(''); setAramaTarih('tumu'); }}
+                        className="text-xs font-semibold text-[var(--p-ink-soft)] hover:underline"
+                      >
+                        Temizle
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
                 </>
               )}
             </div>
