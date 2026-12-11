@@ -1654,6 +1654,17 @@ export default function PerspektifGazete() {
     uyari('Kaynakçalı akademik rapor (.md) indirildi.');
   }
 
+  function dosyamiYazdir() {
+    const icerik = akademikRaporOlustur();
+    if (!icerik) return;
+    const pencere = window.open('', '_blank');
+    if (!pencere) return;
+    pencere.document.write(`<pre style="white-space:pre-wrap;font-family:Georgia,serif">${icerik.replace(/</g, '&lt;')}</pre>`);
+    pencere.document.close();
+    pencere.focus();
+    pencere.print();
+  }
+
   async function dosyamiPanoyaKopyala() {
     const icerik = akademikRaporOlustur();
     if (!icerik) return;
@@ -4213,6 +4224,17 @@ export default function PerspektifGazete() {
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span className="hidden sm:inline">Rapor</span>
+                    </button>
+                    <button
+                      onClick={dosyamiYazdir}
+                      title="Yazdır / PDF"
+                      aria-label="Dosyayı yazdır"
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl transition ${
+                        karanlik ? 'bg-slate-800 text-slate-200 hover:bg-slate-700' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+                      }`}
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Yazdır</span>
                     </button>
                   </div>
                 </div>
