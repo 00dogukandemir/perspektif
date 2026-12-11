@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="96" fill="#0F2942"/>
-  <text x="256" y="340" font-family="Georgia, serif" font-size="300" font-weight="bold" fill="#F8FAFC" text-anchor="middle">P</text>
+  <rect x="136" y="120" width="56" height="272" fill="#F8FAFC"/>
+  <path d="M192 120 H280 A96 96 0 0 1 280 312 H192 V256 H280 A40 40 0 0 0 280 176 H192 Z" fill="#F8FAFC"/>
 </svg>

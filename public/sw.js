@@ -1,7 +1,14 @@
 // Sürüm değişince activate adımı eski önbelleği siler.
 // Sürümü her yayın öncesi artırın.
-const CACHE_ADI = 'perspektif-v4';
-const ONBELLEK = ['/', '/manifest.json', '/icon.svg'];
+const CACHE_ADI = 'perspektif-v5';
+const ONBELLEK = [
+  '/',
+  '/manifest.json',
+  '/icon.svg',
+  '/apple-touch-icon.png',
+  '/icon-192.png',
+  '/icon-512.png',
+];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
@@ -39,8 +46,10 @@ self.addEventListener('fetch', function (event) {
   // Önce önbellek kullanılırsa yeni yayındaki CSS/JS eski kalır.
   if (
     url.pathname.startsWith('/_next/static/') ||
-    url.pathname === '/icon.svg' ||
-    url.pathname === '/manifest.json'
+        url.pathname === '/icon.svg' ||
+      url.pathname.startsWith('/icon-') ||
+      url.pathname === '/apple-touch-icon.png' ||
+      url.pathname === '/manifest.json'
   ) {
     event.respondWith(
       fetch(istek)
@@ -77,8 +86,9 @@ self.addEventListener('push', function (event) {
   event.waitUntil(
     self.registration.showNotification(data.title || 'PERSPEKTİF', {
       body: data.body || 'Yeni bir kritik analiz yayınlandı.',
-      icon: '/icon.svg',
-      badge: '/icon.svg',
+      // iOS ve Android bildirimleri PNG ister; SVG göstermez.
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
       data: { url: data.url || '/' },
     })
   );

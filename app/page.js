@@ -3572,9 +3572,23 @@ export default function PerspektifGazete() {
                   </p>
                 )}
                 {kurulumPlatform === 'ios' && (
-                  <p className="mt-3 text-2xs leading-relaxed text-[var(--p-ink-soft)]">
-                    Bu adımlar yalnızca Safari\'de çalışır. iPhone bildirimlerini açmak için de Ana Ekrana Ekle gerekir.
-                  </p>
+                  <div className="mt-3 space-y-2">
+                    <div
+                      className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 ${
+                        karanlik ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-50'
+                      }`}
+                    >
+                      <span className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center bg-amber-400 text-slate-950">
+                        <Share2 className="w-4 h-4" />
+                      </span>
+                      <span className="text-2xs leading-relaxed">
+                        Safari'nin alt çubuğunda bu simgeye dokunun. Açılan listede "Ana Ekrana Ekle" yazar.
+                      </span>
+                    </div>
+                    <p className="text-2xs leading-relaxed text-[var(--p-ink-soft)]">
+                      Bu adımlar yalnızca Safari'de çalışır. iPhone bildirimlerini açmak için de Ana Ekrana Ekle gerekir.
+                    </p>
+                  </div>
                 )}
               </>
             )}
