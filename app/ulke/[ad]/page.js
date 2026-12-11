@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '../../../lib/supabase';
+import AltSayfaKabugu from '../../../components/AltSayfaKabugu';
 import {
   ulkeGenelVerisi,
   ulkeEkonomiVerisi,
@@ -12,11 +13,51 @@ import {
   paraYaz,
 } from '../../../lib/ulkeVerisi';
 
+const KART = 'rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4';
+const BASLIK = 'text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]';
+const ROW = 'border-b border-[var(--p-line)] last:border-b-0';
+
 function kaynakBaglantisi(href, etiket) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="text-xs text-blue-600 underline">
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="text-xs font-semibold underline underline-offset-4"
+    >
       {etiket}
     </a>
+  );
+}
+
+// Arşivdeki her haber tıklanabilir; ülke profilinden habere geçilir.
+function HaberSatiri({ haber, onem }) {
+  return (
+    <li className={ROW}>
+      <Link
+        href={`/haber/${haber.id}`}
+        className="group flex items-start justify-between gap-3 py-2.5 transition hover:opacity-80"
+      >
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold leading-snug">{haber.baslik}</span>
+          <span className="mt-0.5 block text-2xs text-[var(--p-ink-soft)]">
+            {haber.kategori || 'Arşiv'}
+            {haber.created_at
+              ? ` · ${new Date(haber.created_at).toLocaleDateString('tr-TR', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}`
+              : ''}
+          </span>
+        </span>
+        {onem && (
+          <span className="shrink-0 rounded-md bg-amber-400 px-1.5 py-0.5 text-2xs font-bold text-slate-950">
+            {haber.onem_puani || 0}
+          </span>
+        )}
+      </Link>
+    </li>
   );
 }
 
@@ -50,17 +91,20 @@ export default function UlkeProfiliSayfasi() {
       });
       setHaberler(filtreli);
 
-      try {
-        const [g, y] = await Promise.all([ulkeGenelVerisi(ad), ulkeYonetimVerisi(ad)]);
-        if (!aktif) return;
-        setGenel(g);
-        setYonetim(y);
-        if (g?.cca3) {
-          const e = await ulkeEkonomiVerisi(g.cca3);
-          if (aktif) setEkonomi(e);
-        }
-      } catch (err) {
-        if (aktif) setVeriHatasi(err.message || 'Canlı ülke verisi alınamadı.');
+      const [g, y] = await Promise.allSettled([ulkeGenelVerisi(ad), ulkeYonetimVerisi(ad)]);
+      if (!aktif) return;
+      const genelVeri = g.status === 'fulfilled' ? g.value : null;
+      setGenel(genelVeri);
+      setYonetim(y.status === 'fulfilled' ? y.value : null);
+      if (g.status === 'rejected' && y.status !== 'fulfilled') {
+        setVeriHatasi('Canlı ülke verisi şu an alınamadı. Arşivdeki gelişmeler aşağıda listelenir.');
+      }
+
+      if (genelVeri?.cca3) {
+        const e = await ulkeEkonomiVerisi(genelVeri.cca3).catch(() => null);
+        if (aktif) setEkonomi(e);
+      } else if (aktif) {
+        setEkonomi(null);
       }
 
       if (aktif) setYukleniyor(false);
@@ -94,147 +138,161 @@ export default function UlkeProfiliSayfasi() {
   const stratejik = [...haberler].sort((a, b) => (b.onem_puani || 0) - (a.onem_puani || 0)).slice(0, 5);
 
   return (
-    <main className="min-h-screen p-6 md:p-10 max-w-4xl mx-auto">
-      <Link href="/" className="text-sm text-blue-600 underline">← Ana sayfa</Link>
-
-      <div className="flex items-center gap-4 mt-4 mb-2">
-        {genel?.bayrak && <img src={genel.bayrak} alt="" className="w-10 h-7 object-cover border" />}
-        <h1 className="text-2xl font-bold">{ad} Profili</h1>
+    <AltSayfaKabugu
+      baslik={`${ad} Profili`}
+      aciklama="Canlı ülke verisi ve PERSPEKTİF arşivindeki gelişmeler birlikte gösterilir. Başlıklara dokununca haber açılır."
+    >
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        {genel?.bayrak && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={genel.bayrak} alt="" className="h-7 w-10 rounded border border-[var(--p-line)] object-cover" />
+        )}
+        <Link
+          href={`/karsilastir/${encodeURIComponent(ad)}/${encodeURIComponent('Türkiye')}`}
+          className="rounded-xl border border-[var(--p-line)] px-3 py-1.5 text-xs font-semibold transition hover:bg-slate-500/10"
+        >
+          Türkiye ile karşılaştır
+        </Link>
+        <Link
+          href={`/politika-analizi`}
+          className="rounded-xl border border-[var(--p-line)] px-3 py-1.5 text-xs font-semibold transition hover:bg-slate-500/10"
+        >
+          Politika analizi
+        </Link>
       </div>
-      <p className="text-sm text-slate-500 mb-6">
-        Canlı ülke verisi ve PERSPEKTİF arşivindeki gelişmeler birlikte gösterilir.
-      </p>
 
-      {yukleniyor && <p>Yükleniyor...</p>}
-      {veriHatasi && <p className="text-sm text-rose-600 mb-4">{veriHatasi}</p>}
+      {yukleniyor && <p className="text-sm text-[var(--p-ink-soft)]">Yükleniyor…</p>}
+      {veriHatasi && (
+        <p className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-[var(--p-ink)]">
+          {veriHatasi}
+        </p>
+      )}
 
       {!yukleniyor && (
-        <>
-          <section className="mb-6 border rounded p-4">
-            <h2 className="text-lg font-semibold mb-3">Genel bilgiler</h2>
-            {!genel && <p className="text-sm text-slate-500">Canlı ülke verisi bulunamadı.</p>}
+        <div className="space-y-5">
+          <section className={KART}>
+            <h2 className={BASLIK}>Genel bilgiler</h2>
+            {!genel && <p className="mt-2 text-sm text-[var(--p-ink-soft)]">Canlı ülke verisi bulunamadı.</p>}
             {genel && (
-              <dl className="grid grid-cols-2 gap-2 text-sm">
-                <dt className="text-slate-500">Başkent</dt><dd>{genel.baskent || '—'}</dd>
-                <dt className="text-slate-500">Nüfus</dt><dd>{sayiYaz(genel.nufus)}</dd>
-                <dt className="text-slate-500">Bölge</dt><dd>{genel.bolge}{genel.altBolge ? ` / ${genel.altBolge}` : ''}</dd>
-                <dt className="text-slate-500">Para birimi</dt><dd>{genel.paraBirimi || '—'}</dd>
-                <dt className="text-slate-500">Diller</dt><dd>{genel.diller.join(', ') || '—'}</dd>
-                <dt className="text-slate-500">Kaynak</dt><dd>{kaynakBaglantisi(genel.kaynak, 'REST Countries')}</dd>
+              <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+                <dt className="text-[var(--p-ink-soft)]">Başkent</dt><dd>{genel.baskent || '—'}</dd>
+                <dt className="text-[var(--p-ink-soft)]">Nüfus</dt><dd>{sayiYaz(genel.nufus)}</dd>
+                <dt className="text-[var(--p-ink-soft)]">Bölge</dt><dd>{genel.bolge}{genel.altBolge ? ` / ${genel.altBolge}` : ''}</dd>
+                <dt className="text-[var(--p-ink-soft)]">Para birimi</dt><dd>{genel.paraBirimi || '—'}</dd>
+                <dt className="text-[var(--p-ink-soft)]">Diller</dt><dd>{genel.diller.join(', ') || '—'}</dd>
+                <dt className="text-[var(--p-ink-soft)]">Kaynak</dt><dd>{kaynakBaglantisi(genel.kaynak, 'REST Countries')}</dd>
               </dl>
             )}
           </section>
 
-          <section className="mb-6 border rounded p-4">
-            <h2 className="text-lg font-semibold mb-3">Siyasi yapı ve temel kurumlar</h2>
-            <dl className="grid grid-cols-2 gap-2 text-sm">
-              <dt className="text-slate-500">Yönetim biçimi</dt>
+          <section className={KART}>
+            <h2 className={BASLIK}>Siyasi yapı ve temel kurumlar</h2>
+            <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+              <dt className="text-[var(--p-ink-soft)]">Yönetim biçimi</dt>
               <dd>{genel?.yonetim || '—'}</dd>
-              <dt className="text-slate-500">Devlet başkanı</dt>
+              <dt className="text-[var(--p-ink-soft)]">Devlet başkanı</dt>
               <dd>{yonetim?.devletBaskani || '—'}</dd>
-              <dt className="text-slate-500">Hükümet başkanı</dt>
+              <dt className="text-[var(--p-ink-soft)]">Hükümet başkanı</dt>
               <dd>{yonetim?.hukumetBaskani || '—'}</dd>
-              <dt className="text-slate-500">Yasama organı</dt>
+              <dt className="text-[var(--p-ink-soft)]">Yasama organı</dt>
               <dd>{yonetim?.yasama || '—'}</dd>
-              <dt className="text-slate-500">Merkez bankası</dt>
+              <dt className="text-[var(--p-ink-soft)]">Merkez bankası</dt>
               <dd>{yonetim?.merkezBankasi || '—'}</dd>
-              <dt className="text-slate-500">Kaynak</dt>
+              <dt className="text-[var(--p-ink-soft)]">Kaynak</dt>
               <dd>{yonetim?.kaynak ? kaynakBaglantisi(yonetim.kaynak, 'Wikidata') : '—'}</dd>
             </dl>
-            <p className="text-xs text-slate-500 mt-2">
+            <p className="mt-3 text-2xs text-[var(--p-ink-soft)]">
               Bu alanlar Wikidata üzerinden canlı okunur. Görev değişikliklerinde kaynak bağlantısından doğrulayın.
             </p>
           </section>
 
-          <section className="mb-6 border rounded p-4">
-            <h2 className="text-lg font-semibold mb-3">Ekonomi</h2>
-            {!ekonomi && <p className="text-sm text-slate-500">Ekonomi verisi bulunamadı.</p>}
+          <section className={KART}>
+            <h2 className={BASLIK}>Ekonomi</h2>
+            {!ekonomi && <p className="mt-2 text-sm text-[var(--p-ink-soft)]">Ekonomi verisi bulunamadı.</p>}
             {ekonomi && (
-              <>
-                <dl className="grid grid-cols-2 gap-2 text-sm">
-                  <dt className="text-slate-500">GSYH</dt>
-                  <dd>{ekonomi.gsyh ? `${paraYaz(ekonomi.gsyh.deger)} (${ekonomi.gsyh.yil})` : '—'}</dd>
-                  <dt className="text-slate-500">Enflasyon</dt>
-                  <dd>{ekonomi.enflasyon ? `${ekonomi.enflasyon.deger.toFixed(1)}% (${ekonomi.enflasyon.yil})` : '—'}</dd>
-                  <dt className="text-slate-500">Kaynak</dt><dd>{kaynakBaglantisi(ekonomi.kaynak, 'Dünya Bankası')}</dd>
-                </dl>
-              </>
+              <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+                <dt className="text-[var(--p-ink-soft)]">GSYH</dt>
+                <dd>{ekonomi.gsyh ? `${paraYaz(ekonomi.gsyh.deger)} (${ekonomi.gsyh.yil})` : '—'}</dd>
+                <dt className="text-[var(--p-ink-soft)]">Enflasyon</dt>
+                <dd>{ekonomi.enflasyon ? `${ekonomi.enflasyon.deger.toFixed(1)}% (${ekonomi.enflasyon.yil})` : '—'}</dd>
+                <dt className="text-[var(--p-ink-soft)]">Kaynak</dt>
+                <dd>{kaynakBaglantisi(ekonomi.kaynak, 'Dünya Bankası')}</dd>
+              </dl>
             )}
           </section>
 
-          <section className="mb-6 border rounded p-4">
-            <h2 className="text-lg font-semibold mb-3">Dış politika ve güvenlik</h2>
-            <p className="text-sm mb-2">Arşivde öne çıkan konular:</p>
-            <div className="flex flex-wrap gap-2 mb-3">
+          <section className={KART}>
+            <h2 className={BASLIK}>Dış politika ve güvenlik</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
               {kategoriSayilari.map(([k, s]) => (
-                <span key={k} className="px-2 py-1 text-xs rounded bg-slate-100 dark:bg-slate-800">{k} · {s}</span>
+                <span key={k} className="rounded-full border border-[var(--p-line)] px-2.5 py-1 text-2xs font-semibold">
+                  {k} · {s}
+                </span>
               ))}
-              {kategoriSayilari.length === 0 && <span className="text-sm text-slate-500">Veri yok.</span>}
+              {kategoriSayilari.length === 0 && <span className="text-sm text-[var(--p-ink-soft)]">Veri yok.</span>}
             </div>
-            <p className="text-sm">Savunma ve güvenlik haberi: {guvenlikHaberleri.length}</p>
-            {guvenlikHaberleri.slice(0, 3).map((h) => (
-              <p key={h.id} className="text-sm text-slate-600 mt-1">• {h.baslik}</p>
-            ))}
-          </section>
-
-          <section className="mb-6 border rounded p-4">
-            <h2 className="text-lg font-semibold mb-3">Türkiye ilişkileri</h2>
-            {turkiyeHaberleri.length === 0 ? (
-              <p className="text-sm text-slate-500">Arşivde Türkiye bağlantılı gelişme bulunamadı.</p>
-            ) : (
-              <ul className="space-y-1 text-sm">
-                {turkiyeHaberleri.slice(0, 5).map((h) => (
-                  <li key={h.id}>• {h.baslik}</li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="mb-6 border rounded p-4">
-            <h2 className="text-lg font-semibold mb-3">Öne çıkan aktörler</h2>
-            <div className="flex flex-wrap gap-2">
-              {aktorler.map((a) => (
-                <span key={a} className="px-2 py-1 text-xs rounded bg-slate-100 dark:bg-slate-800">{a}</span>
-              ))}
-              {aktorler.length === 0 && <span className="text-sm text-slate-500">Veri yok.</span>}
-            </div>
-          </section>
-
-          <section className="mb-6 border rounded p-4">
-            <h2 className="text-lg font-semibold mb-3">Stratejik görünüm</h2>
-            {stratejik.length === 0 ? (
-              <p className="text-sm text-slate-500">Veri yok.</p>
-            ) : (
-              <ul className="space-y-2 text-sm">
-                {stratejik.map((h) => (
-                  <li key={h.id}>
-                    <span className="font-semibold">{h.baslik}</span>
-                    <span className="text-xs text-slate-400 ml-2">önem: {h.onem_puani || 0}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="text-xs text-slate-500 mt-2">Bu bölüm arşivdeki en yüksek önem puanlı gelişmelerden üretilir.</p>
-          </section>
-
-          <section>
-            <h2 className="text-lg font-semibold mb-2">Güncel gündem</h2>
-            {haberler.length === 0 && <p className="text-sm">Bu ülke için arşivde henüz gelişme bulunamadı.</p>}
-            <ul className="space-y-3">
-              {haberler.slice(0, 25).map((h) => (
-                <li key={h.id} className="border-b border-slate-200 pb-3">
-                  <div className="text-xs text-slate-400 mb-1">
-                    {h.kategori}
-                    {h.created_at ? ` · ${new Date(h.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
-                  </div>
-                  <div className="font-semibold">{h.baslik}</div>
-                  {h.net_bilgi && <p className="text-sm text-slate-600 mt-1">{h.net_bilgi}</p>}
-                </li>
+            <p className="mt-3 text-sm">Savunma ve güvenlik haberi: {guvenlikHaberleri.length}</p>
+            <ul className="mt-1">
+              {guvenlikHaberleri.slice(0, 3).map((h) => (
+                <HaberSatiri key={h.id} haber={h} />
               ))}
             </ul>
           </section>
-        </>
+
+          <section className={KART}>
+            <h2 className={BASLIK}>Türkiye ilişkileri</h2>
+            {turkiyeHaberleri.length === 0 ? (
+              <p className="mt-2 text-sm text-[var(--p-ink-soft)]">Arşivde Türkiye bağlantılı gelişme bulunamadı.</p>
+            ) : (
+              <ul className="mt-1">
+                {turkiyeHaberleri.slice(0, 5).map((h) => (
+                  <HaberSatiri key={h.id} haber={h} />
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className={KART}>
+            <h2 className={BASLIK}>Öne çıkan aktörler</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {aktorler.map((a) => (
+                <span key={a} className="rounded-full border border-[var(--p-line)] px-2.5 py-1 text-2xs font-semibold">
+                  {a}
+                </span>
+              ))}
+              {aktorler.length === 0 && <span className="text-sm text-[var(--p-ink-soft)]">Veri yok.</span>}
+            </div>
+          </section>
+
+          <section className={KART}>
+            <h2 className={BASLIK}>Stratejik görünüm</h2>
+            {stratejik.length === 0 ? (
+              <p className="mt-2 text-sm text-[var(--p-ink-soft)]">Veri yok.</p>
+            ) : (
+              <ul className="mt-1">
+                {stratejik.map((h) => (
+                  <HaberSatiri key={h.id} haber={h} onem />
+                ))}
+              </ul>
+            )}
+            <p className="mt-3 text-2xs text-[var(--p-ink-soft)]">
+              Bu bölüm arşivdeki en yüksek önem puanlı gelişmelerden üretilir.
+            </p>
+          </section>
+
+          <section className={KART}>
+            <h2 className={BASLIK}>Güncel gündem</h2>
+            {haberler.length === 0 && (
+              <p className="mt-2 text-sm text-[var(--p-ink-soft)]">Bu ülke için arşivde henüz gelişme bulunamadı.</p>
+            )}
+            <ul className="mt-1">
+              {haberler.slice(0, 25).map((h) => (
+                <HaberSatiri key={h.id} haber={h} />
+              ))}
+            </ul>
+          </section>
+        </div>
       )}
-    </main>
+    </AltSayfaKabugu>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import AltSayfaKabugu from '../../components/AltSayfaKabugu';
 import { ULKE_ADLARI } from '../../lib/ulkeVerisi';
 
 export default function UlkeListesiSayfasi() {
@@ -14,35 +15,34 @@ export default function UlkeListesiSayfasi() {
   }, [q]);
 
   return (
-    <main className="min-h-screen p-6 md:p-10 max-w-4xl mx-auto">
-      <Link href="/" className="text-sm text-blue-600 underline">
-        ← Ana sayfa
-      </Link>
-      <h1 className="text-2xl font-bold mt-4 mb-2">Ülke Profilleri</h1>
-      <p className="text-sm text-slate-500 mb-5">
-        Bir ülke seçin. Canlı veri, siyasi yapı ve arşivdeki gelişmeler birlikte açılır.
-      </p>
-
+    <AltSayfaKabugu
+      baslik="Ülke Profilleri"
+      aciklama="Bir ülke seçin. Canlı veri, siyasi yapı ve arşivdeki gelişmeler birlikte açılır."
+    >
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Ülke ara"
-        className="w-full border rounded px-3 py-2 mb-5"
+        className="mb-5 w-full rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] px-3 py-2 text-sm outline-none placeholder:text-[var(--p-ink-soft)]"
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {liste.map((ad) => (
           <Link
             key={ad}
             href={`/ulke/${encodeURIComponent(ad)}`}
-            className="rounded border border-[var(--p-line)] bg-[var(--p-surface)] px-3 py-2 text-sm font-semibold transition hover:bg-slate-500/10"
+            className="rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] px-3 py-2 text-sm font-semibold transition hover:bg-slate-500/10"
           >
             {ad}
           </Link>
         ))}
       </div>
 
-      {liste.length === 0 && <p className="text-sm text-slate-500">Eşleşen ülke bulunamadı.</p>}
-    </main>
+      {liste.length === 0 && <p className="text-sm text-[var(--p-ink-soft)]">Eşleşen ülke bulunamadı.</p>}
+
+      <p className="mt-6 text-2xs text-[var(--p-ink-soft)]">
+        Ülke verisi REST Countries, Dünya Bankası ve Wikidata kaynaklarından okunur.
+      </p>
+    </AltSayfaKabugu>
   );
 }

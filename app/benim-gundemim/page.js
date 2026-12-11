@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
+import AltSayfaKabugu from '../../components/AltSayfaKabugu';
 
 function indirJson(dosyaAdi, veri) {
   const blob = new Blob([JSON.stringify(veri, null, 2)], { type: 'application/json' });
@@ -20,6 +21,23 @@ function oku(anahtar) {
   } catch {
     return [];
   }
+}
+
+function HaberSatiri({ haber, okundu }) {
+  return (
+    <li className="border-b border-[var(--p-line)] last:border-b-0">
+      <Link href={`/haber/${haber.id}`} className="block py-2.5 transition hover:opacity-80">
+        <span className="block text-2xs text-[var(--p-ink-soft)]">
+          {haber.kategori}
+          {okundu ? ' · okundu' : ''}
+        </span>
+        <span className="mt-0.5 block text-sm font-semibold leading-snug">{haber.baslik}</span>
+        {haber.net_bilgi && (
+          <span className="mt-1 block text-sm leading-relaxed text-[var(--p-ink-soft)]">{haber.net_bilgi}</span>
+        )}
+      </Link>
+    </li>
+  );
 }
 
 export default function BenimGundemimSayfasi() {
@@ -90,63 +108,55 @@ export default function BenimGundemimSayfasi() {
   }
 
   return (
-    <main className="min-h-screen p-6 md:p-10 max-w-4xl mx-auto">
-      <Link href="/" className="text-sm text-blue-600 underline">← Ana sayfa</Link>
-      <h1 className="text-2xl font-bold mt-4 mb-2">Benim Gündemim</h1>
-      <p className="text-sm text-slate-500 mb-6">
-        Takip ettiğiniz konulara ve aktörlere göre kişiselleştirilmiş gelişmeler.
-      </p>
+    <AltSayfaKabugu
+      baslik="Benim Gündemim"
+      aciklama="Takip ettiğiniz konulara ve aktörlere göre kişiselleştirilmiş gelişmeler. Başlığa dokununca haber açılır."
+    >
+      <button
+        type="button"
+        onClick={notlariDisaAktar}
+        disabled={disaAktariliyor}
+        className="rounded-xl border border-[var(--p-line)] px-3 py-1.5 text-xs font-semibold transition hover:bg-slate-500/10 disabled:opacity-50"
+      >
+        {disaAktariliyor ? 'Dışa aktarılıyor…' : 'Kişisel notları dışa aktar (JSON)'}
+      </button>
 
-      <div className="mb-6">
-        <button
-          type="button"
-          onClick={notlariDisaAktar}
-          disabled={disaAktariliyor}
-          className="px-4 py-2 rounded bg-slate-900 text-white text-sm disabled:opacity-50"
-        >
-          {disaAktariliyor ? 'Dışa aktarılıyor...' : 'Kişisel notları dışa aktar (JSON)'}
-        </button>
-      </div>
-
-      {yukleniyor && <p>Yükleniyor...</p>}
+      {yukleniyor && <p className="mt-4 text-sm text-[var(--p-ink-soft)]">Yükleniyor…</p>}
 
       {!yukleniyor && !ilgiVar && (
-        <p>Henüz ilgi alanı seçmediniz. Ana sayfadaki onboarding veya profil ekranından konu ve aktör seçin.</p>
+        <p className="mt-4 text-sm text-[var(--p-ink-soft)]">
+          Henüz ilgi alanı seçmediniz. Ana sayfadaki onboarding veya profil ekranından konu ve aktör seçin.
+        </p>
       )}
 
       {!yukleniyor && ilgiVar && (
-        <>
-          <section className="mb-8">
-            <h2 className="text-lg font-semibold mb-3">İlgi alanlarıma göre</h2>
-            {kisisel.length === 0 && <p>Bu ilgi alanlarına uygun yeni gelişme bulunamadı.</p>}
-            <ul className="space-y-3">
+        <div className="mt-5 space-y-6">
+          <section className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4">
+            <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
+              İlgi alanlarıma göre
+            </h2>
+            {kisisel.length === 0 && (
+              <p className="mt-2 text-sm text-[var(--p-ink-soft)]">Bu ilgi alanlarına uygun yeni gelişme bulunamadı.</p>
+            )}
+            <ul className="mt-1">
               {kisisel.slice(0, 20).map((h) => (
-                <li key={h.id} className="border-b border-slate-200 pb-3">
-                  <div className="text-xs text-slate-400 mb-1">
-                    {h.kategori}
-                    {okunanlar.has(String(h.id)) ? ' · okundu' : ''}
-                  </div>
-                  <div className="font-semibold">{h.baslik}</div>
-                  {h.net_bilgi && <p className="text-sm text-slate-600 mt-1">{h.net_bilgi}</p>}
-                </li>
+                <HaberSatiri key={h.id} haber={h} okundu={okunanlar.has(String(h.id))} />
               ))}
             </ul>
           </section>
 
-          <section>
-            <h2 className="text-lg font-semibold mb-3">Genel gündemde kaçırmamam gerekenler</h2>
-            <ul className="space-y-3">
+          <section className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4">
+            <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
+              Genel gündemde kaçırmamam gerekenler
+            </h2>
+            <ul className="mt-1">
               {genel.map((h) => (
-                <li key={h.id} className="border-b border-slate-200 pb-3">
-                  <div className="text-xs text-slate-400 mb-1">{h.kategori}</div>
-                  <div className="font-semibold">{h.baslik}</div>
-                  {h.net_bilgi && <p className="text-sm text-slate-600 mt-1">{h.net_bilgi}</p>}
-                </li>
+                <HaberSatiri key={h.id} haber={h} />
               ))}
             </ul>
           </section>
-        </>
+        </div>
       )}
-    </main>
+    </AltSayfaKabugu>
   );
 }

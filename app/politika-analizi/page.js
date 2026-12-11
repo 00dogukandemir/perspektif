@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
+import AltSayfaKabugu from '../../components/AltSayfaKabugu';
 
 const BOLUMLER = [
   ['sorun_tanimi', 'Sorunun tanımı'],
@@ -16,17 +17,20 @@ const BOLUMLER = [
   ['kaynaklar', 'Kaynaklar'],
 ];
 
+const KART = 'rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4';
+const BASLIK = 'text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]';
+
 function degerYaz(deger) {
   if (Array.isArray(deger)) {
     if (deger.length === 0) return null;
     return (
-      <ul className="list-disc ml-5 text-sm">
+      <ul className="ml-4 list-disc text-sm leading-relaxed">
         {deger.map((x, i) => <li key={i}>{String(x)}</li>)}
       </ul>
     );
   }
-  if (!deger) return <p className="text-sm text-slate-500">Belirtilmemiş.</p>;
-  return <p className="text-sm">{String(deger)}</p>;
+  if (!deger) return <p className="text-sm text-[var(--p-ink-soft)]">Belirtilmemiş.</p>;
+  return <p className="text-sm leading-relaxed">{String(deger)}</p>;
 }
 
 export default function PolitikaAnaliziSayfasi() {
@@ -36,19 +40,42 @@ export default function PolitikaAnaliziSayfasi() {
   const [yukleniyor, setYukleniyor] = useState(true);
   const [analizYukleniyor, setAnalizYukleniyor] = useState(false);
   const [hata, setHata] = useState('');
+  const [girisGerekli, setGirisGerekli] = useState(false);
 
+  // Haber sayfasındaki bağlantı bu sayfayı ?haber=<id> ile açar.
+  // Gelen haber listede yoksa tek başına okunur ve seçili gelir.
   useEffect(() => {
     let aktif = true;
     async function yukle() {
       setYukleniyor(true);
-      const { data } = await supabase
-        .from('haberler')
-        .select('id, kategori, baslik, net_bilgi, kilit_aktorler, onem_puani, created_at')
-        .in('kategori', ['Siyaset', 'Diplomasi'])
-        .order('created_at', { ascending: false })
-        .limit(60);
+      const gelenId = typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('haber')
+        : '';
+
+      const [{ data: sonHaberler }, gelen] = await Promise.all([
+        supabase
+          .from('haberler')
+          .select('id, kategori, baslik, net_bilgi, kilit_aktorler, onem_puani, created_at')
+          .in('kategori', ['Siyaset', 'Diplomasi'])
+          .order('created_at', { ascending: false })
+          .limit(60),
+        gelenId
+          ? supabase
+              .from('haberler')
+              .select('id, kategori, baslik, net_bilgi, kilit_aktorler, onem_puani, created_at')
+              .eq('id', gelenId)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
+
       if (!aktif) return;
-      setHaberler(data || []);
+      const liste = sonHaberler || [];
+      const gelenHaber = gelen?.data || null;
+      if (gelenHaber && !liste.some((h) => h.id === gelenHaber.id)) {
+        liste.unshift(gelenHaber);
+      }
+      setHaberler(liste);
+      if (gelenHaber) setSecilen(gelenHaber);
       setYukleniyor(false);
     }
     yukle();
@@ -61,6 +88,7 @@ export default function PolitikaAnaliziSayfasi() {
     if (!secilen) return;
     setAnalizYukleniyor(true);
     setHata('');
+    setGirisGerekli(false);
     setAnaliz(null);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -70,85 +98,123 @@ export default function PolitikaAnaliziSayfasi() {
         headers: { 'Content-Type': 'application/json', ...yetki },
         body: JSON.stringify({ haberId: secilen.id }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Analiz yapılamadı.');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 401) {
+          setGirisGerekli(true);
+          throw new Error('Politika analizi için giriş yapmalısınız.');
+        }
+        throw new Error(data.error || 'Analiz yapılamadı.');
+      }
       setAnaliz(data.analiz);
     } catch (err) {
-      setHata(err.message);
+      setHata(
+        err.message === 'Failed to fetch'
+          ? 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.'
+          : err.message
+      );
     }
     setAnalizYukleniyor(false);
   }
 
   return (
-    <main className="min-h-screen p-6 md:p-10 max-w-5xl mx-auto">
-      <Link href="/" className="text-sm text-blue-600 underline">← Ana sayfa</Link>
-      <h1 className="text-2xl font-bold mt-4 mb-2">Politika ve Karar Analizi</h1>
-      <p className="text-sm text-slate-500 mb-6">
-        Bir karar haberi seçin; sorun tanımı, hukuki dayanak, alternatifler, uygulama ve sonuçlar birlikte analiz edilir.
-      </p>
-
-      {yukleniyor && <p>Yükleniyor...</p>}
-      {hata && <p className="text-rose-600 mb-4">{hata}</p>}
+    <AltSayfaKabugu
+      baslik="Politika ve Karar Analizi"
+      aciklama="Bir karar haberi seçin; sorun tanımı, hukuki dayanak, alternatifler, uygulama ve sonuçlar birlikte analiz edilir."
+      genis
+    >
+      {yukleniyor && <p className="text-sm text-[var(--p-ink-soft)]">Yükleniyor…</p>}
 
       {!yukleniyor && (
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid gap-5 md:grid-cols-2">
           <section>
-            <h2 className="text-lg font-semibold mb-3">Analiz edilecek karar</h2>
-            {haberler.length === 0 && <p className="text-sm text-slate-500">Haber bulunamadı.</p>}
-            <ul className="space-y-2 max-h-[600px] overflow-y-auto pr-2">
+            <h2 className={BASLIK}>Analiz edilecek karar</h2>
+            {haberler.length === 0 && (
+              <p className="mt-2 text-sm text-[var(--p-ink-soft)]">Haber bulunamadı.</p>
+            )}
+            <ul className="mt-2 max-h-[600px] space-y-2 overflow-y-auto pr-1">
               {haberler.map((h) => (
                 <li key={h.id}>
                   <button
                     type="button"
-                    onClick={() => { setSecilen(h); setAnaliz(null); }}
-                    className={`w-full text-left border rounded p-2 ${secilen?.id === h.id ? 'border-blue-500 bg-blue-50' : 'border-slate-200'}`}
+                    onClick={() => { setSecilen(h); setAnaliz(null); setHata(''); setGirisGerekli(false); }}
+                    className={`w-full rounded-xl border p-2.5 text-left transition ${
+                      secilen?.id === h.id
+                        ? 'border-amber-400/70 bg-amber-400/10'
+                        : 'border-[var(--p-line)] bg-[var(--p-surface)] hover:bg-slate-500/10'
+                    }`}
                   >
-                    <div className="font-semibold text-sm">{h.baslik}</div>
-                    <div className="text-xs text-slate-400">
+                    <span className="block text-sm font-semibold leading-snug">{h.baslik}</span>
+                    <span className="mt-0.5 block text-2xs text-[var(--p-ink-soft)]">
                       {h.kategori}
                       {h.created_at ? ` · ${new Date(h.created_at).toLocaleDateString('tr-TR')}` : ''}
-                    </div>
+                    </span>
                   </button>
                 </li>
               ))}
             </ul>
+            {secilen && (
+              <Link
+                href={`/haber/${secilen.id}`}
+                className="mt-2 inline-block text-2xs font-semibold underline underline-offset-4"
+              >
+                Seçili haberi aç
+              </Link>
+            )}
             <button
               type="button"
               onClick={analizEt}
               disabled={!secilen || analizYukleniyor}
-              className="mt-4 px-4 py-2 rounded bg-slate-900 text-white disabled:opacity-50"
+              className="mt-3 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-700 disabled:opacity-50"
             >
-              {analizYukleniyor ? 'Analiz ediliyor...' : 'Karar analizini üret'}
+              {analizYukleniyor ? 'Analiz ediliyor…' : 'Karar analizini üret'}
             </button>
+
+            {hata && (
+              <p className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs">
+                {hata}
+                {girisGerekli && (
+                  <>
+                    {' '}
+                    <Link href="/" className="font-bold underline underline-offset-4">
+                      Giriş yapmak için bültene dön
+                    </Link>
+                  </>
+                )}
+              </p>
+            )}
           </section>
 
-          <section>
-            <h2 className="text-lg font-semibold mb-3">Karar analizi</h2>
+          <section className={KART}>
+            <h2 className={BASLIK}>Karar analizi</h2>
             {!analiz && !analizYukleniyor && (
-              <p className="text-sm text-slate-500">Bir haber seçin ve analizi çalıştırın.</p>
+              <p className="mt-2 text-sm text-[var(--p-ink-soft)]">
+                Bir haber seçin ve analizi çalıştırın. Aynı haber ikinci kez istendiğinde sonuç önbellekten gelir.
+              </p>
             )}
+            {analizYukleniyor && <p className="mt-2 text-sm text-[var(--p-ink-soft)]">Analiz ediliyor…</p>}
             {analiz && (
-              <div className="space-y-4">
+              <div className="mt-3 space-y-4">
                 {secilen && (
-                  <div className="text-xs text-slate-500">
-                    Analiz edilen: {secilen.baslik}
-                  </div>
+                  <p className="text-2xs text-[var(--p-ink-soft)]">Analiz edilen: {secilen.baslik}</p>
                 )}
                 {BOLUMLER.map(([anahtar, etiket]) => (
                   <div key={anahtar}>
-                    <h3 className="font-semibold text-sm mb-1">{etiket}</h3>
+                    <h3 className="mb-1 text-xs font-bold">{etiket}</h3>
                     {degerYaz(analiz[anahtar])}
                   </div>
                 ))}
                 <div>
-                  <h3 className="font-semibold text-sm mb-1">Güven</h3>
-                  <p className="text-sm">{analiz.guven || 'belirtilmemiş'} — {analiz.gerekce || ''}</p>
+                  <h3 className="mb-1 text-xs font-bold">Güven</h3>
+                  <p className="text-sm">
+                    {analiz.guven || 'belirtilmemiş'} — {analiz.gerekce || ''}
+                  </p>
                 </div>
               </div>
             )}
           </section>
         </div>
       )}
-        </main>
+    </AltSayfaKabugu>
   );
 }

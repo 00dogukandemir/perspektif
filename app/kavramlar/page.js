@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
+import AltSayfaKabugu from '../../components/AltSayfaKabugu';
 import { KAVRAM_SOZLUGU } from '../../lib/kavramSozlugu';
 
 const terimler = Object.keys(KAVRAM_SOZLUGU);
@@ -61,27 +62,31 @@ export default function KavramlarSayfasi() {
   }, [secili, haberler]);
 
   return (
-    <main className="min-h-screen p-6 md:p-10 max-w-5xl mx-auto">
-      <Link href="/" className="text-sm text-blue-600 underline">← Ana sayfa</Link>
-      <h1 className="text-2xl font-bold mt-4 mb-2">Kavram Öğrenme Sistemi</h1>
-      <p className="text-sm text-slate-500 mb-6">Analiz kavramlarının açıklamaları ve ilgili haberler.</p>
-
+    <AltSayfaKabugu
+      baslik="Kavram Sözlüğü"
+      aciklama="Analiz kavramlarının açıklamaları ve ilgili haberler. Bir terim seçin; haber başlıkları açılır."
+      genis
+    >
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Kavram ara"
-        className="w-full border rounded px-3 py-2 mb-4"
+        className="mb-4 w-full rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] px-3 py-2 text-sm outline-none placeholder:text-[var(--p-ink-soft)]"
       />
 
-      <div className="grid md:grid-cols-3 gap-4">
-        <div className="md:col-span-1 border rounded p-3 max-h-[70vh] overflow-auto">
-          <ul className="space-y-1">
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="max-h-[70vh] overflow-auto rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-2 md:col-span-1">
+          <ul className="space-y-0.5">
             {filtreli.map((t) => (
               <li key={t}>
                 <button
                   type="button"
                   onClick={() => setSecili(t)}
-                  className={`w-full text-left px-2 py-1 rounded text-sm ${secili === t ? 'bg-slate-900 text-white' : 'hover:bg-slate-100'}`}
+                  className={`w-full rounded-xl px-2.5 py-1.5 text-left text-sm font-medium transition ${
+                    secili === t
+                      ? 'bg-[var(--p-secili-bg)] text-[var(--p-secili-ink)]'
+                      : 'hover:bg-slate-500/10'
+                  }`}
                 >
                   {t}
                 </button>
@@ -90,31 +95,33 @@ export default function KavramlarSayfasi() {
           </ul>
         </div>
 
-        <div className="md:col-span-2 border rounded p-4">
-          {!secili && <p>Bir kavram seçin.</p>}
+        <div className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4 md:col-span-2">
+          {!secili && <p className="text-sm text-[var(--p-ink-soft)]">Soldan bir kavram seçin.</p>}
           {secili && (
             <>
-              <h2 className="text-xl font-semibold mb-2">{secili}</h2>
-              <p className="text-sm text-slate-600 mb-4">{KAVRAM_SOZLUGU[secili]}</p>
-              <h3 className="font-semibold mb-2">İlgili haberler</h3>
-              {yukleniyor && <p>Yükleniyor...</p>}
-              {!yukleniyor && ilgiliHaberler.length === 0 && <p>İlgili haber bulunamadı.</p>}
-              {!yukleniyor && ilgiliHaberler.length > 0 && (
-                <ul className="space-y-2">
-                  {ilgiliHaberler.map((h) => (
-                    <li key={h.id} className="text-sm border-b border-slate-200 pb-2">
-                      <Link href={`/haber/${h.id}`} className="font-medium hover:underline">
-                        {h.baslik}
-                      </Link>
-                      <div className="text-xs text-slate-400">{h.kategori}</div>
-                    </li>
-                  ))}
-                </ul>
+              <h2 className="text-xl font-bold">{secili}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--p-ink-soft)]">{KAVRAM_SOZLUGU[secili]}</p>
+              <h3 className="mt-5 text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
+                İlgili haberler
+              </h3>
+              {yukleniyor && <p className="mt-2 text-sm text-[var(--p-ink-soft)]">Yükleniyor…</p>}
+              {!yukleniyor && ilgiliHaberler.length === 0 && (
+                <p className="mt-2 text-sm text-[var(--p-ink-soft)]">İlgili haber bulunamadı.</p>
               )}
+              <ul className="mt-1">
+                {ilgiliHaberler.map((h) => (
+                  <li key={h.id} className="border-b border-[var(--p-line)] last:border-b-0">
+                    <Link href={`/haber/${h.id}`} className="block py-2 transition hover:opacity-80">
+                      <span className="block text-sm font-semibold leading-snug">{h.baslik}</span>
+                      <span className="mt-0.5 block text-2xs text-[var(--p-ink-soft)]">{h.kategori || 'Arşiv'}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </>
           )}
         </div>
       </div>
-    </main>
+    </AltSayfaKabugu>
   );
 }

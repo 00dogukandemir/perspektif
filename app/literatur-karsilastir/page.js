@@ -3,51 +3,65 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
+import AltSayfaKabugu from '../../components/AltSayfaKabugu';
 
-const ALANLAR = 'title,abstract,authors,year,citationCount,url,openAccessPdf';
+const KART = 'rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4';
+const BASLIK = 'text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]';
 
+// Arama sunucu üzerinden yapılır; dış servis CORS hatası veremez.
 async function makaleAra(sorgu) {
-  const url = `https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(sorgu)}&limit=5&fields=${ALANLAR}`;
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
-  if (!res.ok) throw new Error(`Arama başarısız: HTTP ${res.status}`);
-  const data = await res.json();
-  return (Array.isArray(data?.data) ? data.data : []).map((m) => ({
-    id: m.paperId || m.url || m.title,
-    title: m.title || '',
-    abstract: m.abstract || '',
-    authors: Array.isArray(m.authors) ? m.authors.map((a) => a.name).filter(Boolean) : [],
-    year: m.year || null,
-    citationCount: m.citationCount || 0,
-    url: m.url || '',
-    pdf: m.openAccessPdf?.url || null,
-  }));
+  const res = await fetch(`/api/makale-ara?q=${encodeURIComponent(sorgu)}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error || 'Arama yapılamadı.');
+  return Array.isArray(data?.makaleler) ? data.makaleler : [];
 }
 
-function MakaleListesi({ baslik, sonuclar, secilen, setSecilen }) {
+function MakaleListesi({ baslik, sonuclar, secilen, setSecilen, aramaYapildi }) {
   return (
-    <section className="border rounded p-4">
-      <h2 className="text-lg font-semibold mb-2">{baslik}</h2>
-      {sonuclar.length === 0 && <p className="text-sm text-slate-500">Arama sonucu yok.</p>}
-      <ul className="space-y-2">
+    <section className={KART}>
+      <h2 className={BASLIK}>{baslik}</h2>
+      {!aramaYapildi && <p className="mt-2 text-sm text-[var(--p-ink-soft)]">Arama yapın.</p>}
+      {aramaYapildi && sonuclar.length === 0 && (
+        <p className="mt-2 text-sm text-[var(--p-ink-soft)]">Arama sonucu yok.</p>
+      )}
+      <ul className="mt-2 space-y-1.5">
         {sonuclar.map((m) => (
-          <li key={m.id} className={`border rounded p-2 ${secilen?.id === m.id ? 'border-blue-500 bg-blue-50' : 'border-slate-200'}`}>
-            <button type="button" onClick={() => setSecilen(m)} className="text-left w-full">
-              <div className="font-semibold text-sm">{m.title}</div>
-              <div className="text-xs text-slate-500">
+          <li key={m.id}>
+            <button
+              type="button"
+              onClick={() => setSecilen(m)}
+              className={`w-full rounded-xl border p-2.5 text-left transition ${
+                secilen?.id === m.id
+                  ? 'border-amber-400/70 bg-amber-400/10'
+                  : 'border-[var(--p-line)] hover:bg-slate-500/10'
+              }`}
+            >
+              <span className="block text-sm font-semibold leading-snug">{m.title}</span>
+              <span className="mt-0.5 block text-2xs text-[var(--p-ink-soft)]">
                 {m.year || 'Yıl yok'} · {m.citationCount} atıf
                 {m.authors.length > 0 ? ` · ${m.authors.slice(0, 3).join(', ')}` : ''}
-              </div>
+              </span>
             </button>
           </li>
         ))}
       </ul>
       {secilen && (
-        <div className="mt-3 text-xs text-slate-600">
+        <div className="mt-3 rounded-xl border border-[var(--p-line)] bg-[var(--p-surface-2)] p-2.5 text-xs">
           <div className="font-bold">Seçilen: {secilen.title}</div>
-          {secilen.abstract && <p className="mt-1">{secilen.abstract.slice(0, 300)}...</p>}
-          <div className="flex gap-3 mt-2">
-            {secilen.url && <a href={secilen.url} target="_blank" rel="noreferrer" className="text-blue-600 underline">Sayfa</a>}
-            {secilen.pdf && <a href={secilen.pdf} target="_blank" rel="noreferrer" className="text-blue-600 underline">PDF</a>}
+          {secilen.abstract && (
+            <p className="mt-1 leading-relaxed text-[var(--p-ink-soft)]">{secilen.abstract.slice(0, 300)}…</p>
+          )}
+          <div className="mt-2 flex gap-3 font-semibold">
+            {secilen.url && (
+              <a href={secilen.url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                Sayfa
+              </a>
+            )}
+            {secilen.pdf && (
+              <a href={secilen.pdf} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                PDF
+              </a>
+            )}
           </div>
         </div>
       )}
@@ -60,12 +74,15 @@ export default function LiteraturKarsilastirmaSayfasi() {
   const [sorguB, setSorguB] = useState('');
   const [sonuclarA, setSonuclarA] = useState([]);
   const [sonuclarB, setSonuclarB] = useState([]);
+  const [aramaA, setAramaA] = useState(false);
+  const [aramaB, setAramaB] = useState(false);
   const [secilenA, setSecilenA] = useState(null);
   const [secilenB, setSecilenB] = useState(null);
-  const [yukleniyor, setYukleniyor] = useState(false);
+  const [yukleniyor, setYukleniyor] = useState('');
   const [analizYukleniyor, setAnalizYukleniyor] = useState(false);
   const [analiz, setAnaliz] = useState(null);
   const [hata, setHata] = useState('');
+  const [girisGerekli, setGirisGerekli] = useState(false);
 
   async function ara(hedef) {
     const sorgu = hedef === 'a' ? sorguA : sorguB;
@@ -73,21 +90,23 @@ export default function LiteraturKarsilastirmaSayfasi() {
       setHata('Arama metni girin.');
       return;
     }
-    setYukleniyor(true);
+    setYukleniyor(hedef);
     setHata('');
     try {
       const sonuclar = await makaleAra(sorgu.trim());
       if (hedef === 'a') {
         setSonuclarA(sonuclar);
         setSecilenA(null);
+        setAramaA(true);
       } else {
         setSonuclarB(sonuclar);
         setSecilenB(null);
+        setAramaB(true);
       }
     } catch (err) {
       setHata(err.message || 'Arama yapılamadı.');
     }
-    setYukleniyor(false);
+    setYukleniyor('');
   }
 
   async function karsilastir() {
@@ -97,6 +116,7 @@ export default function LiteraturKarsilastirmaSayfasi() {
     }
     setAnalizYukleniyor(true);
     setHata('');
+    setGirisGerekli(false);
     setAnaliz(null);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -106,11 +126,21 @@ export default function LiteraturKarsilastirmaSayfasi() {
         headers: { 'Content-Type': 'application/json', ...yetki },
         body: JSON.stringify({ a: secilenA, b: secilenB }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Analiz yapılamadı.');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 401) {
+          setGirisGerekli(true);
+          throw new Error('Karşılaştırma için giriş yapmalısınız.');
+        }
+        throw new Error(data.error || 'Analiz yapılamadı.');
+      }
       setAnaliz(data.analiz);
     } catch (err) {
-      setHata(err.message);
+      setHata(
+        err.message === 'Failed to fetch'
+          ? 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.'
+          : err.message
+      );
     }
     setAnalizYukleniyor(false);
   }
@@ -124,62 +154,102 @@ export default function LiteraturKarsilastirmaSayfasi() {
     ['gorus_ayriliklari', 'Görüş ayrılıkları'],
   ];
 
-  return (
-    <main className="min-h-screen p-6 md:p-10 max-w-5xl mx-auto">
-      <Link href="/" className="text-sm text-blue-600 underline">← Ana sayfa</Link>
-      <h1 className="text-2xl font-bold mt-4 mb-2">Literatür Karşılaştırması</h1>
-      <p className="text-sm text-slate-500 mb-6">Önce doğru makaleleri seçin, sonra yapay zekâ analizini çalıştırın.</p>
+  const girisAlani = (hedef, sorgu, setSorgu) => (
+    <div className="flex gap-2">
+      <input
+        value={sorgu}
+        onChange={(e) => setSorgu(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter') ara(hedef); }}
+        placeholder={hedef === 'a' ? 'Makale A ara' : 'Makale B ara'}
+        className="flex-1 rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] px-3 py-2 text-sm outline-none placeholder:text-[var(--p-ink-soft)]"
+      />
+      <button
+        type="button"
+        onClick={() => ara(hedef)}
+        disabled={Boolean(yukleniyor)}
+        className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-700 disabled:opacity-50"
+      >
+        {yukleniyor === hedef ? 'Aranıyor…' : 'Ara'}
+      </button>
+    </div>
+  );
 
-      <div className="grid md:grid-cols-2 gap-3 mb-4">
-        <div className="flex gap-2">
-          <input value={sorguA} onChange={(e) => setSorguA(e.target.value)} placeholder="Makale A ara" className="border rounded px-3 py-2 flex-1" />
-          <button type="button" onClick={() => ara('a')} disabled={yukleniyor} className="px-3 py-2 rounded bg-slate-900 text-white disabled:opacity-50">Ara</button>
-        </div>
-        <div className="flex gap-2">
-          <input value={sorguB} onChange={(e) => setSorguB(e.target.value)} placeholder="Makale B ara" className="border rounded px-3 py-2 flex-1" />
-          <button type="button" onClick={() => ara('b')} disabled={yukleniyor} className="px-3 py-2 rounded bg-slate-900 text-white disabled:opacity-50">Ara</button>
-        </div>
+  return (
+    <AltSayfaKabugu
+      baslik="Literatür Karşılaştırması"
+      aciklama="İki akademik makaleyi arayın, seçin ve yapay zekâ ile karşılaştırın."
+      genis
+    >
+      <div className="mb-3 grid gap-2 md:grid-cols-2">
+        {girisAlani('a', sorguA, setSorguA)}
+        {girisAlani('b', sorguB, setSorguB)}
       </div>
 
-      {hata && <p className="text-rose-600 mb-4">{hata}</p>}
+      {hata && (
+        <p className="mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs">
+          {hata}
+          {girisGerekli && (
+            <>
+              {' '}
+              <Link href="/" className="font-bold underline underline-offset-4">
+                Giriş yapmak için bültene dön
+              </Link>
+            </>
+          )}
+        </p>
+      )}
 
-      <div className="grid md:grid-cols-2 gap-6 mb-6">
-        <MakaleListesi baslik="Makale A sonuçları" sonuclar={sonuclarA} secilen={secilenA} setSecilen={setSecilenA} />
-        <MakaleListesi baslik="Makale B sonuçları" sonuclar={sonuclarB} secilen={secilenB} setSecilen={setSecilenB} />
+      <div className="mb-4 grid gap-4 md:grid-cols-2">
+        <MakaleListesi
+          baslik="Makale A sonuçları"
+          sonuclar={sonuclarA}
+          secilen={secilenA}
+          setSecilen={setSecilenA}
+          aramaYapildi={aramaA}
+        />
+        <MakaleListesi
+          baslik="Makale B sonuçları"
+          sonuclar={sonuclarB}
+          secilen={secilenB}
+          setSecilen={setSecilenB}
+          aramaYapildi={aramaB}
+        />
       </div>
 
       <button
         type="button"
         onClick={karsilastir}
         disabled={analizYukleniyor || !secilenA || !secilenB}
-        className="px-4 py-2 rounded bg-slate-900 text-white disabled:opacity-50 mb-6"
+        className="mb-5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-700 disabled:opacity-50"
       >
-        {analizYukleniyor ? 'Analiz ediliyor...' : 'Yapay zekâ ile karşılaştır'}
+        {analizYukleniyor ? 'Analiz ediliyor…' : 'Yapay zekâ ile karşılaştır'}
       </button>
 
       {analiz && (
-        <section className="border rounded p-4 space-y-4">
-          <h2 className="text-lg font-semibold">Karşılaştırma analizi</h2>
-          {bolumler.map(([anahtar, etiket]) => {
-            const liste = Array.isArray(analiz[anahtar]) ? analiz[anahtar] : [];
-            if (liste.length === 0) return null;
-            return (
-              <div key={anahtar}>
-                <h3 className="font-semibold text-sm">{etiket}</h3>
-                <ul className="list-disc ml-5 text-sm">
-                  {liste.map((x, i) => <li key={i}>{x}</li>)}
-                </ul>
+        <section className={KART}>
+          <h2 className={BASLIK}>Karşılaştırma analizi</h2>
+          <div className="mt-3 space-y-4">
+            {bolumler.map(([anahtar, etiket]) => {
+              const liste = Array.isArray(analiz[anahtar]) ? analiz[anahtar] : [];
+              if (liste.length === 0) return null;
+              return (
+                <div key={anahtar}>
+                  <h3 className="mb-1 text-xs font-bold">{etiket}</h3>
+                  <ul className="ml-4 list-disc text-sm leading-relaxed">
+                    {liste.map((x, i) => <li key={i}>{x}</li>)}
+                  </ul>
+                </div>
+              );
+            })}
+            {analiz.sentez && (
+              <div>
+                <h3 className="mb-1 text-xs font-bold">Sentez</h3>
+                <p className="text-sm leading-relaxed">{analiz.sentez}</p>
               </div>
-            );
-          })}
-          {analiz.sentez && (
-            <div>
-              <h3 className="font-semibold text-sm">Sentez</h3>
-              <p className="text-sm">{analiz.sentez}</p>
-            </div>
-          )}
+            )}
+          </div>
         </section>
       )}
-    </main>
+    </AltSayfaKabugu>
   );
 }

@@ -308,13 +308,21 @@ export default async function HaberSayfasi({ params }) {
           </section>
         )}
 
-        {(ulkeler.length > 0 || kavramlar.length > 0 || karsilastirilacak) && (
-          <section className="mt-8 space-y-3 rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4">
-            <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
-              İlgili Bağlantılar
-            </h2>
+        <section className="mt-8 space-y-3 rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4">
+          <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
+            İlgili Bağlantılar
+          </h2>
 
-            {ulkeler.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/karsilastir-haber?a=${encodeURIComponent(haber.id)}`}
+              className="rounded-full border border-[var(--p-line)] px-2.5 py-1 text-xs font-semibold transition hover:bg-slate-500/10"
+            >
+              Karşılaştırılacak makale seç
+            </Link>
+          </div>
+
+          {ulkeler.length > 0 && (
               <div>
                 <span className="block text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">
                   Ülke profilleri
@@ -352,21 +360,32 @@ export default async function HaberSayfasi({ params }) {
               </div>
             )}
 
+            <div>
+              <span className="block text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">
+                Politika analizi
+              </span>
+              <Link
+                href={`/politika-analizi?haber=${encodeURIComponent(haber.id)}`}
+                className="mt-1.5 inline-flex text-xs font-semibold underline underline-offset-4"
+              >
+                Bu haberin karar analizini aç
+              </Link>
+            </div>
+
             {karsilastirilacak && (
               <div>
                 <span className="block text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">
-                  Benzer haber
+                  Makale karşılaştırması
                 </span>
                 <Link
-                  href={`/karsilastir-haber/${haber.id}/${karsilastirilacak.id}`}
+                  href={`/karsilastir-haber?a=${encodeURIComponent(haber.id)}&b=${encodeURIComponent(karsilastirilacak.id)}`}
                   className="mt-1.5 inline-flex text-xs font-semibold underline underline-offset-4"
                 >
                   “{karsilastirilacak.baslik}” ile karşılaştır
                 </Link>
               </div>
             )}
-          </section>
-        )}
+        </section>
 
         {haber.kaynak_url && (
           <div className="mt-8 border-t border-[var(--p-line)] pt-4">

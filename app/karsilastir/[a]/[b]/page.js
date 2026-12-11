@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '../../../../lib/supabase';
+import AltSayfaKabugu from '../../../../components/AltSayfaKabugu';
 import {
   ulkeGenelVerisi,
   ulkeEkonomiVerisi,
@@ -12,6 +13,9 @@ import {
   sayiYaz,
   paraYaz,
 } from '../../../../lib/ulkeVerisi';
+
+const KART = 'rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4';
+const BASLIK = 'text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]';
 
 function haberleriFiltrele(data, ad) {
   const aranan = ad.toLocaleLowerCase('tr-TR');
@@ -34,11 +38,26 @@ function yuzde(v) {
 
 function satir(etiket, aDeger, bDeger) {
   return (
-    <tr className="border-b border-slate-200">
-      <th className="text-left py-2 pr-3 font-medium text-slate-500 align-top">{etiket}</th>
+    <tr className="border-b border-[var(--p-line)] last:border-b-0">
+      <th className="py-2 pr-3 text-left align-top font-medium text-[var(--p-ink-soft)]">{etiket}</th>
       <td className="py-2 pr-3 align-top">{aDeger}</td>
       <td className="py-2 align-top">{bDeger}</td>
     </tr>
+  );
+}
+
+// Arşivdeki başlıklar tıklanabilir; haber eksik sayfaya gidilmez.
+function HaberSatiri({ haber }) {
+  return (
+    <li className="border-b border-[var(--p-line)] last:border-b-0">
+      <Link href={`/haber/${haber.id}`} className="block py-2 transition hover:opacity-80">
+        <span className="block text-sm font-semibold leading-snug">{haber.baslik}</span>
+        <span className="mt-0.5 block text-2xs text-[var(--p-ink-soft)]">
+          {haber.kategori || 'Arşiv'}
+          {haber.created_at ? ` · ${new Date(haber.created_at).toLocaleDateString('tr-TR')}` : ''}
+        </span>
+      </Link>
+    </li>
   );
 }
 
@@ -70,28 +89,26 @@ export default function UlkeKarsilastirmaSayfasi() {
       if (!aktif) return;
       setTumHaberler(data || []);
 
-      try {
-        const [gA, gB] = await Promise.all([ulkeGenelVerisi(a), ulkeGenelVerisi(b)]);
-        if (!aktif) return;
-        setGenelA(gA);
-        setGenelB(gB);
+      const [gA, gB] = await Promise.allSettled([ulkeGenelVerisi(a), ulkeGenelVerisi(b)]);
+      if (!aktif) return;
+      const veriA = gA.status === 'fulfilled' ? gA.value : null;
+      const veriB = gB.status === 'fulfilled' ? gB.value : null;
+      setGenelA(veriA);
+      setGenelB(veriB);
+      if (!veriA && !veriB) setVeriHatasi('Canlı ülke verisi şu an alınamadı. Arşiv karşılaştırması aşağıda.');
 
-        const [eA, eB, sA, sB] = await Promise.all([
-          gA?.cca3 ? ulkeEkonomiVerisi(gA.cca3) : null,
-          gB?.cca3 ? ulkeEkonomiVerisi(gB.cca3) : null,
-          gA?.cca3 ? ulkeGostergeleri(gA.cca3) : null,
-          gB?.cca3 ? ulkeGostergeleri(gB.cca3) : null,
-        ]);
-        if (!aktif) return;
-        setEkonomiA(eA);
-        setEkonomiB(eB);
-        setGostergelerA(sA);
-        setGostergelerB(sB);
-      } catch (err) {
-        if (aktif) setVeriHatasi(err.message || 'Canlı veri alınamadı.');
-      }
-
-      if (aktif) setYukleniyor(false);
+      const [eA, eB, sA, sB] = await Promise.all([
+        veriA?.cca3 ? ulkeEkonomiVerisi(veriA.cca3).catch(() => null) : null,
+        veriB?.cca3 ? ulkeEkonomiVerisi(veriB.cca3).catch(() => null) : null,
+        veriA?.cca3 ? ulkeGostergeleri(veriA.cca3).catch(() => null) : null,
+        veriB?.cca3 ? ulkeGostergeleri(veriB.cca3).catch(() => null) : null,
+      ]);
+      if (!aktif) return;
+      setEkonomiA(eA);
+      setEkonomiB(eB);
+      setGostergelerA(sA);
+      setGostergelerB(sB);
+      setYukleniyor(false);
     }
     if (a && b) yukle();
     return () => {
@@ -108,26 +125,26 @@ export default function UlkeKarsilastirmaSayfasi() {
   });
 
   return (
-    <main className="min-h-screen p-6 md:p-10 max-w-6xl mx-auto">
-      <Link href="/" className="text-sm text-blue-600 underline">← Ana sayfa</Link>
-      <h1 className="text-2xl font-bold mt-4 mb-2">{a} ve {b} Karşılaştırması</h1>
-      <p className="text-sm text-slate-500 mb-6">
-        Canlı ülke verileri, Dünya Bankası göstergeleri ve PERSPEKTİF arşivi birlikte gösterilir.
-      </p>
-
-      {yukleniyor && <p>Yükleniyor...</p>}
-      {veriHatasi && <p className="text-sm text-rose-600 mb-4">{veriHatasi}</p>}
+    <AltSayfaKabugu
+      baslik={`${a} ve ${b} Karşılaştırması`}
+      aciklama="Canlı ülke verileri, Dünya Bankası göstergeleri ve PERSPEKTİF arşivi birlikte gösterilir."
+      genis
+    >
+      {yukleniyor && <p className="text-sm text-[var(--p-ink-soft)]">Yükleniyor…</p>}
+      {veriHatasi && (
+        <p className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">{veriHatasi}</p>
+      )}
 
       {!yukleniyor && (
-        <>
-          <section className="mb-6 border rounded p-4 overflow-x-auto">
-            <h2 className="text-lg font-semibold mb-3">Temel göstergeler</h2>
-            <table className="w-full text-sm">
+        <div className="space-y-5">
+          <section className={`${KART} overflow-x-auto`}>
+            <h2 className={BASLIK}>Temel göstergeler</h2>
+            <table className="mt-3 w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-300">
-                  <th className="text-left py-2 pr-3 text-slate-500">Alan</th>
-                  <th className="text-left py-2 pr-3">{a}</th>
-                  <th className="text-left py-2">{b}</th>
+                <tr className="border-b border-[var(--p-line)]">
+                  <th className="py-2 pr-3 text-left font-medium text-[var(--p-ink-soft)]">Alan</th>
+                  <th className="py-2 pr-3 text-left">{a}</th>
+                  <th className="py-2 text-left">{b}</th>
                 </tr>
               </thead>
               <tbody>
@@ -144,56 +161,59 @@ export default function UlkeKarsilastirmaSayfasi() {
                 {satir('Ortak haber sayısı', ortakHaber.length, ortakHaber.length)}
               </tbody>
             </table>
-            <p className="text-xs text-slate-500 mt-3">
+            <p className="mt-3 text-2xs text-[var(--p-ink-soft)]">
               Kaynaklar: REST Countries, Dünya Bankası. Her göstergenin yılı parantez içinde yazılır.
               İttifak bilgisi statik listeden gelir; güncel üyelik için resmî kaynakları doğrulayın.
             </p>
           </section>
 
-          <section className="mb-6">
-            <h2 className="text-lg font-semibold mb-3">Son dönem ilişkilerinin seyri</h2>
+          <section className={KART}>
+            <h2 className={BASLIK}>Son dönem ilişkilerinin seyri</h2>
             {ortakHaber.length === 0 ? (
-              <p className="text-sm text-slate-500">Arşivde iki ülkeyi birlikte anan haber bulunamadı.</p>
+              <p className="mt-2 text-sm text-[var(--p-ink-soft)]">Arşivde iki ülkeyi birlikte anan haber bulunamadı.</p>
             ) : (
-              <ul className="space-y-2 text-sm">
+              <ul className="mt-1">
                 {ortakHaber.slice(0, 8).map((h) => (
-                  <li key={h.id} className="border-b border-slate-200 pb-2">
-                    <div className="font-medium">{h.baslik}</div>
-                    <div className="text-xs text-slate-400">
-                      {h.kategori}
-                      {h.created_at ? ` · ${new Date(h.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
-                    </div>
-                  </li>
+                  <HaberSatiri key={h.id} haber={h} />
                 ))}
               </ul>
             )}
           </section>
 
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid gap-4 md:grid-cols-2">
             {[{ ad: a, haberler: haberlerA }, { ad: b, haberler: haberlerB }].map((blok) => (
-              <section key={blok.ad} className="border rounded p-4">
-                <h2 className="text-xl font-semibold mb-2">{blok.ad}</h2>
-                <p className="text-sm text-slate-500 mb-3">İlgili gelişme: {blok.haberler.length}</p>
-                <h3 className="font-semibold mb-1">Öne çıkan aktörler</h3>
-                <div className="flex flex-wrap gap-2 mb-4">
+              <section key={blok.ad} className={KART}>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-lg font-bold">{blok.ad}</h2>
+                  <Link
+                    href={`/ulke/${encodeURIComponent(blok.ad)}`}
+                    className="text-2xs font-semibold underline underline-offset-4"
+                  >
+                    Profili aç
+                  </Link>
+                </div>
+                <p className="mt-1 text-2xs text-[var(--p-ink-soft)]">İlgili gelişme: {blok.haberler.length}</p>
+
+                <h3 className={`mt-3 ${BASLIK}`}>Öne çıkan aktörler</h3>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {aktorleriCikar(blok.haberler).map((aktor) => (
-                    <span key={aktor} className="text-xs px-2 py-1 rounded bg-slate-100">{aktor}</span>
+                    <span key={aktor} className="rounded-full border border-[var(--p-line)] px-2 py-0.5 text-2xs font-semibold">
+                      {aktor}
+                    </span>
                   ))}
                 </div>
-                <h3 className="font-semibold mb-1">Son gelişmeler</h3>
-                <ul className="space-y-2">
+
+                <h3 className={`mt-3 ${BASLIK}`}>Son gelişmeler</h3>
+                <ul className="mt-1">
                   {blok.haberler.slice(0, 10).map((h) => (
-                    <li key={h.id} className="text-sm">
-                      <div className="font-medium">{h.baslik}</div>
-                      <div className="text-xs text-slate-400">{h.kategori}</div>
-                    </li>
+                    <HaberSatiri key={h.id} haber={h} />
                   ))}
                 </ul>
               </section>
             ))}
           </div>
-        </>
+        </div>
       )}
-    </main>
+    </AltSayfaKabugu>
   );
 }
