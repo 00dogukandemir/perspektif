@@ -15,7 +15,7 @@ export async function GET(req) {
     const supabase = getServiceSupabase();
     const { data } = await supabase
       .from('bildirim_tercihleri')
-      .select('konular, kritik, sabah')
+      .select('konular, aktorler, kritik, sabah')
       .eq('user_id', kullanici.id)
       .maybeSingle();
 
@@ -23,6 +23,7 @@ export async function GET(req) {
       ok: true,
       tercih: {
         konular: Array.isArray(data?.konular) ? data.konular : [],
+        aktorler: Array.isArray(data?.aktorler) ? data.aktorler : [],
         kritik: data?.kritik !== false,
         sabah: data?.sabah !== false,
       },
@@ -43,11 +44,15 @@ export async function POST(req) {
     const konular = Array.isArray(govde?.konular)
       ? [...new Set(govde.konular.map(String).filter((k) => KONU_IDLERI.includes(k)))]
       : [];
+    const aktorler = Array.isArray(govde?.aktorler)
+      ? [...new Set(govde.aktorler.map((a) => String(a).trim()).filter(Boolean).slice(0, 50))]
+      : [];
 
     const supabase = getServiceSupabase();
     const { error } = await supabase.from('bildirim_tercihleri').upsert({
       user_id: kullanici.id,
       konular,
+      aktorler,
       kritik: govde?.kritik !== false,
       sabah: govde?.sabah !== false,
       guncellendi: new Date().toISOString(),

@@ -30,10 +30,13 @@ grant insert, update on public.makale_analizleri to service_role;
 create table if not exists public.bildirim_tercihleri (
   user_id uuid primary key,
   konular text[] not null default '{}',
+  aktorler text[] not null default '{}',
   kritik boolean not null default true,
   sabah boolean not null default true,
   guncellendi timestamptz not null default now()
 );
+
+alter table public.bildirim_tercihleri add column if not exists aktorler text[] not null default '{}';
 
 alter table public.bildirim_tercihleri enable row level security;
 

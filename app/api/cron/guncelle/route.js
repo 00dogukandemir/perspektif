@@ -551,7 +551,11 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       const abonelikler = await abonelikleriTerciheGoreFiltrele(
         supabase,
         (tumAbonelikler || []).filter((a) => a.p256dh && a.auth),
-        { tur: 'kritik', konu: altKonuBul(kritikHaber.kayit)?.id || kritikHaber.kayit.konu_ekseni || null }
+        {
+          tur: 'kritik',
+          konu: altKonuBul(kritikHaber.kayit)?.id || kritikHaber.kayit.konu_ekseni || null,
+          aktorler: Array.isArray(kritikHaber.kayit.kilit_aktorler) ? kritikHaber.kayit.kilit_aktorler : [],
+        }
       );
 
       if (abonelikler.length > 0) {

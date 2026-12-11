@@ -1378,7 +1378,7 @@ export function ProfilMerkeziModal({
       try {
         const { data } = await supabase
           .from('bildirim_tercihleri')
-          .select('konular, kritik, sabah')
+          .select('konular, aktorler, kritik, sabah')
           .eq('user_id', kullanici.id)
           .maybeSingle();
         if (!iptal) {
@@ -1387,6 +1387,10 @@ export function ProfilMerkeziModal({
             kritik: data?.kritik !== false,
             sabah: data?.sabah !== false,
           });
+          if (Array.isArray(data?.aktorler)) {
+            setTakipAktorler(data.aktorler);
+            try { localStorage.setItem('perspektif_takip_aktorler', JSON.stringify(data.aktorler)); } catch {}
+          }
         }
       } catch {
         // Tercihler okunamazsa varsayılanlar gösterilir.
@@ -1405,6 +1409,7 @@ export function ProfilMerkeziModal({
     const { error } = await supabase.from('bildirim_tercihleri').upsert({
       user_id: kullanici.id,
       konular: yeni.konular,
+      aktorler: Array.isArray(yeni.aktorler) ? yeni.aktorler : takipAktorler,
       kritik: yeni.kritik,
       sabah: yeni.sabah,
       guncellendi: new Date().toISOString(),
@@ -1434,12 +1439,14 @@ export function ProfilMerkeziModal({
     setTakipAktorler(yeni);
     try { localStorage.setItem('perspektif_takip_aktorler', JSON.stringify(yeni)); } catch {}
     setAktorInput('');
+    bildirimTercihKaydet({ ...bildirimTercih, aktorler: yeni });
   }
 
   function aktorKaldir(ad) {
     const yeni = takipAktorler.filter((a) => a !== ad);
     setTakipAktorler(yeni);
     try { localStorage.setItem('perspektif_takip_aktorler', JSON.stringify(yeni)); } catch {}
+    bildirimTercihKaydet({ ...bildirimTercih, aktorler: yeni });
   }
 
   // Takip sekmesi ilk açıldığında takip edilen kişiler ve şerh akışı
