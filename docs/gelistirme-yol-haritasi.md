@@ -18,10 +18,10 @@
 - Tamamlandı: ülke profili sayfası ve haber detayından bağlantılar.
 
 ## Aşama 3 — Kişiselleştirme
-- Kişisel gündem haritası.
-- Gelişmiş araştırma dosyaları.
-- Gündem takvimi ve hatırlatmalar.
-- Uzman takip bildirimleri.
+- Tamamlandı: benim gündemim sayfası.
+- Tamamlandı: gündem takvimi sayfası.
+- Mevcut: gelişmiş araştırma dosyaları ve dosya sentezi.
+- Sıradaki: uzman takip bildirimleri.
 
 ## Aşama 4 — Akademik platform
 - Akademik kavram öğrenme sistemi.
