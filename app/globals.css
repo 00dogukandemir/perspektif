@@ -26,7 +26,7 @@
   --p-ink-soft: #94a3b8;
   --p-line: #1e293b;
   /* Karanlık temada seçili düğme beyaz görünmesin: vurgu rengi kullanılır. */
-  --p-secili-bg: #fbbf24;
+  --p-secili-bg: #f59e0b;
   --p-secili-ink: #020617;
 }
 
@@ -96,7 +96,7 @@ html[data-tema='karanlik'] {
   opacity: 0.8;
   background: radial-gradient(
     circle,
-    rgba(251, 191, 36, 0.85),
+    rgba(251, 191, 36, 0.6),
     rgba(251, 191, 36, 0.25) 45%,
     transparent 72%
   );
