@@ -36,6 +36,8 @@ export default function YonetimSayfasi() {
   const [duyuruKaydediliyor, setDuyuruKaydediliyor] = useState(false);
   const [islemdeId, setIslemdeId] = useState('');
   const [bilgi, setBilgi] = useState('');
+  const [kaynakDurumu, setKaynakDurumu] = useState(null);
+  const [kaynakYukleniyor, setKaynakYukleniyor] = useState(false);
 
   useEffect(() => {
     let iptal = false;
@@ -162,6 +164,24 @@ export default function YonetimSayfasi() {
       setHata(err.message);
     }
     setDuyuruKaydediliyor(false);
+  }
+
+  async function kaynakDurumuYukle() {
+    setKaynakYukleniyor(true);
+    setHata('');
+    try {
+      const token = await tokenAl();
+      const res = await fetch('/api/kaynak-durumu', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Kaynak durumu okunamadı.');
+      setKaynakDurumu(json.kaynaklar || []);
+    } catch (err) {
+      setHata(err.message);
+    }
+    setKaynakYukleniyor(false);
   }
 
   const liste = useMemo(() => {
@@ -328,6 +348,48 @@ export default function YonetimSayfasi() {
                 </div>
               );
             })()}
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 style={SERIF} className="text-base font-bold">
+              RSS kaynak durumu
+            </h2>
+            <button
+              type="button"
+              onClick={kaynakDurumuYukle}
+              disabled={kaynakYukleniyor}
+              className="rounded-xl border border-[var(--p-line)] px-3 py-1.5 text-xs font-bold transition hover:bg-slate-500/10 disabled:opacity-50"
+            >
+              {kaynakYukleniyor ? 'Kontrol ediliyor...' : 'Kaynakları Kontrol Et'}
+            </button>
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)]">
+            {!kaynakDurumu ? (
+              <p className="px-4 py-6 text-center text-xs text-[var(--p-ink-soft)]">
+                Kaynak durumu henüz kontrol edilmedi.
+              </p>
+            ) : (
+              kaynakDurumu.map((k) => (
+                <div
+                  key={k.url}
+                  className="flex items-center justify-between gap-3 border-b border-[var(--p-line)] px-4 py-3 last:border-b-0"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold truncate">{k.ad}</p>
+                    <p className="text-2xs text-[var(--p-ink-soft)] truncate">{k.url}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    {k.durum === 'ok' ? (
+                      <span className="text-xs font-bold text-emerald-600">OK · {k.kayitSayisi} kayıt</span>
+                    ) : (
+                      <span className="text-xs font-bold text-rose-600">Hata: {k.hata}</span>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </section>
 
