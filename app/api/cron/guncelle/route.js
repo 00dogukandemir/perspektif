@@ -295,8 +295,8 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
 {
   "yeni_haberler": [
     {
-      "kategori": "Tek konu seç: Siyaset | Diplomasi | Ekonomi | Finans | Savunma | Güvenlik | Enerji | Ticaret | Sanayi | Teknoloji | Dijital | Hukuk | Yönetişim | Göç | Toplum | Sağlık | Çevre | Bölgesel Krizler | Küresel Düzen. Birleşik ad yazma (ör. \"Siyaset & Diplomasi\" yasak).",
-      "konu_ekseni": "siyaset" | "diplomasi" | "ekonomi" | "finans" | "savunma" | "guvenlik" | "enerji" | "ticaret" | "sanayi" | "teknoloji" | "dijital" | "hukuk" | "yonetim" | "goc" | "toplum" | "saglik" | "cevre" | "bolge" | "kuresel",
+      "kategori": "Tek konu seç: Siyaset | Diplomasi | Ekonomi | Finans | Savunma | Güvenlik | Enerji | Ticaret | Sanayi | Teknoloji | Dijital | Hukuk | Kamu | Yönetişim | Göç | Toplum | Sağlık | Çevre | Bölgesel Krizler | Küresel Düzen. Birleşik ad yazma (ör. \"Siyaset & Diplomasi\" yasak).",
+      "konu_ekseni": "siyaset" | "diplomasi" | "ekonomi" | "finans" | "savunma" | "guvenlik" | "enerji" | "ticaret" | "sanayi" | "teknoloji" | "dijital" | "hukuk" | "kamu" | "yonetim" | "goc" | "toplum" | "saglik" | "cevre" | "bolge" | "kuresel",
       "baslik": "Çarpıcı, ciddi gazete manşeti",
       "net_bilgi": "Olayın ne olduğunu özetleyen 2 net cümle",
       "arka_plan": "Olayın tarihsel, diplomatik ve jeopolitik arka planını açıklayan 2 paragraf (paragraflar arası \\n\\n kullan)",
