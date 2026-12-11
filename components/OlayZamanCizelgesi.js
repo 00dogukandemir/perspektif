@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 
 function ortakAktorVar(a, b) {
   const setA = new Set((a?.kilit_aktorler || []).map((x) => String(x).toLowerCase()));
@@ -39,9 +40,12 @@ export default function OlayZamanCizelgesi({ haber, haberler, karanlik }) {
             <time className={`block text-2xs font-bold ${karanlik ? 'text-slate-400' : 'text-slate-500'}`}>
               {h.created_at ? new Date(h.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}
             </time>
-            <p className={`text-sm2 leading-snug ${karanlik ? 'text-slate-200' : 'text-slate-800'}`}>
+            <Link
+              href={`/haber/${encodeURIComponent(h.id)}`}
+              className={`block text-sm2 leading-snug underline-offset-4 hover:underline ${karanlik ? 'text-slate-200' : 'text-slate-800'}`}
+            >
               {h.baslik}
-            </p>
+            </Link>
           </li>
         ))}
       </ol>

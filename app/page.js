@@ -71,7 +71,6 @@ import KisilerPaneli from '../components/KisilerPaneli';
 import GunlukOkumaModulu from '../components/GunlukOkumaModulu';
 import OlayZamanCizelgesi from '../components/OlayZamanCizelgesi';
 import HaberBaglantilari from '../components/HaberBaglantilari';
-import HaberDogrulamaKarti from '../components/HaberDogrulamaKarti';
 import AktorIliskiAgi from '../components/AktorIliskiAgi';
 import UlkeProfilLinkleri from '../components/UlkeProfilLinkleri';
 
@@ -5835,7 +5834,6 @@ export default function PerspektifGazete() {
 
                 <OlayZamanCizelgesi haber={detay} haberler={haberler} karanlik={karanlik} />
                 <HaberBaglantilari haber={detay} haberler={haberler} karanlik={karanlik} />
-                <HaberDogrulamaKarti haber={detay} haberler={haberler} karanlik={karanlik} />
                 <AktorIliskiAgi haber={detay} haberler={haberler} karanlik={karanlik} />
                 <UlkeProfilLinkleri haber={detay} karanlik={karanlik} />
 

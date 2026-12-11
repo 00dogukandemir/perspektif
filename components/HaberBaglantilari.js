@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 
 function ortakAktorler(a, b) {
   const setA = new Set((a?.kilit_aktorler || []).map((x) => String(x).toLowerCase()));
@@ -74,7 +75,12 @@ export default function HaberBaglantilari({ haber, haberler, karanlik }) {
                 <span className={`text-2xs px-2 py-0.5 rounded-full font-bold ${ETIKET_RENK[h.iliski.etiket] || 'bg-slate-100 text-slate-700'}`}>
                   {h.iliski.etiket}
                 </span>
-                <span className="font-semibold">{h.baslik}</span>
+                <Link
+                  href={`/haber/${encodeURIComponent(h.id)}`}
+                  className="font-semibold underline-offset-4 hover:underline"
+                >
+                  {h.baslik}
+                </Link>
               </div>
               <div className="text-2xs text-slate-400 ml-1 mt-0.5">
                 {h.iliski.kanit}
