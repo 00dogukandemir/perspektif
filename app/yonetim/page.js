@@ -233,6 +233,34 @@ export default function YonetimSayfasi() {
         </section>
 
         <section className="space-y-3">
+          <h2 style={SERIF} className="text-base font-bold">
+            En çok okunan haberler
+          </h2>
+          <div className="overflow-hidden rounded-2xl border border-[var(--p-line)]">
+            {(veri?.enCokOkunan || []).length === 0 ? (
+              <p className="bg-[var(--p-surface)] px-4 py-6 text-center text-xs text-[var(--p-ink-soft)]">
+                Henüz okunma verisi yok.
+              </p>
+            ) : (
+              (veri?.enCokOkunan || []).map((h) => (
+                <div
+                  key={h.id}
+                  className="flex items-center justify-between gap-3 border-b border-[var(--p-line)] bg-[var(--p-surface)] px-4 py-3 last:border-b-0"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold truncate">{h.baslik}</p>
+                    <p className="text-2xs text-[var(--p-ink-soft)]">{h.kategori || 'Analiz'}</p>
+                  </div>
+                  <span className="shrink-0 text-xs font-bold text-amber-600">
+                    {h.okunma_sayisi ?? 0} okunma
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 style={SERIF} className="text-base font-bold">
               Üyeler ve uzman onayı

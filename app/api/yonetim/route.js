@@ -44,7 +44,7 @@ export async function GET(req) {
     if (sonuc.hata) return sonuc.hata;
     const { supabase } = sonuc;
 
-    const [profiller, serhler, yorumlar, haberler, ayarlar] = await Promise.all([
+    const [profiller, serhler, yorumlar, haberler, ayarlar, enCokOkunanRes] = await Promise.all([
       supabase
         .from('profiller')
         .select('id, ad_soyad, unvan, kurum, meslek, onayli, rol, created_at')
@@ -54,6 +54,7 @@ export async function GET(req) {
       supabase.from('haber_yorumlari').select('id', { count: 'exact', head: true }),
       supabase.from('haberler').select('id', { count: 'exact', head: true }),
       supabase.from('site_ayarlari').select('anahtar, deger'),
+      supabase.from('haberler').select('id, baslik, kategori, okunma_sayisi, created_at').order('okunma_sayisi', { ascending: false }).limit(10),
     ]);
 
     if (profiller.error) throw new Error(KURULUM_UYARISI);
@@ -65,6 +66,7 @@ export async function GET(req) {
       ok: true,
       profiller: liste,
       duyuru: ayarListesi.find((a) => a.anahtar === 'duyuru')?.deger || '',
+      enCokOkunan: (enCokOkunanRes?.data || []).map((h) => h),
       istatistik: {
         profil: liste.length,
         onayli: liste.filter((p) => p.onayli).length,

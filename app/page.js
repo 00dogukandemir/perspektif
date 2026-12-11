@@ -972,7 +972,7 @@ export default function PerspektifGazete() {
               .select('*')
               .or(aramaFiltresi)
               .order('created_at', { ascending: false })
-              .limit(30)
+              .limit(100)
           : { data: [] };
 
         const qLower = q.toLocaleLowerCase('tr-TR');
@@ -3495,6 +3495,7 @@ export default function PerspektifGazete() {
                 ref={aramaInputRef}
                 type="search"
                 enterKeyHint="search"
+                aria-label="Haberlerde ara"
                 value={aramaMetni}
                 onChange={(e) => {
                   if (sekme !== 'gunluk') setSekme('gunluk');

@@ -1,6 +1,6 @@
 // Sürüm değişince activate adımı eski önbelleği siler.
 // Sürümü her yayın öncesi artırın.
-const CACHE_ADI = 'perspektif-v5';
+const CACHE_ADI = 'perspektif-v6';
 const ONBELLEK = [
   '/',
   '/manifest.json',
@@ -39,8 +39,29 @@ self.addEventListener('fetch', function (event) {
   if (istek.method !== 'GET') return;
 
   const url = new URL(istek.url);
-  if (url.origin !== self.location.origin) return;
+  const supabaseHaberler =
+    url.hostname.includes('supabase') && url.pathname.includes('/rest/v1/haberler');
+  if (url.origin !== self.location.origin && !supabaseHaberler) return;
   if (url.pathname.startsWith('/api/')) return;
+
+  // Supabase haber sorguları: çevrimdışı okuma için önbellekten döner.
+  if (supabaseHaberler) {
+    event.respondWith(
+      caches.match(istek).then((onbellek) => {
+        const agIstegi = fetch(istek)
+          .then((yanit) => {
+            if (yanit && yanit.ok) {
+              const kopya = yanit.clone();
+              caches.open(CACHE_ADI).then((cache) => cache.put(istek, kopya));
+            }
+            return yanit;
+          })
+          .catch(() => onbellek || Response.error());
+        return onbellek || agIstegi;
+      })
+    );
+    return;
+  }
 
   // Next.js statik varlıkları: önce ağ, olmazsa önbellek.
   // Önce önbellek kullanılırsa yeni yayındaki CSS/JS eski kalır.
