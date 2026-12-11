@@ -2,12 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-
-const ULKELER = [
-  'Türkiye', 'ABD', 'Çin', 'Rusya', 'Ukrayna', 'İran', 'İsrail', 'Almanya', 'Fransa',
-  'İngiltere', 'Yunanistan', 'Suriye', 'Lübnan', 'Yemen', 'Suudi Arabistan', 'Katar',
-  'Mısır', 'İtalya', 'İspanya', 'Polonya', 'Japonya', 'Hindistan', 'Brezilya',
-];
+import { ULKE_ADLARI as ULKELER } from '../lib/ulkeVerisi';
 
 export default function UlkeProfilLinkleri({ haber, karanlik }) {
   if (!haber) return null;

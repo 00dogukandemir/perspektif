@@ -13,6 +13,20 @@ export default function KavramlarSayfasi() {
   const [haberler, setHaberler] = useState([]);
   const [yukleniyor, setYukleniyor] = useState(false);
 
+  // Haber içindeki kavram bağlantısı bu sayfayı ?kavram=... ile açar.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const gelen = new URLSearchParams(window.location.search).get('kavram');
+    if (!gelen) return;
+    const eslesen = terimler.find(
+      (t) => t.toLocaleLowerCase('tr-TR') === gelen.trim().toLocaleLowerCase('tr-TR')
+    );
+    if (eslesen) {
+      setQ(eslesen);
+      setSecili(eslesen);
+    }
+  }, []);
+
   const filtreli = useMemo(() => {
     const aranan = q.trim().toLocaleLowerCase('tr-TR');
     if (!aranan) return terimler;
@@ -89,7 +103,9 @@ export default function KavramlarSayfasi() {
                 <ul className="space-y-2">
                   {ilgiliHaberler.map((h) => (
                     <li key={h.id} className="text-sm border-b border-slate-200 pb-2">
-                      <div className="font-medium">{h.baslik}</div>
+                      <Link href={`/haber/${h.id}`} className="font-medium hover:underline">
+                        {h.baslik}
+                      </Link>
                       <div className="text-xs text-slate-400">{h.kategori}</div>
                     </li>
                   ))}

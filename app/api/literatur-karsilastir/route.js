@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { geminiCagir, guvenliJsonParse } from '../../../lib/gemini';
 import { hizSiniriAsildiMi, sinirMesaji } from '../../../lib/hizSiniri';
 import { oturumKullanicisi } from '../../../lib/yetki';
+import { onbellektenOku, onbellegeYaz } from '../../../lib/analizOnbellegi';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -22,20 +23,27 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
   }
 
-  const sinir = await hizSiniriAsildiMi(`literatur:${kullanici.id}`, {
-    sinir: 5,
-    pencereMs: 10 * 60 * 1000,
-  });
-  if (sinir.asildi) {
-    return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
-  }
-
   try {
     const govde = await request.json();
     const a = govde?.a;
     const b = govde?.b;
     if (!a?.title || !b?.title) {
       return NextResponse.json({ error: 'İki makale seçilmelidir.' }, { status: 400 });
+    }
+
+    // Makale sırası önemli değil: aynı çift her iki sırada da aynı anahtarı üretir.
+    const ciftAnahtari = [String(a.title).trim(), String(b.title).trim()].sort().join(' || ');
+    const onbellek = await onbellektenOku('literatur-karsilastir', ciftAnahtari);
+    if (onbellek) {
+      return NextResponse.json({ ok: true, analiz: onbellek, onbellek: true });
+    }
+
+    const sinir = await hizSiniriAsildiMi(`literatur:${kullanici.id}`, {
+      sinir: 5,
+      pencereMs: 10 * 60 * 1000,
+    });
+    if (sinir.asildi) {
+      return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
     }
 
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -75,7 +83,10 @@ ${makaleOzeti(b, 'MAKALE B')}
       return NextResponse.json({ error: sonuc.hata }, { status: 502 });
     }
 
-    return NextResponse.json({ ok: true, analiz: guvenliJsonParse(sonuc.metin) });
+    const analiz = guvenliJsonParse(sonuc.metin);
+    await onbellegeYaz('literatur-karsilastir', ciftAnahtari, analiz);
+
+    return NextResponse.json({ ok: true, analiz });
   } catch (err) {
     return NextResponse.json(
       { error: err.message || 'Literatür karşılaştırması yapılamadı.' },

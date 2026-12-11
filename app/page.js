@@ -91,6 +91,16 @@ const KAVRAM_ANAHTARLARI = Object.keys(KAVRAM_SOZLUGU).sort((a, b) => b.length -
 
 const SERIF = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
 const SAYFA_BOYUTU = 25;
+
+// Üst menüdeki tek "Analiz Araçları" açılır menüsü.
+// Yeni sayfalar buradan keşfedilir; ekran kalabalıklaşmaz.
+const ANALIZ_ARACLARI = [
+  { ad: 'Politika Analizi', aciklama: 'Karar ve politika çözümlemesi', href: '/politika-analizi', ikon: Activity },
+  { ad: 'Literatür Karşılaştır', aciklama: 'İki akademik makaleyi kıyasla', href: '/literatur-karsilastir', ikon: GraduationCap },
+  { ad: 'Ülke Profilleri', aciklama: 'Canlı ülke verisi ve arşiv', href: '/ulke', ikon: ArrowLeftRight },
+  { ad: 'Kavram Sözlüğü', aciklama: 'Terimler ve ilgili haberler', href: '/kavramlar', ikon: BookOpen },
+  { ad: 'Gündem Takvimi', aciklama: 'Resmî ve tahmini tarihler', href: '/takvim', ikon: Calendar },
+];
 const GUN_SAAT_DILIMI = 'Europe/Istanbul';
 
 function gunAnahtari(tarih) {
@@ -232,6 +242,7 @@ export default function PerspektifGazete() {
   const [tematikEksen, setTematikEksen] = useState('Tümü');
   const [sadeceKritik, setSadeceKritik] = useState(false);
   const [dahaFazlaAcik, setDahaFazlaAcik] = useState(false);
+  const [analizMenuAcik, setAnalizMenuAcik] = useState(false);
   const [haberler, setHaberler] = useState([]);
   const [cevrimdisi, setCevrimdisi] = useState(false);
   const [haftalik, setHaftalik] = useState(null);
@@ -3114,6 +3125,68 @@ export default function PerspektifGazete() {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 order-2 sm:order-3">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setAnalizMenuAcik((acik) => !acik)}
+                aria-haspopup="menu"
+                aria-expanded={analizMenuAcik}
+                title="Analiz Araçları"
+                className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs2 font-bold rounded-xl transition border ${
+                  karanlik
+                    ? 'text-slate-200 bg-slate-800/90 border-slate-700 hover:bg-slate-800'
+                    : 'text-slate-800 bg-white border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <Sparkles className={`w-3.5 h-3.5 shrink-0 ${karanlik ? 'text-amber-300' : 'text-blue-700'}`} />
+                <span className="hidden sm:inline">Analiz Araçları</span>
+                <ChevronDown
+                  className={`w-3 h-3 shrink-0 transition-transform ${analizMenuAcik ? 'rotate-180' : ''}`}
+                />
+              </button>
+
+              {analizMenuAcik && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setAnalizMenuAcik(false)}
+                    aria-hidden="true"
+                  />
+                  <div
+                    role="menu"
+                    className={`absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border shadow-2xl ${
+                      karanlik
+                        ? 'bg-[#161A22] border-slate-800 text-slate-100'
+                        : 'bg-white border-slate-200 text-slate-900'
+                    }`}
+                  >
+                    {ANALIZ_ARACLARI.map((arac) => {
+                      const Ikon = arac.ikon;
+                      return (
+                        <Link
+                          key={arac.href}
+                          href={arac.href}
+                          role="menuitem"
+                          onClick={() => setAnalizMenuAcik(false)}
+                          className={`flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition border-b last:border-b-0 ${
+                            karanlik
+                              ? 'border-slate-800 hover:bg-slate-800/60'
+                              : 'border-slate-100 hover:bg-slate-50'
+                          }`}
+                        >
+                          <Ikon className={`mt-0.5 w-3.5 h-3.5 shrink-0 ${karanlik ? 'text-amber-300' : 'text-blue-700'}`} />
+                          <span className="min-w-0">
+                            <span className="block text-xs font-bold">{arac.ad}</span>
+                            <span className={`block text-2xs text-[var(--p-ink-soft)]`}>{arac.aciklama}</span>
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={temaDegistir}
@@ -5727,6 +5800,12 @@ export default function PerspektifGazete() {
                         <span>Kavram Sözlüğü: {seciliKavram.terim}</span>
                       </span>
                       <div className="flex items-center gap-2">
+                        <Link
+                          href={`/kavramlar?kavram=${encodeURIComponent(seciliKavram.terim)}`}
+                          className="text-2xs font-bold underline underline-offset-2"
+                        >
+                          Sözlükte aç
+                        </Link>
                         <button
                           type="button"
                           onClick={() => setSozlukAcik(true)}
@@ -6230,6 +6309,14 @@ export default function PerspektifGazete() {
                           <p style={SERIF} className={`text-xs font-bold transition ${karanlik ? 'text-slate-200 group-hover:text-amber-300' : 'text-slate-800 group-hover:text-blue-800'}`}>
                             {gh.baslik}
                           </p>
+                          <Link
+                            href={`/karsilastir-haber/${detay.id}/${gh.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="mt-1 inline-flex items-center gap-1 text-2xs font-bold text-blue-600 underline underline-offset-2 dark:text-blue-400"
+                          >
+                            <ArrowLeftRight className="w-3 h-3" />
+                            Bu haberle karşılaştır
+                          </Link>
                         </div>
                       ))}
                     </div>

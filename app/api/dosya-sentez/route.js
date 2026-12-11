@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { geminiCagir, guvenliJsonParse } from '../../../lib/gemini';
 import { hizSiniriAsildiMi, sinirMesaji } from '../../../lib/hizSiniri';
 import { oturumKullanicisi } from '../../../lib/yetki';
+import { onbellektenOku, onbellegeYaz } from '../../../lib/analizOnbellegi';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -12,15 +13,6 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
   }
 
-  // Sentez yapay zekâ çağrısı yapar: kullanıcı başına 10 dakikada 6 istek.
-  const sinir = await hizSiniriAsildiMi(`dosya-sentez:${kullanici.id}`, {
-    sinir: 6,
-    pencereMs: 10 * 60 * 1000,
-  });
-  if (sinir.asildi) {
-    return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
-  }
-
   try {
     const { haberler, klasorAdi } = await request.json();
 
@@ -29,6 +21,26 @@ export async function POST(request) {
         { error: 'Sentez için en az 1 analiz seçmelisiniz.' },
         { status: 400 }
       );
+    }
+
+    // Kişisel notlar özel veridir: önbellek anahtarı kullanıcıya bağlıdır.
+    const onbellekGirdisi = {
+      kullanici: kullanici.id,
+      klasor: klasorAdi || '',
+      haberler: haberler.map((h) => [h.id || '', h.baslik || '', h.kisisel_not || '']),
+    };
+    const onbellek = await onbellektenOku('dosya-sentez', onbellekGirdisi);
+    if (onbellek) {
+      return NextResponse.json({ ok: true, sentez: onbellek, onbellek: true });
+    }
+
+    // Sentez yapay zekâ çağrısı yapar: kullanıcı başına 10 dakikada 6 istek.
+    const sinir = await hizSiniriAsildiMi(`dosya-sentez:${kullanici.id}`, {
+      sinir: 6,
+      pencereMs: 10 * 60 * 1000,
+    });
+    if (sinir.asildi) {
+      return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
     }
 
     const metin = (deger, uzunluk) => String(deger ?? '').slice(0, uzunluk);
@@ -85,6 +97,7 @@ ${icerikListesi}
     }
 
     const sentez = guvenliJsonParse(geminiSonuc.metin);
+    await onbellegeYaz('dosya-sentez', onbellekGirdisi, sentez);
 
     return NextResponse.json({ ok: true, sentez, model: geminiSonuc.model });
   } catch (err) {

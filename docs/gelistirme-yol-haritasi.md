@@ -36,7 +36,15 @@
 - Politika ve karar analizi.
 - Uzmanların ortak araştırma dosyaları.
 
+## Aşama 5 — Keşfedilebilirlik ve maliyet
+- Tamamlandı: üst menüde tek "Analiz Araçları" açılır menüsü.
+- Tamamlandı: ülke listesi sayfası (`/ulke`).
+- Tamamlandı: haber detayında ülke, kavram ve benzer haber bağlantıları.
+- Tamamlandı: kavram sözlüğünde `?kavram=` bağlantısı ve haber bağlantıları.
+- Tamamlandı: politika analizi, literatür karşılaştırma ve dosya sentezi Supabase önbelleği.
+
 ## Kullanıcı adımları
+- Supabase'de `supabase/analiz-onbellek.sql` dosyasını çalıştırın.
 - Supabase'de `supabase/api-hiz-siniri.sql` dosyasını çalıştırın.
 - Supabase'de `supabase/aktorler-migrasyon.sql` dosyasını çalıştırın.
 - Gerekirse `veritabani-dump.json` ile `scripts/kategori-uyarla.mjs` çalıştırın.

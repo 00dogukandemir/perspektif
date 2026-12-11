@@ -3,6 +3,7 @@ import { getServiceSupabase } from '../../../lib/supabase';
 import { geminiCagir, guvenliJsonParse } from '../../../lib/gemini';
 import { hizSiniriAsildiMi, sinirMesaji } from '../../../lib/hizSiniri';
 import { oturumKullanicisi } from '../../../lib/yetki';
+import { onbellektenOku, onbellegeYaz } from '../../../lib/analizOnbellegi';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -13,19 +14,25 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
   }
 
-  const sinir = await hizSiniriAsildiMi(`politika-analizi:${kullanici.id}`, {
-    sinir: 5,
-    pencereMs: 10 * 60 * 1000,
-  });
-  if (sinir.asildi) {
-    return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
-  }
-
   try {
     const govde = await request.json();
     const haberId = String(govde?.haberId || '');
     if (!haberId) {
       return NextResponse.json({ error: 'Haber seçilmelidir.' }, { status: 400 });
+    }
+
+    // Aynı haber için analiz daha önce üretildiyse Gemini kotası harcanmaz.
+    const onbellek = await onbellektenOku('politika-analizi', haberId);
+    if (onbellek) {
+      return NextResponse.json({ ok: true, haber: { id: haberId }, analiz: onbellek, onbellek: true });
+    }
+
+    const sinir = await hizSiniriAsildiMi(`politika-analizi:${kullanici.id}`, {
+      sinir: 5,
+      pencereMs: 10 * 60 * 1000,
+    });
+    if (sinir.asildi) {
+      return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
     }
 
     const supabase = getServiceSupabase();
@@ -87,10 +94,13 @@ Tarih: ${haber.created_at || ''}
       return NextResponse.json({ error: sonuc.hata }, { status: 502 });
     }
 
+    const analiz = guvenliJsonParse(sonuc.metin);
+    await onbellegeYaz('politika-analizi', haberId, analiz);
+
     return NextResponse.json({
       ok: true,
       haber: { id: haber.id, baslik: haber.baslik, kaynak_url: haber.kaynak_url },
-      analiz: guvenliJsonParse(sonuc.metin),
+      analiz,
     });
   } catch (err) {
     return NextResponse.json(

@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import { konuEtiketi } from '../../../lib/konular';
+import { KAVRAM_SOZLUGU } from '../../../lib/kavramSozlugu';
+import { ULKE_ADLARI } from '../../../lib/ulkeVerisi';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,6 +41,56 @@ function aktorAdi(aktor) {
   return aktor.isim || aktor.ad || '';
 }
 
+// Metinde geçen kavramları bulur; uzun terimler önce gelir.
+// Noktalama boşluğa çevrilir, böylece kelime sınırı güvenle aranır.
+function metindekiKavramlar(metin) {
+  const kucuk = ` ${String(metin || '')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
+  return Object.keys(KAVRAM_SOZLUGU)
+    .filter((terim) => kucuk.includes(` ${terim.toLocaleLowerCase('tr-TR')} `))
+    .sort((a, b) => b.length - a.length)
+    .slice(0, 10);
+}
+
+// Aynı kategorideki haberlerden aktörü ortak olanı karşılaştırma için seçer.
+async function benzerHaberGetir(haber) {
+  const sb = istemci();
+  if (!sb || !haber?.kategori) return null;
+  const { data } = await sb
+    .from('haberler')
+    .select('id, baslik, kilit_aktorler')
+    .eq('kategori', haber.kategori)
+    .neq('id', haber.id)
+    .order('created_at', { ascending: false })
+    .limit(12);
+
+  const hedefAktorler = new Set(
+    (haber.kilit_aktorler || [])
+      .map((a) => aktorAdi(a).toLocaleLowerCase('tr-TR').trim())
+      .filter(Boolean)
+  );
+  if (hedefAktorler.size === 0) return (data || [])[0] || null;
+
+  let enIyi = null;
+  let enIyiPuan = 0;
+  for (const satir of data || []) {
+    const puan = (satir.kilit_aktorler || []).reduce((toplam, a) => {
+      const ad = String(a).split('(').at(0).trim().toLocaleLowerCase('tr-TR');
+      return toplam + (hedefAktorler.has(ad) ? 1 : 0);
+    }, 0);
+    if (puan > enIyiPuan) {
+      enIyi = satir;
+      enIyiPuan = puan;
+    }
+  }
+  return enIyi;
+}
+
+function aktorlerMetni(haber) {
+  return (haber.kilit_aktorler || []).map((a) => aktorAdi(a)).join(' ');
+}
+
 export async function generateMetadata({ params }) {
   const haber = await haberiGetir(params.id);
   if (!haber) return { title: 'Haber bulunamadı — PERSPEKTİF' };
@@ -59,6 +111,15 @@ export default async function HaberSayfasi({ params }) {
 
   const etkiler = Array.isArray(haber.olasi_etkiler) ? haber.olasi_etkiler : [];
   const aktorler = Array.isArray(haber.kilit_aktorler) ? haber.kilit_aktorler : [];
+  const ulkeler = ULKE_ADLARI.filter((ad) =>
+    `${haber.baslik || ''} ${haber.net_bilgi || ''} ${haber.arka_plan || ''} ${aktorlerMetni(haber)}`
+      .toLocaleLowerCase('tr-TR')
+      .includes(ad.toLocaleLowerCase('tr-TR'))
+  );
+  const kavramlar = metindekiKavramlar(
+    `${haber.baslik || ''} ${haber.net_bilgi || ''} ${haber.arka_plan || ''}`
+  );
+  const karsilastirilacak = await benzerHaberGetir(haber);
   const tezler = haber.karsit_tezler || {};
   const tezListesi = [
     { ad: 'Batı Okuması', metin: tezler.bati_okumasi },
@@ -244,6 +305,66 @@ export default async function HaberSayfasi({ params }) {
                 );
               })}
             </div>
+          </section>
+        )}
+
+        {(ulkeler.length > 0 || kavramlar.length > 0 || karsilastirilacak) && (
+          <section className="mt-8 space-y-3 rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4">
+            <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
+              İlgili Bağlantılar
+            </h2>
+
+            {ulkeler.length > 0 && (
+              <div>
+                <span className="block text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">
+                  Ülke profilleri
+                </span>
+                <div className="mt-1.5 flex flex-wrap gap-2">
+                  {ulkeler.map((ad) => (
+                    <Link
+                      key={ad}
+                      href={`/ulke/${encodeURIComponent(ad)}`}
+                      className="rounded-full border border-[var(--p-line)] px-2.5 py-1 text-xs font-semibold transition hover:bg-slate-500/10"
+                    >
+                      {ad}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {kavramlar.length > 0 && (
+              <div>
+                <span className="block text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">
+                  Kavram sözlüğü
+                </span>
+                <div className="mt-1.5 flex flex-wrap gap-2">
+                  {kavramlar.map((terim) => (
+                    <Link
+                      key={terim}
+                      href={`/kavramlar?kavram=${encodeURIComponent(terim)}`}
+                      className="rounded-full border border-[var(--p-line)] px-2.5 py-1 text-xs font-semibold transition hover:bg-slate-500/10"
+                    >
+                      {terim}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {karsilastirilacak && (
+              <div>
+                <span className="block text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">
+                  Benzer haber
+                </span>
+                <Link
+                  href={`/karsilastir-haber/${haber.id}/${karsilastirilacak.id}`}
+                  className="mt-1.5 inline-flex text-xs font-semibold underline underline-offset-4"
+                >
+                  “{karsilastirilacak.baslik}” ile karşılaştır
+                </Link>
+              </div>
+            )}
           </section>
         )}
 
