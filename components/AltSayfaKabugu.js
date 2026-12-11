@@ -73,7 +73,7 @@ export default function AltSayfaKabugu({ baslik, aciklama, children, genis = fal
                   />
                   <div
                     role="menu"
-                    className={`absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border shadow-2xl ${
+                    className={`fixed left-3 right-3 top-14 z-50 max-h-[70vh] overflow-y-auto rounded-2xl border shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72 ${
                       karanlik
                         ? 'border-slate-800 bg-[#161A22] text-slate-100'
                         : 'border-slate-200 bg-white text-slate-900'

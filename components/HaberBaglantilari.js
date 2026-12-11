@@ -48,25 +48,13 @@ export default function HaberBaglantilari({ haber, haberler, karanlik }) {
     .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
     .slice(0, 6);
 
-  const etkiler = Array.isArray(haber.olasi_etkiler) ? haber.olasi_etkiler.slice(0, 4) : [];
-
-  if (iliskili.length === 0 && etkiler.length === 0) return null;
+  if (iliskili.length === 0) return null;
 
   return (
     <div className="pt-2">
       <span className="text-2xs font-bold uppercase tracking-widest text-slate-400 block mb-2">
-        BAĞLANTILI GELİŞMELER VE ETKİ ZİNCİRİ
+        BAĞLANTILI GELİŞMELER
       </span>
-      {etkiler.length > 0 && (
-        <ul className={`space-y-1.5 text-sm2 leading-relaxed mb-3 ${karanlik ? 'text-slate-200' : 'text-slate-800'}`}>
-          {etkiler.map((e, i) => (
-            <li key={i} className="flex items-start gap-2">
-              <span className="text-slate-400 font-bold">→</span>
-              <span>{e}</span>
-            </li>
-          ))}
-        </ul>
-      )}
       {iliskili.length > 0 && (
         <ul className="space-y-2">
           {iliskili.map((h) => (

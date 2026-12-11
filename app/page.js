@@ -3153,7 +3153,7 @@ export default function PerspektifGazete() {
                   />
                   <div
                     role="menu"
-                    className={`absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border shadow-2xl ${
+                    className={`fixed left-3 right-3 top-14 z-50 max-h-[70vh] overflow-y-auto rounded-2xl border shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72 ${
                       karanlik
                         ? 'bg-[#161A22] border-slate-800 text-slate-100'
                         : 'bg-white border-slate-200 text-slate-900'
