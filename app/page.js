@@ -69,8 +69,6 @@ import {
 } from '../components/ProfilVeSerhModulu';
 import KisilerPaneli from '../components/KisilerPaneli';
 import GunlukOkumaModulu from '../components/GunlukOkumaModulu';
-import OlayZamanCizelgesi from '../components/OlayZamanCizelgesi';
-import AktorIliskiAgi from '../components/AktorIliskiAgi';
 import UlkeProfilLinkleri from '../components/UlkeProfilLinkleri';
 
 const KATEGORI_STIL = {
@@ -203,6 +201,45 @@ function kaynakAdiBul(url) {
   } catch {
     return '';
   }
+}
+
+// Kilit aktörlerin birbiriyle ilişkisini kısa metin olarak verir.
+function aktorIliskileriniBul(haber, haberler) {
+  const adlar = (Array.isArray(haber?.kilit_aktorler) ? haber.kilit_aktorler : [])
+    .map((a) => String(a).split('(')[0].trim())
+    .filter(Boolean);
+  if (adlar.length < 2) return [];
+
+  const harita = new Map();
+  const ekle = (a, b, tur) => {
+    if (!a || !b || a === b) return;
+    if (!adlar.includes(a) || !adlar.includes(b)) return;
+    const anahtar = [a, b].sort().join('||');
+    if (!harita.has(anahtar)) harita.set(anahtar, { a, b, tur: tur || 'birlikte geçti' });
+  };
+  const temizAd = (x) => String(x || '').split('(')[0].trim();
+
+  (Array.isArray(haber?.aktor_iliskileri) ? haber.aktor_iliskileri : []).forEach((r) =>
+    ekle(temizAd(r?.aktor_a), temizAd(r?.aktor_b), r?.tur)
+  );
+  (Array.isArray(haberler) ? haberler : []).forEach((h) => {
+    if (!h || String(h.id) === String(haber?.id)) return;
+    (Array.isArray(h.aktor_iliskileri) ? h.aktor_iliskileri : []).forEach((r) =>
+      ekle(temizAd(r?.aktor_a), temizAd(r?.aktor_b), r?.tur)
+    );
+  });
+
+  if (harita.size === 0) {
+    (Array.isArray(haberler) ? haberler : []).forEach((h) => {
+      if (!h || String(h.id) === String(haber?.id)) return;
+      const ortak = adlar.filter((a) => (h.kilit_aktorler || []).some((x) => temizAd(x) === a));
+      for (let i = 0; i < ortak.length; i += 1) {
+        for (let j = i + 1; j < ortak.length; j += 1) ekle(ortak[i], ortak[j], 'birlikte geçti');
+      }
+    });
+  }
+
+  return Array.from(harita.values()).slice(0, 4);
 }
 
 function aktorKisalt(metin) {
@@ -5804,8 +5841,6 @@ export default function PerspektifGazete() {
                   </div>
                 )}
 
-                <OlayZamanCizelgesi haber={detay} haberler={haberler} karanlik={karanlik} />
-                <AktorIliskiAgi haber={detay} haberler={haberler} karanlik={karanlik} />
                 <UlkeProfilLinkleri haber={detay} karanlik={karanlik} />
 
                 {detay.olasi_etkiler?.length > 0 && (
@@ -5853,6 +5888,16 @@ export default function PerspektifGazete() {
                         );
                       })}
                     </div>
+                    {aktorIliskileriniBul(detay, haberler).length > 0 && (
+                      <ul className={`mt-2 space-y-0.5 text-2xs ${karanlik ? 'text-slate-400' : 'text-slate-500'}`}>
+                        {aktorIliskileriniBul(detay, haberler).map((r, i) => (
+                          <li key={i}>
+                            <span className="font-semibold">{r.a} ↔ {r.b}</span>
+                            {' · '}{r.tur}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 )}
               </section>

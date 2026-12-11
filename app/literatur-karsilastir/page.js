@@ -16,6 +16,38 @@ async function makaleAra(sorgu) {
   return Array.isArray(data?.makaleler) ? data.makaleler : [];
 }
 
+const DURAK = new Set([
+  've', 'ile', 'bir', 'bu', 'da', 'de', 'the', 'of', 'and', 'in', 'for', 'on', 'to', 'a',
+  'için', 'olan', 'olarak', 'göre', 'daha', 'yeni', 'son', 'üzerine', 'karşı', 'arasında',
+  'into', 'with', 'from', 'that', 'this', 'its', 'their', 'has', 'have', 'was', 'were',
+  'been', 'which', 'also', 'more', 'than', 'other', 'such', 'between', 'within', 'about',
+  'after', 'over', 'under', 'not', 'but', 'are', 'these', 'those', 'they', 'them', 'how',
+  'what', 'when', 'where', 'who', 'all', 'can', 'will', 'would', 'may', 'should', 'there',
+  'here', 'very', 'much', 'many', 'some', 'any', 'our', 'your', 'his', 'her', 'one', 'two',
+]);
+
+function kelimeler(metin) {
+  return String(metin || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((k) => k.length > 3 && !DURAK.has(k));
+}
+
+// İki makalenin özet ve başlık kelimelerine bakarak yerel bir karşılaştırma yapar.
+function yerelKarsilastirma(a, b) {
+  if (!a || !b) return null;
+  const kumeA = new Set([...kelimeler(a.title), ...kelimeler(a.abstract)]);
+  const kumeB = new Set([...kelimeler(b.title), ...kelimeler(b.abstract)]);
+  const ortak = [...kumeA].filter((k) => kumeB.has(k));
+  const birlesim = new Set([...kumeA, ...kumeB]);
+  return {
+    ortak: ortak.slice(0, 12),
+    benzerlik: birlesim.size > 0 ? Math.round((ortak.length / birlesim.size) * 100) : 0,
+    yilFarki: a.year && b.year ? Math.abs(a.year - b.year) : null,
+  };
+}
+
 function MakaleListesi({ baslik, sonuclar, secilen, setSecilen, aramaYapildi }) {
   return (
     <section className={KART}>
@@ -215,6 +247,45 @@ export default function LiteraturKarsilastirmaSayfasi() {
           aramaYapildi={aramaB}
         />
       </div>
+
+      {secilenA && secilenB && (
+        <section className={`${KART} mb-4`}>
+          <h2 className={BASLIK}>Hızlı karşılaştırma</h2>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            {[secilenA, secilenB].map((m, i) => (
+              <div key={m.id} className="rounded-xl border border-[var(--p-line)] p-2.5">
+                <div className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
+                  Makale {i === 0 ? 'A' : 'B'}
+                </div>
+                <div className="mt-1 text-sm font-semibold leading-snug">{m.title}</div>
+                <div className="mt-1 text-2xs text-[var(--p-ink-soft)]">
+                  {m.year || 'Yıl yok'} · {m.citationCount} atıf
+                  {m.authors?.length ? ` · ${m.authors.length} yazar` : ''}
+                </div>
+              </div>
+            ))}
+          </div>
+          {(() => {
+            const k = yerelKarsilastirma(secilenA, secilenB);
+            if (!k) return null;
+            return (
+              <div className="mt-3 space-y-2 text-xs">
+                <p>
+                  <span className="font-bold">Kelime benzerliği:</span> %{k.benzerlik}
+                  {k.yilFarki !== null && (
+                    <span className="text-[var(--p-ink-soft)]"> · Yayın yılı farkı: {k.yilFarki}</span>
+                  )}
+                </p>
+                {k.ortak.length > 0 && (
+                  <p className="text-[var(--p-ink-soft)]">
+                    <span className="font-bold text-[var(--p-ink)]">Ortak kelimeler:</span> {k.ortak.join(', ')}
+                  </p>
+                )}
+              </div>
+            );
+          })()}
+        </section>
+      )}
 
       <button
         type="button"
