@@ -296,6 +296,42 @@ export default function YonetimSayfasi() {
         </section>
 
         <section className="space-y-3">
+          <h2 style={SERIF} className="text-base font-bold">
+            Konu dağılımı (en çok okunanlar)
+          </h2>
+          <div className="overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4">
+            {(() => {
+              const sayac = new Map();
+              (veri?.enCokOkunan || []).forEach((h) => {
+                const k = h.kategori || 'Analiz';
+                sayac.set(k, (sayac.get(k) || 0) + (h.okunma_sayisi || 1));
+              });
+              const liste = Array.from(sayac.entries()).sort((a, b) => b[1] - a[1]);
+              if (liste.length === 0) {
+                return <p className="text-xs text-[var(--p-ink-soft)]">Veri yok.</p>;
+              }
+              const toplam = liste.reduce((t, x) => t + x[1], 0) || 1;
+              return (
+                <div className="space-y-2">
+                  {liste.map(([konu, sayi]) => (
+                    <div key={konu} className="flex items-center gap-2 text-xs">
+                      <span className="w-32 truncate font-semibold">{konu}</span>
+                      <div className="h-2 flex-1 rounded-full bg-[var(--p-surface-2)] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-amber-500"
+                          style={{ width: `${Math.round((sayi / toplam) * 100)}%` }}
+                        />
+                      </div>
+                      <span className="w-10 text-right text-2xs text-[var(--p-ink-soft)]">{sayi}</span>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
+        </section>
+
+        <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 style={SERIF} className="text-base font-bold">
               Üyeler ve uzman onayı

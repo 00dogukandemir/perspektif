@@ -561,6 +561,7 @@ export default function PerspektifGazete() {
   const [gorunumYuklendi, setGorunumYuklendi] = useState(false);
   const [gizliKaynaklar, setGizliKaynaklar] = useState([]);
   const [dbKaynakAdlari, setDbKaynakAdlari] = useState([]);
+  const [sonOkunanlar, setSonOkunanlar] = useState([]);
   const [takipEdilenOngoruler, setTakipEdilenOngoruler] = useState([]);
   const [sadeceTakiptekiOngoruler, setSadeceTakiptekiOngoruler] = useState(false);
 
@@ -619,6 +620,11 @@ export default function PerspektifGazete() {
         if (kayitliGizli) {
           const liste = JSON.parse(kayitliGizli);
           if (Array.isArray(liste)) setGizliKaynaklar(liste);
+        }
+        const kayitliSonOkunanlar = localStorage.getItem('perspektif_son_okunanlar');
+        if (kayitliSonOkunanlar) {
+          const liste = JSON.parse(kayitliSonOkunanlar);
+          if (Array.isArray(liste)) setSonOkunanlar(liste);
         }
         const kayitliTakip = localStorage.getItem('perspektif_ongoru_takip');
         if (kayitliTakip) {
@@ -2040,6 +2046,14 @@ export default function PerspektifGazete() {
     setDetay(h);
     if (typeof window !== 'undefined' && h?.id) {
       window.history.replaceState(null, '', `/?haber=${h.id}`);
+      try {
+        const anahtar = 'perspektif_son_okunanlar';
+        const liste = JSON.parse(localStorage.getItem(anahtar) || '[]');
+        const yeni = Array.isArray(liste) ? liste.filter((x) => x?.id !== h.id) : [];
+        yeni.unshift({ id: h.id, baslik: h.baslik, kategori: h.kategori, created_at: h.created_at });
+        localStorage.setItem(anahtar, JSON.stringify(yeni.slice(0, 8)));
+        setSonOkunanlar(yeni.slice(0, 8));
+      } catch {}
     }
 
     // Okunma sayacı: veritabanında tek seferde artar, sonuç karta yazılır.
@@ -4271,6 +4285,28 @@ export default function PerspektifGazete() {
             />
           ) : sekme === 'gunluk' || sekme === 'dosyam' ? (
             <div className="space-y-3.5">
+              {sekme === 'dosyam' && sonOkunanlar.length > 0 && (
+                <div className={`rounded-2xl border p-4 ${karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/60'}`}>
+                  <p className={`text-2xs font-bold uppercase tracking-widest mb-2 ${karanlik ? 'text-amber-300' : 'text-amber-700'}`}>
+                    Son okunanlar (çevrimdışı)
+                  </p>
+                  <div className="space-y-1.5">
+                    {sonOkunanlar.map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => {
+                          const h = haberler.find((x) => x.id === o.id) || o;
+                          haberiAc(h, 'analiz');
+                        }}
+                        className={`block w-full text-left text-xs truncate ${karanlik ? 'text-slate-300 hover:text-amber-200' : 'text-slate-700 hover:text-slate-900'}`}
+                      >
+                        {o.baslik}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {araniyor ? (
                 <div
                   className={`rounded-2xl p-8 text-center text-xs border ${
@@ -4330,7 +4366,7 @@ export default function PerspektifGazete() {
                       <article
                         key={h.id}
                         onClick={() => haberiAc(h, 'analiz')}
-                        className={`group rounded-2xl p-4 sm:p-5 transition-all cursor-pointer border ${
+                        className={`group rounded-2xl p-4 sm:p-5 transition-all cursor-pointer border cv-auto ${
                           secili
                             ? karanlik
                               ? 'bg-[#181D27] border-amber-400 ring-2 ring-amber-400/15 shadow-md'

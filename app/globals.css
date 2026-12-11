@@ -123,6 +123,12 @@ html[data-tema='karanlik'] {
   border-radius: 4px;
 }
 
+/* Uzun listelerde performans: ekran dışındaki kartlar atlanır. */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 220px;
+}
+
 /* Yatay kaydırma çubuklarını gizler */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
