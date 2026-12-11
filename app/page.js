@@ -3221,6 +3221,7 @@ export default function PerspektifGazete() {
               type="button"
               onClick={temaDegistir}
               title={karanlik ? 'Aydınlık Moda Geç' : 'Karanlık Moda Geç'}
+              aria-label={karanlik ? 'Aydınlık moda geç' : 'Karanlık moda geç'}
               className={`p-2 sm:p-2.5 rounded-xl transition ${
                 karanlik
                   ? 'text-amber-300 bg-slate-800/90 hover:bg-slate-800'
@@ -4073,6 +4074,7 @@ export default function PerspektifGazete() {
                     <button
                       onClick={dosyamiMarkdownIndir}
                       title="Kaynakçalı Rapor İndir (.md)"
+                      aria-label="Kaynakçalı rapor indir"
                       className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-xl transition ${
                         karanlik ? 'bg-slate-800 text-slate-200 hover:bg-slate-700' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
                       }`}
@@ -5150,6 +5152,7 @@ export default function PerspektifGazete() {
                 type="button"
                 onClick={sesHiziDegistir}
                 title="Okuma Hızını Değiştir"
+                aria-label="Okuma hızını değiştir"
                 className="px-2.5 py-1.5 rounded-lg text-xs2 font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 transition"
               >
                 {okumaHizi}x
@@ -6771,10 +6774,15 @@ export default function PerspektifGazete() {
                 }`}
               >
                 <option value="">Kategori seçme</option>
-                {KONULAR.map((k) => (
-                  <option key={k.id} value={k.ad}>
-                    {k.ad}
-                  </option>
+                {KATEGORILER.map((k) => (
+                  <optgroup key={k.id} label={k.ad}>
+                    <option value={k.ad}>{k.ad} (tümü)</option>
+                    {k.altKonular.map((a) => (
+                      <option key={a.id} value={a.ad}>
+                        {a.ad}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </div>
