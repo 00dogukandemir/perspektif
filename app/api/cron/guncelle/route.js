@@ -225,9 +225,12 @@ export async function GET(request) {
       return NextResponse.json({ ok: true, eklenen: 0, detay: 'RSS kaynaklarında yeni URL bulunamadı.' });
     }
 
-    const kapsamHaritasi = new Map();
+    const kaynakHaritasi = new Map();
     hamHaberler.forEach((h) => {
-      kapsamHaritasi.set(urlAnahtari(h.link), h.kaynakSayisi || 1);
+      kaynakHaritasi.set(urlAnahtari(h.link), {
+        sayi: h.kaynakSayisi || 1,
+        kaynaklar: Array.isArray(h.kaynaklar) ? h.kaynaklar : [],
+      });
     });
 
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -461,9 +464,10 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         konuEkseni = konu.id;
       }
 
-      const kapsam = aday.kaynak_url
-        ? kapsamHaritasi.get(urlAnahtari(aday.kaynak_url)) || 1
-        : 1;
+      const kaynakBilgisi = aday.kaynak_url
+        ? kaynakHaritasi.get(urlAnahtari(aday.kaynak_url))
+        : null;
+      const kapsam = kaynakBilgisi?.sayi || 1;
 
       let eslesenOlay = null;
       for (const mevcut of karsilastirmaHavuzu) {
@@ -501,6 +505,8 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         aktor_iliskileri: Array.isArray(aday.aktor_iliskileri) ? aday.aktor_iliskileri : [],
         onem_puani: onem.puan,
         kaynak_url: aday.kaynak_url || null,
+        kaynaklar: kaynakBilgisi?.kaynaklar || [],
+        kaynak_sayisi: kaynakBilgisi?.sayi || 1,
         olay_id: olayId,
       };
 

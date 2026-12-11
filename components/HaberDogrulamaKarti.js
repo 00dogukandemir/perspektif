@@ -7,28 +7,39 @@ export default function HaberDogrulamaKarti({ haber, haberler, karanlik }) {
 
   const iliskiliSayi = (Array.isArray(haberler) ? haberler : []).filter((h) => {
     if (!h || String(h.id) === String(haber.id)) return false;
+    if (haber.olay_id && h.olay_id && String(haber.olay_id) === String(h.olay_id)) return true;
     if (haber.konu_ekseni && h.konu_ekseni === haber.konu_ekseni) return true;
     if (haber.kategori && h.kategori === haber.kategori) return true;
     const setA = new Set((haber.kilit_aktorler || []).map((x) => String(x).toLowerCase()));
     return (h.kilit_aktorler || []).some((x) => setA.has(String(x).toLowerCase()));
   }).length;
 
-  const durum = iliskiliSayi >= 2 ? 'Çoklu kaynak' : iliskiliSayi === 1 ? 'Sınırlı doğrulama' : 'Tek kaynak';
+  const kaynaklar = Array.isArray(haber.kaynaklar) ? haber.kaynaklar : [];
 
   return (
     <div className="pt-2">
       <span className="text-2xs font-bold uppercase tracking-widest text-slate-400 block mb-2">
-        HABER DOĞRULAMA KARTI
+        İLİŞKİLİ GELİŞMELER VE KAYNAK BİLGİSİ
       </span>
       <div className={`rounded-xl border p-3 text-sm2 space-y-2 ${karanlik ? 'border-slate-700 bg-slate-800/60' : 'border-slate-200 bg-slate-50'}`}>
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold">Olayın doğrulanma durumu</span>
-          <span className="text-2xs font-bold px-2 py-1 rounded bg-slate-200/70 dark:bg-slate-700">{durum}</span>
-        </div>
         <div>
-          <span className="text-2xs font-bold text-slate-400 block">İlgili gelişme sayısı</span>
+          <span className="text-2xs font-bold text-slate-400 block">Arşivdeki benzer gelişmeler</span>
           <span>{iliskiliSayi}</span>
         </div>
+        <div>
+          <span className="text-2xs font-bold text-slate-400 block">Ham haber kaynak sayısı</span>
+          <span>{haber.kaynak_sayisi || 1}</span>
+        </div>
+        {kaynaklar.length > 0 && (
+          <div>
+            <span className="text-2xs font-bold text-slate-400 block">Ham haber kaynakları</span>
+            <ul className="list-disc ml-4 text-xs">
+              {kaynaklar.slice(0, 6).map((k, i) => (
+                <li key={i}>{String(k)}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {haber.kaynak_url && (
           <div>
             <span className="text-2xs font-bold text-slate-400 block">Kaynak</span>
@@ -38,7 +49,7 @@ export default function HaberDogrulamaKarti({ haber, haberler, karanlik }) {
           </div>
         )}
         <p className="text-2xs text-slate-500 leading-relaxed">
-          Olayın doğrulanması ile analiz yorumu ayrı tutulmalıdır. Tek bir yüksek puan diğer eksiklikleri otomatik olarak kapatmaz.
+          Kaynak doğrulaması henüz yapılmadı. Bu kart yalnızca arşivdeki benzer gelişmeleri ve ham haber kaynak listesini gösterir.
         </p>
       </div>
     </div>
