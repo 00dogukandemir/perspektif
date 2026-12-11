@@ -71,6 +71,7 @@ import KisilerPaneli from '../components/KisilerPaneli';
 import GunlukOkumaModulu from '../components/GunlukOkumaModulu';
 import OlayZamanCizelgesi from '../components/OlayZamanCizelgesi';
 import HaberBaglantilari from '../components/HaberBaglantilari';
+import HaberDogrulamaKarti from '../components/HaberDogrulamaKarti';
 
 const KATEGORI_STIL = {
   'Türkiye': { dot: 'bg-rose-600', badge: 'bg-rose-50 text-rose-800 border-rose-200/70' },
@@ -5947,6 +5948,7 @@ export default function PerspektifGazete() {
 
                 <OlayZamanCizelgesi haber={detay} haberler={haberler} karanlik={karanlik} />
                 <HaberBaglantilari haber={detay} haberler={haberler} karanlik={karanlik} />
+                <HaberDogrulamaKarti haber={detay} haberler={haberler} karanlik={karanlik} />
 
                 {detay.olasi_etkiler?.length > 0 && (
                   <div className="pt-2">
