@@ -8,6 +8,9 @@ import { KATEGORILER } from '../../lib/konular';
 export default function AramaSayfasi() {
   const [q, setQ] = useState('');
   const [kategori, setKategori] = useState('');
+  const [tarihBas, setTarihBas] = useState('');
+  const [tarihBit, setTarihBit] = useState('');
+  const [siralama, setSiralama] = useState('yeni');
   const [sonuclar, setSonuclar] = useState([]);
   const [yukleniyor, setYukleniyor] = useState(false);
 
@@ -17,10 +20,12 @@ export default function AramaSayfasi() {
     let sorgu = supabase
       .from('haberler')
       .select('id, kategori, baslik, net_bilgi, created_at, onem_puani')
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: siralama === 'eski' })
       .limit(60);
 
     if (kategori) sorgu = sorgu.eq('kategori', kategori);
+    if (tarihBas) sorgu = sorgu.gte('created_at', `${tarihBas}T00:00:00`);
+    if (tarihBit) sorgu = sorgu.lte('created_at', `${tarihBit}T23:59:59`);
     if (q.trim()) {
       const temiz = q.trim().replace(/[%_]/g, '');
       sorgu = sorgu.or(`baslik.ilike.%${temiz}%,net_bilgi.ilike.%${temiz}%`);
@@ -53,6 +58,12 @@ export default function AramaSayfasi() {
           {KATEGORILER.map((k) => (
             <option key={k.id} value={k.ad}>{k.ad}</option>
           ))}
+        </select>
+        <input type="date" value={tarihBas} onChange={(e) => setTarihBas(e.target.value)} className="border rounded px-3 py-2" />
+        <input type="date" value={tarihBit} onChange={(e) => setTarihBit(e.target.value)} className="border rounded px-3 py-2" />
+        <select value={siralama} onChange={(e) => setSiralama(e.target.value)} className="border rounded px-3 py-2">
+          <option value="yeni">En yeni</option>
+          <option value="eski">En eski</option>
         </select>
         <button type="submit" className="px-4 py-2 rounded bg-slate-900 text-white">Ara</button>
       </form>
