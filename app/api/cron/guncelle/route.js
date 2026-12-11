@@ -4,7 +4,7 @@ import { istekYetkiliMi } from '../../../../lib/yetki';
 import { hizSiniriAsildiMi, sinirMesaji } from '../../../../lib/hizSiniri';
 import { abonelereBildirimGonder } from '../../../../lib/webpush';
 import { abonelikleriTerciheGoreFiltrele } from '../../../../lib/bildirimler';
-import { KONULAR, konuBul } from '../../../../lib/konular';
+import { KONULAR, konuBul, altKonuBul } from '../../../../lib/konular';
 import { geminiCagir } from '../../../../lib/gemini';
 import {
   ayniOlayMi,
@@ -551,7 +551,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       const abonelikler = await abonelikleriTerciheGoreFiltrele(
         supabase,
         (tumAbonelikler || []).filter((a) => a.p256dh && a.auth),
-        { tur: 'kritik', konu: kritikHaber.kayit.konu_ekseni || null }
+        { tur: 'kritik', konu: altKonuBul(kritikHaber.kayit)?.id || kritikHaber.kayit.konu_ekseni || null }
       );
 
       if (abonelikler.length > 0) {

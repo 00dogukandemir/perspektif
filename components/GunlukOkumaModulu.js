@@ -25,6 +25,7 @@ export default function GunlukOkumaModulu({
   supabase,
 }) {
   const [kategori, setKategori] = useState('Diplomasi');
+  const [acikOkumaKategori, setAcikOkumaKategori] = useState('Diplomasi');
   const [yukleniyor, setYukleniyor] = useState(false);
   const [sonuc, setSonuc] = useState(null);
   const [hata, setHata] = useState('');
@@ -212,13 +213,19 @@ export default function GunlukOkumaModulu({
             </span>
             <div className="flex flex-wrap gap-1.5">
               {KATEGORILER.map((k) => {
-                const aktif = kategori === k;
+                const aktif = kategori === k || (KONULAR.find((x) => x.ad === k)?.altKonular || []).some((a) => a.ad === kategori);
+                const acik = acikOkumaKategori === k;
                 return (
                   <button
                     key={k}
                     type="button"
                     aria-pressed={aktif}
-                    onClick={() => setKategori(k)}
+                    onClick={() => {
+                      setAcikOkumaKategori(k);
+                      if (! (KONULAR.find((x) => x.ad === k)?.altKonular || []).some((a) => a.ad === kategori)) {
+                        setKategori(k);
+                      }
+                    }}
                     className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
                       aktif
                         ? seciliStil
@@ -232,6 +239,30 @@ export default function GunlukOkumaModulu({
                 );
               })}
             </div>
+            {acikOkumaKategori && (KONULAR.find((x) => x.ad === acikOkumaKategori)?.altKonular || []).length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pl-2 pt-1">
+                {(KONULAR.find((x) => x.ad === acikOkumaKategori)?.altKonular || []).map((alt) => {
+                  const aktif = kategori === alt.ad;
+                  return (
+                    <button
+                      key={alt.id}
+                      type="button"
+                      aria-pressed={aktif}
+                      onClick={() => setKategori(alt.ad)}
+                      className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+                        aktif
+                          ? seciliStil
+                          : koyuTema
+                          ? 'bg-[#0B0E14] text-slate-300 border-slate-700 hover:border-slate-500'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
+                      }`}
+                    >
+                      {alt.ad}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <button
               type="button"
               onClick={olustur}

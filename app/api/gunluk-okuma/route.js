@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { geminiCagir } from '../../../lib/gemini';
+import { KATEGORILER } from '../../../lib/konular';
 import { hizSiniriAsildiMi, istemciAnahtari, sinirMesaji } from '../../../lib/hizSiniri';
 
 export const dynamic = 'force-dynamic';
@@ -222,6 +223,15 @@ export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
     const kategori = String(body?.kategori || '').trim().slice(0, 80) || 'Dış Politika';
+    function anaKategoriAdiBul(ad) {
+      for (const k of KATEGORILER) {
+        if (k.ad === ad) return k.ad;
+        if ((k.altKonular || []).some((a) => a.ad === ad)) return k.ad;
+      }
+      return ad;
+    }
+    const anaKategoriAdi = anaKategoriAdiBul(kategori);
+    const eslesme = KATEGORI_HARITASI[anaKategoriAdi] || { arama: kategori, konu: kategori };
     // İstemci daha önce gösterilen makaleleri yollar: aynı makale tekrar gelmesin.
     const haric = new Set(
       (Array.isArray(body?.haric) ? body.haric : [])
@@ -232,7 +242,7 @@ export async function POST(request) {
 
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
 
-    const eslesme = KATEGORI_HARITASI[kategori] || { arama: kategori, konu: kategori };
+
 
     const { works, pencere, servisHatasi } = await makaleAra(kategori, eslesme, baslangic);
 

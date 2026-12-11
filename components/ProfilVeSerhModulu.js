@@ -1286,6 +1286,7 @@ export function ProfilMerkeziModal({
   const [gizlilik, setGizlilik] = useState({});
   const [gizlilikKaydediliyor, setGizlilikKaydediliyor] = useState(false);
   const [bildirimTercih, setBildirimTercih] = useState({ konular: [], kritik: true, sabah: true });
+  const [acikBildirimKategori, setAcikBildirimKategori] = useState(null);
   const [bildirimYukleniyor, setBildirimYukleniyor] = useState(false);
   const [bildirimKaydediliyor, setBildirimKaydediliyor] = useState(false);
 
@@ -2288,13 +2289,17 @@ export function ProfilMerkeziModal({
                     <div className="flex flex-wrap gap-1.5">
                       {KONULAR.map((konu) => {
                         const secili = (bildirimTercih.konular || []).includes(konu.id);
+                        const acik = acikBildirimKategori === konu.id;
                         return (
                           <button
                             key={konu.id}
                             type="button"
                             aria-pressed={secili}
                             disabled={bildirimKaydediliyor}
-                            onClick={() => bildirimKonuDegistir(konu.id)}
+                            onClick={() => {
+                              bildirimKonuDegistir(konu.id);
+                              setAcikBildirimKategori(acik ? null : konu.id);
+                            }}
                             className={`px-2.5 py-1 rounded-lg text-2xs font-bold border transition disabled:opacity-60 ${
                               secili
                                 ? 'bg-amber-400 border-amber-400 text-slate-950'
@@ -2308,6 +2313,32 @@ export function ProfilMerkeziModal({
                         );
                       })}
                     </div>
+                    {acikBildirimKategori &&
+                      (KONULAR.find((k) => k.id === acikBildirimKategori)?.altKonular || []).length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pl-2 pt-1">
+                          {KONULAR.find((k) => k.id === acikBildirimKategori).altKonular.map((alt) => {
+                            const secili = (bildirimTercih.konular || []).includes(alt.id);
+                            return (
+                              <button
+                                key={alt.id}
+                                type="button"
+                                aria-pressed={secili}
+                                disabled={bildirimKaydediliyor}
+                                onClick={() => bildirimKonuDegistir(alt.id)}
+                                className={`px-2.5 py-1 rounded-lg text-2xs font-bold border transition disabled:opacity-60 ${
+                                  secili
+                                    ? 'bg-amber-400 border-amber-400 text-slate-950'
+                                    : koyuTema
+                                    ? 'border-slate-700 text-slate-300 hover:border-slate-500'
+                                    : 'border-slate-300 text-slate-600 hover:border-slate-400'
+                                }`}
+                              >
+                                {alt.ad}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     {(bildirimTercih.konular || []).length > 0 && (
                       <button
                         type="button"

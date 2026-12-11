@@ -646,6 +646,11 @@ export default function PerspektifGazete() {
       // Dış bağlantıdan gelen sekme: /?sekme=haftalik gibi.
       const urlSekme = params.get('sekme');
       if (urlSekme) setSekme(urlSekme);
+      const urlKategori = params.get('kategori');
+      if (urlKategori) setKategori(urlKategori);
+      const urlEksen = params.get('tematikEksen');
+      if (urlEksen) setTematikEksen(urlEksen);
+      if (params.get('kritik') === '1') setSadeceKritik(true);
       if (params.get('brifing') === '1') {
         sabahBrifingiBaslat(true);
         window.history.replaceState({}, '', '/');
@@ -844,6 +849,21 @@ export default function PerspektifGazete() {
       localStorage.setItem('perspektif_ongoru_takip', JSON.stringify(takipEdilenOngoruler));
     } catch {}
   }, [takipEdilenOngoruler, gorunumYuklendi]);
+
+  // Filtre durumu URL'de saklanır: paylaşılabilir ve yenilemede korunur.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (kategori && kategori !== 'Tümü') params.set('kategori', kategori);
+    else params.delete('kategori');
+    if (tematikEksen && tematikEksen !== 'Tümü') params.set('tematikEksen', tematikEksen);
+    else params.delete('tematikEksen');
+    if (sadeceKritik) params.set('kritik', '1');
+    else params.delete('kritik');
+    const yeni = params.toString();
+    const url = yeni ? `${window.location.pathname}?${yeni}` : window.location.pathname;
+    window.history.replaceState({}, '', url);
+  }, [kategori, tematikEksen, sadeceKritik]);
 
   // Görünüm durumu: sekme, filtreler, açık haber ve profil. Yenilemede geri gelir.
   useEffect(() => {
