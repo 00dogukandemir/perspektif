@@ -558,6 +558,7 @@ export default function PerspektifGazete() {
   // Kişisel akış: kullanıcının akışından çıkardığı kaynaklar ve takip ettiği öngörüler.
   const [gorunumYuklendi, setGorunumYuklendi] = useState(false);
   const [gizliKaynaklar, setGizliKaynaklar] = useState([]);
+  const [dbKaynakAdlari, setDbKaynakAdlari] = useState([]);
   const [takipEdilenOngoruler, setTakipEdilenOngoruler] = useState([]);
   const [sadeceTakiptekiOngoruler, setSadeceTakiptekiOngoruler] = useState(false);
 
@@ -579,6 +580,32 @@ export default function PerspektifGazete() {
 
   useEffect(() => {
     verileriGetir();
+    // Kaynak gizleme listesinde tüm kaynaklar görünsün diye veritabanındaki
+    // tüm kaynak URL'lerini (sayfalı) topla. Yalnızca ilk sayfadaki haberler
+    // değil, tüm kaynaklar listelenir.
+    (async () => {
+      try {
+        const adlar = new Set();
+        let baslangic = 0;
+        const boyut = 1000;
+        while (true) {
+          const { data } = await supabase
+            .from('haberler')
+            .select('kaynak_url')
+            .range(baslangic, baslangic + boyut - 1);
+          if (!data || data.length === 0) break;
+          data.forEach((satir) => {
+            const ad = kaynakAdiBul(satir?.kaynak_url);
+            if (ad) adlar.add(ad);
+          });
+          if (data.length < boyut) break;
+          baslangic += boyut;
+        }
+        setDbKaynakAdlari(Array.from(adlar));
+      } catch (e) {
+        console.error(e);
+      }
+    })();
     if (typeof window !== 'undefined') {
       try {
         setOkunanlar(JSON.parse(localStorage.getItem('perspektif_okunanlar') || '[]'));
@@ -2945,8 +2972,12 @@ export default function PerspektifGazete() {
       if (!ad) return;
       harita.set(ad, (harita.get(ad) || 0) + 1);
     });
-    return Array.from(harita.entries()).sort((a, b) => b.at(1) - a.at(1));
-  }, [haberler, arsivHaberler]);
+    // Veritabanında olup ilk sayfada görünmeyen kaynaklar da listeye eklensin.
+    dbKaynakAdlari.forEach((ad) => {
+      if (!harita.has(ad)) harita.set(ad, 0);
+    });
+    return Array.from(harita.entries()).sort((a, b) => b.at(1) - a.at(1) || a.at(0).localeCompare(b.at(0), 'tr'));
+  }, [haberler, arsivHaberler, dbKaynakAdlari]);
 
   // Aynı gün birden çok dosya varsa etikete saat eklenir.
   const haftalikGunEtiketleri = useMemo(() => {
