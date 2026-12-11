@@ -22,6 +22,8 @@
 ## Aşama 3 — Kişiselleştirme
 - Tamamlandı: benim gündemim sayfası.
 - Tamamlandı: gündem takvimi sayfası.
+- Tamamlandı: takip akışı sayfası.
+- Tamamlandı: kişisel notları dışa aktarma.
 - Mevcut: gelişmiş araştırma dosyaları ve dosya sentezi.
 - Sıradaki: uzman takip bildirimleri.
 
