@@ -24,8 +24,9 @@
 - Tamamlandı: gündem takvimi sayfası.
 - Tamamlandı: takip akışı sayfası.
 - Tamamlandı: kişisel notları dışa aktarma.
-- Mevcut: gelişmiş araştırma dosyaları ve dosya sentezi.
-- Sıradaki: uzman takip bildirimleri.
+- Tamamlandı: gelişmiş araştırma dosyaları ve dosya sentezi.
+- Tamamlandı: uzman takip bildirimleri.
+- Tamamlandı: literatür karşılaştırma sayfası.
 
 ## Aşama 4 — Akademik platform
 - Akademik kavram öğrenme sistemi.
