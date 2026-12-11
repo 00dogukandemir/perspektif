@@ -8,6 +8,27 @@ export const maxDuration = 60;
 
 const GUN = 24 * 60 * 60 * 1000;
 
+async function haftaHaberleriGetir(supabase, baslangic) {
+  const hepsi = [];
+  const sayfaBoyutu = 1000;
+
+  for (let baslangicIndeksi = 0; baslangicIndeksi < 50000; baslangicIndeksi += sayfaBoyutu) {
+    const { data, error } = await supabase
+      .from('haberler')
+      .select('kategori, baslik, net_bilgi, kilit_aktorler, onem_puani, created_at')
+      .gte('created_at', baslangic)
+      .order('onem_puani', { ascending: false })
+      .range(baslangicIndeksi, baslangicIndeksi + sayfaBoyutu - 1);
+
+    if (error) throw new Error(error.message);
+    if (!data || data.length === 0) break;
+    hepsi.push(...data);
+    if (data.length < sayfaBoyutu) break;
+  }
+
+  return hepsi;
+}
+
 export async function GET(request) {
   const yetki = await istekYetkiliMi(request);
   if (!yetki.ok) {
@@ -20,13 +41,10 @@ export async function GET(request) {
     const yediGunOnce = new Date(Date.now() - 7 * GUN).toISOString();
     const onDortGunOnce = new Date(Date.now() - 14 * GUN).toISOString();
 
-    const [{ data: tumHaberler, error: hErr }, { count: toplamSayi }, { count: oncekiSayi }] = await Promise.all([
-      supabase
-        .from('haberler')
-        .select('kategori, baslik, net_bilgi, kilit_aktorler, onem_puani, created_at')
-        .gte('created_at', yediGunOnce)
-        .order('onem_puani', { ascending: false })
-        .limit(1000),
+    const [haftaSonucu, { count: toplamSayi }, { count: oncekiSayi }] = await Promise.all([
+      haftaHaberleriGetir(supabase, yediGunOnce)
+        .then((data) => ({ data }))
+        .catch((error) => ({ error })),
       supabase
         .from('haberler')
         .select('id', { count: 'exact', head: true })
@@ -38,13 +56,14 @@ export async function GET(request) {
         .lt('created_at', yediGunOnce),
     ]);
 
-    const haberler = (tumHaberler || []).slice(0, 60);
-
-    if (hErr) {
-      return NextResponse.json({ error: hErr.message }, { status: 500 });
+    if (haftaSonucu.error) {
+      return NextResponse.json({ error: haftaSonucu.error.message }, { status: 500 });
     }
 
-    if (!haberler || haberler.length === 0) {
+    const tumHaberler = haftaSonucu.data || [];
+    const haberler = tumHaberler.slice(0, 60);
+
+    if (haberler.length === 0) {
       return NextResponse.json({
         ok: false,
         mesaj: 'Son 7 günde analiz edilecek haber bulunamadı.',
@@ -77,7 +96,7 @@ export async function GET(request) {
       kritik: (tumHaberler || []).filter((h) => (h.onem_puani || 0) >= 8).length,
       degisim:
         typeof oncekiSayi === 'number' && oncekiSayi > 0
-          ? Math.round(((haberler.length - oncekiSayi) / oncekiSayi) * 100)
+          ? Math.round((((typeof toplamSayi === 'number' ? toplamSayi : tumHaberler.length) - oncekiSayi) / oncekiSayi) * 100)
           : null,
       kategori_dagilimi: kategoriDagilimi,
       one_cikan_aktorler: oneCikanAktorler,
