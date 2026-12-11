@@ -38,6 +38,9 @@ export default function YonetimSayfasi() {
   const [bilgi, setBilgi] = useState('');
   const [kaynakDurumu, setKaynakDurumu] = useState(null);
   const [kaynakYukleniyor, setKaynakYukleniyor] = useState(false);
+  const [oneriler, setOneriler] = useState([]);
+  const [duzeltmeler, setDuzeltmeler] = useState([]);
+  const [oneriYukleniyor, setOneriYukleniyor] = useState(false);
 
   useEffect(() => {
     let iptal = false;
@@ -182,6 +185,27 @@ export default function YonetimSayfasi() {
       setHata(err.message);
     }
     setKaynakYukleniyor(false);
+  }
+
+  async function onerileriYukle() {
+    setOneriYukleniyor(true);
+    setHata('');
+    try {
+      const token = await tokenAl();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user?.id) throw new Error('Giriş gerekli.');
+      const [o, d] = await Promise.all([
+        supabase.from('kaynak_onerileri').select('*').order('created_at', { ascending: false }).limit(50),
+        supabase.from('haber_duzeltme_onerileri').select('*').order('created_at', { ascending: false }).limit(50),
+      ]);
+      if (o.error) throw o.error;
+      if (d.error) throw d.error;
+      setOneriler(o.data || []);
+      setDuzeltmeler(d.data || []);
+    } catch (err) {
+      setHata(err.message);
+    }
+    setOneriYukleniyor(false);
   }
 
   const liste = useMemo(() => {
@@ -389,6 +413,45 @@ export default function YonetimSayfasi() {
                   </div>
                 </div>
               ))
+            )}
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 style={SERIF} className="text-base font-bold">
+              Kullanıcı önerileri
+            </h2>
+            <button
+              type="button"
+              onClick={onerileriYukle}
+              disabled={oneriYukleniyor}
+              className="rounded-xl border border-[var(--p-line)] px-3 py-1.5 text-xs font-bold transition hover:bg-slate-500/10 disabled:opacity-50"
+            >
+              {oneriYukleniyor ? 'Yükleniyor...' : 'Önerileri Yükle'}
+            </button>
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)]">
+            {oneriler.length === 0 && duzeltmeler.length === 0 ? (
+              <p className="px-4 py-6 text-center text-xs text-[var(--p-ink-soft)]">
+                Öneri listesi henüz yüklenmedi veya boş.
+              </p>
+            ) : (
+              <>
+                {oneriler.map((o) => (
+                  <div key={o.id} className="border-b border-[var(--p-line)] px-4 py-3 last:border-b-0">
+                    <p className="text-sm font-bold">Kaynak: {o.ad || o.url}</p>
+                    <p className="text-xs text-[var(--p-ink-soft)]">{o.url}</p>
+                    {o.kategori && <p className="text-xs text-[var(--p-ink-soft)]">Kategori: {o.kategori}</p>}
+                  </div>
+                ))}
+                {duzeltmeler.map((d) => (
+                  <div key={d.id} className="border-b border-[var(--p-line)] px-4 py-3 last:border-b-0">
+                    <p className="text-sm font-bold">Düzeltme: {d.alan}</p>
+                    <p className="text-xs text-[var(--p-ink-soft)]">{d.onerilen_metin}</p>
+                  </div>
+                ))}
+              </>
             )}
           </div>
         </section>
