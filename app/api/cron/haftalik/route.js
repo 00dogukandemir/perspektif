@@ -20,19 +20,25 @@ export async function GET(request) {
     const yediGunOnce = new Date(Date.now() - 7 * GUN).toISOString();
     const onDortGunOnce = new Date(Date.now() - 14 * GUN).toISOString();
 
-    const [{ data: haberler, error: hErr }, { count: oncekiSayi }] = await Promise.all([
+    const [{ data: tumHaberler, error: hErr }, { count: toplamSayi }, { count: oncekiSayi }] = await Promise.all([
       supabase
         .from('haberler')
         .select('kategori, baslik, net_bilgi, kilit_aktorler, onem_puani, created_at')
         .gte('created_at', yediGunOnce)
         .order('onem_puani', { ascending: false })
-        .limit(60),
+        .limit(1000),
+      supabase
+        .from('haberler')
+        .select('id', { count: 'exact', head: true })
+        .gte('created_at', yediGunOnce),
       supabase
         .from('haberler')
         .select('id', { count: 'exact', head: true })
         .gte('created_at', onDortGunOnce)
         .lt('created_at', yediGunOnce),
     ]);
+
+    const haberler = (tumHaberler || []).slice(0, 60);
 
     if (hErr) {
       return NextResponse.json({ error: hErr.message }, { status: 500 });
@@ -48,7 +54,7 @@ export async function GET(request) {
     // Haftanın sayısal nabzı veritabanından hesaplanır; yapay zekâya bırakılmaz.
     const kategoriHarita = new Map();
     const aktorHarita = new Map();
-    haberler.forEach((h) => {
+    (tumHaberler || []).forEach((h) => {
       kategoriHarita.set(h.kategori || 'Diğer', (kategoriHarita.get(h.kategori || 'Diğer') || 0) + 1);
       (h.kilit_aktorler || []).forEach((a) => {
         const ad = String(a).split('(').at(0).trim();
@@ -67,8 +73,8 @@ export async function GET(request) {
       .map(([ad]) => ad);
 
     const nabiz = {
-      toplam: haberler.length,
-      kritik: haberler.filter((h) => (h.onem_puani || 0) >= 8).length,
+      toplam: typeof toplamSayi === 'number' ? toplamSayi : (tumHaberler || []).length,
+      kritik: (tumHaberler || []).filter((h) => (h.onem_puani || 0) >= 8).length,
       degisim:
         typeof oncekiSayi === 'number' && oncekiSayi > 0
           ? Math.round(((haberler.length - oncekiSayi) / oncekiSayi) * 100)
