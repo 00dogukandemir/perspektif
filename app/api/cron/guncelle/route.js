@@ -102,6 +102,21 @@ const GECERLI_KONU_EKSENLERI = new Set(KONULAR.map((k) => k.id));
  * Karşıt tezleri temizler. Boş veya çok kısa alanlar atılır; böylece
  * dayanağı olmayan bir haber için zorlama "kör nokta" kaydı oluşmaz.
  */
+function ongoruNormalize(ongoru) {
+  if (!ongoru || typeof ongoru !== 'object') return {};
+  const tahmin = typeof ongoru.tahmin === 'string' ? ongoru.tahmin.trim() : '';
+  if (!tahmin) return {};
+  const simdi = new Date();
+  const gecerlilik = new Date(simdi.getTime() + 30 * 24 * 60 * 60 * 1000);
+  return {
+    tahmin,
+    durum: ongoru.durum === 'bekliyor' ? 'bekliyor' : 'bekliyor',
+    kanit: typeof ongoru.kanit === 'string' ? ongoru.kanit.trim() : '',
+    olusturma_tarihi: simdi.toISOString(),
+    gecerlilik_tarihi: gecerlilik.toISOString(),
+  };
+}
+
 function temizTezler(tezler) {
   if (!tezler || typeof tezler !== 'object') return {};
   const temiz = {};
@@ -228,6 +243,11 @@ export async function GET(request) {
       .filter((h) => h.ongoruler?.tahmin && h.ongoruler?.durum === 'bekliyor')
       .slice(0, 5);
 
+    const ongoruSonTarih = (ongoru) => {
+      const tarih = ongoru?.gecerlilik_tarihi || ongoru?.son_degerlendirme_tarihi;
+      return tarih ? String(tarih).slice(0, 10) : 'belirtilmedi';
+    };
+
     const tumSonuclar = await Promise.all(RSS_KAYNAKLARI.map(rssCek));
     const dengeliHavuz = dengeliHavuzOlustur(tumSonuclar, mevcutUrlAnahtarlari, 36);
 
@@ -251,7 +271,7 @@ export async function GET(request) {
     }
 
     const ongorulerMetni = bekleyenOngoruler.length > 0
-      ? bekleyenOngoruler.map((h) => `[ID: ${h.id}] Haber: "${h.baslik}" -> Öngörü: "${h.ongoruler.tahmin}"`).join('\n')
+      ? bekleyenOngoruler.map((h) => `[ID: ${h.id}] Haber: "${h.baslik}" -> Öngörü: "${h.ongoruler.tahmin}" (geçerlilik: ${ongoruSonTarih(h.ongoruler)})`).join('\n')
       : '(Bekleyen öngörü yok)';
 
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
@@ -287,6 +307,8 @@ ${sonBasliklarOzet || '(Henüz kayıt yok)'}
 
 DOĞRULANMAYI BEKLEYEN GEÇMİŞ ÖNGÖRÜLER:
 ${ongorulerMetni}
+
+Öngörü değerlendirme kuralı: geçerlilik tarihi geçmiş ve kanıt yoksa "belirsiz"; gerçekleşmişse "tuttu"; kısmen gerçekleşmişse "kismen"; senaryo değişmişse "degisti". Her değerlendirme için kanıt cümlesi zorunludur.
 
 YENİ HAM HABER AKIŞI (her satırda o olayı veren bağımsız kaynak sayısı yazıyor):
 ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kaynakSayisi}) ${h.title} | ${h.desc} | URL: ${h.link}`).join('\n')}
@@ -333,8 +355,8 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
   "dogrulanan_ongoruler": [
     {
       "id": "Bekleyen öngörünün ID'si",
-      "durum": "tuttu" | "degisti",
-      "kanit": "Öngörünün neden tuttuğunu veya senaryonun nasıl değiştiğini açıklayan 1 net cümle"
+      "durum": "tuttu" | "kismen" | "degisti" | "belirsiz",
+      "kanit": "Öngörünün neden tuttuğunu, kısmen gerçekleştiğini, değiştiğini veya doğrulanamadığını açıklayan 1 net cümle"
     }
   ]
 }`;
@@ -384,7 +406,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       // paralel yazılıyor (en çok 5 kayıt).
       await Promise.all(
         sonucObj.dogrulanan_ongoruler
-          .filter((dog) => dog.id && ['tuttu', 'degisti'].includes(dog.durum))
+          .filter((dog) => dog.id && ['tuttu', 'kismen', 'degisti', 'belirsiz'].includes(dog.durum))
           .map((dog) => {
             const hedefHaber = bekleyenOngoruler.find((x) => String(x.id) === String(dog.id));
             if (!hedefHaber) return null;
@@ -395,6 +417,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
                   ...hedefHaber.ongoruler,
                   durum: dog.durum,
                   kanit: dog.kanit || '',
+                  degerlendirme_tarihi: new Date().toISOString(),
                 },
               })
               .eq('id', hedefHaber.id);
@@ -478,7 +501,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         arka_plan: aday.arka_plan || '',
         karsit_tezler: temizTezler(aday.karsit_tezler),
         somut_etki: aday.somut_etki || {},
-        ongoruler: aday.ongoruler || {},
+        ongoruler: ongoruNormalize(aday.ongoruler),
         olasi_etkiler: Array.isArray(aday.olasi_etkiler) ? aday.olasi_etkiler : [],
         kilit_aktorler: Array.isArray(aday.kilit_aktorler) ? aday.kilit_aktorler : [],
         onem_puani: onem.puan,
