@@ -57,7 +57,7 @@ import {
 } from 'lucide-react';
 import { supabase, supabaseYapilandirildi } from '../lib/supabase';
 import { aramaFiltresiOlustur } from '../lib/metin';
-import { KONULAR, konuBul, konuEtiketi } from '../lib/konular';
+import { KONULAR, KATEGORILER, konuBul, konuEtiketi, altKonuBul, ustKonuId } from '../lib/konular';
 import {
   AkademikKimlikFormu,
   ProfilMerkeziModal,
@@ -300,18 +300,52 @@ function gunBasligi(anahtar) {
   });
 }
 
-// Konular tek tek durur; "Siyaset & Diplomasi" gibi birleşik ad yoktur.
+// Ana kategoriler tek tek durur; "Siyaset & Diplomasi" gibi birleşik ad yoktur.
+// Her ana kategorinin alt başlıkları vardır ve yalnızca kategori seçilince açılır.
 const TEMATIK_EKSENLER = [
   { id: 'Tümü', ad: 'Tüm Konular' },
-  ...KONULAR.map((k) => ({ id: k.id, ad: k.ad })),
+  ...KATEGORILER.map((k) => ({ id: k.id, ad: k.ad })),
 ];
+
+function konuBulKimlik(id) {
+  for (const kategori of KATEGORILER) {
+    if (kategori.id === id) return kategori;
+    const alt = kategori.altKonular.find((a) => a.id === id);
+    if (alt) return { ...alt, ustId: kategori.id, ustAd: kategori.ad };
+  }
+  return null;
+}
 
 function haberTemasiBul(haber) {
   if (haber.konu_ekseni) {
-    const eslesen = TEMATIK_EKSENLER.find((e) => e.id === haber.konu_ekseni);
-    if (eslesen && eslesen.id !== 'Tümü') return eslesen;
+    const eslesen = konuBulKimlik(haber.konu_ekseni);
+    if (eslesen) return eslesen;
   }
   return konuBul(haber);
+}
+
+// "Hukuk" ya da "Hukuk · Uluslararası Hukuk" gibi okunur ad.
+function eksenAdi(id) {
+  const konu = konuBulKimlik(id);
+  if (!konu) return null;
+  return konu.ustAd ? `${konu.ustAd} · ${konu.ad}` : konu.ad;
+}
+
+// Seçili eksen bir alt başlık ise ana kategorisini döndürür.
+function seciliKategoriBul(eksenId) {
+  const ustId = ustKonuId(eksenId);
+  if (!ustId) return null;
+  return KATEGORILER.find((k) => k.id === ustId) || null;
+}
+
+// Ana kategori seçilirse tüm alt başlıkları, alt başlık seçilirse yalnız onu eşler.
+function haberEksenEslesiyor(haber, eksenId) {
+  if (eksenId === 'Tümü') return true;
+  const ustId = ustKonuId(eksenId);
+  if (!ustId) return false;
+  if (konuBul(haber).id !== ustId) return false;
+  if (eksenId === ustId) return true;
+  return altKonuBul(haber)?.id === eksenId;
 }
 
 function kaynakAdiBul(url) {
@@ -541,6 +575,7 @@ export default function PerspektifGazete() {
   const [yorumGonderiliyor, setYorumGonderiliyor] = useState(false);
 
   const kategoriler = ['Tümü', ...KONULAR.map((k) => k.ad)];
+  const seciliKategori = seciliKategoriBul(tematikEksen);
 
   useEffect(() => {
     verileriGetir();
@@ -2894,8 +2929,7 @@ export default function PerspektifGazete() {
     return kaynakListe.filter((h) => {
       if (sadeceTakipEdilenUzmanlar && !uzmanSerhliHaberIdler.has(h.id)) return false;
       if (kategori !== 'Tümü' && konuEtiketi(h) !== kategori) return false;
-      const tema = haberTemasiBul(h);
-      if (tematikEksen !== 'Tümü' && tema.id !== tematikEksen) return false;
+      if (!haberEksenEslesiyor(h, tematikEksen)) return false;
       if (sadeceKritik && (h.onem_puani || 0) < 8) return false;
       if (gizliKaynaklar.length > 0 && gizliKaynaklar.includes(kaynakAdiBul(h.kaynak_url))) return false;
       if (sadeceTakiptekiOngoruler && !takipEdilenOngoruler.includes(h.id)) return false;
@@ -3713,9 +3747,7 @@ export default function PerspektifGazete() {
                     <span className="truncate opacity-80">
                       {[
                         kategori !== 'Tümü' ? kategori : null,
-                        tematikEksen !== 'Tümü'
-                          ? TEMATIK_EKSENLER.find((e) => e.id === tematikEksen)?.ad
-                          : null,
+                        tematikEksen !== 'Tümü' ? eksenAdi(tematikEksen) : null,
                         sadeceKritik ? 'Kritik (8+)' : null,
                         sadeceTakiptekiOngoruler ? 'Takipteki öngörüler' : null,
                         gizliKaynaklar.length > 0 ? `${gizliKaynaklar.length} kaynak gizli` : null,
@@ -3739,15 +3771,19 @@ export default function PerspektifGazete() {
               >
                 {TEMATIK_EKSENLER.map((eksen) => {
                   const aktif = tematikEksen === eksen.id;
+                  const icinde = !aktif && seciliKategori?.id === eksen.id;
                   return (
                     <button
                       key={eksen.id}
                       type="button"
                       aria-pressed={aktif}
+                      aria-expanded={icinde || aktif ? seciliKategori?.altKonular.length > 0 : undefined}
                       onClick={() => { setTematikEksen(eksen.id); setAramaMetni(''); }}
                       className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
                         aktif
                           ? 'bg-[var(--p-secili-bg)] text-[var(--p-secili-ink)] border-[var(--p-secili-bg)]'
+                          : icinde
+                          ? 'bg-[var(--p-surface)] text-[var(--p-ink)] border-[var(--p-ink-soft)]'
                           : 'bg-[var(--p-surface)] text-[var(--p-ink-soft)] border-[var(--p-line)] hover:border-[var(--p-ink-soft)]'
                       }`}
                     >
@@ -3755,6 +3791,48 @@ export default function PerspektifGazete() {
                     </button>
                   );
                 })}
+
+                {seciliKategori && seciliKategori.altKonular.length > 0 && (
+                  <div
+                    role="group"
+                    aria-label={`${seciliKategori.ad} alt başlıkları`}
+                    className="flex w-full flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-[var(--p-line)] px-2.5 py-2"
+                  >
+                    <span className="shrink-0 pr-0.5 text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">
+                      Alt başlıklar
+                    </span>
+                    <button
+                      type="button"
+                      aria-pressed={tematikEksen === seciliKategori.id}
+                      onClick={() => { setTematikEksen(seciliKategori.id); setAramaMetni(''); }}
+                      className={`shrink-0 rounded-full border px-2.5 py-1 text-2xs font-semibold transition ${
+                        tematikEksen === seciliKategori.id
+                          ? 'border-[var(--p-secili-bg)] bg-[var(--p-secili-bg)] text-[var(--p-secili-ink)]'
+                          : 'border-[var(--p-line)] text-[var(--p-ink-soft)] hover:border-[var(--p-ink-soft)]'
+                      }`}
+                    >
+                      Tümü
+                    </button>
+                    {seciliKategori.altKonular.map((alt) => {
+                      const altAktif = tematikEksen === alt.id;
+                      return (
+                        <button
+                          key={alt.id}
+                          type="button"
+                          aria-pressed={altAktif}
+                          onClick={() => { setTematikEksen(alt.id); setAramaMetni(''); }}
+                          className={`shrink-0 rounded-full border px-2.5 py-1 text-2xs font-semibold transition ${
+                            altAktif
+                              ? 'border-[var(--p-secili-bg)] bg-[var(--p-secili-bg)] text-[var(--p-secili-ink)]'
+                              : 'border-[var(--p-line)] text-[var(--p-ink-soft)] hover:border-[var(--p-ink-soft)]'
+                          }`}
+                        >
+                          {alt.ad}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <span className="w-px h-4 bg-[var(--p-line)] shrink-0" aria-hidden="true" />
 
@@ -4118,9 +4196,11 @@ export default function PerspektifGazete() {
                     const bSayi = begeniSayilari[h.id] || 0;
                     const ySayi = yorumSayilari[h.id] || 0;
                     const hKonu = konuEtiketi(h);
+                    const hAltKonu = altKonuBul(h);
                     const stil = KATEGORI_STIL[hKonu] || { dot: 'bg-slate-600', badge: 'bg-slate-100 text-slate-800' };
                     const kaynak = kaynakAdiBul(h.kaynak_url);
-                    const tema = haberTemasiBul(h);
+                    // Alt başlık varsa kart onu gösterir ve filtreyi ona daraltır.
+                    const tema = hAltKonu ? { id: hAltKonu.id, ad: hAltKonu.ad } : haberTemasiBul(h);
 
                     return (
                       <article
@@ -4149,7 +4229,7 @@ export default function PerspektifGazete() {
                             >
                               {hKonu}
                             </span>
-                            {hKonu !== 'Ekonomi' && (
+                            {tema.id !== 'Tümü' && (
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -4157,7 +4237,7 @@ export default function PerspektifGazete() {
                                   setSekme('gunluk');
                                   setTematikEksen(tema.id);
                                 }}
-                                title="Bu konu eksenindeki tüm haberleri filtrele"
+                                title={`${tema.ad} alt başlığındaki tüm haberleri filtrele`}
                                 className={`text-2xs font-semibold px-2 py-0.5 rounded-md border transition ${
                                   karanlik
                                     ? 'bg-[#0F1218] text-slate-300 border-slate-700/80 hover:border-amber-400/50'
