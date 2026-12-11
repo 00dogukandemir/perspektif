@@ -500,6 +500,8 @@ export default function PerspektifGazete() {
   // "Ana Ekrana Ekle": tarayıcının kurulum isteği ve adım adım rehber.
   const [kurulumIstemi, setKurulumIstemi] = useState(null);
   const [kurulumModalAcik, setKurulumModalAcik] = useState(false);
+  const [onboardingAcik, setOnboardingAcik] = useState(false);
+  const [onboardingAdim, setOnboardingAdim] = useState(1);
   const [kurulumYuklendi, setKurulumYuklendi] = useState(false);
   const [kurulumPlatform, setKurulumPlatform] = useState('masaustu');
 
@@ -547,6 +549,7 @@ export default function PerspektifGazete() {
   const [aktifKlasor, setAktifKlasor] = useState('Genel');
   const [acikPanel, setAcikPanel] = useState(null);
   const [kopyalandi, setKopyalandi] = useState(false);
+  const [kaynakcaKopyalandi, setKaynakcaKopyalandi] = useState(false);
   const [duyuru, setDuyuru] = useState('');
   const [sozlukAcik, setSozlukAcik] = useState(false);
   const [sozlukArama, setSozlukArama] = useState('');
@@ -645,6 +648,8 @@ export default function PerspektifGazete() {
           if (gorunum.profilModalId) setProfilModalId(gorunum.profilModalId);
           if (gorunum.detayId) window.__perspektifBekleyenHaber = gorunum.detayId;
         }
+        const onboarding = localStorage.getItem('perspektif_onboarding');
+        if (!onboarding) setOnboardingAcik(true);
         setGorunumYuklendi(true);
       } catch {
         setGorunumYuklendi(true);
@@ -2220,11 +2225,36 @@ export default function PerspektifGazete() {
     }
 
     try {
+      if (navigator.share) {
+        await navigator.share({ title: detay.baslik, text: detay.net_bilgi, url: adres });
+        setKopyalandi(true);
+        setTimeout(() => setKopyalandi(false), 2200);
+        return;
+      }
       await panoyaYaz(adres);
       setKopyalandi(true);
       setTimeout(() => setKopyalandi(false), 2200);
     } catch {
       uyari('Bağlantı kopyalanamadı. Adres çubuğundaki adresi kullanın.');
+    }
+  }
+
+  async function kaynakcaKopyala() {
+    if (typeof window === 'undefined' || !detay?.id) return;
+    const tarih = new Date(detay.created_at || Date.now()).toLocaleDateString('tr-TR');
+    const metin = `PERSPEKTİF. (${tarih}). ${detay.baslik}. Erişim: ${window.location.origin}/haber/${detay.id}`;
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(metin);
+      else {
+        const alan = document.createElement('textarea');
+        alan.value = metin; alan.setAttribute('readonly', '');
+        alan.style.position = 'fixed'; alan.style.opacity = '0';
+        document.body.appendChild(alan); alan.select(); document.execCommand('copy'); document.body.removeChild(alan);
+      }
+      setKaynakcaKopyalandi(true);
+      setTimeout(() => setKaynakcaKopyalandi(false), 2200);
+    } catch {
+      uyari('Kaynakça kopyalanamadı.');
     }
   }
 
@@ -3709,6 +3739,45 @@ export default function PerspektifGazete() {
         </div>
       )}
 
+      {onboardingAcik && (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className={`w-full max-w-md rounded-2xl p-5 shadow-2xl border ${karanlik ? 'bg-[#161A22] border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'}`}>
+            <h3 style={SERIF} className="text-base font-bold mb-2">Hoş geldiniz</h3>
+            {onboardingAdim === 1 ? (
+              <>
+                <p className="text-xs leading-relaxed mb-3 text-[var(--p-ink-soft)]">
+                  Hangi masaları takip etmek istersiniz? Konuları sonra da değiştirebilirsiniz.
+                </p>
+                <div className="flex flex-wrap gap-1.5 mb-4">
+                  {KATEGORILER.slice(0, 8).map((k) => (
+                    <span key={k.id} className="text-2xs px-2.5 py-1 rounded-lg border border-[var(--p-line)]">
+                      {k.ad}
+                    </span>
+                  ))}
+                </div>
+                <button type="button" onClick={() => setOnboardingAdim(2)} className="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950">
+                  Devam
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="text-xs leading-relaxed mb-3 text-[var(--p-ink-soft)]">
+                  Önemli gelişmelerde bildirim almak ister misiniz? Daha sonra profilden değiştirebilirsiniz.
+                </p>
+                <div className="flex gap-2 mb-4">
+                  <button type="button" onClick={() => { setOnboardingAcik(false); try { localStorage.setItem('perspektif_onboarding', '1'); } catch {} }} className="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950">
+                    Bildirimleri Aç
+                  </button>
+                  <button type="button" onClick={() => { setOnboardingAcik(false); try { localStorage.setItem('perspektif_onboarding', '1'); } catch {} }} className="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-bold border border-[var(--p-line)]">
+                    Şimdi Değil
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {duyuru && (
         <div className="mx-auto mt-3 max-w-7xl px-3 sm:px-4">
           <div className="flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-xs2 leading-relaxed text-[var(--p-ink)]">
@@ -4583,6 +4652,12 @@ export default function PerspektifGazete() {
                       </article>
                     );
                   })}
+
+                  {sekme === 'gunluk' && !aramaMetni && haberler.filter((h) => (h.onem_puani || 0) >= 8).every((h) => okunanlar.includes(h.id)) && haberler.some((h) => (h.onem_puani || 0) >= 8) && (
+                    <div className={`mb-3 rounded-xl border px-4 py-3 text-xs font-semibold ${karanlik ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-emerald-300 bg-emerald-50 text-emerald-800'}`}>
+                      Bugünün kritik gündemini tamamladınız.
+                    </div>
+                  )}
 
                   {sekme === 'gunluk' && !aramaMetni && kategori === 'Tümü' && tematikEksen === 'Tümü' && !sadeceKritik && dahaFazlaVar && (
                     <div className="pt-2 pb-4 flex justify-center">
@@ -5647,6 +5722,20 @@ export default function PerspektifGazete() {
                     {kopyalandi && (
                       <span className="text-2xs font-semibold text-emerald-500 sm:hidden">Kopyalandı</span>
                     )}
+                    <button
+                      type="button"
+                      onClick={kaynakcaKopyala}
+                      title="Kaynakça / atıf kopyala"
+                      aria-label="Kaynakça kopyala"
+                      className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+                        kaynakcaKopyalandi
+                          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500'
+                          : 'border-[var(--p-line)] text-[var(--p-ink-soft)] hover:bg-slate-500/10 hover:text-[var(--p-ink)]'
+                      }`}
+                    >
+                      {kaynakcaKopyalandi ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      <span className="hidden sm:inline">{kaynakcaKopyalandi ? 'Kopyalandı' : 'Kaynakça'}</span>
+                    </button>
                   </div>
                 </div>
 
