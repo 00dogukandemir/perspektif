@@ -12,6 +12,7 @@ import {
   kritikleriSec,
   onemDegerlendir,
   urlAnahtari,
+  yayinciGuvenilirlikPuani,
 } from '../../../../lib/haberSecimi';
 
 export const dynamic = 'force-dynamic';
@@ -268,7 +269,7 @@ Serbest bir "1-10" hissi puanı verme. Her haber için aşağıdaki beş ölçü
 - "aciliyet" (0-4): Şu anda karar/eylem gerektiriyor mu? 0 = geçmişe dönük özet, 4 = saatler içinde sonuç doğuracak karar veya askeri hareket.
 - "turkiye_etkisi" (0-3): Türkiye'nin dış politikası, güvenliği, ticareti veya piyasalarına doğrudan etkisi.
 - "haber_degeri" (0-3): Olayın kendisi doğrulanmış ve somut mu? 0 = yorum/söylenti veya tek cümlelik rutin temas, 3 = doğrulanmış somut karar/gelişme.
-Kritik eşiği: Bir haber ancak yukarıdaki ölçütlerden en az ikisinde 3+ puan alıyorsa gerçekten kritiktir. Rutin bakan görüşmesi, tekrarlanan tehdit söylemi, anket/tahmin ve zaten bilinen bir pozisyonun yeniden açıklanması düşük puan alır. Aynı ham haberi birden fazla kaynak veriyorsa bu bağımsız doğrulamadır; "haber_degeri"ni buna göre yükselt.
+Kritik eşiği: Bir haber ancak yukarıdaki ölçütlerden en az ikisinde 3+ puan alıyorsa gerçekten kritiktir. Rutin bakan görüşmesi, tekrarlanan tehdit söylemi, anket/tahmin ve zaten bilinen bir pozisyonun yeniden açıklanması düşük puan alır. Kaynak sayısı haber_degeri veya stratejik önem puanını yükseltmez; kaynak sayısı ayrı bir bağımsız doğrulama göstergesidir. haber_degeri yalnızca olayın somut ve doğrulanabilir olmasına göre puanlanır.
 
 SİTEMİZDE ZATEN VAR OLAN SON HABERLER:
 ${sonBasliklarOzet || '(Henüz kayıt yok)'}
@@ -489,7 +490,8 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         olayId = crypto.randomUUID();
       }
 
-      const onem = onemDegerlendir(aday, kapsam);
+      const yayinciPuani = yayinciGuvenilirlikPuani(kaynakBilgisi?.kaynaklar || []);
+      const onem = onemDegerlendir(aday, kapsam, yayinciPuani);
 
       const yeniKayit = {
         kategori,
