@@ -4399,6 +4399,7 @@ export default function PerspektifGazete() {
                             {kaynak && `${kaynak} • `}
                             {new Date(h.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}{' '}
                             {new Date(h.created_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
+                            {` • ~${Math.max(1, Math.round(((h.baslik || '').split(/\s+/).length + (h.net_bilgi || '').split(/\s+/).length) / 200))} dk okuma`}
                           </span>
                         </div>
 

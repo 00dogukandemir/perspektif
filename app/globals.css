@@ -116,6 +116,13 @@ html[data-tema='karanlik'] {
   );
 }
 
+/* Klavye ile gezinmede odak halkası görünür olsun. */
+:focus-visible {
+  outline: 2px solid var(--p-secili-bg);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* Yatay kaydırma çubuklarını gizler */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
