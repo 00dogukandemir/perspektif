@@ -7,6 +7,7 @@ import { supabase } from '../../../lib/supabase';
 import {
   ulkeGenelVerisi,
   ulkeEkonomiVerisi,
+  ulkeYonetimVerisi,
   sayiYaz,
   paraYaz,
 } from '../../../lib/ulkeVerisi';
@@ -26,6 +27,7 @@ export default function UlkeProfiliSayfasi() {
   const [haberler, setHaberler] = useState([]);
   const [genel, setGenel] = useState(null);
   const [ekonomi, setEkonomi] = useState(null);
+  const [yonetim, setYonetim] = useState(null);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [veriHatasi, setVeriHatasi] = useState('');
 
@@ -49,9 +51,10 @@ export default function UlkeProfiliSayfasi() {
       setHaberler(filtreli);
 
       try {
-        const g = await ulkeGenelVerisi(ad);
+        const [g, y] = await Promise.all([ulkeGenelVerisi(ad), ulkeYonetimVerisi(ad)]);
         if (!aktif) return;
         setGenel(g);
+        setYonetim(y);
         if (g?.cca3) {
           const e = await ulkeEkonomiVerisi(g.cca3);
           if (aktif) setEkonomi(e);
@@ -123,10 +126,23 @@ export default function UlkeProfiliSayfasi() {
           </section>
 
           <section className="mb-6 border rounded p-4">
-            <h2 className="text-lg font-semibold mb-3">Siyasi yapı</h2>
-            <p className="text-sm">{genel?.yonetim || 'Yönetim biçimi verisi bulunamadı.'}</p>
+            <h2 className="text-lg font-semibold mb-3">Siyasi yapı ve temel kurumlar</h2>
+            <dl className="grid grid-cols-2 gap-2 text-sm">
+              <dt className="text-slate-500">Yönetim biçimi</dt>
+              <dd>{genel?.yonetim || '—'}</dd>
+              <dt className="text-slate-500">Devlet başkanı</dt>
+              <dd>{yonetim?.devletBaskani || '—'}</dd>
+              <dt className="text-slate-500">Hükümet başkanı</dt>
+              <dd>{yonetim?.hukumetBaskani || '—'}</dd>
+              <dt className="text-slate-500">Yasama organı</dt>
+              <dd>{yonetim?.yasama || '—'}</dd>
+              <dt className="text-slate-500">Merkez bankası</dt>
+              <dd>{yonetim?.merkezBankasi || '—'}</dd>
+              <dt className="text-slate-500">Kaynak</dt>
+              <dd>{yonetim?.kaynak ? kaynakBaglantisi(yonetim.kaynak, 'Wikidata') : '—'}</dd>
+            </dl>
             <p className="text-xs text-slate-500 mt-2">
-              Devlet başkanı ve hükümet bilgisi canlı kaynaktan doğrulanmalıdır; bu sayfa yalnızca yönetim biçimini gösterir.
+              Bu alanlar Wikidata üzerinden canlı okunur. Görev değişikliklerinde kaynak bağlantısından doğrulayın.
             </p>
           </section>
 

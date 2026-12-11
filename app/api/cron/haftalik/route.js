@@ -120,7 +120,7 @@ JSON biçimi:
     { "baslik": "Senaryo başlığı", "olasilik": 20, "sonuc": "Sonuç" }
   ],
   "takvim": [
-    { "gun": "Pazartesi", "olay": "Takip edilmesi gereken zirve, karar veya veri açıklaması" }
+    { "gun": "Pazartesi", "olay": "Takip edilmesi gereken zirve, karar veya veri açıklaması", "tur": "resmi" | "tahmini", "kaynak": "Resmî açıklama veya haber kaynağı; yoksa boş string" }
   ],
   "gelecek_hafta": "Önümüzdeki hafta izlenecek kritik göstergeler ve risk alanları (2-3 cümle)"
 }`;
