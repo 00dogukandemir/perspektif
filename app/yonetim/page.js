@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   UserCog,
   X,
+  Trash2,
 } from 'lucide-react';
 import { supabase, supabaseYapilandirildi } from '../../lib/supabase';
 
@@ -124,6 +125,30 @@ export default function YonetimSayfasi() {
       setHata(err.message);
     }
     setIslemdeId('');
+  }
+
+  async function haberSil(haberId) {
+    if (typeof window !== 'undefined' && !window.confirm('Bu haberi silmek istediğinizden emin misiniz?')) return;
+    setHata('');
+    try {
+      const token = await tokenAl();
+      const res = await fetch('/api/yonetim', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ haberId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Haber silinemedi.');
+      setVeri((onceki) =>
+        onceki
+          ? { ...onceki, enCokOkunan: (onceki.enCokOkunan || []).filter((h) => h.id !== haberId) }
+          : onceki
+      );
+      setBilgi('Haber silindi.');
+      setTimeout(() => setBilgi(''), 2500);
+    } catch (err) {
+      setHata(err.message);
+    }
   }
 
   async function duyuruKaydet() {
@@ -251,9 +276,19 @@ export default function YonetimSayfasi() {
                     <p className="text-sm font-bold truncate">{h.baslik}</p>
                     <p className="text-2xs text-[var(--p-ink-soft)]">{h.kategori || 'Analiz'}</p>
                   </div>
-                  <span className="shrink-0 text-xs font-bold text-amber-600">
-                    {h.okunma_sayisi ?? 0} okunma
-                  </span>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="text-xs font-bold text-amber-600">
+                      {h.okunma_sayisi ?? 0} okunma
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => haberSil(h.id)}
+                      aria-label="Haberi sil"
+                      className="rounded-lg border border-[var(--p-line)] p-1.5 text-rose-500 transition hover:bg-rose-500/10"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))
             )}

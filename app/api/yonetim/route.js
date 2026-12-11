@@ -145,3 +145,21 @@ export async function PATCH(req) {
     return NextResponse.json({ error: err.message || 'Güncelleme yapılamadı.' }, { status: 500 });
   }
 }
+
+export async function DELETE(req) {
+  try {
+    const sonuc = await yoneticiMiMi(req);
+    if (sonuc.hata) return sonuc.hata;
+    const { supabase } = sonuc;
+    const govde = await req.json().catch(() => ({}));
+    const haberId = String(govde?.haberId || '');
+    if (!UUID_DESENI.test(haberId)) {
+      return NextResponse.json({ error: 'Geçersiz haber.' }, { status: 400 });
+    }
+    const { error } = await supabase.from('haberler').delete().eq('id', haberId);
+    if (error) throw new Error(error.message);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return NextResponse.json({ error: err.message || 'Haber silinemedi.' }, { status: 500 });
+  }
+}
