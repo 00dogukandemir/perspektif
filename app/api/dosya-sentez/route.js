@@ -7,7 +7,7 @@ export const maxDuration = 60;
 
 export async function POST(request) {
   // Sentez yapay zekâ çağrısı yapar: IP başına 10 dakikada 6 istek.
-  const sinir = hizSiniriAsildiMi(`dosya-sentez:${istemciAnahtari(request)}`, {
+  const sinir = await hizSiniriAsildiMi(`dosya-sentez:${istemciAnahtari(request)}`, {
     sinir: 6,
     pencereMs: 10 * 60 * 1000,
   });

@@ -206,7 +206,7 @@ export async function GET(request) {
 
   // Elle tetiklemede kullanıcı başına 5 dakikada 1 tarama. Cron anahtarı sınırsız.
   if (yetki.tur === 'kullanici') {
-    const sinir = hizSiniriAsildiMi(`cron-guncelle:${yetki.kullanici.id}`, {
+    const sinir = await hizSiniriAsildiMi(`cron-guncelle:${yetki.kullanici.id}`, {
       sinir: 1,
       pencereMs: 5 * 60 * 1000,
     });

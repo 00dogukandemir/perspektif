@@ -134,8 +134,8 @@ ${ozetMetin}`;
 }
 
 // Brifing tarayıcıdan tetiklenir: IP başına 10 dakikada 10 istek.
-function sinirKontrol(request, anahtar, sinir = 10) {
-  const kontrol = hizSiniriAsildiMi(`${anahtar}:${istemciAnahtari(request)}`, {
+async function sinirKontrol(request, anahtar, sinir = 10) {
+  const kontrol = await hizSiniriAsildiMi(`${anahtar}:${istemciAnahtari(request)}`, {
     sinir,
     pencereMs: 10 * 60 * 1000,
   });
@@ -172,7 +172,7 @@ function kisiselBaglamTemizle(ham) {
 }
 
 export async function GET(request) {
-  const sinirYaniti = sinirKontrol(request, 'brifing-oku', 10);
+  const sinirYaniti = await sinirKontrol(request, 'brifing-oku', 10);
   if (sinirYaniti) return sinirYaniti;
 
   try {
@@ -187,7 +187,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const sinirYaniti = sinirKontrol(request, 'brifing-kisisel', 10);
+  const sinirYaniti = await sinirKontrol(request, 'brifing-kisisel', 10);
   if (sinirYaniti) return sinirYaniti;
 
   try {

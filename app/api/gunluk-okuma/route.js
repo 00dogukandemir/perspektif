@@ -212,7 +212,7 @@ export async function POST(request) {
   const baslangic = Date.now();
 
   // OpenAlex ve Gemini çağrısı yapar: IP başına 10 dakikada 12 istek.
-  const sinir = hizSiniriAsildiMi(`gunluk-okuma:${istemciAnahtari(request)}`, {
+  const sinir = await hizSiniriAsildiMi(`gunluk-okuma:${istemciAnahtari(request)}`, {
     sinir: 12,
     pencereMs: 10 * 60 * 1000,
   });

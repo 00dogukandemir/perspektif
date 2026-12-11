@@ -91,7 +91,7 @@ export async function POST(req) {
     }
 
     // Bildirim gönderme: kullanıcı başına 10 dakikada 3 istek.
-    const sinir = hizSiniriAsildiMi(`takip-bildirim:${kullanici.id}`, {
+    const sinir = await hizSiniriAsildiMi(`takip-bildirim:${kullanici.id}`, {
       sinir: 3,
       pencereMs: 10 * 60 * 1000,
     });

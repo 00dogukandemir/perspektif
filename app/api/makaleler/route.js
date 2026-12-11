@@ -72,7 +72,7 @@ function haberMetni(haber) {
 
 export async function POST(request) {
   // Her istekte yapay zekâ ve dış servis çağrısı var: IP başına 10 dakikada 25 istek.
-  const sinir = hizSiniriAsildiMi(`makaleler:${istemciAnahtari(request)}`, {
+  const sinir = await hizSiniriAsildiMi(`makaleler:${istemciAnahtari(request)}`, {
     sinir: 25,
     pencereMs: 10 * 60 * 1000,
   });
