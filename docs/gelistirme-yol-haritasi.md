@@ -11,10 +11,11 @@
 
 ## Aşama 2 — Analitik derinlik (devam ediyor)
 - Tamamlandı: haber detayında olay geçmişi zaman çizelgesi.
-- Sıradaki: haberler arası ilişki ve etki zinciri.
-- Sıradaki: aktör ilişki ağı ve ülke profilleri.
-- Sıradaki: çoklu perspektif karşılaştırması.
-- Sıradaki: haber doğrulama ve kaynakça merkezi.
+- Tamamlandı: haberler arası ilişki ve etki zinciri.
+- Tamamlandı: aktör ilişki ağı.
+- Tamamlandı: haber doğrulama kartı.
+- Mevcut: çoklu perspektif sekmeleri.
+- Sıradaki: ülke profilleri ve ülke karşılaştırması (ayrı plan ister).
 
 ## Aşama 3 — Kişiselleştirme
 - Kişisel gündem haritası.
