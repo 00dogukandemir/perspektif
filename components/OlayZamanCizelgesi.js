@@ -12,9 +12,7 @@ function ortakAktorler(a, b) {
 function iliskiEtiketi(haber, h) {
   if (haber.olay_id && h.olay_id && String(haber.olay_id) === String(h.olay_id)) return 'aynı olay';
   if (ortakAktorler(haber, h).length > 0) return 'ortak aktör';
-  if (haber.konu_ekseni && h.konu_ekseni === haber.konu_ekseni) return 'aynı konu';
-  if (haber.kategori && h.kategori === haber.kategori) return 'aynı kategori';
-  return 'ilgili';
+  return 'aynı konu';
 }
 
 export default function OlayZamanCizelgesi({ haber, haberler, karanlik }) {
@@ -29,7 +27,6 @@ export default function OlayZamanCizelgesi({ haber, haberler, karanlik }) {
       }
       // Eski kayıtlar için geriye dönük eşleştirme.
       if (haber.konu_ekseni && h.konu_ekseni === haber.konu_ekseni) return true;
-      if (haber.kategori && h.kategori === haber.kategori) return true;
       return ortakAktorler(haber, h).length > 0;
     })
     .sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0))
