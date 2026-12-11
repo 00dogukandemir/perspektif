@@ -1,12 +1,41 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
 
+const BOLUMLER = [
+  ['sorun_tanimi', 'Sorunun tanımı'],
+  ['hukuki_dayanak', 'Hukuki dayanak'],
+  ['karar_vericiler', 'Karar vericiler'],
+  ['alternatifler', 'Alternatif politika seçenekleri'],
+  ['uygulama_mekanizmasi', 'Uygulama mekanizması'],
+  ['beklenen_sonuclar', 'Beklenen sonuçlar'],
+  ['gerceklesen_sonuclar', 'Gerçekleşen sonuçlar'],
+  ['belirsizlikler', 'Belirsizlikler'],
+  ['kaynaklar', 'Kaynaklar'],
+];
+
+function degerYaz(deger) {
+  if (Array.isArray(deger)) {
+    if (deger.length === 0) return null;
+    return (
+      <ul className="list-disc ml-5 text-sm">
+        {deger.map((x, i) => <li key={i}>{String(x)}</li>)}
+      </ul>
+    );
+  }
+  if (!deger) return <p className="text-sm text-slate-500">Belirtilmemiş.</p>;
+  return <p className="text-sm">{String(deger)}</p>;
+}
+
 export default function PolitikaAnaliziSayfasi() {
   const [haberler, setHaberler] = useState([]);
+  const [secilen, setSecilen] = useState(null);
+  const [analiz, setAnaliz] = useState(null);
   const [yukleniyor, setYukleniyor] = useState(true);
+  const [analizYukleniyor, setAnalizYukleniyor] = useState(false);
+  const [hata, setHata] = useState('');
 
   useEffect(() => {
     let aktif = true;
@@ -17,7 +46,7 @@ export default function PolitikaAnaliziSayfasi() {
         .select('id, kategori, baslik, net_bilgi, kilit_aktorler, onem_puani, created_at')
         .in('kategori', ['Siyaset', 'Diplomasi'])
         .order('created_at', { ascending: false })
-        .limit(120);
+        .limit(60);
       if (!aktif) return;
       setHaberler(data || []);
       setYukleniyor(false);
@@ -28,53 +57,96 @@ export default function PolitikaAnaliziSayfasi() {
     };
   }, []);
 
-  const aktorGruplari = useMemo(() => {
-    const harita = new Map();
-    haberler.forEach((h) => {
-      const aktorler = Array.isArray(h.kilit_aktorler) ? h.kilit_aktorler : [];
-      if (aktorler.length === 0) aktorler.push('Diğer');
-      aktorler.slice(0, 2).forEach((a) => {
-        const ad = String(a).split('(').at(0).trim();
-        if (!harita.has(ad)) harita.set(ad, []);
-        harita.get(ad).push(h);
+  async function analizEt() {
+    if (!secilen) return;
+    setAnalizYukleniyor(true);
+    setHata('');
+    setAnaliz(null);
+    try {
+      const res = await fetch('/api/politika-analizi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ haberId: secilen.id }),
       });
-    });
-    return Array.from(harita.entries())
-      .map(([ad, liste]) => ({ ad, liste: liste.slice(0, 6), sayi: liste.length }))
-      .sort((a, b) => b.sayi - a.sayi)
-      .slice(0, 12);
-  }, [haberler]);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Analiz yapılamadı.');
+      setAnaliz(data.analiz);
+    } catch (err) {
+      setHata(err.message);
+    }
+    setAnalizYukleniyor(false);
+  }
 
   return (
     <main className="min-h-screen p-6 md:p-10 max-w-5xl mx-auto">
       <Link href="/" className="text-sm text-blue-600 underline">← Ana sayfa</Link>
       <h1 className="text-2xl font-bold mt-4 mb-2">Politika ve Karar Analizi</h1>
-      <p className="text-sm text-slate-500 mb-6">Siyaset ve diplomasi alanındaki son gelişmeler ve aktörler.</p>
+      <p className="text-sm text-slate-500 mb-6">
+        Bir karar haberi seçin; sorun tanımı, hukuki dayanak, alternatifler, uygulama ve sonuçlar birlikte analiz edilir.
+      </p>
 
       {yukleniyor && <p>Yükleniyor...</p>}
+      {hata && <p className="text-rose-600 mb-4">{hata}</p>}
 
-      {!yukleniyor && aktorGruplari.length === 0 && <p>Veri bulunamadı.</p>}
+      {!yukleniyor && (
+        <div className="grid md:grid-cols-2 gap-6">
+          <section>
+            <h2 className="text-lg font-semibold mb-3">Analiz edilecek karar</h2>
+            {haberler.length === 0 && <p className="text-sm text-slate-500">Haber bulunamadı.</p>}
+            <ul className="space-y-2 max-h-[600px] overflow-y-auto pr-2">
+              {haberler.map((h) => (
+                <li key={h.id}>
+                  <button
+                    type="button"
+                    onClick={() => { setSecilen(h); setAnaliz(null); }}
+                    className={`w-full text-left border rounded p-2 ${secilen?.id === h.id ? 'border-blue-500 bg-blue-50' : 'border-slate-200'}`}
+                  >
+                    <div className="font-semibold text-sm">{h.baslik}</div>
+                    <div className="text-xs text-slate-400">
+                      {h.kategori}
+                      {h.created_at ? ` · ${new Date(h.created_at).toLocaleDateString('tr-TR')}` : ''}
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={analizEt}
+              disabled={!secilen || analizYukleniyor}
+              className="mt-4 px-4 py-2 rounded bg-slate-900 text-white disabled:opacity-50"
+            >
+              {analizYukleniyor ? 'Analiz ediliyor...' : 'Karar analizini üret'}
+            </button>
+          </section>
 
-      {!yukleniyor && aktorGruplari.length > 0 && (
-        <div className="space-y-4">
-          {aktorGruplari.map((grup) => (
-            <section key={grup.ad} className="border rounded p-4">
-              <div className="flex items-center justify-between mb-2">
-                <h2 className="text-lg font-semibold">{grup.ad}</h2>
-                <span className="text-xs text-slate-400">{grup.sayi} gelişme</span>
-              </div>
-              <ul className="space-y-2">
-                {grup.liste.map((h) => (
-                  <li key={h.id} className="text-sm">
-                    <div className="font-medium">{h.baslik}</div>
-                    <div className="text-xs text-slate-400">{h.kategori}</div>
-                  </li>
+          <section>
+            <h2 className="text-lg font-semibold mb-3">Karar analizi</h2>
+            {!analiz && !analizYukleniyor && (
+              <p className="text-sm text-slate-500">Bir haber seçin ve analizi çalıştırın.</p>
+            )}
+            {analiz && (
+              <div className="space-y-4">
+                {secilen && (
+                  <div className="text-xs text-slate-500">
+                    Analiz edilen: {secilen.baslik}
+                  </div>
+                )}
+                {BOLUMLER.map(([anahtar, etiket]) => (
+                  <div key={anahtar}>
+                    <h3 className="font-semibold text-sm mb-1">{etiket}</h3>
+                    {degerYaz(analiz[anahtar])}
+                  </div>
                 ))}
-              </ul>
-            </section>
-          ))}
+                <div>
+                  <h3 className="font-semibold text-sm mb-1">Güven</h3>
+                  <p className="text-sm">{analiz.guven || 'belirtilmemiş'} — {analiz.gerekce || ''}</p>
+                </div>
+              </div>
+            )}
+          </section>
         </div>
       )}
-    </main>
+        </main>
   );
 }
