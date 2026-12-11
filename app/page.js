@@ -70,7 +70,6 @@ import {
 import KisilerPaneli from '../components/KisilerPaneli';
 import GunlukOkumaModulu from '../components/GunlukOkumaModulu';
 import OlayZamanCizelgesi from '../components/OlayZamanCizelgesi';
-import HaberBaglantilari from '../components/HaberBaglantilari';
 import AktorIliskiAgi from '../components/AktorIliskiAgi';
 import UlkeProfilLinkleri from '../components/UlkeProfilLinkleri';
 
@@ -5756,33 +5755,6 @@ export default function PerspektifGazete() {
                   </p>
                 </div>
 
-                {(() => {
-                  const ilgili = haberler
-                    .filter((x) => x.id !== detay?.id && konuEtiketi(x) === konuEtiketi(detay))
-                    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-                    .slice(0, 5);
-                  if (ilgili.length === 0) return null;
-                  return (
-                    <div className={`rounded-xl border p-3 ${karanlik ? 'bg-[#12151C] border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-                      <p className={`text-2xs font-bold uppercase tracking-widest mb-2 ${karanlik ? 'text-amber-300' : 'text-amber-700'}`}>
-                        Olayın geçmişi
-                      </p>
-                      <ul className="space-y-1.5">
-                        {ilgili.map((x) => (
-                          <li key={x.id} className="text-xs flex gap-2">
-                            <span className="text-2xs text-[var(--p-ink-soft)] shrink-0">
-                              {new Date(x.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}
-                            </span>
-                            <button type="button" onClick={() => haberiAc(x, 'analiz')} className={`text-left hover:underline ${karanlik ? 'text-slate-300' : 'text-slate-700'}`}>
-                              {x.baslik}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })()}
-
                 {seciliKavram && (
                   <div
                     className={`p-4 border rounded-xl text-xs ${
@@ -5833,7 +5805,6 @@ export default function PerspektifGazete() {
                 )}
 
                 <OlayZamanCizelgesi haber={detay} haberler={haberler} karanlik={karanlik} />
-                <HaberBaglantilari haber={detay} haberler={haberler} karanlik={karanlik} />
                 <AktorIliskiAgi haber={detay} haberler={haberler} karanlik={karanlik} />
                 <UlkeProfilLinkleri haber={detay} karanlik={karanlik} />
 

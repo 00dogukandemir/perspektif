@@ -3,9 +3,18 @@
 import React from 'react';
 import Link from 'next/link';
 
-function ortakAktorVar(a, b) {
+function ortakAktorler(a, b) {
   const setA = new Set((a?.kilit_aktorler || []).map((x) => String(x).toLowerCase()));
-  return (b?.kilit_aktorler || []).some((x) => setA.has(String(x).toLowerCase()));
+  return (b?.kilit_aktorler || []).filter((x) => setA.has(String(x).toLowerCase()));
+}
+
+// Hangi alan üzerinden ilişkili olduğunu kısa bir etiketle söyler.
+function iliskiEtiketi(haber, h) {
+  if (haber.olay_id && h.olay_id && String(haber.olay_id) === String(h.olay_id)) return 'aynı olay';
+  if (ortakAktorler(haber, h).length > 0) return 'ortak aktör';
+  if (haber.konu_ekseni && h.konu_ekseni === haber.konu_ekseni) return 'aynı konu';
+  if (haber.kategori && h.kategori === haber.kategori) return 'aynı kategori';
+  return 'ilgili';
 }
 
 export default function OlayZamanCizelgesi({ haber, haberler, karanlik }) {
@@ -21,7 +30,7 @@ export default function OlayZamanCizelgesi({ haber, haberler, karanlik }) {
       // Eski kayıtlar için geriye dönük eşleştirme.
       if (haber.konu_ekseni && h.konu_ekseni === haber.konu_ekseni) return true;
       if (haber.kategori && h.kategori === haber.kategori) return true;
-      return ortakAktorVar(haber, h);
+      return ortakAktorler(haber, h).length > 0;
     })
     .sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0))
     .slice(0, 8);
@@ -46,6 +55,9 @@ export default function OlayZamanCizelgesi({ haber, haberler, karanlik }) {
             >
               {h.baslik}
             </Link>
+            <span className={`mt-0.5 inline-block text-2xs ${karanlik ? 'text-slate-500' : 'text-slate-400'}`}>
+              {iliskiEtiketi(haber, h)}
+            </span>
           </li>
         ))}
       </ol>
