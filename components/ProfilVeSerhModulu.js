@@ -375,7 +375,6 @@ export function KullaniciProfilModal({
   const [begenilenHaberler, setBegenilenHaberler] = useState([]);
   const [makaleKayitlari, setMakaleKayitlari] = useState([]);
   const [haberKlasorleri, setHaberKlasorleri] = useState([]);
-  const [klasorTakipDurumu, setKlasorTakipDurumu] = useState({});
 
   useEffect(() => {
     if (!acik) return;
@@ -404,7 +403,6 @@ export function KullaniciProfilModal({
     setBegenilenHaberler([]);
     setMakaleKayitlari([]);
     setHaberKlasorleri([]);
-    setKlasorTakipDurumu({});
 
     async function profilDetayYukle() {
       try {
@@ -488,37 +486,19 @@ export function KullaniciProfilModal({
           // Beğeniler yüklenemezse sekme boş kalır.
         }
 
-        // Kullanıcının haber klasörleri (boş klasörler dahil).
-        try {
-          const { data: kData } = await supabase
-            .from('haber_klasorleri')
-            .select('id, ad')
-            .eq('user_id', hedefUserId)
-            .order('ad');
-          if (!iptal) setHaberKlasorleri(kData || []);
-          // Takip durumlarını yükle.
+        // Kişisel klasörler gizlidir. Yalnızca profil sahibi kendi
+        // klasörlerini okur; başka kullanıcıların klasörleri hiç sorgulanmaz.
+        if (mevcutKullanici?.id === hedefUserId) {
           try {
-            const { data: { session } } = await supabase.auth.getSession();
-            const token = session?.access_token;
-            const durumlar = {};
-            await Promise.all(
-              (kData || []).map(async (k) => {
-                try {
-                  const res = await fetch(
-                    `/api/klasor-takip?sahipId=${encodeURIComponent(hedefUserId)}&klasorAd=${encodeURIComponent(k.ad)}`,
-                    { headers: token ? { Authorization: `Bearer ${token}` } : {} }
-                  );
-                  const d = await res.json().catch(() => ({}));
-                  durumlar[k.ad] = { takipEdiyor: Boolean(d.takipEdiyor), takipciSayisi: d.takipciSayisi || 0 };
-                } catch {
-                  durumlar[k.ad] = { takipEdiyor: false, takipciSayisi: 0 };
-                }
-              })
-            );
-            if (!iptal) setKlasorTakipDurumu(durumlar);
-          } catch {}
-        } catch {
-          // Klasörler yüklenemezse sekme boş kalır.
+            const { data: kData } = await supabase
+              .from('haber_klasorleri')
+              .select('id, ad')
+              .eq('user_id', hedefUserId)
+              .order('ad');
+            if (!iptal) setHaberKlasorleri(kData || []);
+          } catch {
+            // Klasörler yüklenemezse sekme boş kalır.
+          }
         }
 
         // Okuma Zamanı'ndan profile eklenen makaleler.
@@ -1206,80 +1186,40 @@ export function KullaniciProfilModal({
                 })()
               ) : sekme === 'klasorler' ? (
                 <div className="space-y-3">
-                  {haberKlasorleri.length === 0 ? (
+                  {!kendisiMi ? (
+                    <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
+                      Kişisel klasörler yalnızca sahibine görünür.
+                    </div>
+                  ) : haberKlasorleri.length === 0 ? (
                     <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
                       Henüz klasör yok.
                     </div>
                   ) : (
-                    haberKlasorleri.map((k) => {
-                      const takip = Boolean(klasorTakipDurumu[k.ad]?.takipEdiyor);
-                      const sayi = klasorTakipDurumu[k.ad]?.takipciSayisi || 0;
-                      return (
-                        <div key={k.id} className={`p-4 rounded-xl border ${kart}`}>
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <Folder className="w-4 h-4 text-blue-500 shrink-0" />
-                              <span className="text-sm font-bold truncate">{k.ad}</span>
-                            </div>
-                            {!kendisiMi && (
+                    haberKlasorleri.map((k) => (
+                      <div key={k.id} className={`p-4 rounded-xl border ${kart}`}>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Folder className="w-4 h-4 text-blue-500 shrink-0" />
+                          <span className="text-sm font-bold truncate">{k.ad}</span>
+                        </div>
+                        <div className="mt-2 space-y-1.5">
+                          {(serhler || [])
+                            .filter((s) => (s.klasor || 'Genel') === k.ad)
+                            .slice(0, 5)
+                            .map((s) => (
                               <button
+                                key={s.id}
                                 type="button"
-                                onClick={async () => {
-                                  try {
-                                    const { data: { session } } = await supabase.auth.getSession();
-                                    const token = session?.access_token;
-                                    const res = await fetch('/api/klasor-takip', {
-                                      method: 'POST',
-                                      headers: {
-                                        'Content-Type': 'application/json',
-                                        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                                      },
-                                      body: JSON.stringify({
-                                        sahipId: hedefUserId,
-                                        klasorAd: k.ad,
-                                        takip: !takip,
-                                      }),
-                                    });
-                                    const data = await res.json().catch(() => ({}));
-                                    if (res.ok) {
-                                      setKlasorTakipDurumu((prev) => ({
-                                        ...prev,
-                                        [k.ad]: { takipEdiyor: data.takipEdiyor, takipciSayisi: data.takipciSayisi },
-                                      }));
-                                    }
-                                  } catch {}
-                                }}
-                                className={`shrink-0 px-3 py-1 rounded-full text-2xs font-bold border transition ${
-                                  takip
-                                    ? 'border-slate-600 text-slate-300'
-                                    : 'bg-amber-400 border-amber-400 text-slate-950'
+                                onClick={() => habereGit(s.haberler)}
+                                className={`w-full text-left text-xs px-2 py-1 rounded-lg ${
+                                  koyuTema ? 'hover:bg-slate-800/60' : 'hover:bg-slate-100'
                                 }`}
                               >
-                                {takip ? 'Takibi bırak' : '+ Takip et'}
+                                <span className="truncate block">{s.haberler?.baslik || 'Haber'}</span>
                               </button>
-                            )}
-                          </div>
-                          <p className={`text-2xs mt-1 ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>{sayi} takipçi</p>
-                          <div className="mt-2 space-y-1.5">
-                            {(serhler || [])
-                              .filter((s) => (s.klasor || 'Genel') === k.ad)
-                              .slice(0, 5)
-                              .map((s) => (
-                                <button
-                                  key={s.id}
-                                  type="button"
-                                  onClick={() => habereGit(s.haberler)}
-                                  className={`w-full text-left text-xs px-2 py-1 rounded-lg ${
-                                    koyuTema ? 'hover:bg-slate-800/60' : 'hover:bg-slate-100'
-                                  }`}
-                                >
-                                  <span className="truncate block">{s.haberler?.baslik || 'Haber'}</span>
-                                </button>
-                              ))}
-                          </div>
+                            ))}
                         </div>
-                      );
-                    })
+                      </div>
+                    ))
                   )}
                 </div>
               ) : sekme === 'hakkinda' ? (

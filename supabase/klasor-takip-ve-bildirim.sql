@@ -31,11 +31,10 @@ create policy "Kullanici haber klasoru siler"
   on public.haber_klasorleri for delete
   using (auth.uid() = user_id);
 
--- Başka kullanıcılar da klasör adlarını görebilsin (takip için).
+-- Kişisel klasörler yalnızca sahibine görünür. Başka kullanıcıların
+-- klasör adları istemciye dönmez. Klasör takibi bu yüzden kapatıldı:
+-- app/api/klasor-takip ve app/api/klasor-bildirim 410 döner.
 drop policy if exists "Haber klasorleri herkese acik" on public.haber_klasorleri;
-create policy "Haber klasorleri herkese acik"
-  on public.haber_klasorleri for select
-  using (true);
 
 grant select, insert, delete on public.haber_klasorleri to authenticated, service_role;
 grant usage, select on sequence public.haber_klasorleri_id_seq to authenticated, service_role;
@@ -56,20 +55,12 @@ create unique index if not exists klasor_takipleri_tekil
 
 alter table public.klasor_takipleri enable row level security;
 
+-- İstemci erişimi tamamen kapalıdır. Yalnızca service_role okur/yazar;
+-- uç noktalar kapalı olduğu için bu tabloya sunucudan da yazılmaz.
 drop policy if exists "Klasor takipleri herkese acik" on public.klasor_takipleri;
-create policy "Klasor takipleri herkese acik"
-  on public.klasor_takipleri for select
-  using (true);
-
 drop policy if exists "Kullanici kendi klasor takibini ekler" on public.klasor_takipleri;
-create policy "Kullanici kendi klasor takibini ekler"
-  on public.klasor_takipleri for insert
-  with check (auth.uid() = takip_eden_id);
-
 drop policy if exists "Kullanici kendi klasor takibini siler" on public.klasor_takipleri;
-create policy "Kullanici kendi klasor takibini siler"
-  on public.klasor_takipleri for delete
-  using (auth.uid() = takip_eden_id);
 
-grant select, insert, delete on public.klasor_takipleri to authenticated, service_role;
-grant usage, select on all sequences in schema public to authenticated, service_role;
+revoke all on public.klasor_takipleri from anon, authenticated;
+grant all on public.klasor_takipleri to service_role;
+grant usage, select on sequence public.klasor_takipleri_id_seq to service_role;

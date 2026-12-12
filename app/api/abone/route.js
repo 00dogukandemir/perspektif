@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../lib/supabase';
 import { oturumKullanicisi } from '../../../lib/yetki';
 import { abonelikKaydet, gecerliAbonelikMi } from '../../../lib/bildirimler';
+import { hizSiniriAsildiMi, sinirMesaji, istemciAnahtari } from '../../../lib/hizSiniri';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,14 @@ export const dynamic = 'force-dynamic';
 // `/api/bildirim` ile aynı `bildirim_abonelikleri` tablosunda tutulur.
 export async function POST(request) {
   try {
+    const sinir = await hizSiniriAsildiMi(`abone-eski:${istemciAnahtari(request)}`, {
+      sinir: 10,
+      pencereMs: 60 * 1000,
+    });
+    if (sinir.asildi) {
+      return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
+    }
+
     const govde = await request.json().catch(() => ({}));
     const subscription = govde.subscription || govde;
 

@@ -2,11 +2,26 @@ import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../lib/supabase';
 import { oturumKullanicisi } from '../../../lib/yetki';
 import { abonelikKaydet, abonelikSil, gecerliAbonelikMi } from '../../../lib/bildirimler';
+import { hizSiniriAsildiMi, sinirMesaji, istemciAnahtari } from '../../../lib/hizSiniri';
 
 export const dynamic = 'force-dynamic';
 
+// Misafir abonelikleri açıktır; kötüye kullanımı sınırlamak için IP başına
+// dakikada en fazla 10 kayıt/silme isteği kabul edilir.
+async function sinirAsildiMi(req, islem) {
+  return hizSiniriAsildiMi(`bildirim-${islem}:${istemciAnahtari(req)}`, {
+    sinir: 10,
+    pencereMs: 60 * 1000,
+  });
+}
+
 export async function POST(req) {
   try {
+    const sinir = await sinirAsildiMi(req, 'kayit');
+    if (sinir.asildi) {
+      return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
+    }
+
     const { subscription } = await req.json();
 
     if (!gecerliAbonelikMi(subscription)) {
@@ -30,6 +45,11 @@ export async function POST(req) {
 
 export async function DELETE(req) {
   try {
+    const sinir = await sinirAsildiMi(req, 'silme');
+    if (sinir.asildi) {
+      return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
+    }
+
     const { endpoint } = await req.json();
 
     if (!endpoint) {

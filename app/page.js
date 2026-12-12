@@ -2404,7 +2404,11 @@ export default function PerspektifGazete() {
   async function haberKlasorleriniYukle() {
     if (!kullanici) return;
     try {
-      const { data } = await supabase.from('haber_klasorleri').select('id, ad').order('ad');
+      const { data } = await supabase
+        .from('haber_klasorleri')
+        .select('id, ad')
+        .eq('user_id', kullanici.id)
+        .order('ad');
       setHaberKlasorleri(data || []);
     } catch {
       // Klasörler okunamazsa liste boş kalır.
@@ -2794,22 +2798,6 @@ export default function PerspektifGazete() {
     if (yeniKayitli) {
       setArsivHaberler((prev) => [haber, ...prev.filter((x) => x.id !== haber.id)]);
       uyari(`"${hedefKlasor}" klasörüne kaydedildi.`);
-      // Klasör takipçilerine bildirim gönder.
-      try {
-        const basliklar = await yetkiBasligi();
-        if (basliklar.Authorization) {
-          fetch('/api/klasor-bildirim', {
-            method: 'POST',
-            headers: { ...basliklar, 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              sahipId: kullanici.id,
-              klasorAd: hedefKlasor,
-              haberId: haber.id,
-              haberBaslik: haber.baslik,
-            }),
-          }).catch(() => {});
-        }
-      } catch {}
     } else {
       setArsivHaberler((prev) => prev.filter((x) => x.id !== haber.id));
       uyari('Dosyanızdan çıkarıldı.');
@@ -2860,22 +2848,6 @@ export default function PerspektifGazete() {
       setArsivHaberler((prev) => [detay, ...prev]);
     }
     uyari(`Klasör "${temizKlasor}" olarak güncellendi.`);
-    // Klasör takipçilerine bildirim gönder.
-    try {
-      const basliklar = await yetkiBasligi();
-      if (basliklar.Authorization) {
-        fetch('/api/klasor-bildirim', {
-          method: 'POST',
-          headers: { ...basliklar, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            sahipId: kullanici.id,
-            klasorAd: temizKlasor,
-            haberId: detay.id,
-            haberBaslik: detay.baslik,
-          }),
-        }).catch(() => {});
-      }
-    } catch {}
   }
 
   // tur: 'not' kişisel notu kaydeder, 'serh' uzman şerhini yayınlar.
