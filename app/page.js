@@ -451,6 +451,15 @@ export default function PerspektifGazete() {
     };
   }, []);
 
+  // Sekme öne gelince verileri yenile: cron yeni haber eklemiş olabilir.
+  useEffect(() => {
+    const gorunurOlunca = () => {
+      if (document.visibilityState === 'visible') verileriGetir();
+    };
+    document.addEventListener('visibilitychange', gorunurOlunca);
+    return () => document.removeEventListener('visibilitychange', gorunurOlunca);
+  }, []);
+
   useEffect(() => {
     verileriGetir();
     // Kaynak gizleme listesinde tüm kaynaklar görünsün diye veritabanındaki
