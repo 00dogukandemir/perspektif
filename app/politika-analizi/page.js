@@ -136,10 +136,28 @@ export default function PolitikaAnaliziSayfasi() {
         <div className="grid gap-5 md:grid-cols-2">
           <section>
             <h2 className={BASLIK}>Analiz edilecek karar</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={analizEt}
+                disabled={!secilen || analizYukleniyor}
+                className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-700 disabled:opacity-50"
+              >
+                {analizYukleniyor ? 'Analiz ediliyor…' : 'Karar analizini üret'}
+              </button>
+              {secilen && (
+                <Link
+                  href={`/haber/${secilen.id}`}
+                  className="text-2xs font-semibold underline underline-offset-4"
+                >
+                  Seçili haberi aç
+                </Link>
+              )}
+            </div>
             {haberler.length === 0 && (
               <p className="mt-2 text-sm text-[var(--p-ink-soft)]">Haber bulunamadı.</p>
             )}
-            <ul className="mt-2 max-h-[600px] space-y-2 overflow-y-auto pr-1">
+            <ul className="mt-2 max-h-[40vh] space-y-2 overflow-y-auto pr-1 md:max-h-[600px]">
               {haberler.map((h) => (
                 <li key={h.id}>
                   <button
@@ -160,22 +178,6 @@ export default function PolitikaAnaliziSayfasi() {
                 </li>
               ))}
             </ul>
-            {secilen && (
-              <Link
-                href={`/haber/${secilen.id}`}
-                className="mt-2 inline-block text-2xs font-semibold underline underline-offset-4"
-              >
-                Seçili haberi aç
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={analizEt}
-              disabled={!secilen || analizYukleniyor}
-              className="mt-3 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-700 disabled:opacity-50"
-            >
-              {analizYukleniyor ? 'Analiz ediliyor…' : 'Karar analizini üret'}
-            </button>
 
             {hata && (
               <p className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs">

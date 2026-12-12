@@ -82,7 +82,7 @@ export default function KavramlarSayfasi() {
       />
 
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="max-h-[70vh] overflow-auto rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-2 md:col-span-1">
+        <div className="order-2 max-h-[40vh] overflow-auto rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-2 md:order-1 md:col-span-1 md:max-h-[70vh]">
           <ul className="space-y-0.5">
             {filtreli.map((t) => (
               <li key={t}>
@@ -102,7 +102,7 @@ export default function KavramlarSayfasi() {
           </ul>
         </div>
 
-        <div ref={detayRef} className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4 md:col-span-2 scroll-mt-20">
+        <div ref={detayRef} className="order-1 rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4 md:order-2 md:col-span-2 scroll-mt-20">
           {!secili && <p className="text-sm text-[var(--p-ink-soft)]">Soldan bir kavram seçin.</p>}
           {secili && (
             <>
