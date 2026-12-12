@@ -316,7 +316,6 @@ export default function PerspektifGazete() {
   const [kullaniciOngoruOyu, setKullaniciOngoruOyu] = useState(null);
   const [oyIsleniyor, setOyIsleniyor] = useState(false);
 
-  const [seciliKavram, setSeciliKavram] = useState(null);
 
   const [makaleler, setMakaleler] = useState([]);
   const [makaleYorum, setMakaleYorum] = useState('');
@@ -410,8 +409,6 @@ export default function PerspektifGazete() {
   const [kopyalandi, setKopyalandi] = useState(false);
   const [kaynakcaKopyalandi, setKaynakcaKopyalandi] = useState(false);
   const [duyuru, setDuyuru] = useState('');
-  const [sozlukAcik, setSozlukAcik] = useState(false);
-  const [sozlukArama, setSozlukArama] = useState('');
   const [filtrePanelAcik, setFiltrePanelAcik] = useState(false);
   const [aktorArama, setAktorArama] = useState('');
   const [yeniKlasorInputAcik, setYeniKlasorInputAcik] = useState(false);
@@ -1425,22 +1422,18 @@ export default function PerspektifGazete() {
       const kucuk = parca.toLocaleLowerCase('tr-TR');
       if (KAVRAM_SOZLUGU[kucuk]) {
         return (
-          <button
+          <Link
             key={idx}
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSeciliKavram({ terim: parca, aciklama: KAVRAM_SOZLUGU[kucuk] });
-            }}
+            href={`/kavramlar?kavram=${encodeURIComponent(parca)}`}
             className={`underline decoration-dotted underline-offset-4 font-medium px-1 rounded-xs transition cursor-help ${
               karanlik
                 ? 'decoration-amber-400 bg-amber-400/15 hover:bg-amber-400/25 text-amber-200'
                 : 'decoration-blue-700/80 bg-blue-50/70 hover:bg-blue-100 text-slate-950'
             }`}
-            title="Kavram tanımını gör"
+            title="Kavram sayfasında aç"
           >
             {parca}
-          </button>
+          </Link>
         );
       }
       return <React.Fragment key={idx}>{parca}</React.Fragment>;
@@ -5792,42 +5785,6 @@ export default function PerspektifGazete() {
                   </p>
                 </div>
 
-                {seciliKavram && (
-                  <div
-                    className={`p-4 border rounded-xl text-xs ${
-                      karanlik ? 'bg-amber-500/10 border-amber-500/30' : 'bg-blue-50/90 border-blue-200'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span
-                        className={`font-bold uppercase tracking-wider flex items-center gap-1.5 ${
-                          karanlik ? 'text-amber-300' : 'text-blue-950'
-                        }`}
-                      >
-                        <BookOpen className="w-3.5 h-3.5" />
-                        <span>Kavram Sözlüğü: {seciliKavram.terim}</span>
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <Link
-                          href={`/kavramlar?kavram=${encodeURIComponent(seciliKavram.terim)}`}
-                          className="text-2xs font-bold underline underline-offset-2"
-                        >
-                          Sözlükte aç
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => setSozlukAcik(true)}
-                          className="text-2xs font-bold underline underline-offset-2"
-                        >
-                          Tüm sözlük ({KAVRAM_ANAHTARLARI.length})
-                        </button>
-                        <button onClick={() => setSeciliKavram(null)} aria-label="Tanımı kapat" className="font-bold">✕</button>
-                      </div>
-                    </div>
-                    <p className={`leading-relaxed ${karanlik ? 'text-slate-200' : 'text-slate-700'}`}>{seciliKavram.aciklama}</p>
-                  </div>
-                )}
-
                 {detay.arka_plan && (
                   <div className={`space-y-4 text-base2 leading-[1.8] ${karanlik ? 'text-slate-300' : 'text-slate-800'}`}>
                     {detay.arka_plan.split('\n\n').map((paragraf, idx) => {
@@ -6843,68 +6800,6 @@ export default function PerspektifGazete() {
                 )}
               </section>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {sozlukAcik && (
-        <div
-          onClick={() => setSozlukAcik(false)}
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/60 backdrop-blur-sm sm:items-center sm:p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-label="Kavram sözlüğü"
-            className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-[var(--p-line)] bg-[var(--p-surface)] text-[var(--p-ink)] shadow-2xl sm:rounded-2xl"
-          >
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--p-line)] px-4 py-3">
-              <div className="flex items-center gap-2">
-                <BookOpen className="h-4 w-4 text-amber-500" />
-                <span style={SERIF} className="text-base font-bold">Kavram Sözlüğü</span>
-                <span className="text-2xs text-[var(--p-ink-soft)]">{KAVRAM_ANAHTARLARI.length} terim</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSozlukAcik(false)}
-                aria-label="Sözlüğü kapat"
-                className="rounded-lg p-1.5 text-[var(--p-ink-soft)] hover:bg-slate-500/10"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="shrink-0 px-4 pt-3">
-              <div className="flex items-center gap-2 rounded-xl border border-[var(--p-line)] bg-[var(--p-surface-2)] px-3 py-2">
-                <Search className="h-3.5 w-3.5 text-[var(--p-ink-soft)]" />
-                <input
-                  type="search"
-                  value={sozlukArama}
-                  onChange={(e) => setSozlukArama(e.target.value)}
-                  placeholder="Terim ara..."
-                  className="w-full bg-transparent text-xs focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="flex-1 space-y-2 overflow-y-auto px-4 py-3">
-              {KAVRAM_ANAHTARLARI
-                .filter((k) => {
-                  const q = sozlukArama.trim().toLocaleLowerCase('tr-TR');
-                  if (!q) return true;
-                  return (
-                    k.toLocaleLowerCase('tr-TR').includes(q) ||
-                    KAVRAM_SOZLUGU[k].toLocaleLowerCase('tr-TR').includes(q)
-                  );
-                })
-                .sort((a, b) => a.localeCompare(b, 'tr'))
-                .map((k) => (
-                  <div key={k} className="rounded-xl border border-[var(--p-line)] bg-[var(--p-surface-2)] px-3 py-2">
-                    <div className="text-xs font-bold capitalize">{k}</div>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[var(--p-ink-soft)]">{KAVRAM_SOZLUGU[k]}</p>
-                  </div>
-                ))}
             </div>
           </div>
         </div>
