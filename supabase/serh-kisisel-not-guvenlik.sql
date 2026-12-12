@@ -34,7 +34,6 @@ select
   k.klasor,
   k.anonim,
   k.herkese_acik,
-  k.created_at,
   k.updated_at
 from public.kullanici_kayitlari k
 where k.herkese_acik = true
