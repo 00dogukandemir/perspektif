@@ -91,8 +91,6 @@ const SAYFA_BOYUTU = 25;
 // Üst menüdeki tek "Analiz Araçları" açılır menüsü.
 // Yeni sayfalar buradan keşfedilir; ekran kalabalıklaşmaz.
 const ANALIZ_ARACLARI = [
-  { ad: 'Politika Analizi', aciklama: 'Karar ve politika çözümlemesi', href: '/politika-analizi', ikon: Activity },
-  { ad: 'Literatür Karşılaştır', aciklama: 'İki akademik makaleyi kıyasla', href: '/literatur-karsilastir', ikon: GraduationCap },
   { ad: 'Ülke Profilleri', aciklama: 'Canlı ülke verisi ve arşiv', href: '/ulke', ikon: ArrowLeftRight },
   { ad: 'Kavram Sözlüğü', aciklama: 'Terimler ve ilgili haberler', href: '/kavramlar', ikon: BookOpen },
   { ad: 'Gündem Takvimi', aciklama: 'Resmî ve tahmini tarihler', href: '/takvim', ikon: Calendar },
@@ -1933,7 +1931,6 @@ export default function PerspektifGazete() {
   }
 
   async function haberiAc(h, hedefBolum = 'analiz') {
-    setSeciliKavram(null);
     setMakaleler([]);
     setMakaleYorum('');
     setMakaleAnalizleri({});
@@ -2149,7 +2146,6 @@ export default function PerspektifGazete() {
   }
 
   function haberiKapat() {
-    setSeciliKavram(null);
     setMakaleler([]);
     setMakaleYorum('');
     setMakaleAnalizleri({});
@@ -3219,6 +3215,22 @@ export default function PerspektifGazete() {
                         </Link>
                       );
                     })}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setAnalizMenuAcik(false); setGunlukOkumaAcik(true); }}
+                      className={`flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition border-t ${
+                        karanlik
+                          ? 'border-slate-800 hover:bg-slate-800/60'
+                          : 'border-slate-100 hover:bg-slate-50'
+                      }`}
+                    >
+                      <BookOpen className={`mt-0.5 w-3.5 h-3.5 shrink-0 ${karanlik ? 'text-amber-300' : 'text-blue-700'}`} />
+                      <span className="min-w-0">
+                        <span className="block text-xs font-bold">Okuma Zamanı</span>
+                        <span className={`block text-2xs text-[var(--p-ink-soft)]`}>Günün okuma önerileri</span>
+                      </span>
+                    </button>
                   </div>
                 </>
               )}
@@ -3455,24 +3467,7 @@ export default function PerspektifGazete() {
                       )}
                       {kurulumYuklendi ? 'Uygulama Yüklü' : 'Uygulamayı Yükle'}
                     </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => { setDahaFazlaAcik(false); setSozlukAcik(true); }}
-                      className="flex w-full items-center gap-2.5 border-t border-[var(--p-line)] px-3.5 py-2.5 text-left text-xs font-semibold text-[var(--p-ink)] transition hover:bg-slate-500/10"
-                    >
-                      <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                      Kavram Sözlüğü
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => { setDahaFazlaAcik(false); setGunlukOkumaAcik(true); }}
-                      className="flex w-full items-center gap-2.5 border-t border-[var(--p-line)] px-3.5 py-2.5 text-left text-xs font-semibold text-[var(--p-ink)] transition hover:bg-slate-500/10"
-                    >
-                      <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                      Okuma Zamanı
-                    </button>
+
                   </div>
                 </>
               )}
@@ -5739,6 +5734,20 @@ export default function PerspektifGazete() {
                       <span className="hidden sm:inline">{kaynakcaKopyalandi ? 'Kopyalandı' : 'Kaynakça'}</span>
                     </button>
                   </div>
+                </div>
+
+                <div className="mb-3">
+                  <Link
+                    href={`/politika-analizi?haber=${encodeURIComponent(detay.id)}`}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                      karanlik
+                        ? 'border-slate-700 text-slate-200 hover:bg-slate-800/60'
+                        : 'border-slate-200 text-slate-800 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Activity className="w-3.5 h-3.5 shrink-0" />
+                    Politika ve Karar Analizi
+                  </Link>
                 </div>
 
                 <div className="-mb-px flex items-center gap-1 overflow-x-auto no-scrollbar">

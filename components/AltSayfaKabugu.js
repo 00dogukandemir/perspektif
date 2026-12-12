@@ -8,8 +8,6 @@ const SERIF = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
 
 // Üst menüdeki "Analiz Araçları" listesi ana sayfayla aynıdır.
 const ARACLAR = [
-  { ad: 'Politika Analizi', aciklama: 'Karar ve politika çözümlemesi', href: '/politika-analizi' },
-  { ad: 'Literatür Karşılaştır', aciklama: 'İki akademik makaleyi kıyasla', href: '/literatur-karsilastir' },
   { ad: 'Ülke Profilleri', aciklama: 'Canlı ülke verisi ve arşiv', href: '/ulke' },
   { ad: 'Kavram Sözlüğü', aciklama: 'Terimler ve ilgili haberler', href: '/kavramlar' },
   { ad: 'Gündem Takvimi', aciklama: 'Resmî ve tahmini tarihler', href: '/takvim' },
