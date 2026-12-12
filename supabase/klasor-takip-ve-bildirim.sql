@@ -48,9 +48,11 @@ create table if not exists public.klasor_takipleri (
   takip_eden_id uuid not null references auth.users (id) on delete cascade,
   sahip_id uuid not null references auth.users (id) on delete cascade,
   klasor_ad text not null,
-  created_at timestamptz not null default now(),
-  unique (takip_eden_id, sahip_id, lower(klasor_ad))
+  created_at timestamptz not null default now()
 );
+
+create unique index if not exists klasor_takipleri_tekil
+  on public.klasor_takipleri (takip_eden_id, sahip_id, lower(klasor_ad));
 
 alter table public.klasor_takipleri enable row level security;
 
