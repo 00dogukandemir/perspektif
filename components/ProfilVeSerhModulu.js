@@ -28,22 +28,6 @@ import {
 } from 'lucide-react';
 import { KONULAR } from '../lib/konular';
 
-// serhler_herkese_acik bir görünüm olduğu için PostgREST ilişki kurmaz.
-// Haber başlıkları haber_id üzerinden ayrıca çekilip şerhlere eklenir.
-async function haberleriSerhlereEkle(supabase, serhler) {
-  const liste = serhler || [];
-  const idler = [...new Set(liste.map((s) => s.haber_id).filter(Boolean))];
-  if (idler.length === 0) return liste;
-
-  const { data } = await supabase
-    .from('haberler')
-    .select('id, baslik, kategori, net_bilgi, created_at')
-    .in('id', idler);
-
-  const harita = new Map((data || []).map((h) => [h.id, h]));
-  return liste.map((s) => ({ ...s, haberler: harita.get(s.haber_id) || null }));
-}
-
 export const MESLEK_SECENEKLERI = [
   'Akademisyen',
   'Öğrenci',
@@ -430,18 +414,16 @@ export function KullaniciProfilModal({
           { data: takipBag, count: takipCount },
         ] = await Promise.all([
           supabase.from('profiller_herkese_acik').select('*').eq('id', hedefUserId).maybeSingle(),
-          // Yayınlanmış şerhler görünümden okunur: kişisel not içermez.
-          // Görünümde ilişki tanımı olmadığı için haber başlıkları ayrıca
-          // çekilip aşağıda birleştirilir.
-          supabase
-            .from('serhler_herkese_acik')
-            .select(
-              'id, haber_id, alinti_metni, yazar_adi, yazar_unvan, updated_at, klasor, anonim',
-              { count: 'exact' }
-            )
-            .eq('user_id', hedefUserId)
-            .order('updated_at', { ascending: false })
-            .limit(40),
+          // Yayınlanmış şerhler sunucu rotasından: kişisel not yanıta girmez.
+          fetch(`/api/serhler?userId=${encodeURIComponent(hedefUserId)}`, {
+            cache: 'no-store',
+          })
+            .then((res) => (res.ok ? res.json() : { serhler: [] }))
+            .catch(() => ({ serhler: [] }))
+            .then((sonuc) => {
+              const liste = sonuc?.serhler || [];
+              return { data: liste, count: liste.length };
+            }),
           supabase
             .from('haber_yorumlari')
             .select(
@@ -465,7 +447,7 @@ export function KullaniciProfilModal({
 
         if (iptal) return;
 
-        const sData = await haberleriSerhlereEkle(supabase, sHam);
+        const sData = sHam || [];
 
         const yedekAd = sData?.[0]?.yazar_adi || yData?.[0]?.yazar_adi || 'PERSPEKTİF Okuyucusu';
         setProfilBilgi(

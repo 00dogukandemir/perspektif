@@ -82,13 +82,14 @@ export async function GET(req) {
         .from('profiller_herkese_acik')
         .select('id, ad_soyad, meslek, unvan, kurum, uzmanlik_alanlari')
         .in('id', idler),
-      // Görünüm kişisel not içermez; takipçi yalnızca yayınlanan şerhi görür.
+      // Kişisel not seçilmez: takipçi yalnızca yayınlanan şerhi görür.
       supabase
-        .from('serhler_herkese_acik')
+        .from('kullanici_kayitlari')
         .select(
-          'id, user_id, haber_id, alinti_metni, yazar_adi, yazar_unvan, yazar_uzmanlik, updated_at'
+          'id, user_id, haber_id, alinti_metni, yazar_adi, yazar_unvan, yazar_uzmanlik, updated_at, haberler(id, baslik, kategori, net_bilgi, created_at)'
         )
         .in('user_id', idler)
+        .eq('herkese_acik', true)
         .order('updated_at', { ascending: false })
         .limit(40),
       supabase
@@ -96,23 +97,6 @@ export async function GET(req) {
         .select('takip_edilen_id')
         .in('takip_edilen_id', idler),
     ]);
-
-    // Görünümde ilişki tanımı yok; haber başlıkları ayrıca birleştirilir.
-    let serhListesi = serhler || [];
-    const haberIdleri = [
-      ...new Set(serhListesi.map((s) => s.haber_id).filter(Boolean)),
-    ];
-    if (haberIdleri.length > 0) {
-      const { data: haberSatirlari } = await supabase
-        .from('haberler')
-        .select('id, baslik, kategori, net_bilgi, created_at')
-        .in('id', haberIdleri);
-      const haberHaritasi = new Map((haberSatirlari || []).map((h) => [h.id, h]));
-      serhListesi = serhListesi.map((s) => ({
-        ...s,
-        haberler: haberHaritasi.get(s.haber_id) || null,
-      }));
-    }
 
     const sayilar = {};
     (sayimlar || []).forEach((satir) => {
@@ -136,7 +120,7 @@ export async function GET(req) {
     return NextResponse.json({
       ok: true,
       kisiler,
-      akis: serhListesi,
+      akis: serhler || [],
       sayilar,
       beniTakipEdenler: bildirimDurumu,
     });

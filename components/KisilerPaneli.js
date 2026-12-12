@@ -150,11 +150,11 @@ export default function KisilerPaneli({
           .from('profiller_herkese_acik')
           .select('*')
           .limit(400),
-        // Yayınlanmış şerhler görünümden okunur: kişisel not içermez.
-        supabase
-          .from('serhler_herkese_acik')
-          .select('id, user_id, yazar_adi, yazar_unvan, updated_at')
-          .limit(60),
+        // Yayınlanmış şerhler sunucu rotasından: kişisel not içermez.
+        fetch('/api/serhler?limit=60', { cache: 'no-store' })
+          .then((res) => (res.ok ? res.json() : { serhler: [] }))
+          .catch(() => ({ serhler: [] }))
+          .then((sonuc) => ({ data: sonuc?.serhler || [] })),
       ]);
 
       if (iptal) return;

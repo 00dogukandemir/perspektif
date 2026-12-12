@@ -2135,19 +2135,18 @@ export default function PerspektifGazete() {
 
     ongoruOylariGetir(h.id, kullanici?.id);
 
-    const [{ data: yData }, { data: serhData }] = await Promise.all([
+    const [{ data: yData }, serhSonuc] = await Promise.all([
       supabase
         .from('haber_yorumlari')
         .select('*')
         .eq('haber_id', h.id)
         .order('created_at', { ascending: true }),
-      // Yayınlanmış şerhler görünümden okunur: kişisel not bu görünümde yok.
-      supabase
-        .from('serhler_herkese_acik')
-        .select('id, user_id, alinti_metni, yazar_adi, yazar_unvan, yazar_uzmanlik, updated_at')
-        .eq('haber_id', h.id)
-        .order('updated_at', { ascending: false }),
+      // Yayınlanmış şerhler sunucu rotasından: kişisel not yanıta hiç girmez.
+      fetch(`/api/serhler?haberId=${encodeURIComponent(h.id)}`, { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : { serhler: [] }))
+        .catch(() => ({ serhler: [] })),
     ]);
+    const serhData = serhSonuc?.serhler || [];
     // Yazar onayı ve unvanı profil tablosundan gelir: mavi tik bu bilgiyle çizilir.
     const yazarIdleri = [
       ...new Set([...(yData || []).map((y) => y.user_id), ...(serhData || []).map((s) => s.user_id)]),
