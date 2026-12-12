@@ -427,6 +427,9 @@ export default function PerspektifGazete() {
   const [dosyamArama, setDosyamArama] = useState('');
   const [sentezYukleniyor, setSentezYukleniyor] = useState(false);
   const [dosyaSentezRaporu, setDosyaSentezRaporu] = useState(null);
+  const [haberKlasorleri, setHaberKlasorleri] = useState([]);
+  const [yeniHaberKlasoru, setYeniHaberKlasoru] = useState('');
+  const [haberKlasoruOlusturuluyor, setHaberKlasoruOlusturuluyor] = useState(false);
 
   const [begeniSayilari, setBegeniSayilari] = useState({});
   const [kullaniciBegenileri, setKullaniciBegenileri] = useState(new Set());
@@ -579,6 +582,7 @@ export default function PerspektifGazete() {
         setKayitlarMap({});
         setKayitlarYuklendi(false);
         setArsivHaberler([]);
+        setHaberKlasorleri([]);
         setKullaniciBegenileri(new Set());
         setDosyaSentezRaporu(null);
       }
@@ -1361,8 +1365,11 @@ export default function PerspektifGazete() {
       const k = kayitlarMap[h.id]?.klasor?.trim();
       if (k) set.add(k);
     });
+    haberKlasorleri.forEach((k) => {
+      if (k?.ad) set.add(k.ad.trim());
+    });
     return Array.from(set);
-  }, [arsivHaberler, kayitlarMap]);
+  }, [arsivHaberler, kayitlarMap, haberKlasorleri]);
 
   const dosyamIstatistik = useMemo(() => {
     if (arsivHaberler.length === 0) return null;
@@ -1766,6 +1773,8 @@ export default function PerspektifGazete() {
 
     const { data: bData } = await supabase.from('haber_begenileri').select('haber_id').eq('user_id', userId);
     if (bData) setKullaniciBegenileri(new Set(bData.map((x) => x.haber_id)));
+
+    await haberKlasorleriniYukle();
   }
 
   const ilgiProfili = useMemo(() => {
@@ -2218,6 +2227,59 @@ export default function PerspektifGazete() {
     }
   }
 
+  // Kullanıcının haber klasörlerini okur (boş klasörler dahil).
+  async function haberKlasorleriniYukle() {
+    if (!kullanici) return;
+    try {
+      const { data } = await supabase.from('haber_klasorleri').select('id, ad').order('ad');
+      setHaberKlasorleri(data || []);
+    } catch {
+      // Klasörler okunamazsa liste boş kalır.
+    }
+  }
+
+  async function haberKlasoruOlustur(ad) {
+    if (!kullanici) {
+      setAuthModal(true);
+      uyari('Klasör oluşturmak için giriş yapın.');
+      return;
+    }
+    const temiz = (ad || '').trim();
+    if (!temiz) return;
+    setHaberKlasoruOlusturuluyor(true);
+    try {
+      const { data, error } = await supabase
+        .from('haber_klasorleri')
+        .insert({ user_id: kullanici.id, ad: temiz })
+        .select('id, ad')
+        .single();
+      if (error) {
+        if (error.code === '23505') {
+          // Zaten var; mevcut kaydı oku.
+          const { data: mevcut } = await supabase
+            .from('haber_klasorleri')
+            .select('id, ad')
+            .eq('user_id', kullanici.id)
+            .eq('ad', temiz)
+            .maybeSingle();
+          if (mevcut) setHaberKlasorleri((prev) => [...prev.filter((k) => k.id !== mevcut.id), mevcut]);
+        } else {
+          uyari('Klasör oluşturulamadı: ' + error.message);
+        }
+      } else if (data) {
+        setHaberKlasorleri((prev) => [...prev.filter((k) => k.id !== data.id), data].sort((a, b) => a.ad.localeCompare(b.ad, 'tr')));
+        setDosyamKlasorFiltre(data.ad);
+        setSekme('dosyam');
+        uyari(`"${data.ad}" klasörü oluşturuldu.`);
+      }
+      setYeniHaberKlasoru('');
+    } catch (e) {
+      uyari('Klasör oluşturulamadı: ' + (e?.message || ''));
+    } finally {
+      setHaberKlasoruOlusturuluyor(false);
+    }
+  }
+
   // Profile ekleme penceresini açar: kategori ve klasör isteğe bağlıdır.
   function makaleyiProfileEkle(makale) {
     if (!kullanici) {
@@ -2498,6 +2560,22 @@ export default function PerspektifGazete() {
     if (yeniKayitli) {
       setArsivHaberler((prev) => [haber, ...prev.filter((x) => x.id !== haber.id)]);
       uyari(`"${hedefKlasor}" klasörüne kaydedildi.`);
+      // Klasör takipçilerine bildirim gönder.
+      try {
+        const basliklar = await yetkiBasligi();
+        if (basliklar.Authorization) {
+          fetch('/api/klasor-bildirim', {
+            method: 'POST',
+            headers: { ...basliklar, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              sahipId: kullanici.id,
+              klasorAd: hedefKlasor,
+              haberId: haber.id,
+              haberBaslik: haber.baslik,
+            }),
+          }).catch(() => {});
+        }
+      } catch {}
     } else {
       setArsivHaberler((prev) => prev.filter((x) => x.id !== haber.id));
       uyari('Dosyanızdan çıkarıldı.');
@@ -2548,6 +2626,22 @@ export default function PerspektifGazete() {
       setArsivHaberler((prev) => [detay, ...prev]);
     }
     uyari(`Klasör "${temizKlasor}" olarak güncellendi.`);
+    // Klasör takipçilerine bildirim gönder.
+    try {
+      const basliklar = await yetkiBasligi();
+      if (basliklar.Authorization) {
+        fetch('/api/klasor-bildirim', {
+          method: 'POST',
+          headers: { ...basliklar, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sahipId: kullanici.id,
+            klasorAd: temizKlasor,
+            haberId: detay.id,
+            haberBaslik: detay.baslik,
+          }),
+        }).catch(() => {});
+      }
+    } catch {}
   }
 
   // tur: 'not' kişisel notu kaydeder, 'serh' uzman şerhini yayınlar.
@@ -3820,7 +3914,7 @@ export default function PerspektifGazete() {
             })}
           </nav>
 
-          {kullanici && dosyamKlasorleri.length > 0 && (
+          {kullanici && (
             <div className={`space-y-1 pt-2 border-t border-[var(--p-line)]`}>
               <div className="px-2.5 pb-1.5 text-2xs font-bold uppercase tracking-widest text-slate-400">
                 KLASÖRLERİM
@@ -3839,6 +3933,31 @@ export default function PerspektifGazete() {
                   <span className="truncate">{k}</span>
                 </button>
               ))}
+              <div className="flex items-center gap-1.5 px-1 pt-1">
+                <input
+                  type="text"
+                  value={yeniHaberKlasoru}
+                  onChange={(e) => setYeniHaberKlasoru(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      haberKlasoruOlustur(yeniHaberKlasoru);
+                    }
+                  }}
+                  placeholder="Yeni klasör"
+                  className={`flex-1 min-w-0 px-2 py-1 text-xs rounded-lg border ${
+                    karanlik ? 'bg-[#12151C] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => haberKlasoruOlustur(yeniHaberKlasoru)}
+                  disabled={haberKlasoruOlusturuluyor || !yeniHaberKlasoru.trim()}
+                  className="shrink-0 px-2 py-1 text-xs font-bold rounded-lg bg-blue-500 text-white disabled:opacity-50"
+                >
+                  +
+                </button>
+              </div>
             </div>
           )}
         </aside>
