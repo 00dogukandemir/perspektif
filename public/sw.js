@@ -1,6 +1,6 @@
 // Sürüm değişince activate adımı eski önbelleği siler.
 // Sürümü her yayın öncesi artırın.
-const CACHE_ADI = 'perspektif-v7';
+const CACHE_ADI = 'perspektif-v8';
 const ONBELLEK = [
   '/',
   '/manifest.json',

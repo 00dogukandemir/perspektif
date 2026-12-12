@@ -2720,16 +2720,67 @@ export default function PerspektifGazete() {
     const basliklar = await yetkiBasligi();
     if (!basliklar.Authorization) return;
 
-    try {
-      const res = await fetch('/api/takip', { headers: basliklar, cache: 'no-store' });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Takip listeniz okunamadı.');
-
+    const uygula = (data) => {
       setTakipEdilenIdler(data.takipEdilenIdler || []);
       setTakipSayilari(data.sayilar || {});
       setUzmanSerhliHaberIdler(new Set(data.serhliHaberIdler || []));
-    } catch (err) {
-      uyari('Takip listeniz okunamadı: ' + err.message);
+    };
+
+    // Ağ hatası geçici olabilir: bir kez daha denenir.
+    for (let deneme = 0; deneme < 2; deneme += 1) {
+      try {
+        const res = await fetch('/api/takip', {
+          headers: basliklar,
+          cache: 'no-store',
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Takip listeniz okunamadı.');
+        uygula(data);
+        return;
+      } catch (err) {
+        if (deneme === 0 && err.message === 'Failed to fetch') {
+          await new Promise((coz) => setTimeout(coz, 600));
+          continue;
+        }
+
+        // Sunucu rotası hiç açılmıyorsa doğrudan tablodan okunur.
+        // Kişisel not bu sorguda istenmez.
+        try {
+          const [takipSonuc, serhSonuc] = await Promise.all([
+            supabase.from('takip_iliskileri').select('takip_eden_id, takip_edilen_id'),
+            supabase
+              .from('kullanici_kayitlari')
+              .select('user_id, haber_id')
+              .eq('herkese_acik', true),
+          ]);
+          if (takipSonuc.error) throw takipSonuc.error;
+
+          const takipEdilenIdler = [];
+          const sayilar = {};
+          (takipSonuc.data || []).forEach((satir) => {
+            const hedef = satir.takip_edilen_id;
+            if (!hedef) return;
+            sayilar[hedef] = (sayilar[hedef] || 0) + 1;
+            if (satir.takip_eden_id === kullanici?.id) takipEdilenIdler.push(hedef);
+          });
+
+          const hedefler = new Set(takipEdilenIdler);
+          const serhliHaberIdler = [
+            ...new Set(
+              (serhSonuc.data || [])
+                .filter((s) => hedefler.has(s.user_id))
+                .map((s) => s.haber_id)
+                .filter(Boolean)
+            ),
+          ];
+
+          uygula({ takipEdilenIdler, sayilar, serhliHaberIdler });
+          return;
+        } catch (yedekHata) {
+          uyari('Takip listeniz okunamadı: ' + (yedekHata.message || err.message));
+          return;
+        }
+      }
     }
   }
 
