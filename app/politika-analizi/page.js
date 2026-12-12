@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
 import AltSayfaKabugu from '../../components/AltSayfaKabugu';
@@ -41,6 +41,13 @@ export default function PolitikaAnaliziSayfasi() {
   const [analizYukleniyor, setAnalizYukleniyor] = useState(false);
   const [hata, setHata] = useState('');
   const [girisGerekli, setGirisGerekli] = useState(false);
+  const analizRef = useRef(null);
+
+  useEffect(() => {
+    if (analiz && analizRef.current) {
+      analizRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [analiz]);
 
   // Haber sayfasındaki bağlantı bu sayfayı ?haber=<id> ile açar.
   // Gelen haber listede yoksa tek başına okunur ve seçili gelir.
@@ -185,7 +192,7 @@ export default function PolitikaAnaliziSayfasi() {
             )}
           </section>
 
-          <section className={KART}>
+          <section ref={analizRef} className={`${KART} scroll-mt-20`}>
             <h2 className={BASLIK}>Karar analizi</h2>
             {!analiz && !analizYukleniyor && (
               <p className="mt-2 text-sm text-[var(--p-ink-soft)]">

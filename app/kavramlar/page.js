@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
 import AltSayfaKabugu from '../../components/AltSayfaKabugu';
@@ -13,6 +13,13 @@ export default function KavramlarSayfasi() {
   const [secili, setSecili] = useState(null);
   const [haberler, setHaberler] = useState([]);
   const [yukleniyor, setYukleniyor] = useState(false);
+  const detayRef = useRef(null);
+
+  useEffect(() => {
+    if (secili && detayRef.current) {
+      detayRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [secili]);
 
   // Haber içindeki kavram bağlantısı bu sayfayı ?kavram=... ile açar.
   useEffect(() => {
@@ -95,7 +102,7 @@ export default function KavramlarSayfasi() {
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4 md:col-span-2">
+        <div ref={detayRef} className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4 md:col-span-2 scroll-mt-20">
           {!secili && <p className="text-sm text-[var(--p-ink-soft)]">Soldan bir kavram seçin.</p>}
           {secili && (
             <>
