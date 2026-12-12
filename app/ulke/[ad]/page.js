@@ -180,7 +180,9 @@ export default function UlkeProfiliSayfasi() {
                 <dt className="text-[var(--p-ink-soft)]">Bölge</dt><dd>{genel.bolge}{genel.altBolge ? ` / ${genel.altBolge}` : ''}</dd>
                 <dt className="text-[var(--p-ink-soft)]">Para birimi</dt><dd>{genel.paraBirimi || '—'}</dd>
                 <dt className="text-[var(--p-ink-soft)]">Diller</dt><dd>{genel.diller.join(', ') || '—'}</dd>
-                <dt className="text-[var(--p-ink-soft)]">Kaynak</dt><dd>{kaynakBaglantisi(genel.kaynak, 'REST Countries')}</dd>
+                <dt className="text-[var(--p-ink-soft)]">İttifaklar / üyelikler</dt>
+                <dd>{(genel.ittifaklar || []).join(', ') || '—'}</dd>
+                <dt className="text-[var(--p-ink-soft)]">Kaynak</dt><dd>{kaynakBaglantisi(genel.kaynak, 'Wikidata')}</dd>
               </dl>
             )}
           </section>
@@ -202,7 +204,7 @@ export default function UlkeProfiliSayfasi() {
               <dd>{yonetim?.kaynak ? kaynakBaglantisi(yonetim.kaynak, 'Wikidata') : '—'}</dd>
             </dl>
             <p className="mt-3 text-2xs text-[var(--p-ink-soft)]">
-              Bu alanlar Wikidata üzerinden canlı okunur. Görev değişikliklerinde kaynak bağlantısından doğrulayın.
+              Bu alanlar ve ittifak/üyelik listesi Wikidata üzerinden canlı okunur. Görev ve üyelik değişikliklerinde kaynak bağlantısından doğrulayın.
             </p>
           </section>
 

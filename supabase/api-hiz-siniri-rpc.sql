@@ -1,6 +1,8 @@
 -- PERSPEKTİF — atomik API hız sınırı
 -- Supabase → SQL Editor içinde bir kez çalıştırın.
--- Okuma ve artırma tek işlemde yapılır; eşzamanlı istekler birbirini ezmez.
+-- Sayaç tek INSERT ... ON CONFLICT ifadesiyle artırılır. İlk kayıt yokken
+-- eşzamanlı gelen istekler de aynı satırı kilitler; hiçbir istek limit dışında
+-- kalmaz. Karar, artırmadan sonra dönen gerçek sayı ile verilir.
 
 create or replace function public.api_hiz_siniri_arttir(
   p_anahtar text,
@@ -14,48 +16,41 @@ set search_path = public
 as $$
 declare
   v_simdi timestamptz := now();
-  v_kayit record;
+  v_baslangic timestamptz;
   v_yeni_sayi integer;
+  v_kalan integer;
 begin
   delete from public.api_istek_sayaclari
    where pencere_baslangic < v_simdi - interval '2 hours';
 
-  select * into v_kayit
-    from public.api_istek_sayaclari
-   where anahtar = p_anahtar
-     and pencere_baslangic > v_simdi - (p_pencere_ms || ' milliseconds')::interval
-   order by pencere_baslangic desc
-   limit 1
-   for update;
+  select s.pencere_baslangic
+    into v_baslangic
+    from public.api_istek_sayaclari s
+   where s.anahtar = p_anahtar
+     and s.pencere_baslangic > v_simdi - (p_pencere_ms || ' milliseconds')::interval
+   order by s.pencere_baslangic desc
+   limit 1;
 
-  if v_kayit is null then
-    insert into public.api_istek_sayaclari (anahtar, pencere_baslangic, sayi)
-    values (p_anahtar, v_simdi, 1)
-    on conflict (anahtar, pencere_baslangic)
-    do update set sayi = public.api_istek_sayaclari.sayi + 1
-    returning sayi into v_yeni_sayi;
-
-    return query select false, 0;
-    return;
+  if v_baslangic is null then
+    v_baslangic := v_simdi;
   end if;
 
-  if v_kayit.sayi >= p_sinir then
-    return query
-      select true,
-             greatest(
-               1,
-               ceil(extract(epoch from (
-                 v_kayit.pencere_baslangic + (p_pencere_ms || ' milliseconds')::interval - v_simdi
-               )))::int
-             );
+  insert into public.api_istek_sayaclari (anahtar, pencere_baslangic, sayi)
+  values (p_anahtar, v_baslangic, 1)
+  on conflict (anahtar, pencere_baslangic)
+  do update set sayi = public.api_istek_sayaclari.sayi + 1
+  returning sayi into v_yeni_sayi;
+
+  if v_yeni_sayi > p_sinir then
+    v_kalan := greatest(
+      1,
+      ceil(extract(epoch from (
+        v_baslangic + (p_pencere_ms || ' milliseconds')::interval - v_simdi
+      )))::int
+    );
+    return query select true, v_kalan;
     return;
   end if;
-
-  update public.api_istek_sayaclari
-     set sayi = sayi + 1
-   where anahtar = v_kayit.anahtar
-     and pencere_baslangic = v_kayit.pencere_baslangic
-   returning sayi into v_yeni_sayi;
 
   return query select false, 0;
 end;

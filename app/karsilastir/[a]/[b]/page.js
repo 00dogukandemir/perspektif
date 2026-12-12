@@ -31,6 +31,15 @@ function aktorleriCikar(haberler) {
   ).slice(0, 8);
 }
 
+// İttifak listesi önce canlı Wikidata verisinden okunur. Canlı veri yoksa
+// sabit yedek liste kullanılır ve bu durum açıkça yazılır.
+function ittifakYaz(genel, ad) {
+  const canli = Array.isArray(genel?.ittifaklar) ? genel.ittifaklar.filter(Boolean) : [];
+  if (canli.length > 0) return canli.join(', ');
+  const sabit = ulkeIttifaklari(ad);
+  return sabit.length > 0 ? `${sabit.join(', ')} (sabit yedek)` : '—';
+}
+
 function yuzde(v) {
   if (!v) return '—';
   return `${Number(v.deger).toFixed(1)}% (${v.yil})`;
@@ -156,14 +165,15 @@ export default function UlkeKarsilastirmaSayfasi() {
                 {satir('Askeri harcama (% GSYH)', yuzde(gostergelerA?.askeri), yuzde(gostergelerB?.askeri))}
                 {satir('Dış ticaret (% GSYH)', yuzde(gostergelerA?.ticaret), yuzde(gostergelerB?.ticaret))}
                 {satir('Enerji ithalatı (% enerji kullanımı)', yuzde(gostergelerA?.enerji), yuzde(gostergelerB?.enerji))}
-                {satir('İttifaklar', ulkeIttifaklari(a).join(', ') || '—', ulkeIttifaklari(b).join(', ') || '—')}
+                {satir('İttifaklar', ittifakYaz(genelA, a), ittifakYaz(genelB, b))}
                 {satir('Arşivdeki gelişme sayısı', haberlerA.length, haberlerB.length)}
                 {satir('Ortak haber sayısı', ortakHaber.length, ortakHaber.length)}
               </tbody>
             </table>
             <p className="mt-3 text-2xs text-[var(--p-ink-soft)]">
-              Kaynaklar: REST Countries, Dünya Bankası. Her göstergenin yılı parantez içinde yazılır.
-              İttifak bilgisi statik listeden gelir; güncel üyelik için resmî kaynakları doğrulayın.
+              Kaynaklar: Wikidata, Dünya Bankası. Her göstergenin yılı parantez içinde yazılır.
+              İttifak bilgisi Wikidata'dan canlı okunur; canlı veri yoksa sabit yedek liste kullanılır ve
+              bu durum listede belirtilir. Güncel üyelik için resmî kaynakları doğrulayın.
             </p>
           </section>
 

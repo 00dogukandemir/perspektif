@@ -27,6 +27,28 @@ function etiketlerGetir(veri) {
   return harita;
 }
 
+// Wikidata aramasında ilk sonuç her zaman ülke değildir; aynı adı taşıyan
+// kişi, kurum veya yerleşim yeri çıkabilir. Ülke varlığı P31 (instance of)
+// ülke/egemen devlet sınıfı ya da ISO 3166 kodlarıyla doğrulanır.
+const ULKE_TURLERI = new Set(['Q6256', 'Q3624078', 'Q7275']);
+
+function ulkeVarligiMi(iddialar) {
+  const turler = (iddialar?.P31 || [])
+    .map((v) => v?.mainsnak?.datavalue?.value?.id)
+    .filter(Boolean);
+  if (turler.some((t) => ULKE_TURLERI.has(t))) return true;
+  return Boolean(iddialar?.P297?.[0] || iddialar?.P298?.[0]);
+}
+
+function sadelestir(metin) {
+  return String(metin || '')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i')
+    .normalize('NFD')
+    .replace(/\p{Mn}/gu, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
 function ilkId(iddialar, ozellik) {
   const adaylar = iddialar[ozellik] || [];
   const tercih = adaylar.find((v) => v.rank === 'preferred') || adaylar[0];
@@ -61,16 +83,30 @@ async function varlikGetir(ad) {
   const arama = await jsonAl(
     `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(ad)}&language=tr&uselang=tr&format=json`
   );
-  const id = arama?.search?.[0]?.id;
-  if (!id) {
+  const adaylar = (arama?.search || []).slice(0, 5).map((x) => x.id).filter(Boolean);
+  if (adaylar.length === 0) {
     bellek.set(anahtar, { zaman: Date.now(), deger: null });
     return null;
   }
 
   const veri = await jsonAl(
-    `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${id}&props=claims&format=json`
+    `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${adaylar.join('|')}&props=claims|labels&languages=tr|en&format=json`
   );
-  const deger = { id, iddialar: veri?.entities?.[id]?.claims || {} };
+  const ulkeler = adaylar
+    .map((id) => ({ id, varlik: veri?.entities?.[id] }))
+    .filter(({ varlik }) => ulkeVarligiMi(varlik?.claims));
+
+  const secilen =
+    ulkeler.find(({ varlik }) =>
+      sadelestir(varlik?.labels?.tr?.value || varlik?.labels?.en?.value) === sadelestir(ad)
+    ) || ulkeler[0];
+
+  if (!secilen) {
+    bellek.set(anahtar, { zaman: Date.now(), deger: null });
+    return null;
+  }
+
+  const deger = { id: secilen.id, iddialar: secilen.varlik?.claims || {} };
   bellek.set(anahtar, { zaman: Date.now(), deger });
   return deger;
 }
@@ -94,6 +130,7 @@ async function genelVeri(ad) {
   const paraId = ilkId(c, 'P38');
   const dilIdleri = idler(c, 'P37');
   const yonetimIdleri = idler(c, 'P122', 2);
+  const uyelikIdleri = idler(c, 'P463', 12);
   const kitaId = ilkId(c, 'P30');
   const bayrakDosya = c.P41?.[0]?.mainsnak?.datavalue?.value;
   const nufus = enBuyukNufus(c);
@@ -104,6 +141,7 @@ async function genelVeri(ad) {
     kitaId,
     ...dilIdleri,
     ...yonetimIdleri,
+    ...uyelikIdleri,
   ]);
 
   const cca2 = c.P297?.[0]?.mainsnak?.datavalue?.value || '';
@@ -117,6 +155,9 @@ async function genelVeri(ad) {
     bolge: etiketler[kitaId] || '',
     altBolge: '',
     yonetim: yonetimIdleri.map((x) => etiketler[x]).filter(Boolean).join(', '),
+    // P463 = member of. İttifaklar artık statik listeden değil, Wikidata'dan
+    // canlı okunur; ülke profili ve karşılaştırma aynı kaynağı kullanır.
+    ittifaklar: uyelikIdleri.map((x) => etiketler[x]).filter(Boolean),
     paraBirimi: etiketler[paraId] || '',
     diller: dilIdleri.map((x) => etiketler[x]).filter(Boolean),
     cca2,

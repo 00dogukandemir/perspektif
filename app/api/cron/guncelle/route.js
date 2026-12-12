@@ -11,6 +11,7 @@ import {
   havuzuTekillestir,
   kritikleriSec,
   onemDegerlendir,
+  ozelIsimleriCikar,
   urlAnahtari,
   yayinciGuvenilirlikPuani,
 } from '../../../../lib/haberSecimi';
@@ -58,10 +59,31 @@ function ortakAktorSayisi(aday, mevcut) {
   return (mevcut?.kilit_aktorler || []).filter((x) => set.has(String(x).toLowerCase())).length;
 }
 
+// Olay ailesi eşleşmesi iki ortak aktörden ibaret değildir; iki ayrı
+// diplomatik gelişmede Türkiye ve ABD ortak aktör olabilir. Aynı aileye
+// bağlamak için konu ekseni, iki ortak aktör, başlıkta iki ortak özel isim ve
+// en az 0,5 başlık benzerliği birlikte aranır. Açık olay kimliği varsa
+// yalnızca aynı olay_id eşleşir; bu ilk ve kesin ölçüttür.
 function olayAilesiMi(aday, mevcut, konuEkseni) {
   if (!mevcut) return false;
+  if (mevcut.olay_id && aday.olay_id) {
+    return String(aday.olay_id) === String(mevcut.olay_id);
+  }
   if (mevcut.konu_ekseni && konuEkseni && mevcut.konu_ekseni !== konuEkseni) return false;
-  return ortakAktorSayisi(aday, mevcut) >= 2;
+  if (ortakAktorSayisi(aday, mevcut) < 2) return false;
+
+  const adayIsimler = ozelIsimleriCikar(aday.baslik);
+  const mevcutIsimler = ozelIsimleriCikar(mevcut.baslik);
+  let ortakIsim = 0;
+  adayIsimler.forEach((isim) => {
+    if (mevcutIsimler.has(isim)) ortakIsim += 1;
+  });
+  if (ortakIsim < 2) return false;
+
+  return ayniOlayMi(
+    { baslik: aday.baslik, net_bilgi: aday.net_bilgi || '', kaynak_url: aday.kaynak_url || null },
+    mevcut
+  ).skor >= 0.5;
 }
 
 /**
@@ -231,6 +253,7 @@ export async function GET(request) {
       kaynakHaritasi.set(urlAnahtari(h.link), {
         sayi: h.kaynakSayisi || 1,
         kaynaklar: Array.isArray(h.kaynaklar) ? h.kaynaklar : [],
+        kayitlar: Array.isArray(h.kaynakKayitlari) ? h.kaynakKayitlari : [],
       });
     });
 
@@ -519,6 +542,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         puan: onem.puan,
         kritik: onem.kritik,
         kapsam,
+        kaynakKayitlari: kaynakBilgisi?.kayitlar || [],
         gerekce: onem.gerekce,
       });
       karsilastirmaHavuzu.push(yeniKayit);
@@ -552,6 +576,31 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
     (eklenenler || []).forEach((h) => {
       if (h.kaynak_url) eklenenAnahtar.set(urlAnahtari(h.kaynak_url), h);
     });
+
+    // Kaynaklar haberin içine gömülmez; ayrı haber_kaynaklari tablosuna
+    // yayıncı kimliği, orijinal URL ve sendikasyon bilgisiyle yazılır.
+    // Tablo henüz oluşturulmadıysa cron akışı bozulmaz.
+    const kaynakSatirlari = [];
+    degerlendirilenler.forEach((d) => {
+      const kayit = d.kayit.kaynak_url
+        ? eklenenAnahtar.get(urlAnahtari(d.kayit.kaynak_url))
+        : null;
+      if (!kayit?.id) return;
+      (d.kaynakKayitlari || []).forEach((k) => {
+        if (!k.url) return;
+        kaynakSatirlari.push({
+          haber_id: kayit.id,
+          yayinci_kimligi: k.yayinci || null,
+          kaynak_adi: k.ad || null,
+          orijinal_url: k.url,
+          sendikasyon: Boolean(k.sendikasyon),
+          dogrulama_durumu: 'yapilmadi',
+        });
+      });
+    });
+    if (kaynakSatirlari.length > 0) {
+      await supabase.from('haber_kaynaklari').insert(kaynakSatirlari);
+    }
 
     const kritikListe = kritikleriSec(
       degerlendirilenler

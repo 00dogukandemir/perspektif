@@ -70,6 +70,7 @@ import {
 import KisilerPaneli from '../components/KisilerPaneli';
 import GunlukOkumaModulu from '../components/GunlukOkumaModulu';
 import UlkeProfilLinkleri from '../components/UlkeProfilLinkleri';
+import HaberDogrulamaKarti from '../components/HaberDogrulamaKarti';
 
 const KATEGORI_STIL = {
   'Türkiye': { dot: 'bg-rose-600', badge: 'bg-rose-50 text-rose-800 border-rose-200/70' },
@@ -308,6 +309,7 @@ export default function PerspektifGazete() {
   const [tunelIkinciAktor, setTunelIkinciAktor] = useState('');
   const [kiyasSeciciAcik, setKiyasSeciciAcik] = useState(false);
   const [tunelHaberler, setTunelHaberler] = useState([]);
+  const [tunelIliskiliHaberler, setTunelIliskiliHaberler] = useState([]);
   const [tunelYukleniyor, setTunelYukleniyor] = useState(false);
 
   const [ongoruOylari, setOngoruOylari] = useState({ katiliyorum: 0, gerceklesmez: 0 });
@@ -1250,6 +1252,7 @@ export default function PerspektifGazete() {
     setTunelIkinciAktor(hedef2);
     if (!hedef2) setKiyasSeciciAcik(false);
     setTunelYukleniyor(true);
+    setTunelIliskiliHaberler([]);
 
     try {
       const kolonlar = ['baslik', 'net_bilgi', 'arka_plan'];
@@ -1260,19 +1263,52 @@ export default function PerspektifGazete() {
         .filter(Boolean)
         .join(',');
 
-      const { data } = orSorgusu
-        ? await supabase
-            .from('haberler')
-            .select('*')
-            .or(orSorgusu)
-            .order('created_at', { ascending: true })
-            .limit(45)
-        : { data: [] };
+      // Zaman çizelgesinin ilk tercihi aynı olay kimliğidir. Olay kimliği
+      // yoksa konu/aktör aramasına düşülür.
+      let sonuc = [];
+      if (kaynakHaber?.olay_id) {
+        const { data: ayniOlay } = await supabase
+          .from('haberler')
+          .select('*')
+          .eq('olay_id', kaynakHaber.olay_id)
+          .order('created_at', { ascending: true })
+          .limit(45);
+        if (ayniOlay?.length) sonuc = ayniOlay;
+      }
 
-      const sonuc = data && data.length > 0 ? data : kaynakHaber ? [kaynakHaber] : [];
+      if (sonuc.length === 0 && orSorgusu) {
+        const { data } = await supabase
+          .from('haberler')
+          .select('*')
+          .or(orSorgusu)
+          .order('created_at', { ascending: true })
+          .limit(45);
+        sonuc = data && data.length > 0 ? data : kaynakHaber ? [kaynakHaber] : [];
+      } else if (sonuc.length === 0 && kaynakHaber) {
+        sonuc = [kaynakHaber];
+      }
       setTunelHaberler(sonuc);
+
+      // Farklı olay kimliğindeki benzer gelişmeler zaman çizelgesine karışmaz;
+      // ayrı "ilişkili gelişmeler" listesinde gösterilir.
+      if (orSorgusu) {
+        const { data: benzer } = await supabase
+          .from('haberler')
+          .select('id, baslik, created_at, olay_id, kilit_aktorler')
+          .or(orSorgusu)
+          .order('created_at', { ascending: false })
+          .limit(20);
+        const ayniIdler = new Set(sonuc.map((h) => String(h.id)));
+        const iliskili = (benzer || []).filter(
+          (h) =>
+            !ayniIdler.has(String(h.id)) &&
+            (!kaynakHaber?.olay_id || !h.olay_id || String(h.olay_id) !== String(kaynakHaber.olay_id))
+        );
+        setTunelIliskiliHaberler(iliskili.slice(0, 8));
+      }
     } catch {
       setTunelHaberler(kaynakHaber ? [kaynakHaber] : []);
+      setTunelIliskiliHaberler([]);
     }
     setTunelYukleniyor(false);
   }
@@ -5275,6 +5311,30 @@ export default function PerspektifGazete() {
                     })}
                   </div>
                 )}
+
+                {tunelIliskiliHaberler.length > 0 && (
+                  <div className="pt-3 border-t border-[var(--p-line)]">
+                    <span className="text-2xs font-bold uppercase tracking-widest text-slate-400">
+                      İLİŞKİLİ GELİŞMELER (AYNI OLAY KİMLİĞİ DIŞINDA)
+                    </span>
+                    <ul className="mt-2 space-y-2">
+                      {tunelIliskiliHaberler.map((zh) => (
+                        <li key={zh.id}>
+                          <button
+                            type="button"
+                            onClick={() => haberiAc(zh, 'analiz')}
+                            className="w-full text-left text-xs leading-relaxed text-[var(--p-ink-soft)] transition hover:text-[var(--p-ink)]"
+                          >
+                            <span className="font-semibold text-[var(--p-ink)]">{zh.baslik}</span>
+                            <span className="ml-1 text-2xs text-slate-400">
+                              {new Date(zh.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </div>
           ) : haftalik ? (
@@ -6112,6 +6172,8 @@ export default function PerspektifGazete() {
                     {detay.net_bilgi}
                   </p>
                 </div>
+
+                <HaberDogrulamaKarti haber={detay} haberler={haberler} karanlik={karanlik} />
 
                 {detay.arka_plan && (
                   <div className={`space-y-4 text-base2 leading-[1.8] ${karanlik ? 'text-slate-300' : 'text-slate-800'}`}>
