@@ -94,12 +94,22 @@ export default function BenimGundemimSayfasi() {
         alert('Dışa aktarmak için giriş yapın.');
         return;
       }
-      const { data, error } = await supabase
-        .from('kullanici_kayitlari')
-        .select('haber_id, kisisel_not, alinti_metni, klasor, herkese_acik, updated_at')
-        .eq('user_id', userId);
-      if (error) throw error;
-      indirJson('perspektif-notlar.json', data || []);
+      // Kişisel notlar oturum kontrollü rotadan gelir.
+      const res = await fetch('/api/kayitlarim', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      const sonuc = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(sonuc.error || 'Kayıtlar okunamadı.');
+      const kayitlar = (sonuc.kayitlar || []).map((k) => ({
+        haber_id: k.haber_id,
+        kisisel_not: k.kisisel_not,
+        alinti_metni: k.alinti_metni,
+        klasor: k.klasor,
+        herkese_acik: k.herkese_acik,
+        updated_at: k.updated_at,
+      }));
+      indirJson('perspektif-notlar.json', kayitlar);
     } catch (err) {
       alert('Dışa aktarma başarısız: ' + (err?.message || err));
     } finally {

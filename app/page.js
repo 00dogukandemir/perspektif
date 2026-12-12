@@ -1855,11 +1855,19 @@ export default function PerspektifGazete() {
 
     await takipOzetiniYenile();
 
-    const { data, error: kayitHatasi } = await supabase
-      .from('kullanici_kayitlari')
-      .select('*, haberler(*)')
-      .eq('user_id', userId)
-      .order('updated_at', { ascending: false });
+    // Kişisel not yalnızca sahibine döner; bu yüzden kendi kayıtlar oturum
+    // kontrollü sunucu rotasından okunur, tablodan doğrudan okunmaz.
+    let data = null;
+    let kayitHatasi = null;
+    try {
+      const basliklar = await yetkiBasligi();
+      const res = await fetch('/api/kayitlarim', { headers: basliklar, cache: 'no-store' });
+      const sonuc = await res.json().catch(() => ({}));
+      if (res.ok) data = sonuc.kayitlar || [];
+      else kayitHatasi = { message: sonuc.error || 'Kayıtlar okunamadı.' };
+    } catch (err) {
+      kayitHatasi = { message: err?.message || 'Kayıtlar okunamadı.' };
+    }
 
     if (kayitHatasi) {
       // Harita eksikken yazmak notu ve yayındaki şerhi siler: yazmayı kapat.
@@ -2133,11 +2141,11 @@ export default function PerspektifGazete() {
         .select('*')
         .eq('haber_id', h.id)
         .order('created_at', { ascending: true }),
+      // Yayınlanmış şerhler görünümden okunur: kişisel not bu görünümde yok.
       supabase
-        .from('kullanici_kayitlari')
-        .select('id, user_id, kisisel_not, alinti_metni, yazar_adi, yazar_unvan, yazar_uzmanlik, updated_at')
+        .from('serhler_herkese_acik')
+        .select('id, user_id, alinti_metni, yazar_adi, yazar_unvan, yazar_uzmanlik, updated_at')
         .eq('haber_id', h.id)
-        .eq('herkese_acik', true)
         .order('updated_at', { ascending: false }),
     ]);
     // Yazar onayı ve unvanı profil tablosundan gelir: mavi tik bu bilgiyle çizilir.
@@ -2897,11 +2905,11 @@ export default function PerspektifGazete() {
       updated_at: new Date().toISOString(),
     };
 
-    const { data: guncelKayit, error } = await supabase
+    // `.select()` kullanılmaz: kişisel not sütunu istemciye okuma izniyle
+    // verilmez. Kayıt kimliği zaten haritada tutulur.
+    const { error } = await supabase
       .from('kullanici_kayitlari')
-      .upsert(kayitVerisi, { onConflict: 'user_id,haber_id' })
-      .select()
-      .maybeSingle();
+      .upsert(kayitVerisi, { onConflict: 'user_id,haber_id' });
 
     setNotKaydediliyor(false);
     if (error) {
@@ -2913,7 +2921,7 @@ export default function PerspektifGazete() {
       ...prev,
       [detay.id]: {
         ...mevcut,
-        id: guncelKayit?.id || mevcut.id,
+        id: mevcut.id,
         haber_id: detay.id,
         kayitli: yeniKayitli,
         kisisel_not: aktifNot,
@@ -2998,31 +3006,18 @@ export default function PerspektifGazete() {
     if (!kullanici || !serh) return;
 
     const hedefHaberId = serh.haber_id || detay?.id;
-    let kayitId = serh.id;
-
-    // Profil listesinden gelen kayıtta id yoksa haber üzerinden bul.
-    if (!kayitId && hedefHaberId) {
-      kayitId = kayitlarMap[hedefHaberId]?.id;
-    }
-    if (!kayitId && hedefHaberId) {
-      const { data } = await supabase
-        .from('kullanici_kayitlari')
-        .select('id')
-        .eq('user_id', kullanici.id)
-        .eq('haber_id', hedefHaberId)
-        .maybeSingle();
-      kayitId = data?.id;
-    }
-    if (!kayitId) {
+    if (!hedefHaberId) {
       uyari('Şerh kaydı bulunamadı.');
       return;
     }
 
+    // Kayıt kimliği için tablo okunmaz; satır doğrudan sahibine ve habere
+    // göre güncellenir.
     const { error } = await supabase
       .from('kullanici_kayitlari')
       .update({ herkese_acik: false })
-      .eq('id', kayitId)
-      .eq('user_id', kullanici.id);
+      .eq('user_id', kullanici.id)
+      .eq('haber_id', hedefHaberId);
 
     if (error) {
       uyari('Şerh kaldırılamadı: ' + error.message);

@@ -150,10 +150,10 @@ export default function KisilerPaneli({
           .from('profiller_herkese_acik')
           .select('*')
           .limit(400),
+        // Yayınlanmış şerhler görünümden okunur: kişisel not içermez.
         supabase
-          .from('kullanici_kayitlari')
+          .from('serhler_herkese_acik')
           .select('id, user_id, yazar_adi, yazar_unvan, updated_at')
-          .eq('herkese_acik', true)
           .limit(60),
       ]);
 

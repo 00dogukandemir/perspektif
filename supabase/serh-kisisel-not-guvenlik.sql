@@ -1,26 +1,25 @@
--- PERSPEKTİF — yayınlanan şerhlerde kişisel not sızıntısı (hazırlık dosyası)
---
--- DURUM: Bu dosya bilerek "çalıştırılmaya hazır ama otomatik uygulanmaz"
--- biçimde yazıldı. Önce 1. adım güvenle çalıştırılabilir. 2. adım, istemci
--- kodu görünüme geçtikten SONRA çalıştırılmalıdır; yoksa giriş yapmamış
--- ziyaretçiler profil sayfasındaki şerhleri okuyamaz.
+-- PERSPEKTİF — yayınlanan şerhlerde kişisel not sızıntısı
 --
 -- SORUN
 -- public.kullanici_kayitlari tek satırda hem herkese açık şerhi hem de
 -- sahibinin kişisel notunu (kisisel_not) tutar. RLS satır düzeyinde çalışır:
 -- "herkese_acik = true" olan satırı anon ve diğer kullanıcılar okuyabilir ve
--- bu okuma kisisel_not kolonunu da kapsar. Kolon düzeyinde bir sınır yoktur.
--- Yani yayınlanmış bir şerhin altındaki özel not, API üzerinden okunabilir.
+-- bu okuma kisisel_not kolonunu da kapsar. Kolon düzeyinde sınır yoktu.
 --
 -- ÇÖZÜM
--- 1) Yayınlanan şerhler için, kişisel notu içermeyen bir okuma görünümü.
--- 2) İstemci yabancı profillerde bu görünümü kullandıktan sonra anon ve
---    authenticated rollerinin tablo üzerindeki doğrudan SELECT yetkisini
---    kaldırmak (kendi notları için tablo erişimi service_role rotasından ya
---    da sahiplik kontrolünden geçer).
+-- 1) Yayınlanan şerhler için kişisel not içermeyen okuma görünümü.
+-- 2) Tablo okumasını kolon düzeyinde kapatmak. kisisel_not artık istemciye
+--    hiç dönmez. Kendi notlarınız /api/kayitlarim rotasından okunur.
+--
+-- İstemci kodu bu dosyadaki iki adıma göre güncellendi. 2. adımdan sonra
+-- kişisel not okuma yalnızca sunucu rotasından yapılır.
+--
+-- Not: görünümde yabancı anahtar tanımı yoktur. PostgREST bu yüzden
+-- görünümden haber başlığına gömülü (embed) erişim kurmaz; istemci ve API
+-- haber başlıklarını haber_id üzerinden ayrıca okur.
 
 -- ---------------------------------------------------------------
--- 1) ADIM — görünüm (güvenle çalıştırılabilir, hiçbir şeyi bozmaz)
+-- 1) ADIM — görünüm
 -- ---------------------------------------------------------------
 create or replace view public.serhler_herkese_acik as
 select
@@ -45,20 +44,47 @@ comment on view public.serhler_herkese_acik is
 grant select on public.serhler_herkese_acik to anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------
--- 2) ADIM — tablo okumasını kapat (İSTEMCİ KODU HAZIR OLUNCA)
---    Aşağıdaki iki satırı yorumdan çıkarıp çalıştırın. Sonrasında:
---    - Yabancı profillerdeki şerh listeleri serhler_herkese_acik
---      görünümünden okunmalı.
---    - Kullanıcının kendi notları service_role rotasından okunmalı.
+-- 2) ADIM — tablo okuması: kişisel not hariç
+--    Misafir (anon) tabloyu hiç okuyamaz; görünümü kullanır.
+--    Giriş yapmış kullanıcı kendi satırlarını okuyabilir ama kisisel_not
+--    sütununu okuyamaz. RLS politikaları user_id ve herkese_acik sütunlarını
+--    kullandığı için bu iki sütun izin listesinde kalır.
+--    Yazma izinleri (insert/update/delete) değişmez.
 -- ---------------------------------------------------------------
--- revoke select on public.kullanici_kayitlari from anon;
--- revoke select on public.kullanici_kayitlari from authenticated;
+revoke select on public.kullanici_kayitlari from anon;
+revoke select on public.kullanici_kayitlari from authenticated;
+
+grant select (
+  id,
+  user_id,
+  haber_id,
+  kayitli,
+  okundu,
+  alinti_metni,
+  yazar_adi,
+  yazar_unvan,
+  yazar_uzmanlik,
+  klasor,
+  anonim,
+  herkese_acik,
+  updated_at
+) on public.kullanici_kayitlari to authenticated;
+
+grant select, insert, update, delete on public.kullanici_kayitlari to service_role;
 
 -- ---------------------------------------------------------------
--- Kontrol: hangi politikalar açık?
+-- Kontrol: politikalar ve kolon yetkileri
 -- ---------------------------------------------------------------
-select tablename, policyname, cmd, qual
+select tablename, policyname, cmd
   from pg_policies
  where schemaname = 'public'
    and tablename = 'kullanici_kayitlari'
  order by cmd, policyname;
+
+select grantee, privilege_type, column_name
+  from information_schema.column_privileges
+ where table_schema = 'public'
+   and table_name = 'kullanici_kayitlari'
+   and privilege_type = 'SELECT'
+   and grantee in ('anon', 'authenticated')
+ order by grantee, column_name;
