@@ -1195,7 +1195,7 @@ export function KullaniciProfilModal({
                   const liste = sekme === 'takipciler' ? takipciListesi : takipListesi;
                   if (liste.length === 0) {
                     return (
-                      <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${ikincilMetin}`}>
+                      <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
                         {sekme === 'takipciler'
                           ? 'Bu profili henüz kimse takip etmiyor.'
                           : 'Bu profil henüz kimseyi takip etmiyor.'}
@@ -1207,7 +1207,7 @@ export function KullaniciProfilModal({
               ) : sekme === 'klasorler' ? (
                 <div className="space-y-3">
                   {haberKlasorleri.length === 0 ? (
-                    <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${ikincilMetin}`}>
+                    <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
                       Henüz klasör yok.
                     </div>
                   ) : (
@@ -1259,7 +1259,7 @@ export function KullaniciProfilModal({
                               </button>
                             )}
                           </div>
-                          <p className={`text-2xs mt-1 ${ikincilMetin}`}>{sayi} takipçi</p>
+                          <p className={`text-2xs mt-1 ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>{sayi} takipçi</p>
                           <div className="mt-2 space-y-1.5">
                             {(serhler || [])
                               .filter((s) => (s.klasor || 'Genel') === k.ad)
@@ -2362,7 +2362,7 @@ export function ProfilMerkeziModal({
                       <Folder className="w-4 h-4 text-blue-500 shrink-0" />
                       <span className="text-sm font-bold">{k.ad}</span>
                     </div>
-                    <p className={`text-2xs mt-1 ${ikincilMetin}`}>
+                    <p className={`text-2xs mt-1 ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
                       {(kayitlar || []).filter((r) => (r.klasor || 'Genel') === k.ad).length} haber
                     </p>
                   </div>
@@ -2462,9 +2462,9 @@ export function ProfilMerkeziModal({
             </div>
           ) : sekme === 'gizliSerhler' ? (
             <div className="space-y-3">
-              <p className={`text-xs ${ikincilMetin}`}>Anonim yayınladığınız uzman şerhleri. Bu liste yalnızca size görünür.</p>
+              <p className={`text-xs ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>Anonim yayınladığınız uzman şerhleri. Bu liste yalnızca size görünür.</p>
               {(kayitlar || []).filter((k) => k.herkese_acik && k.anonim).length === 0 ? (
-                <div className={`p-8 text-center text-xs rounded-xl border ${koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-white border-slate-200'} ${ikincilMetin}`}>
+                <div className={`p-8 text-center text-xs rounded-xl border ${koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-white border-slate-200'} ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
                   Henüz anonim şerh yok.
                 </div>
               ) : (
@@ -2478,7 +2478,7 @@ export function ProfilMerkeziModal({
                           <p className={`text-xs2 font-bold ${koyuTema ? 'text-blue-400' : 'text-blue-700'}`}>{haber.baslik}</p>
                         )}
                         {k.kisisel_not && <p className="text-xs leading-relaxed mt-1.5">{k.kisisel_not}</p>}
-                        <p className={`text-2xs mt-2 ${ikincilMetin}`}>{k.updated_at ? new Date(k.updated_at).toLocaleDateString('tr-TR') : ''}</p>
+                        <p className={`text-2xs mt-2 ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>{k.updated_at ? new Date(k.updated_at).toLocaleDateString('tr-TR') : ''}</p>
                       </div>
                     );
                   })
