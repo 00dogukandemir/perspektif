@@ -739,6 +739,22 @@ export default function PerspektifGazete() {
         setMakaleAnalizleri({});
         setModalAcik(false);
         setCekmeY(0);
+        // Geri tuşuyla kapanınca URL ve kayıtlı görünüm temizlenir;
+        // aksi halde yenilemede aynı haber tekrar açılıyordu.
+        try { window.__perspektifBekleyenHaber = null; } catch {}
+        try {
+          const g = JSON.parse(sessionStorage.getItem('perspektif_gorunum') || 'null');
+          if (g && typeof g === 'object') {
+            g.detayId = null;
+            sessionStorage.setItem('perspektif_gorunum', JSON.stringify(g));
+          }
+        } catch {}
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('haber');
+          const yeni = url.searchParams.toString();
+          window.history.replaceState(window.history.state, '', yeni ? `${url.pathname}?${yeni}` : url.pathname);
+        } catch {}
         setTimeout(() => setDetay(null), 320);
       }
       if (profilModalIdRef.current) setProfilModalId(null);
@@ -2270,7 +2286,20 @@ export default function PerspektifGazete() {
     setModalAcik(false);
     setCekmeY(0);
     if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', '/');
+      try { window.__perspektifBekleyenHaber = null; } catch {}
+      try {
+        const g = JSON.parse(sessionStorage.getItem('perspektif_gorunum') || 'null');
+        if (g && typeof g === 'object') {
+          g.detayId = null;
+          sessionStorage.setItem('perspektif_gorunum', JSON.stringify(g));
+        }
+      } catch {}
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('haber');
+        const yeni = url.searchParams.toString();
+        window.history.replaceState(window.history.state, '', yeni ? `${url.pathname}?${yeni}` : url.pathname);
+      } catch {}
     }
     setTimeout(() => setDetay(null), 320);
   }
