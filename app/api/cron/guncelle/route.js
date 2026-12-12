@@ -100,7 +100,7 @@ async function rssCek(kaynak) {
     const res = await fetch(kaynak.url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) return [];
     const xml = await res.text();
-    const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 4);
+    const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 8);
     return items.map((m) => {
       const blok = m.at(0);
       const title = (blok.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>/i)?.at(1) ||
@@ -215,7 +215,7 @@ export async function GET(request) {
     };
 
     const tumSonuclar = await Promise.all(RSS_KAYNAKLARI.map(rssCek));
-    const dengeliHavuz = dengeliHavuzOlustur(tumSonuclar, mevcutUrlAnahtarlari, 36);
+    const dengeliHavuz = dengeliHavuzOlustur(tumSonuclar, mevcutUrlAnahtarlari, 50);
 
     // Aynı olayı anlatan ajans haberleri tek temsilciye indirilir; her
     // temsilci kaç bağımsız kaynakta çıktığını taşır. Bu hem prompt'u
@@ -244,7 +244,7 @@ export async function GET(request) {
       : '(Bekleyen öngörü yok)';
 
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
-Aşağıdaki ham haber akışından analize değer en fazla 8 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
+Aşağıdaki ham haber akışından analize değer en fazla 10 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
 
 MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI:
 1. Aşağıdaki "SİTEMİZDE ZATEN VAR OLAN SON HABERLER" listesini (TÜM KATEGORİLER DAHİL) dikkatle tara.
@@ -252,7 +252,8 @@ MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI:
 3. Yeni ham haber listesinin kendi içinde de aynı olayı anlatan 2 farklı ajans haberi varsa sadece 1 tanesini seç.
 4. Seçtiğin haberlerin farklı coğrafya ve kategorilere dengeli dağılmasına özen göster.
 5. "kaynak_url" alanına mutlaka ilgili ham haberin URL'sini birebir kopyala.
-6. Listeden yeterli sayıda farklı olay bulabiliyorsan 8'e kadar doldur; aynı olayı bölerek yapay sayı üretme.
+6. Listeden yeterli sayıda farklı olay bulabiliyorsan 10'a kadar doldur; aynı olayı bölerek yapay sayı üretme.
+7. Önemli bir siyasi figürün ölümü/istifası, büyük zirve veya karar gelişmesi, savaş/saldırı/patlama gibi yüksek etkili olaylar ham akışta varsa bunları mutlaka seç; düşük etkili rutin açıklamaları bunların yerine koyma.
 
 ÇOKLU PERSPEKTİF VE KÖR NOKTA KURALI (ÖNEMLİ):
 1. "karsit_tezler" alanını her haber için doldurmak zorunlu değildir. Elinde yeterli dayanak yoksa alanı boş string ("") olarak bırak. Boş alan normaldir.
@@ -346,7 +347,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       prompt,
       json: true,
       temperature: 0.2,
-      maxOutputTokens: 12288,
+      maxOutputTokens: 16384,
       butceMs: 38000,
     });
     if (!geminiSonuc.ok) {
