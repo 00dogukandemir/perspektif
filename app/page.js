@@ -383,7 +383,6 @@ export default function PerspektifGazete() {
   const [authModal, setAuthModal] = useState(false);
   const [authMod, setAuthMod] = useState('giris');
   const [adSoyad, setAdSoyad] = useState('');
-  const [dogumTarihi, setDogumTarihi] = useState('');
   const [kayitMeslek, setKayitMeslek] = useState('');
   const [kayitUnvan, setKayitUnvan] = useState('');
   const [kayitKurum, setKayitKurum] = useState('');
@@ -3072,7 +3071,6 @@ export default function PerspektifGazete() {
           options: {
             data: {
               ad_soyad: temizAd,
-              dogum_tarihi: dogumTarihi || null,
               meslek: kayitMeslek || null,
               unvan: kayitUnvan || null,
               kurum: kayitKurum.trim() || null,
@@ -3086,7 +3084,6 @@ export default function PerspektifGazete() {
           const profilVeri = {
             id: data.user.id,
             ad_soyad: temizAd,
-            dogum_tarihi: dogumTarihi || null,
             meslek: kayitMeslek || null,
             unvan: kayitUnvan || null,
             kurum: kayitKurum.trim() || null,
@@ -5742,18 +5739,6 @@ export default function PerspektifGazete() {
                       onChange={(e) => setAdSoyad(e.target.value)}
                       className={`w-full px-3.5 py-2 text-sm border rounded-xl focus:outline-none ${
                         karanlik ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'border-slate-200 focus:border-slate-900'
-                      }`}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs2 font-semibold text-slate-400 mb-1">Doğum Tarihi</label>
-                    <input
-                      type="date"
-                      required
-                      value={dogumTarihi}
-                      onChange={(e) => setDogumTarihi(e.target.value)}
-                      className={`w-full px-3.5 py-2 text-sm border rounded-xl focus:outline-none ${
-                        karanlik ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'border-slate-200 focus:border-slate-900 text-slate-700'
                       }`}
                     />
                   </div>
