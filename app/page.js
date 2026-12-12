@@ -372,6 +372,14 @@ export default function PerspektifGazete() {
   const [profilModalId, setProfilModalId] = useState(null);
   const [hesapMenuAcik, setHesapMenuAcik] = useState(false);
 
+  // Geri tuşu gezinmesi için referanslar.
+  const detayRef = useRef(null);
+  const profilModalIdRef = useRef(null);
+  const profilMerkeziAcikRef = useRef(false);
+  const oncekiProfilModalRef = useRef(null);
+  const oncekiProfilMerkeziRef = useRef(false);
+  const oncekiDetayRef = useRef(null);
+
   const [authModal, setAuthModal] = useState(false);
   const [authMod, setAuthMod] = useState('giris');
   const [adSoyad, setAdSoyad] = useState('');
@@ -402,6 +410,7 @@ export default function PerspektifGazete() {
   const [kayitlarYuklendi, setKayitlarYuklendi] = useState(false);
   const [arsivHaberler, setArsivHaberler] = useState([]);
   const [aktifNot, setAktifNot] = useState('');
+  const [serhAnonim, setSerhAnonim] = useState(false);
   const [aktifKlasor, setAktifKlasor] = useState('Genel');
   const [acikPanel, setAcikPanel] = useState(null);
   const [kopyalandi, setKopyalandi] = useState(false);
@@ -437,6 +446,9 @@ export default function PerspektifGazete() {
   const [aktifYorumlar, setAktifYorumlar] = useState([]);
   const [yeniYorum, setYeniYorum] = useState('');
   const [yorumGonderiliyor, setYorumGonderiliyor] = useState(false);
+  // Şerh ve yorum reaksiyonları (beğeni / beğenmeme).
+  const [reaksiyonSayilari, setReaksiyonSayilari] = useState({});
+  const [kullaniciReaksiyonlari, setKullaniciReaksiyonlari] = useState({});
 
   const kategoriler = ['Tümü', ...KONULAR.map((k) => k.ad)];
   const seciliKategori = seciliKategoriBul(tematikEksen);
@@ -711,6 +723,63 @@ export default function PerspektifGazete() {
       document.documentElement.style.overflow = '';
     };
   }, [detay]);
+
+  // Referansları güncel tut: popstate işleyicisi güncel durumu görsün.
+  useEffect(() => { detayRef.current = detay; }, [detay]);
+  useEffect(() => { profilModalIdRef.current = profilModalId; }, [profilModalId]);
+  useEffect(() => { profilMerkeziAcikRef.current = profilMerkeziAcik; }, [profilMerkeziAcik]);
+
+  // Geri tuşu: açık haber/profil modallarını kapat, uygulamadan çıkmayı engelle.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    function onPop() {
+      if (detayRef.current) {
+        setMakaleler([]);
+        setMakaleYorum('');
+        setMakaleAnalizleri({});
+        setModalAcik(false);
+        setCekmeY(0);
+        setTimeout(() => setDetay(null), 320);
+      }
+      if (profilModalIdRef.current) setProfilModalId(null);
+      if (profilMerkeziAcikRef.current) setProfilMerkeziAcik(false);
+    }
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // Profil modalı açılıp kapanırken geçmişe kayıt ekle/çıkar.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onceki = oncekiProfilModalRef.current;
+    if (profilModalId && !onceki) {
+      if (window.history.state?.view !== 'profil') {
+        window.history.pushState({ view: 'profil' }, '', window.location.pathname + window.location.search);
+      }
+    }
+    if (!profilModalId && onceki) {
+      if (window.history.state?.view === 'profil') {
+        window.history.back();
+      }
+    }
+    oncekiProfilModalRef.current = profilModalId;
+  }, [profilModalId]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onceki = oncekiProfilMerkeziRef.current;
+    if (profilMerkeziAcik && !onceki) {
+      if (window.history.state?.view !== 'profilMerkezi') {
+        window.history.pushState({ view: 'profilMerkezi' }, '', window.location.pathname + window.location.search);
+      }
+    }
+    if (!profilMerkeziAcik && onceki) {
+      if (window.history.state?.view === 'profilMerkezi') {
+        window.history.back();
+      }
+    }
+    oncekiProfilMerkeziRef.current = profilMerkeziAcik;
+  }, [profilMerkeziAcik]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -1946,7 +2015,7 @@ export default function PerspektifGazete() {
     setAktifBolum(hedefBolum);
     setDetay(h);
     if (typeof window !== 'undefined' && h?.id) {
-      window.history.replaceState(null, '', `/?haber=${h.id}`);
+      window.history.pushState({ view: 'haber', id: h.id }, '', `/?haber=${h.id}`);
       try {
         const anahtar = 'perspektif_son_okunanlar';
         const liste = JSON.parse(localStorage.getItem(anahtar) || '[]');
@@ -1991,6 +2060,9 @@ export default function PerspektifGazete() {
     setAktifYorumlar([]);
     setAktifUzmanSerhleri([]);
     setYeniYorum('');
+    setSerhAnonim(false);
+    setReaksiyonSayilari({});
+    setKullaniciReaksiyonlari({});
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -2047,6 +2119,39 @@ export default function PerspektifGazete() {
             yazar_avatar: profilHaritasi.get(s.user_id)?.avatar_url || null,
           }))
       );
+    }
+
+    // Şerh ve yorum reaksiyonlarını yükle.
+    try {
+      const yorumIdler = (yData || []).map((y) => y.id);
+      const serhIdler = (serhData || []).map((s) => s.id);
+      const hepsi = [
+        ...yorumIdler.map((id) => ({ tip: 'yorum', id })),
+        ...serhIdler.map((id) => ({ tip: 'serh', id })),
+      ];
+      if (hepsi.length > 0) {
+        const { data: rData } = await supabase
+          .from('icerik_reaksiyonlari')
+          .select('icerik_tipi, icerik_id, user_id, oy')
+          .in('icerik_id', hepsi.map((x) => x.id));
+        const sayilar = {};
+        const benim = {};
+        (rData || []).forEach((r) => {
+          const anahtar = `${r.icerik_tipi}-${r.icerik_id}`;
+          if (!sayilar[anahtar]) sayilar[anahtar] = { begeni: 0, begenmeme: 0 };
+          if (r.oy === 'begeni') sayilar[anahtar].begeni++;
+          if (r.oy === 'begenmeme') sayilar[anahtar].begenmeme++;
+          if (kullanici?.id && r.user_id === kullanici.id) benim[anahtar] = r.oy;
+        });
+        hepsi.forEach((x) => {
+          const anahtar = `${x.tip}-${x.id}`;
+          if (!sayilar[anahtar]) sayilar[anahtar] = { begeni: 0, begenmeme: 0 };
+        });
+        setReaksiyonSayilari((prev) => ({ ...prev, ...sayilar }));
+        setKullaniciReaksiyonlari((prev) => ({ ...prev, ...benim }));
+      }
+    } catch (e) {
+      console.error(e);
     }
 
     if (!okunanlar.includes(h.id)) {
@@ -2155,6 +2260,10 @@ export default function PerspektifGazete() {
   }
 
   function haberiKapat() {
+    if (typeof window !== 'undefined' && window.history.state?.view === 'haber') {
+      window.history.back();
+      return;
+    }
     setMakaleler([]);
     setMakaleYorum('');
     setMakaleAnalizleri({});
@@ -2468,6 +2577,67 @@ export default function PerspektifGazete() {
     }
   }
 
+  async function reaksiyonVer(tip, icerikId, oy) {
+    if (!kullanici) { setAuthModal(true); return; }
+    const anahtar = `${tip}-${icerikId}`;
+    const onceki = kullaniciReaksiyonlari[anahtar] || null;
+    // Toggle: aynı oy tekrar basılırsa kaldır.
+    const yeniOy = onceki === oy ? null : oy;
+
+    // Optimistic update.
+    setKullaniciReaksiyonlari((prev) => {
+      const yeni = { ...prev };
+      if (yeniOy) yeni[anahtar] = yeniOy;
+      else delete yeni[anahtar];
+      return yeni;
+    });
+    setReaksiyonSayilari((prev) => {
+      const mevcut = prev[anahtar] || { begeni: 0, begenmeme: 0 };
+      const yeni = { ...mevcut };
+      if (onceki === 'begeni') yeni.begeni = Math.max(0, yeni.begeni - 1);
+      if (onceki === 'begenmeme') yeni.begenmeme = Math.max(0, yeni.begenmeme - 1);
+      if (yeniOy === 'begeni') yeni.begeni += 1;
+      if (yeniOy === 'begenmeme') yeni.begenmeme += 1;
+      return { ...prev, [anahtar]: yeni };
+    });
+
+    try {
+      if (yeniOy) {
+        const { error } = await supabase.from('icerik_reaksiyonlari').upsert(
+          { user_id: kullanici.id, icerik_tipi: tip, icerik_id: icerikId, oy: yeniOy },
+          { onConflict: 'user_id,icerik_tipi,icerik_id' }
+        );
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('icerik_reaksiyonlari')
+          .delete()
+          .eq('user_id', kullanici.id)
+          .eq('icerik_tipi', tip)
+          .eq('icerik_id', icerikId);
+        if (error) throw error;
+      }
+    } catch (e) {
+      // Geri al.
+      setKullaniciReaksiyonlari((prev) => {
+        const yeni = { ...prev };
+        if (onceki) yeni[anahtar] = onceki;
+        else delete yeni[anahtar];
+        return yeni;
+      });
+      setReaksiyonSayilari((prev) => {
+        const mevcut = prev[anahtar] || { begeni: 0, begenmeme: 0 };
+        const yeni = { ...mevcut };
+        if (yeniOy === 'begeni') yeni.begeni = Math.max(0, yeni.begeni - 1);
+        if (yeniOy === 'begenmeme') yeni.begenmeme = Math.max(0, yeni.begenmeme - 1);
+        if (onceki === 'begeni') yeni.begeni += 1;
+        if (onceki === 'begenmeme') yeni.begenmeme += 1;
+        return { ...prev, [anahtar]: yeni };
+      });
+      uyari('Reaksiyon kaydedilemedi: ' + (e?.message || ''));
+    }
+  }
+
   // Takip listesini, takipçi sayılarını ve takip edilen uzmanların şerh
   // düştüğü haberleri sunucudan tazeler. Tarayıcıdaki RLS / tablo izni
   // sorunları takibi bozmasın diye okuma API üzerinden yapılır.
@@ -2683,6 +2853,7 @@ export default function PerspektifGazete() {
       kisisel_not: aktifNot,
       alinti_metni: mevcut.alinti_metni || '',
       herkese_acik: yayinla,
+      anonim: tur === 'serh' ? Boolean(serhAnonim) : Boolean(mevcut.anonim),
       yazar_adi: kullaniciAdSoyad || kullanici.email?.split('@').at(0),
       yazar_unvan: yazarUnvanBilgi,
       yazar_uzmanlik: kullaniciProfil?.uzmanlik_alanlari || [],
@@ -2711,6 +2882,7 @@ export default function PerspektifGazete() {
         kayitli: yeniKayitli,
         kisisel_not: aktifNot,
         herkese_acik: yayinla,
+        anonim: tur === 'serh' ? Boolean(serhAnonim) : Boolean(mevcut.anonim),
         klasor: hedefKlasor,
         klasor_adi: hedefKlasor,
       },
@@ -6696,6 +6868,15 @@ export default function PerspektifGazete() {
                             <ShieldCheck className="h-3.5 w-3.5" />
                             {kayitlarMap[detay.id]?.herkese_acik ? 'Şu an yayında' : 'Henüz yayınlanmadı'}
                           </span>
+                          <label className="inline-flex items-center gap-2 text-2xs text-[var(--p-ink-soft)] cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={serhAnonim}
+                              onChange={(e) => setSerhAnonim(e.target.checked)}
+                              className="h-3.5 w-3.5 rounded border-slate-400"
+                            />
+                            Anonim yayınla (isim gizli)
+                          </label>
                           <div className="flex items-center gap-2">
                             {kayitlarMap[detay.id]?.herkese_acik && (
                               <button
@@ -6794,6 +6975,37 @@ export default function PerspektifGazete() {
                               </div>
                             </div>
                             <p className="leading-relaxed text-[var(--p-ink-soft)]">{y.yorum}</p>
+                            <div className="flex items-center gap-3 pt-1">
+                              {(() => {
+                                const anahtar = `yorum-${y.id}`;
+                                const sayi = reaksiyonSayilari[anahtar] || { begeni: 0, begenmeme: 0 };
+                                const benim = kullaniciReaksiyonlari[anahtar];
+                                return (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => reaksiyonVer('yorum', y.id, 'begeni')}
+                                      className={`inline-flex items-center gap-1 text-2xs font-semibold transition ${
+                                        benim === 'begeni' ? 'text-emerald-500' : 'text-slate-400 hover:text-emerald-500'
+                                      }`}
+                                    >
+                                      <ThumbsUp className="h-3 w-3" />
+                                      {sayi.begeni > 0 ? sayi.begeni : ''}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => reaksiyonVer('yorum', y.id, 'begenmeme')}
+                                      className={`inline-flex items-center gap-1 text-2xs font-semibold transition ${
+                                        benim === 'begenmeme' ? 'text-rose-500' : 'text-slate-400 hover:text-rose-500'
+                                      }`}
+                                    >
+                                      <ThumbsDown className="h-3 w-3" />
+                                      {sayi.begenmeme > 0 ? sayi.begenmeme : ''}
+                                    </button>
+                                  </>
+                                );
+                              })()}
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -6855,13 +7067,17 @@ export default function PerspektifGazete() {
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setProfilModalId(serh.user_id)}
-                                  className="text-xs font-bold hover:underline underline-offset-2"
-                                >
-                                  {serh.yazar_adi || 'Uzman'}
-                                </button>
+                                {serh.anonim ? (
+                                  <span className="text-xs font-bold">Anonim Uzman</span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => setProfilModalId(serh.user_id)}
+                                    className="text-xs font-bold hover:underline underline-offset-2"
+                                  >
+                                    {serh.yazar_adi || 'Uzman'}
+                                  </button>
+                                )}
                                 {serh.onayli && (
                                   <BadgeCheck className="h-3.5 w-3.5 text-sky-500" title="Onaylı uzman" />
                                 )}
@@ -6920,6 +7136,37 @@ export default function PerspektifGazete() {
                               {serh.kisisel_not}
                             </p>
                           )}
+                          <div className="flex items-center gap-3 pt-1">
+                            {(() => {
+                              const anahtar = `serh-${serh.id}`;
+                              const sayi = reaksiyonSayilari[anahtar] || { begeni: 0, begenmeme: 0 };
+                              const benim = kullaniciReaksiyonlari[anahtar];
+                              return (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => reaksiyonVer('serh', serh.id, 'begeni')}
+                                    className={`inline-flex items-center gap-1 text-2xs font-semibold transition ${
+                                      benim === 'begeni' ? 'text-emerald-500' : 'text-slate-400 hover:text-emerald-500'
+                                    }`}
+                                  >
+                                    <ThumbsUp className="h-3 w-3" />
+                                    {sayi.begeni > 0 ? sayi.begeni : ''}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => reaksiyonVer('serh', serh.id, 'begenmeme')}
+                                    className={`inline-flex items-center gap-1 text-2xs font-semibold transition ${
+                                      benim === 'begenmeme' ? 'text-rose-500' : 'text-slate-400 hover:text-rose-500'
+                                    }`}
+                                  >
+                                    <ThumbsDown className="h-3 w-3" />
+                                    {sayi.begenmeme > 0 ? sayi.begenmeme : ''}
+                                  </button>
+                                </>
+                              );
+                            })()}
+                          </div>
                         </div>
                       );
                     })}

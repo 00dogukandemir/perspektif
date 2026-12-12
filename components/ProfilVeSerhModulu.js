@@ -419,7 +419,7 @@ export function KullaniciProfilModal({
           supabase
             .from('kullanici_kayitlari')
             .select(
-              'id, haber_id, kisisel_not, alinti_metni, yazar_adi, yazar_unvan, updated_at, klasor, haberler(id, baslik, kategori, net_bilgi, created_at)',
+              'id, haber_id, kisisel_not, alinti_metni, yazar_adi, yazar_unvan, updated_at, klasor, anonim, haberler(id, baslik, kategori, net_bilgi, created_at)',
               { count: 'exact' }
             )
             .eq('user_id', hedefUserId)
@@ -728,8 +728,8 @@ export function KullaniciProfilModal({
           <ProfilAvatar ad={adSoyad} url={avatarAdresi} boyut="sm" koyuTema={koyuTema} halka={false} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-1.5 text-xs">
-              <span className="font-bold truncate">{adSoyad}</span>
-              {!gizli('meslek') && profilBilgi?.unvan && (
+              <span className="font-bold truncate">{serh.anonim ? 'Anonim Uzman' : adSoyad}</span>
+              {!gizli('meslek') && !serh.anonim && profilBilgi?.unvan && (
                 <span className={`truncate ${ikincilMetin}`}>· {profilBilgi.unvan}</span>
               )}
               <span className={`truncate ${ikincilMetin}`}>{kullaniciAdi}</span>
@@ -1892,6 +1892,19 @@ export function ProfilMerkeziModal({
             >
               Bildirimler
             </button>
+            <button
+              type="button"
+              onClick={() => setSekme('gizliSerhler')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                sekme === 'gizliSerhler'
+                  ? 'bg-amber-400 text-slate-950'
+                  : koyuTema
+                  ? 'text-slate-400 hover:text-white'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              Gizli Şerhlerim
+            </button>
           </div>
           <button
             onClick={kapat}
@@ -2446,6 +2459,30 @@ export function ProfilMerkeziModal({
                   })}
                 </div>
               </div>
+            </div>
+          ) : sekme === 'gizliSerhler' ? (
+            <div className="space-y-3">
+              <p className={`text-xs ${ikincilMetin}`}>Anonim yayınladığınız uzman şerhleri. Bu liste yalnızca size görünür.</p>
+              {(kayitlar || []).filter((k) => k.herkese_acik && k.anonim).length === 0 ? (
+                <div className={`p-8 text-center text-xs rounded-xl border ${koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-white border-slate-200'} ${ikincilMetin}`}>
+                  Henüz anonim şerh yok.
+                </div>
+              ) : (
+                (kayitlar || [])
+                  .filter((k) => k.herkese_acik && k.anonim)
+                  .map((k) => {
+                    const haber = (haberler || []).find((h) => h.id === k.haber_id);
+                    return (
+                      <div key={k.id || k.haber_id} className={`p-4 rounded-xl border ${koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-white border-slate-200'}`}>
+                        {haber?.baslik && (
+                          <p className={`text-xs2 font-bold ${koyuTema ? 'text-blue-400' : 'text-blue-700'}`}>{haber.baslik}</p>
+                        )}
+                        {k.kisisel_not && <p className="text-xs leading-relaxed mt-1.5">{k.kisisel_not}</p>}
+                        <p className={`text-2xs mt-2 ${ikincilMetin}`}>{k.updated_at ? new Date(k.updated_at).toLocaleDateString('tr-TR') : ''}</p>
+                      </div>
+                    );
+                  })
+              )}
             </div>
           ) : sekme === 'bildirimler' ? (
             <div className="space-y-4">
