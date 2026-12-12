@@ -1,9 +1,22 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'PERSPEKTİF — Strateji ve Dış Politika Analizleri',
+  metadataBase: new URL('https://perspektif365.com'),
+  title: {
+    default: 'PERSPEKTİF — Strateji ve Dış Politika Analizleri',
+    template: '%s | PERSPEKTİF',
+  },
   description: 'Siyaset Bilimi ve Uluslararası İlişkiler odaklı günlük analiz bülteni.',
   applicationName: 'PERSPEKTİF',
+  keywords: [
+    'perspektif',
+    'perspektif365',
+    'strateji',
+    'dış politika',
+    'siyaset bilimi',
+    'uluslararası ilişkiler',
+    'analiz bülteni',
+  ],
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -22,6 +35,32 @@ export const metadata = {
   },
   formatDetection: {
     telephone: false,
+  },
+  openGraph: {
+    title: 'PERSPEKTİF — Strateji ve Dış Politika Analizleri',
+    description: 'Siyaset Bilimi ve Uluslararası İlişkiler odaklı günlük analiz bülteni.',
+    url: 'https://perspektif365.com',
+    siteName: 'PERSPEKTİF',
+    locale: 'tr_TR',
+    type: 'website',
+    images: [
+      {
+        url: '/icon-512.png',
+        width: 512,
+        height: 512,
+        alt: 'PERSPEKTİF — Strateji ve Dış Politika Analizleri',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary',
+    title: 'PERSPEKTİF — Strateji ve Dış Politika Analizleri',
+    description: 'Siyaset Bilimi ve Uluslararası İlişkiler odaklı günlük analiz bülteni.',
+    images: ['/icon-512.png'],
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
 };
 
