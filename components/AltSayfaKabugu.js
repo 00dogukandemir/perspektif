@@ -128,6 +128,13 @@ export default function AltSayfaKabugu({ baslik, aciklama, children, genis = fal
         )}
         <div className="mt-6">{children}</div>
       </main>
+      <footer className="border-t border-[var(--p-line)] px-4 py-5 text-center text-xs text-[var(--p-ink-soft)]">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+          <Link href="/kvkk" className="underline underline-offset-2 hover:text-[var(--p-ink)]">KVKK Aydınlatma Metni</Link>
+          <Link href="/gizlilik" className="underline underline-offset-2 hover:text-[var(--p-ink)]">Gizlilik Politikası</Link>
+          <Link href="/kullanim-kosullari" className="underline underline-offset-2 hover:text-[var(--p-ink)]">Kullanım Koşulları</Link>
+        </div>
+      </footer>
     </div>
   );
 }
