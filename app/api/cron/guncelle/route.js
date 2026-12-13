@@ -681,6 +681,44 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         .filter(Boolean)
     );
 
+    // 5–7 puanlı yeni haberlerde, yalnızca haberdeki aktörleri takip
+    // eden kullanıcılara bildirim gönder. Her taramada en fazla bir tane.
+    const takipEdilenAktorHaberi = degerlendirilenler
+      .filter((d) => d.puan >= 5 && d.puan < 8 && Array.isArray(d.kayit.kilit_aktorler) && d.kayit.kilit_aktorler.length > 0)
+      .sort((a, b) => b.puan - a.puan)[0];
+    let aktorBildirimi = { gonderilen: 0 };
+    if (takipEdilenAktorHaberi) {
+      const kayit = takipEdilenAktorHaberi.kayit.kaynak_url
+        ? eklenenAnahtar.get(urlAnahtari(takipEdilenAktorHaberi.kayit.kaynak_url))
+        : null;
+      if (kayit?.id) {
+        try {
+          const { data: abonelikler } = await supabase
+            .from('bildirim_abonelikleri')
+            .select('id, user_id, endpoint, p256dh, auth');
+          const hedefler = await abonelikleriTerciheGoreFiltrele(
+            supabase,
+            (abonelikler || []).filter((a) => a.p256dh && a.auth),
+            { tur: 'takip', aktorler: takipEdilenAktorHaberi.kayit.kilit_aktorler, sadeceAktorTakibi: true }
+          );
+          if (hedefler.length > 0) {
+            const gonderim = await abonelereBildirimGonder({
+              supabase,
+              abonelikler: hedefler,
+              payload: JSON.stringify({
+                title: 'PERSPEKTİF • Takip ettiğin aktör gündemde',
+                body: takipEdilenAktorHaberi.kayit.baslik,
+                url: `/haber/${kayit.id}`,
+              }),
+            });
+            aktorBildirimi = { gonderilen: gonderim.gonderilen || 0, abonelik: hedefler.length };
+          }
+        } catch (bildirimHatasi) {
+          console.error('Aktör takip bildirimi gönderilemedi:', bildirimHatasi.message);
+        }
+      }
+    }
+
     let bildirim = null;
     const kritikHaber = kritikListe[0];
 
@@ -744,6 +782,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         kaynak: d.kapsam,
       })),
       bildirim,
+      aktorBildirimi,
     });
   } catch (err) {
     return NextResponse.json({ error: err.message || 'Tarama hatası' }, { status: 500 });
