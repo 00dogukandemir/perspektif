@@ -2885,8 +2885,7 @@ export function ProfilMerkeziModal({
                         key={s.id}
                         onClick={() => {
                           if (s.haberler) {
-                            kapat();
-                            haberiAc(s.haberler);
+                            habereGit(s.haberler);
                           }
                         }}
                         className={`p-3.5 rounded-xl border cursor-pointer transition space-y-1.5 ${
