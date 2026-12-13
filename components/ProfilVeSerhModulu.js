@@ -609,7 +609,7 @@ export function KullaniciProfilModal({
   const profilGizli = Boolean(profilBilgi?.gizli_profil) && !kendisiMi && !takipEdiyor;
   const avatarAdresi = gizli('avatar') ? null : profilBilgi?.avatar_url || null;
 
-  const takipciSayisi = sayilar.takipci || takipSayilari[hedefUserId] || 0;
+  const takipciSayisi = sayilar.takipci ?? takipSayilari[hedefUserId] ?? 0;
   const katilim = gizli('katilim') ? '' : uzunTarih(profilBilgi?.created_at);
   const uzmanliklar =
     !gizli('uzmanliklar') && Array.isArray(profilBilgi?.uzmanlik_alanlari)
