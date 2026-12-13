@@ -1,9 +1,28 @@
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../lib/supabase';
 import { oturumKullanicisi } from '../../../lib/yetki';
+import { abonelereBildirimGonder, vapidHazirla } from '../../../lib/webpush';
 
 export const dynamic = 'force-dynamic';
 const UUID_DESENI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function takipBildirimiGonder(supabase, userId, title, body, url = '/') {
+  try {
+    if (!vapidHazirla().ok) return;
+    const { data: abonelikler, error } = await supabase
+      .from('bildirim_abonelikleri')
+      .select('id, endpoint, p256dh, auth')
+      .eq('user_id', userId);
+    if (error || !abonelikler?.length) return;
+    await abonelereBildirimGonder({
+      supabase,
+      abonelikler,
+      payload: JSON.stringify({ title, body, url }),
+    });
+  } catch (err) {
+    console.error('Takip bildirimi gönderilemedi:', err.message);
+  }
+}
 
 async function durumPayload(supabase, userId) {
   const [{ data, error }, { data: giden, error: gidenHata }, { data: gelen, error: gelenHata }] =
@@ -88,7 +107,9 @@ export async function POST(req) {
           const { error: takipHatasi } = await supabase.from('takip_iliskileri')
             .insert({ takip_eden_id: istek.isteyen_id, takip_edilen_id: kullanici.id });
           if (takipHatasi) throw new Error(takipHatasi.message);
+          await takipBildirimiGonder(supabase, kullanici.id, 'Yeni takipçin var', 'Bir kullanıcı artık seni takip ediyor.', '/');
         }
+        await takipBildirimiGonder(supabase, istek.isteyen_id, 'Takip isteğin kabul edildi', 'Gizli profili artık takip edebilirsin.', '/');
       }
       const { error: silmeHatasi } = await supabase.from('takip_istekleri').delete().eq('id', istekId);
       if (silmeHatasi) throw new Error(silmeHatasi.message);
@@ -120,12 +141,20 @@ export async function POST(req) {
             const { error: ekleHatasi } = await supabase.from('takip_istekleri')
               .insert({ isteyen_id: kullanici.id, hedef_id: hedefUserId });
             if (ekleHatasi) throw new Error(ekleHatasi.message);
+            await takipBildirimiGonder(supabase, hedefUserId, 'Yeni takip isteği', 'Bir kullanıcı gizli profilini takip etmek istiyor.', '/');
           }
         } else {
+          const { data: mevcutTakip, error: mevcutTakipHatasi } = await supabase.from('takip_iliskileri')
+            .select('takip_eden_id').eq('takip_eden_id', kullanici.id)
+            .eq('takip_edilen_id', hedefUserId).maybeSingle();
+          if (mevcutTakipHatasi) throw new Error(mevcutTakipHatasi.message);
           const { error: takipHatasi } = await supabase.from('takip_iliskileri')
             .upsert({ takip_eden_id: kullanici.id, takip_edilen_id: hedefUserId },
               { onConflict: 'takip_eden_id,takip_edilen_id', ignoreDuplicates: true });
           if (takipHatasi) throw new Error(takipHatasi.message);
+          if (!mevcutTakip) {
+            await takipBildirimiGonder(supabase, hedefUserId, 'Yeni takipçin var', 'Bir kullanıcı artık seni takip ediyor.', '/');
+          }
         }
       }
     }
