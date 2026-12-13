@@ -2482,7 +2482,22 @@ export function ProfilMerkeziModal({
                             });
                             const sonuc = await res.json().catch(() => ({}));
                             if (!res.ok) throw new Error(sonuc.error || 'Hesap silinemedi.');
-                            await supabase.auth.signOut();
+                            // Silinmiş Auth hesabında sunucu taraflı signOut
+                            // hata verebilir; bu yüzden yalnızca yerel oturumu
+                            // temizleyen scope:'local' kullanılır ve başarısız
+                            // olursa yerel depolama elle temizlenir.
+                            try {
+                              await supabase.auth.signOut({ scope: 'local' });
+                            } catch (signOutHatasi) {
+                              console.warn('[hesap/sil] signOut hatası:', signOutHatasi?.message || signOutHatasi);
+                            }
+                            try {
+                              Object.keys(window.localStorage || {}).forEach((anahtar) => {
+                                if (anahtar.startsWith('sb-') || anahtar.toLowerCase().includes('supabase')) {
+                                  window.localStorage.removeItem(anahtar);
+                                }
+                              });
+                            } catch {}
                             setHesapSilAcik(false);
                             setHesapSilIfade('');
                             setHesapSilEmail('');

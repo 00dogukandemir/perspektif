@@ -58,6 +58,39 @@ export async function POST(req) {
 
     const supabase = getServiceSupabase();
 
+    // Avatar dosyalarını (iç içe klasörler dahil) topla. Supabase storage
+    // listesi tek düzey döner ve 1000 ögeyle sınırlıdır; bu yüzden özyinelemeli
+    // ve sayfalı okuma yapılır.
+    async function avatarDosyalariniTopla(prefix) {
+      const yollar = [];
+      async function tara(yol) {
+        let offset = 0;
+        const limit = 1000;
+        // eslint-disable-next-line no-constant-condition
+        while (true) {
+          const { data, error } = await supabase.storage
+            .from('avatarlar')
+            .list(yol, { limit, offset, sortBy: { column: 'name', order: 'asc' } });
+          if (error) throw error;
+          const ogeler = data || [];
+          for (const oge of ogeler) {
+            if (!oge?.name) continue;
+            const tamYol = `${yol}/${oge.name}`;
+            // id === null ise bu bir klasördür; içeriğini özyinelemeli tara.
+            if (oge.id === null) {
+              await tara(tamYol);
+            } else {
+              yollar.push(tamYol);
+            }
+          }
+          if (ogeler.length < limit) break;
+          offset += limit;
+        }
+      }
+      await tara(prefix);
+      return yollar;
+    }
+
     // 1) Kişisel veriler (tek transaction, SQL fonksiyonu).
     const { error: rpcHata } = await supabase.rpc('hesap_sil', {
       p_user_id: kullanici.id,
@@ -77,28 +110,33 @@ export async function POST(req) {
 
     // 2) Avatar dosyaları (yalnızca kullanıcının klasörü).
     try {
-      const { data: dosyalar, error: listeHatasi } = await supabase.storage
-        .from('avatarlar')
-        .list(kullanici.id, { limit: 1000 });
-
-      if (listeHatasi) throw listeHatasi;
-
-      const yollar = (dosyalar || [])
-        .filter((d) => d?.name)
-        .map((d) => `${kullanici.id}/${d.name}`);
+      const yollar = await avatarDosyalariniTopla(kullanici.id);
 
       if (yollar.length > 0) {
-        const { error: silmeHatasi } = await supabase.storage
-          .from('avatarlar')
-          .remove(yollar);
-        if (silmeHatasi) throw silmeHatasi;
+        // Supabase remove çağrısı çok büyük listelerde sorun çıkarabildiği için
+        // 100'erlik parçalar halinde silinir.
+        const PARCA = 100;
+        for (let i = 0; i < yollar.length; i += PARCA) {
+          const parca = yollar.slice(i, i + PARCA);
+          const { error: silmeHatasi } = await supabase.storage
+            .from('avatarlar')
+            .remove(parca);
+          if (silmeHatasi) throw silmeHatasi;
+        }
+
+        // Silme başarılı mı doğrula: klasörde dosya kalmamalı.
+        const kalan = await avatarDosyalariniTopla(kullanici.id);
+        if (kalan.length > 0) {
+          throw new Error(`${kalan.length} avatar dosyası silinemedi.`);
+        }
       }
     } catch (storageHata) {
       console.error('[hesap/sil] Avatar silme hatası:', storageHata?.message || storageHata);
       return NextResponse.json(
         {
           error:
-            'Avatar dosyaları silinemedi; hesap silme tamamlanmadı: ' +
+            'Kişisel veriler silindi fakat avatar dosyaları silinemedi; ' +
+            'hesap kapatılmadı. Tekrar deneyebilirsiniz: ' +
             (storageHata?.message || 'Bilinmeyen hata'),
         },
         { status: 500 }
@@ -112,8 +150,9 @@ export async function POST(req) {
       return NextResponse.json(
         {
           error:
-            'Kişisel veriler silindi fakat hesap kapatılamadı: ' +
-            (authHata.message || 'Bilinmeyen hata'),
+            'Kişisel veriler ve avatarlar silindi fakat hesap kapatılamadı: ' +
+            (authHata.message || 'Bilinmeyen hata') +
+            '. Tekrar deneyebilirsiniz.',
         },
         { status: 500 }
       );
