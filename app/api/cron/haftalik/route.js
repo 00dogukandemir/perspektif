@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../../lib/supabase';
 import { istekYetkiliMi } from '../../../../lib/yetki';
 import { geminiCagir, guvenliJsonParse } from '../../../../lib/gemini';
+import { abonelereBildirimGonder } from '../../../../lib/webpush';
+import { abonelikleriTerciheGoreFiltrele } from '../../../../lib/bildirimler';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -193,8 +195,34 @@ JSON biçimi:
       return NextResponse.json({ error: kErr.message }, { status: 500 });
     }
 
+    // Haftalık stratejik dosya hazır olduğunda kayıtlı cihazlara tek bildirim.
+    let bildirim = { gonderilen: 0 };
+    try {
+      const { data: abonelikler } = await supabase
+        .from('bildirim_abonelikleri')
+        .select('id, user_id, endpoint, p256dh, auth');
+      const gecerliAbonelikler = (abonelikler || []).filter((a) => a.p256dh && a.auth);
+      const hedefler = await abonelikleriTerciheGoreFiltrele(supabase, gecerliAbonelikler, { tur: 'haftalik' });
+      if (hedefler.length > 0) {
+        const gonderim = await abonelereBildirimGonder({
+          supabase,
+          abonelikler: hedefler,
+          payload: JSON.stringify({
+            title: 'PERSPEKTİF • Haftalık stratejik dosya hazır',
+            body: kayit.hafta_basligi || 'Haftanın güç dengeleri ve risk değerlendirmesi yayınlandı.',
+            url: '/?sekme=haftalik',
+          }),
+        });
+        bildirim = { gonderilen: gonderim.gonderilen || 0, hata: gonderim.hata || null };
+      }
+    } catch (bildirimHatasi) {
+      console.error('Haftalık bildirim gönderilemedi:', bildirimHatasi.message);
+      bildirim = { gonderilen: 0, hata: bildirimHatasi.message };
+    }
+
     return NextResponse.json({
       ok: true,
+      bildirim,
       haftalik: kayit,
       guncellendi: Boolean(ayniHafta),
       model: geminiSonuc.model,
