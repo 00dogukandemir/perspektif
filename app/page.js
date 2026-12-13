@@ -596,6 +596,7 @@ export default function PerspektifGazete() {
   const profilMerkeziAcikRef = useRef(false);
   const oncekiProfilModalRef = useRef(null);
   const oncekiProfilMerkeziRef = useRef(false);
+  const profilDuzenlemeGecisiRef = useRef(false);
   const oncekiDetayRef = useRef(null);
 
   const [authModal, setAuthModal] = useState(false);
@@ -1062,7 +1063,7 @@ export default function PerspektifGazete() {
       }
     }
     if (!profilModalId && onceki) {
-      if (window.history.state?.view === 'profil') {
+      if (!profilDuzenlemeGecisiRef.current && window.history.state?.view === 'profil') {
         window.history.back();
       }
     }
@@ -1073,7 +1074,14 @@ export default function PerspektifGazete() {
     if (typeof window === 'undefined') return;
     const onceki = oncekiProfilMerkeziRef.current;
     if (profilMerkeziAcik && !onceki) {
-      if (window.history.state?.view !== 'profilMerkezi') {
+      if (profilDuzenlemeGecisiRef.current) {
+        window.history.replaceState(
+          { ...(window.history.state || {}), view: 'profilMerkezi' },
+          '',
+          window.location.pathname + window.location.search
+        );
+        profilDuzenlemeGecisiRef.current = false;
+      } else if (window.history.state?.view !== 'profilMerkezi') {
         window.history.pushState({ view: 'profilMerkezi' }, '', window.location.pathname + window.location.search);
       }
     }
@@ -3903,12 +3911,12 @@ export default function PerspektifGazete() {
       <header
         className="sticky top-0 z-30 border-b border-[var(--p-line)] bg-[var(--p-header)]/95 backdrop-blur-md transition-colors"
       >
-        <div className="relative max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+        <div className="p-header-inner relative max-w-7xl mx-auto px-3 sm:px-4 py-1.5 sm:py-0 sm:h-12 flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
           <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={() => { setSekme('gunluk'); setKategori('Tümü'); setTematikEksen('Tümü'); setSadeceKritik(false); setSadeceTakipEdilenUzmanlar(false); setAramaMetni(''); }}
               style={SERIF}
-              className="text-lg sm:text-2xl font-bold tracking-tight text-[var(--p-ink)]"
+              className="whitespace-nowrap text-base sm:text-xl font-bold tracking-tight text-[var(--p-ink)]"
             >
               Perspektif365
             </button>
@@ -3974,7 +3982,7 @@ export default function PerspektifGazete() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 order-2 sm:order-3">
+          <div className="p-header-actions flex items-center gap-0.5 sm:gap-1 shrink-0 order-2 sm:order-3">
             <div className="relative">
               <button
                 type="button"
@@ -4529,7 +4537,7 @@ export default function PerspektifGazete() {
         </div>
       )}
 
-      <div className="p-editorial-masthead max-w-7xl mx-auto px-3 sm:px-6"><div className="flex items-center justify-between gap-3 py-1.5 border-b border-[var(--p-line)]"><span className="text-[10px] font-semibold tracking-[0.16em] uppercase text-[var(--p-ink-soft)]">Bağımsız gündem ve analiz</span><span className="text-[10px] font-medium text-[var(--p-ink-soft)]">{new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span></div></div><div className="max-w-7xl mx-auto px-3 sm:px-6 pt-3 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="p-editorial-masthead max-w-7xl mx-auto px-3 sm:px-6"><div className="flex items-center justify-between gap-3 py-1.5 border-b border-[var(--p-line)]"><span className="text-[10px] font-semibold tracking-[0.16em] uppercase text-[var(--p-ink-soft)]">Bağımsız gündem ve analiz</span><span className="text-[10px] font-medium text-[var(--p-ink-soft)]">{new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span></div></div><div className="max-w-7xl mx-auto px-3 sm:px-5 pt-1.5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <aside className="hidden lg:block lg:col-span-2 sticky top-20 space-y-5">
           <div className={`p-desktop-bulletin text-[var(--p-ink)]`}>
             <div className="px-2 pb-3 pt-1 text-[10px] font-bold tracking-[.2em] text-amber-500">PERSPEKTİF365 · BÜLTEN</div>
@@ -4597,7 +4605,7 @@ export default function PerspektifGazete() {
           )}
         </aside>
 
-        <main className="lg:col-span-7 space-y-5">
+        <main className="p-feed-main lg:col-span-7 space-y-3">
           {sekme === 'gunluk' && (
             <div className="lg:hidden">{brifingKarti}</div>
           )}
@@ -7591,7 +7599,11 @@ export default function PerspektifGazete() {
         haberiAc={(h) => haberiAc(h, 'analiz')}
         serhKaldir={serhYayindanKaldir}
         profilSec={(id) => setProfilModalId(id)}
-        profilDuzenle={() => setProfilMerkeziAcik(true)}
+        profilDuzenle={() => {
+          profilDuzenlemeGecisiRef.current = true;
+          setProfilModalId(null);
+          setProfilMerkeziAcik(true);
+        }}
         koyuTema={karanlik}
       />
 
