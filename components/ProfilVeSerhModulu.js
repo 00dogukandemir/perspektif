@@ -1410,7 +1410,6 @@ export function ProfilMerkeziModal({
   // Kullanıcının kendi makale klasörleri.
   const [makaleKlasorleri, setMakaleKlasorleri] = useState([]);
   const [makaleKlasorFiltre, setMakaleKlasorFiltre] = useState(0);
-  const [haberKlasorleri, setHaberKlasorleri] = useState([]);
   const [yeniKlasorAd, setYeniKlasorAd] = useState('');
   const [klasorHatasi, setKlasorHatasi] = useState('');
   const [gizliProfil, setGizliProfil] = useState(false);
@@ -1442,7 +1441,7 @@ export function ProfilMerkeziModal({
     setMakaleYukleniyor(true);
     (async () => {
       try {
-        const [{ data }, { data: klasorData }, { data: haberKlasorData }] = await Promise.all([
+        const [{ data }, { data: klasorData }] = await Promise.all([
           supabase
             .from('makale_kayitlari')
             .select('id, title, url, pdf_url, authors, year, journal, kategori, not_metni, citation_count, created_at, klasor_id')
@@ -1450,12 +1449,10 @@ export function ProfilMerkeziModal({
             .order('created_at', { ascending: false })
             .limit(60),
           supabase.from('makale_klasorleri').select('id, ad').eq('user_id', kullanici.id).order('ad'),
-          supabase.from('haber_klasorleri').select('id, ad').eq('user_id', kullanici.id).order('ad'),
         ]);
         if (!iptal) {
           setMakaleler(data || []);
           setMakaleKlasorleri(klasorData || []);
-          setHaberKlasorleri(haberKlasorData || []);
         }
       } catch {
         // Kayıtlar yüklenemezse sekme boş kalır.
