@@ -14,8 +14,11 @@ async function durumPayload(supabase, userId) {
         .eq('hedef_id', userId).order('created_at', { ascending: false }),
     ]);
   if (error) throw new Error(error.message);
-  if (gidenHata) throw new Error(gidenHata.message);
-  if (gelenHata) throw new Error(gelenHata.message);
+  const istekTablosuHazir = !gidenHata && !gelenHata;
+  const istekTablosuEksik = [gidenHata, gelenHata].some((e) => e?.code === '42P01');
+  if ((!istekTablosuHazir && !istekTablosuEksik) || (gidenHata && gidenHata.code !== '42P01') || (gelenHata && gelenHata.code !== '42P01')) {
+    throw new Error(gidenHata?.message || gelenHata?.message);
+  }
 
   const sayilar = {};
   const takipEdilenIdler = [];
@@ -100,6 +103,11 @@ export async function POST(req) {
           .select('gizli_profil').eq('id', hedefUserId).maybeSingle();
         if (hedefHatasi) throw new Error(hedefHatasi.message);
         if (hedef?.gizli_profil) {
+          const { error: tabloKontrolHatasi } = await supabase.from('takip_istekleri').select('id').limit(1);
+          if (tabloKontrolHatasi?.code === '42P01') {
+            return NextResponse.json({ error: 'Takip isteği özelliğini etkinleştirmek için Supabase SQL Editor içinde supabase/takip-istekleri.sql dosyasını bir kez çalıştırın.' }, { status: 503 });
+          }
+          if (tabloKontrolHatasi) throw new Error(tabloKontrolHatasi.message);
           const { data: mevcut, error: mevcutHatasi } = await supabase.from('takip_istekleri')
             .select('id').eq('isteyen_id', kullanici.id).eq('hedef_id', hedefUserId).maybeSingle();
           if (mevcutHatasi) throw new Error(mevcutHatasi.message);
