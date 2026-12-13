@@ -25,6 +25,8 @@ import {
   AtSign,
   BookOpen,
   Bell,
+  Search,
+  FolderPlus,
 } from 'lucide-react';
 import { KONULAR } from '../lib/konular';
 
@@ -364,6 +366,8 @@ export function KullaniciProfilModal({
   koyuTema = true,
   profilSec,
   profilDuzenle,
+  kayitlar = [],
+  kayitlarMap = {},
 }) {
   const [profilBilgi, setProfilBilgi] = useState(null);
   const [serhler, setSerhler] = useState([]);
@@ -371,11 +375,19 @@ export function KullaniciProfilModal({
   const [sayilar, setSayilar] = useState({ serh: 0, yorum: 0, takipci: 0, takip: 0 });
   const [takipciListesi, setTakipciListesi] = useState([]);
   const [takipListesi, setTakipListesi] = useState([]);
+  const [takipciArama, setTakipciArama] = useState('');
+  const [takipciIslemde, setTakipciIslemde] = useState(null);
+  const [takipAkisi, setTakipAkisi] = useState([]);
+  const [takipAkisiYukleniyor, setTakipAkisiYukleniyor] = useState(false);
   const [sekme, setSekme] = useState('gonderiler');
+  const [icerikFiltresi, setIcerikFiltresi] = useState('gonderiler');
   const [yukleniyor, setYukleniyor] = useState(false);
   const [begenilenHaberler, setBegenilenHaberler] = useState([]);
   const [makaleKayitlari, setMakaleKayitlari] = useState([]);
   const [haberKlasorleri, setHaberKlasorleri] = useState([]);
+  const [yeniHaberKlasoru, setYeniHaberKlasoru] = useState('');
+  const [klasorHatasi, setKlasorHatasi] = useState('');
+  const [klasorOlusturuluyor, setKlasorOlusturuluyor] = useState(false);
 
   useEffect(() => {
     if (!acik) return;
@@ -392,9 +404,34 @@ export function KullaniciProfilModal({
   }, [acik, kapat]);
 
   useEffect(() => {
+    if (!acik || !hedefUserId || mevcutKullanici?.id !== hedefUserId) return;
+    let iptal = false;
+    setTakipAkisiYukleniyor(true);
+    (async () => {
+      try {
+        const { data: oturum } = await supabase.auth.getSession();
+        const token = oturum?.session?.access_token;
+        if (!token) return;
+        const res = await fetch('/api/takip/akis', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        const veri = await res.json().catch(() => ({}));
+        if (!iptal && res.ok) setTakipAkisi(Array.isArray(veri.akis) ? veri.akis : []);
+      } catch {
+        if (!iptal) setTakipAkisi([]);
+      } finally {
+        if (!iptal) setTakipAkisiYukleniyor(false);
+      }
+    })();
+    return () => { iptal = true; };
+  }, [acik, hedefUserId, mevcutKullanici?.id, supabase]);
+
+  useEffect(() => {
     if (!acik || !hedefUserId) return;
     let iptal = false;
     setSekme('gonderiler');
+    setIcerikFiltresi('gonderiler');
     setYukleniyor(true);
     setProfilBilgi(null);
     setSerhler([]);
@@ -438,7 +475,7 @@ export function KullaniciProfilModal({
             .from('takip_iliskileri')
             .select('takip_eden_id', { count: 'exact' })
             .eq('takip_edilen_id', hedefUserId)
-            .limit(40),
+            .limit(100),
           supabase
             .from('takip_iliskileri')
             .select('takip_edilen_id', { count: 'exact' })
@@ -580,7 +617,7 @@ export function KullaniciProfilModal({
   const profilGizli = Boolean(profilBilgi?.gizli_profil) && !kendisiMi && !takipEdiyor;
   const avatarAdresi = gizli('avatar') ? null : profilBilgi?.avatar_url || null;
 
-  const takipciSayisi = sayilar.takipci || takipSayilari[hedefUserId] || 0;
+  const takipciSayisi = sayilar.takipci ?? takipSayilari[hedefUserId] ?? 0;
   const katilim = gizli('katilim') ? '' : uzunTarih(profilBilgi?.created_at);
   const uzmanliklar =
     !gizli('uzmanliklar') && Array.isArray(profilBilgi?.uzmanlik_alanlari)
@@ -592,17 +629,15 @@ export function KullaniciProfilModal({
   const kart = koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-white border-slate-200';
   const ikincilMetin = koyuTema ? 'text-slate-400' : 'text-slate-500';
   const sekmeler = [
-    ...(gizli('gonderiler') ? [] : [{ id: 'gonderiler', ad: 'Gönderiler', sayi: etkinlik.length }]),
-    ...(gizli('begeniler') ? [] : [{ id: 'begeniler', ad: 'Beğeniler', sayi: begenilenHaberler.length }]),
-    ...(gizli('gonderiler') ? [] : [{ id: 'klasorler', ad: 'Klasörler', sayi: haberKlasorleri.length }]),
+    ...(gizli('gonderiler') ? [] : [{ id: 'gonderiler', ad: 'İçerikler', sayi: etkinlik.length + begenilenHaberler.length }]),
+    ...(kendisiMi ? [{ id: 'klasorler', ad: 'Klasörler', sayi: haberKlasorleri.length }] : []),
     ...(kendisiMi && !gizli('makaleler')
       ? [{ id: 'makaleler', ad: 'Okuma Makaleleri', sayi: makaleKayitlari.length }]
       : []),
-    ...(gizli('serhler') ? [] : [{ id: 'serhler', ad: 'Uzman Şerhleri', sayi: sayilar.serh }]),
-    ...(gizli('yorumlar') ? [] : [{ id: 'yorumlar', ad: 'Değerlendirmeler', sayi: sayilar.yorum }]),
-    ...(gizli('takipciler') ? [] : [{ id: 'takipciler', ad: 'Takipçiler', sayi: takipciSayisi }]),
-    ...(gizli('takip') ? [] : [{ id: 'takip', ad: 'Takip', sayi: sayilar.takip }]),
-    { id: 'hakkinda', ad: 'Hakkında', sayi: null },
+    ...(kendisiMi ? [{ id: 'takipAkisi', ad: 'Takip Akışı', sayi: takipAkisi.length }] : []),
+    ...(onayliUzmanMi(profilBilgi) && !gizli('serhler')
+      ? [{ id: 'serhler', ad: 'Uzman Şerhleri', sayi: sayilar.serh }]
+      : []),
   ];
 
   // Tamamen gizli profil: sahibi dışında kimse içeriği görmez.
@@ -660,8 +695,34 @@ export function KullaniciProfilModal({
 
   function habereGit(haber) {
     if (!haber) return;
-    kapat();
+    // Profil modalını kapatma: haber üstte açılır, geri gelindiğinde
+    // profil ve mevcut kaydırma konumu aynen altta kalır.
     haberiAc(haber);
+  }
+
+  async function takipciyiKaldir(kisi) {
+    if (!kendisiMi || !kisi?.id || takipciIslemde) return;
+    const onay = window.confirm(`${kisi.ad_soyad || 'Bu kullanıcı'} takipçilerinizden kaldırılsın mı? Kullanıcı daha sonra yeniden takip isteği gönderebilir.`);
+    if (!onay) return;
+    setTakipciIslemde(kisi.id);
+    try {
+      const { data: oturum } = await supabase.auth.getSession();
+      const token = oturum?.session?.access_token;
+      if (!token) throw new Error('Oturum bulunamadı. Yeniden giriş yapın.');
+      const res = await fetch('/api/takip', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ hedefUserId: kisi.id, takipciKaldir: true }),
+      });
+      const sonuc = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(sonuc.error || 'Takipçi kaldırılamadı.');
+      setTakipciListesi((onceki) => onceki.filter((x) => x.id !== kisi.id));
+      setSayilar((onceki) => ({ ...onceki, takipci: Math.max(0, (onceki.takipci || 0) - 1) }));
+    } catch (err) {
+      window.alert(err?.message || 'Takipçi kaldırılamadı.');
+    } finally {
+      setTakipciIslemde(null);
+    }
   }
 
   function kisiSatiri(kisi) {
@@ -687,7 +748,17 @@ export function KullaniciProfilModal({
             </p>
           </div>
         </button>
-        {!ben && uzmanTakipDegistir && (
+        {kendisiMi && sekme === 'takipciler' ? (
+          <button
+            type="button"
+            disabled={takipciIslemde === kisi.id}
+            onClick={() => takipciyiKaldir(kisi)}
+            className="shrink-0 px-3 py-1 rounded-full text-2xs font-bold border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 transition disabled:opacity-50"
+            title="Takipçilerimden kaldır"
+          >
+            {takipciIslemde === kisi.id ? 'Kaldırılıyor…' : 'Kaldır'}
+          </button>
+        ) : !ben && uzmanTakipDegistir && (
           <button
             type="button"
             onClick={() => uzmanTakipDegistir(kisi.id)}
@@ -890,82 +961,16 @@ export function KullaniciProfilModal({
     );
   }
 
-  function hakkindaKarti() {
-    return (
-      <div className={`p-4 rounded-xl border space-y-3 ${kart}`}>
-        <span className="text-xs2 font-bold uppercase tracking-widest text-amber-500">Hakkında</span>
-        {!gizli('kurum') && profilBilgi?.kurum && (
-          <p className={`text-xs flex items-center gap-2 ${ikincilMetin}`}>
-            <Building2 className="w-3.5 h-3.5 shrink-0" />
-            <span>{profilBilgi.kurum}</span>
-          </p>
-        )}
-        {!gizli('meslek') && profilBilgi?.meslek && (
-          <p className={`text-xs flex items-center gap-2 ${ikincilMetin}`}>
-            <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-            <span>{profilBilgi.meslek}</span>
-          </p>
-        )}
-        {katilim && (
-          <p className={`text-xs flex items-center gap-2 ${ikincilMetin}`}>
-            <Calendar className="w-3.5 h-3.5 shrink-0" />
-            <span>{katilim} tarihinde katıldı</span>
-          </p>
-        )}
-        {uzmanliklar.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {uzmanliklar.map((u) => (
-              <span
-                key={u}
-                className={`text-2xs font-semibold px-2 py-0.5 rounded-md ${
-                  koyuTema ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                #{u}
-              </span>
-            ))}
-          </div>
-        )}
-        {(!gizli('takipciler') || !gizli('takip')) && (
-          <div className={`grid grid-cols-2 gap-2 pt-2 border-t ${cizgi}`}>
-            {!gizli('takipciler') && (
-              <button
-                type="button"
-                onClick={() => setSekme('takipciler')}
-                className={`text-left rounded-lg px-2 py-1.5 ${koyuTema ? 'hover:bg-slate-800/60' : 'hover:bg-slate-100'}`}
-              >
-                <span className="block text-sm font-black">{takipciSayisi}</span>
-                <span className={`text-2xs ${ikincilMetin}`}>Takipçi</span>
-              </button>
-            )}
-            {!gizli('takip') && (
-              <button
-                type="button"
-                onClick={() => setSekme('takip')}
-                className={`text-left rounded-lg px-2 py-1.5 ${koyuTema ? 'hover:bg-slate-800/60' : 'hover:bg-slate-100'}`}
-              >
-                <span className="block text-sm font-black">{sayilar.takip}</span>
-                <span className={`text-2xs ${ikincilMetin}`}>Takip</span>
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  }
 
   const gosterilecekler =
     sekme === 'serhler'
       ? serhler
-      : sekme === 'yorumlar'
-      ? yorumlar
-      : sekme === 'begeniler'
-      ? begenilenHaberler
       : sekme === 'makaleler'
       ? makaleKayitlari
       : sekme === 'gonderiler'
-      ? etkinlik
+      ? (icerikFiltresi === 'begeniler' ? (gizli('begeniler') ? [] : begenilenHaberler) : etkinlik.filter((oge) => oge.tip === 'serh' ? !gizli('serhler') : !gizli('yorumlar')))
       : [];
+
 
   return (
     <div className={`fixed inset-0 z-[60] flex justify-center ${zemin}`}>
@@ -1021,8 +1026,8 @@ export function KullaniciProfilModal({
                   <button
                     type="button"
                     onClick={() => {
-                      kapat();
-                      profilDuzenle?.();
+                      if (profilDuzenle) profilDuzenle();
+                      else kapat();
                     }}
                     className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border transition ${
                       koyuTema
@@ -1116,16 +1121,6 @@ export function KullaniciProfilModal({
             </div>
 
             <div className={`flex flex-wrap items-center gap-x-5 gap-y-1 py-3 text-xs ${ikincilMetin}`}>
-              {!gizli('serhler') && (
-                <span>
-                  <b className={koyuTema ? 'text-slate-100' : 'text-slate-900'}>{sayilar.serh}</b> uzman şerhi
-                </span>
-              )}
-              {!gizli('yorumlar') && (
-                <span>
-                  <b className={koyuTema ? 'text-slate-100' : 'text-slate-900'}>{sayilar.yorum}</b> değerlendirme
-                </span>
-              )}
               {!gizli('takipciler') && (
                 <button type="button" onClick={() => setSekme('takipciler')} className="hover:underline">
                   <b className={koyuTema ? 'text-slate-100' : 'text-slate-900'}>{takipciSayisi}</b> takipçi
@@ -1173,7 +1168,7 @@ export function KullaniciProfilModal({
             })}
           </div>
 
-          <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-0 lg:gap-5 px-4 sm:px-6 py-4">
+          <div className="grid grid-cols-1 px-4 sm:px-6 py-4">
             <div className="min-w-0 space-y-3 pb-10">
               {yukleniyor ? (
                 <div className="space-y-3">
@@ -1183,11 +1178,40 @@ export function KullaniciProfilModal({
                 </div>
               ) : sekme === 'takipciler' || sekme === 'takip' ? (
                 (() => {
-                  const liste = sekme === 'takipciler' ? takipciListesi : takipListesi;
+                  const takipciSekmesi = sekme === 'takipciler';
+                  const liste = takipciSekmesi
+                    ? takipciListesi.filter((kisi) => {
+                        const arama = takipciArama.trim().toLocaleLowerCase('tr-TR');
+                        return !arama || `${kisi.ad_soyad || ''} ${kisi.handle || ''} ${kisi.unvan || ''} ${kisi.kurum || ''}`
+                          .toLocaleLowerCase('tr-TR').includes(arama);
+                      })
+                    : takipListesi;
+                  if (takipciSekmesi && kendisiMi) {
+                    return (
+                      <div className="space-y-3">
+                        <div className="relative">
+                          <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 ${ikincilMetin}`} />
+                          <input
+                            type="search"
+                            value={takipciArama}
+                            onChange={(e) => setTakipciArama(e.target.value)}
+                            placeholder="Takipçilerimde ara…"
+                            aria-label="Takipçilerimde ara"
+                            className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs outline-none focus:border-amber-400 ${koyuTema ? 'bg-[#12151C] border-slate-800 text-slate-100 placeholder:text-slate-500' : 'bg-white border-slate-200 text-slate-900 placeholder:text-slate-400'}`}
+                          />
+                        </div>
+                        {liste.length === 0 ? (
+                          <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${ikincilMetin}`}>
+                            {takipciListesi.length === 0 ? 'Henüz takipçiniz yok.' : 'Aramanızla eşleşen takipçi bulunamadı.'}
+                          </div>
+                        ) : <div className="space-y-2">{liste.map((kisi) => kisiSatiri(kisi))}</div>}
+                      </div>
+                    );
+                  }
                   if (liste.length === 0) {
                     return (
                       <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
-                        {sekme === 'takipciler'
+                        {takipciSekmesi
                           ? 'Bu profili henüz kimse takip etmiyor.'
                           : 'Bu profil henüz kimseyi takip etmiyor.'}
                       </div>
@@ -1195,110 +1219,148 @@ export function KullaniciProfilModal({
                   }
                   return <div className="space-y-2">{liste.map((kisi) => kisiSatiri(kisi))}</div>;
                 })()
+              ) : sekme === 'takipAkisi' ? (
+                <div className="space-y-3">
+                  <div className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${kart}`}>
+                    <div>
+                      <p className="text-xs font-bold">Takip ettiğin uzmanların akışı</p>
+                      <p className={`text-2xs mt-0.5 ${ikincilMetin}`}>Yayınlanan uzman şerhleri burada listelenir.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setTakipAkisiYukleniyor(true);
+                        try {
+                          const { data: oturum } = await supabase.auth.getSession();
+                          const token = oturum?.session?.access_token;
+                          if (!token) throw new Error('Oturum bulunamadı.');
+                          const res = await fetch('/api/takip/akis', {
+                            headers: { Authorization: `Bearer ${token}` },
+                            cache: 'no-store',
+                          });
+                          const veri = await res.json().catch(() => ({}));
+                          if (!res.ok) throw new Error(veri.error || 'Akış yenilenemedi.');
+                          setTakipAkisi(Array.isArray(veri.akis) ? veri.akis : []);
+                        } catch (err) {
+                          window.alert(err?.message || 'Takip akışı yenilenemedi.');
+                        } finally {
+                          setTakipAkisiYukleniyor(false);
+                        }
+                      }}
+                      className="text-2xs font-semibold text-amber-500 hover:underline"
+                    >Yenile</button>
+                  </div>
+                  {takipAkisiYukleniyor ? (
+                    <div className={`p-6 text-center text-xs ${ikincilMetin}`}>Takip akışı yükleniyor…</div>
+                  ) : takipAkisi.length === 0 ? (
+                    <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${ikincilMetin}`}>Takip ettiğin kişilerin henüz yayınlanmış bir uzman şerhi yok.</div>
+                  ) : takipAkisi.map((oge) => (
+                    <article
+                      key={oge.id}
+                      onClick={() => oge.haberler && habereGit(oge.haberler)}
+                      className={`p-4 rounded-xl border space-y-2 cursor-pointer transition ${kart} ${koyuTema ? 'hover:border-amber-400/40' : 'hover:border-amber-400/70'}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-amber-500 truncate">{oge.yazar_adi || 'Uzman'}{oge.yazar_unvan ? ` · ${oge.yazar_unvan}` : ''}</span>
+                        <span className={`text-2xs shrink-0 ${ikincilMetin}`}>{goreliZaman(oge.updated_at)}</span>
+                      </div>
+                      {oge.haberler?.baslik && <p className="text-xs font-semibold text-blue-400">{oge.haberler.baslik}</p>}
+                      {oge.alinti_metni && <blockquote className={`border-l-2 border-amber-400 pl-3 text-xs italic ${ikincilMetin}`}>“{oge.alinti_metni}”</blockquote>}
+                      {oge.kisisel_not && <p className="text-xs leading-relaxed">{oge.kisisel_not}</p>}
+                    </article>
+                  ))}
+                </div>
               ) : sekme === 'klasorler' ? (
                 <div className="space-y-3">
-                  {!kendisiMi ? (
-                    <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
-                      Kişisel klasörler yalnızca sahibine görünür.
+                  <div className={"rounded-xl border p-4 space-y-3 " + kart}>
+                    <div>
+                      <p className="text-sm font-bold">Haber klasörlerin</p>
+                      <p className={"text-2xs mt-1 " + ikincilMetin}>Kaydettiğin haberleri konu veya araştırma başlığına göre düzenle. Burada oluşturduğun klasörler Profil ve Dosya Yönetimi'ndeki haber klasörleriyle aynıdır.</p>
                     </div>
-                  ) : haberKlasorleri.length === 0 ? (
-                    <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
-                      Henüz klasör yok.
-                    </div>
-                  ) : (
-                    haberKlasorleri.map((k) => (
-                      <div key={k.id} className={`p-4 rounded-xl border ${kart}`}>
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Folder className="w-4 h-4 text-blue-500 shrink-0" />
-                          <span className="text-sm font-bold truncate">{k.ad}</span>
-                        </div>
-                        <div className="mt-2 space-y-1.5">
-                          {(serhler || [])
-                            .filter((s) => (s.klasor || 'Genel') === k.ad)
-                            .slice(0, 5)
-                            .map((s) => (
-                              <button
-                                key={s.id}
-                                type="button"
-                                onClick={() => habereGit(s.haberler)}
-                                className={`w-full text-left text-xs px-2 py-1 rounded-lg ${
-                                  koyuTema ? 'hover:bg-slate-800/60' : 'hover:bg-slate-100'
-                                }`}
-                              >
-                                <span className="truncate block">{s.haberler?.baslik || 'Haber'}</span>
-                              </button>
-                            ))}
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              ) : sekme === 'hakkinda' ? (
-                <div className="space-y-3">
-                  {hakkindaKarti()}
-                  <div className={`p-4 rounded-xl border text-xs leading-relaxed ${kart} ${ikincilMetin}`}>
-                    {akademisyen
-                      ? 'Akademisyen kimliği doğrulanmış uzman. Yayınladığı şerhler haber dosyalarında ve takip akışında görünür.'
-                      : 'PERSPEKTİF okuru. Kamuya açık değerlendirmeleri haber dosyalarının altında görünür.'}
+                    <form className="flex gap-2" onSubmit={async (e) => {
+                      e.preventDefault();
+                      const ad = yeniHaberKlasoru.trim();
+                      if (!ad || !mevcutKullanici?.id || klasorOlusturuluyor) return;
+                      setKlasorHatasi('');
+                      setKlasorOlusturuluyor(true);
+                      try {
+                        const { data, error } = await supabase.from('haber_klasorleri').insert({ user_id: mevcutKullanici.id, ad }).select('id, ad').single();
+                        if (error) throw new Error(error.code === '23505' ? 'Bu isimde bir klasör zaten var.' : error.message);
+                        setHaberKlasorleri((onceki) => [...onceki.filter((k) => k.id !== data.id), data].sort((x,y) => x.ad.localeCompare(y.ad, 'tr')));
+                        setYeniHaberKlasoru('');
+                      } catch (err) {
+                        setKlasorHatasi(err?.message || 'Klasör oluşturulamadı.');
+                      } finally {
+                        setKlasorOlusturuluyor(false);
+                      }
+                    }}>
+                      <input value={yeniHaberKlasoru} onChange={(e) => setYeniHaberKlasoru(e.target.value)} maxLength={48} placeholder="Örn. Dış politika, Tez araştırması…" aria-label="Yeni klasör adı" className={"min-w-0 flex-1 rounded-lg border px-3 py-2 text-xs outline-none focus:border-amber-400 " + (koyuTema ? "bg-[#0B0E14] border-slate-700 text-white" : "bg-white border-slate-200 text-slate-900")} />
+                      <button type="submit" disabled={!yeniHaberKlasoru.trim() || klasorOlusturuluyor} className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-50"><FolderPlus className="h-3.5 w-3.5"/> Oluştur</button>
+                    </form>
+                    {klasorHatasi && <p className="text-2xs text-rose-400">{klasorHatasi}</p>}
                   </div>
+                  {haberKlasorleri.length === 0 ? (
+                    <div className={"p-8 text-center text-xs rounded-xl border " + kart + " " + ikincilMetin}>Henüz klasörün yok. Yukarıdan ilk klasörünü oluşturabilirsin.</div>
+                  ) : haberKlasorleri.map((k) => {
+                    const klasorHaberleri = (kayitlar || []).filter((haber) => {
+                      const kayit = kayitlarMap[haber.id];
+                      return kayit?.kayitli && (kayit.klasor || 'Genel') === k.ad;
+                    });
+                    return (
+                      <div key={k.id} className={"p-4 rounded-xl border space-y-2 " + kart}>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0"><Folder className="w-4 h-4 text-blue-500 shrink-0"/><span className="text-sm font-bold truncate">{k.ad}</span></div>
+                          <span className={"text-2xs shrink-0 " + ikincilMetin}>{klasorHaberleri.length} haber</span>
+                        </div>
+                        {klasorHaberleri.length ? klasorHaberleri.slice(0,8).map((haber) => (
+                          <button key={haber.id} type="button" onClick={() => habereGit(haber)} className={"block w-full text-left rounded-lg px-2 py-1.5 text-xs " + (koyuTema ? "hover:bg-slate-800/60" : "hover:bg-slate-100")}>{haber.baslik}</button>
+                        )) : <p className={"text-2xs " + ikincilMetin}>Bu klasöre henüz haber kaydetmedin.</p>}
+                      </div>
+                    );
+                  })}
                 </div>
               ) : gosterilecekler.length === 0 ? (
-                <div className={`p-10 text-center text-xs rounded-xl border ${kart} ${ikincilMetin}`}>
-                  {sekme === 'serhler'
-                    ? 'Henüz yayınlanmış uzman şerhi yok.'
-                    : sekme === 'yorumlar'
-                    ? 'Henüz kamuya açık değerlendirme yok.'
-                    : sekme === 'begeniler'
-                    ? 'Henüz beğenilen haber yok.'
-                    : sekme === 'makaleler'
-                    ? 'Henüz kaydedilmiş okuma makalesi yok.'
-                    : 'Henüz gönderi yok.'}
+                <div className="space-y-3">
+                  {sekme === 'gonderiler' && (
+                    <div className={"flex items-center gap-1 rounded-xl border p-1 w-fit " + kart}>
+                      <button type="button" onClick={() => setIcerikFiltresi('gonderiler')} className={"rounded-lg px-3 py-1.5 text-xs font-semibold " + (icerikFiltresi === 'gonderiler' ? 'bg-amber-400 text-slate-950' : ikincilMetin)}>Gönderiler</button>
+                      {!gizli('begeniler') && <button type="button" onClick={() => setIcerikFiltresi('begeniler')} className={"rounded-lg px-3 py-1.5 text-xs font-semibold " + (icerikFiltresi === 'begeniler' ? 'bg-amber-400 text-slate-950' : ikincilMetin)} >Beğeniler</button>}
+                    </div>
+                  )}
+                  <div className={"p-10 text-center text-xs rounded-xl border " + kart + " " + ikincilMetin}>
+                    {sekme === 'serhler'
+                      ? 'Henüz yayınlanmış uzman şerhi yok.'
+                      : sekme === 'gonderiler' && icerikFiltresi === 'begeniler'
+                      ? 'Henüz beğenilen haber yok.'
+                      : sekme === 'makaleler'
+                      ? 'Henüz kaydedilmiş okuma makalesi yok.'
+                      : 'Henüz gönderi yok.'}
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-3">
+                  {sekme === 'gonderiler' && (
+                    <div className={"flex items-center gap-1 rounded-xl border p-1 w-fit " + kart}>
+                      <button type="button" onClick={() => setIcerikFiltresi('gonderiler')} className={"rounded-lg px-3 py-1.5 text-xs font-semibold " + (icerikFiltresi === 'gonderiler' ? 'bg-amber-400 text-slate-950' : ikincilMetin)}>Gönderiler</button>
+                      {!gizli('begeniler') && <button type="button" onClick={() => setIcerikFiltresi('begeniler')} className={"rounded-lg px-3 py-1.5 text-xs font-semibold " + (icerikFiltresi === 'begeniler' ? 'bg-amber-400 text-slate-950' : ikincilMetin)}>Beğeniler</button>}
+                    </div>
+                  )}
                   {gosterilecekler.map((oge) =>
                     sekme === 'gonderiler'
-                      ? oge.tip === 'serh'
-                        ? serhKarti(oge.veri)
-                        : yorumKarti(oge.veri)
+                      ? icerikFiltresi === 'begeniler'
+                        ? begeniKarti(oge)
+                        : oge.tip === 'serh'
+                          ? serhKarti(oge.veri)
+                          : yorumKarti(oge.veri)
                       : sekme === 'serhler'
-                      ? serhKarti(oge)
-                      : sekme === 'begeniler'
-                      ? begeniKarti(oge)
-                      : sekme === 'makaleler'
-                      ? makaleKarti(oge)
-                      : yorumKarti(oge)
+                        ? serhKarti(oge)
+                        : makaleKarti(oge)
                   )}
                 </div>
               )}
             </div>
 
-            <aside className="hidden lg:block space-y-3 pb-10">
-              {hakkindaKarti()}
-              {takipciListesi.length > 0 && (
-                <div className={`p-4 rounded-xl border space-y-2 ${kart}`}>
-                  <span className="text-xs2 font-bold uppercase tracking-widest text-amber-500">Takipçiler</span>
-                  <div className="space-y-2">
-                    {takipciListesi.slice(0, 3).map((kisi) => (
-                      <button
-                        key={kisi.id}
-                        type="button"
-                        onClick={() => profilSec?.(kisi.id)}
-                        className="w-full flex items-center gap-2 text-left"
-                      >
-                        <ProfilAvatar ad={kisi.ad_soyad} url={kisi.avatar_url} boyut="sm" koyuTema={koyuTema} halka={false} />
-                        <span className="min-w-0">
-                          <span className="block text-xs font-bold truncate">{kisi.ad_soyad}</span>
-                          <span className={`block text-2xs truncate ${ikincilMetin}`}>
-                            {kisi.unvan || kisi.kurum || 'Okuyucu'}
-                          </span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </aside>
+
           </div>
         </div>
       </div>
@@ -1349,7 +1411,6 @@ export function ProfilMerkeziModal({
   // Kullanıcının kendi makale klasörleri.
   const [makaleKlasorleri, setMakaleKlasorleri] = useState([]);
   const [makaleKlasorFiltre, setMakaleKlasorFiltre] = useState(0);
-  const [haberKlasorleri, setHaberKlasorleri] = useState([]);
   const [yeniKlasorAd, setYeniKlasorAd] = useState('');
   const [klasorHatasi, setKlasorHatasi] = useState('');
   const [gizliProfil, setGizliProfil] = useState(false);
@@ -1381,7 +1442,7 @@ export function ProfilMerkeziModal({
     setMakaleYukleniyor(true);
     (async () => {
       try {
-        const [{ data }, { data: klasorData }, { data: haberKlasorData }] = await Promise.all([
+        const [{ data }, { data: klasorData }] = await Promise.all([
           supabase
             .from('makale_kayitlari')
             .select('id, title, url, pdf_url, authors, year, journal, kategori, not_metni, citation_count, created_at, klasor_id')
@@ -1389,12 +1450,10 @@ export function ProfilMerkeziModal({
             .order('created_at', { ascending: false })
             .limit(60),
           supabase.from('makale_klasorleri').select('id, ad').eq('user_id', kullanici.id).order('ad'),
-          supabase.from('haber_klasorleri').select('id, ad').eq('user_id', kullanici.id).order('ad'),
         ]);
         if (!iptal) {
           setMakaleler(data || []);
           setMakaleKlasorleri(klasorData || []);
-          setHaberKlasorleri(haberKlasorData || []);
         }
       } catch {
         // Kayıtlar yüklenemezse sekme boş kalır.
@@ -1799,19 +1858,6 @@ export function ProfilMerkeziModal({
             </button>
             <button
               type="button"
-              onClick={() => setSekme('takipler')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                sekme === 'takipler'
-                  ? 'bg-amber-400 text-slate-950'
-                  : koyuTema
-                  ? 'text-slate-400 hover:text-white'
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Takip Ettiklerim ({takipEdilenIdler.length})
-            </button>
-            <button
-              type="button"
               onClick={() => setSekme('makaleler')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                 sekme === 'makaleler'
@@ -1823,19 +1869,7 @@ export function ProfilMerkeziModal({
             >
               Okuma Makaleleri ({makaleler.length})
             </button>
-            <button
-              type="button"
-              onClick={() => setSekme('haberklasorleri')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                sekme === 'haberklasorleri'
-                  ? 'bg-amber-400 text-slate-950'
-                  : koyuTema
-                  ? 'text-slate-400 hover:text-white'
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Haber Klasörlerim ({haberKlasorleri.length})
-            </button>
+
             <button
               type="button"
               onClick={() => setSekme('gizlilik')}
@@ -1969,10 +2003,7 @@ export function ProfilMerkeziModal({
                         }`}
                       >
                         <div
-                          onClick={() => {
-                            kapat();
-                            haberiAc(h);
-                          }}
+                          onClick={() => habereGit(h)}
                           className="cursor-pointer space-y-1 flex-1"
                         >
                           <div className="flex items-center gap-2 text-2xs text-slate-400">
@@ -2339,24 +2370,6 @@ export function ProfilMerkeziModal({
                     </div>
                   );
                 })
-              )}
-            </div>
-          ) : sekme === 'haberklasorleri' ? (
-            <div className="space-y-3">
-              {haberKlasorleri.length === 0 ? (
-                <div className={`p-8 text-center text-xs rounded-xl border ${koyuTema ? 'bg-[#12151C] border-slate-800 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>Henüz klasör yok.</div>
-              ) : (
-                haberKlasorleri.map((k) => (
-                  <div key={k.id} className={`p-4 rounded-xl border ${koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-white border-slate-200'}`}>
-                    <div className="flex items-center gap-2">
-                      <Folder className="w-4 h-4 text-blue-500 shrink-0" />
-                      <span className="text-sm font-bold">{k.ad}</span>
-                    </div>
-                    <p className={`text-2xs mt-1 ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
-                      {(kayitlar || []).filter((r) => (r.klasor || 'Genel') === k.ad).length} haber
-                    </p>
-                  </div>
-                ))
               )}
             </div>
           ) : sekme === 'gizlilik' ? (
@@ -2872,8 +2885,7 @@ export function ProfilMerkeziModal({
                         key={s.id}
                         onClick={() => {
                           if (s.haberler) {
-                            kapat();
-                            haberiAc(s.haberler);
+                            habereGit(s.haberler);
                           }
                         }}
                         className={`p-3.5 rounded-xl border cursor-pointer transition space-y-1.5 ${

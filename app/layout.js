@@ -4,11 +4,11 @@ export const metadata = {
   // Kanonik adres www'lu: www'suz adres 308 ile buraya yönleniyor.
   metadataBase: new URL('https://www.perspektif365.com'),
   title: {
-    default: 'PERSPEKTİF — Strateji ve Dış Politika Analizleri',
-    template: '%s | PERSPEKTİF',
+    default: 'Perspektif365 — Strateji ve Dış Politika Analizleri',
+    template: '%s | Perspektif365',
   },
   description: 'Siyaset Bilimi ve Uluslararası İlişkiler odaklı günlük analiz bülteni.',
-  applicationName: 'PERSPEKTİF',
+  applicationName: 'Perspektif365',
   keywords: [
     'perspektif',
     'perspektif365',
@@ -31,17 +31,17 @@ export const metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: 'PERSPEKTİF',
+    title: 'Perspektif365',
     statusBarStyle: 'default',
   },
   formatDetection: {
     telephone: false,
   },
   openGraph: {
-    title: 'PERSPEKTİF — Strateji ve Dış Politika Analizleri',
+    title: 'Perspektif365 — Strateji ve Dış Politika Analizleri',
     description: 'Siyaset Bilimi ve Uluslararası İlişkiler odaklı günlük analiz bülteni.',
     url: 'https://www.perspektif365.com',
-    siteName: 'PERSPEKTİF',
+    siteName: 'Perspektif365',
     locale: 'tr_TR',
     type: 'website',
     images: [
@@ -49,13 +49,13 @@ export const metadata = {
         url: '/icon-512.png',
         width: 512,
         height: 512,
-        alt: 'PERSPEKTİF — Strateji ve Dış Politika Analizleri',
+        alt: 'Perspektif365 — Strateji ve Dış Politika Analizleri',
       },
     ],
   },
   twitter: {
     card: 'summary',
-    title: 'PERSPEKTİF — Strateji ve Dış Politika Analizleri',
+    title: 'Perspektif365 — Strateji ve Dış Politika Analizleri',
     description: 'Siyaset Bilimi ve Uluslararası İlişkiler odaklı günlük analiz bülteni.',
     images: ['/icon-512.png'],
   },
