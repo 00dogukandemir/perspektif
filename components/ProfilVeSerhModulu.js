@@ -1038,7 +1038,8 @@ export function KullaniciProfilModal({
                   <button
                     type="button"
                     onClick={() => uzmanTakipDegistir?.(hedefUserId)}
-                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition ${
+                    disabled={takipIstegiGonderildi}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition disabled:opacity-70 disabled:cursor-default ${
                       takipEdiyor
                         ? koyuTema
                           ? 'border border-slate-600 text-slate-200 hover:border-rose-400/70 hover:text-rose-300'
