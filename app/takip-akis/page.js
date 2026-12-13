@@ -78,7 +78,7 @@ export default function TakipAkisiSayfasi() {
               {s.haberler?.baslik && (
                 <div className="font-semibold mb-2">{s.haberler.baslik}</div>
               )}
-              <p className="text-sm text-slate-600 whitespace-pre-wrap">{s.kisisel_not}</p>
+              <p className="text-sm text-slate-600 whitespace-pre-wrap">{s.alinti_metni}</p>
             </li>
           ))}
         </ul>
