@@ -1,7 +1,8 @@
 import './globals.css';
 
 export const metadata = {
-  metadataBase: new URL('https://perspektif365.com'),
+  // Kanonik adres www'lu: www'suz adres 308 ile buraya yönleniyor.
+  metadataBase: new URL('https://www.perspektif365.com'),
   title: {
     default: 'PERSPEKTİF — Strateji ve Dış Politika Analizleri',
     template: '%s | PERSPEKTİF',
@@ -39,7 +40,7 @@ export const metadata = {
   openGraph: {
     title: 'PERSPEKTİF — Strateji ve Dış Politika Analizleri',
     description: 'Siyaset Bilimi ve Uluslararası İlişkiler odaklı günlük analiz bülteni.',
-    url: 'https://perspektif365.com',
+    url: 'https://www.perspektif365.com',
     siteName: 'PERSPEKTİF',
     locale: 'tr_TR',
     type: 'website',

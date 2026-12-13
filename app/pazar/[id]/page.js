@@ -38,6 +38,7 @@ export async function generateMetadata({ params }) {
   return {
     title: `${dosya.hafta_basligi} — PERSPEKTİF Pazar Dosyası`,
     description: dosya.ozet || undefined,
+    alternates: { canonical: `/pazar/${dosya.id}` },
     openGraph: {
       title: dosya.hafta_basligi,
       description: dosya.ozet || undefined,

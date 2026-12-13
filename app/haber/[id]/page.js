@@ -97,6 +97,7 @@ export async function generateMetadata({ params }) {
   return {
     title: `${haber.baslik} — PERSPEKTİF`,
     description: haber.net_bilgi || undefined,
+    alternates: { canonical: `/haber/${haber.id}` },
     openGraph: {
       title: haber.baslik,
       description: haber.net_bilgi || undefined,
