@@ -4824,6 +4824,7 @@ export default function PerspektifGazete() {
                     const h = oge.haber;
                     const okundu = sekme === 'gunluk' && okunanlar.includes(h.id);
                     const kritik = (h.onem_puani || 0) >= 8;
+                    const onemli = !kritik && (h.onem_puani || 0) >= 5;
                     const secili = detay?.id === h.id;
                     const kayitliMi = kayitlarMap[h.id]?.kayitli;
                     const kayitKlasoru = kayitlarMap[h.id]?.klasor || 'Genel';
@@ -4893,6 +4894,15 @@ export default function PerspektifGazete() {
                               >
                                 <AlertCircle className="w-3 h-3" />
                                 <span>Kritik</span>
+                              </span>
+                            )}
+                            {onemli && (
+                              <span
+                                className={`text-2xs font-bold px-2 py-0.5 rounded-full border ${
+                                  karanlik ? 'text-amber-300 bg-amber-500/10 border-amber-500/25' : 'text-amber-800 bg-amber-50 border-amber-200/70'
+                                }`}
+                              >
+                                Önemli
                               </span>
                             )}
                             {uzmanSerhliHaberIdler.has(h.id) && (
