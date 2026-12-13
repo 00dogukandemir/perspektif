@@ -125,7 +125,7 @@ export async function POST(req) {
       // Yalnızca gerçekten yayınlanmış bir şerh için bildirim gönderilir.
       const { data: yayindakiSerh, error: serhHatasi } = await supabase
         .from('kullanici_kayitlari')
-        .select('id')
+        .select('id, anonim')
         .eq('user_id', kullanici.id)
         .eq('haber_id', haberId)
         .eq('herkese_acik', true)
@@ -140,19 +140,25 @@ export async function POST(req) {
       }
     }
 
-    const [{ data: takipciler, error: takipHatasi }, { data: profil }] = await Promise.all([
+    const [{ data: takipciler, error: takipHatasi }, { data: profil, error: profilHatasi }] = await Promise.all([
       supabase
         .from('takip_iliskileri')
         .select('takip_eden_id')
         .eq('takip_edilen_id', kullanici.id),
       supabase
-        .from('profiller_herkese_acik')
-        .select('ad_soyad, unvan')
+        .from('profiller')
+        .select('ad_soyad, unvan, gizli_profil')
         .eq('id', kullanici.id)
         .maybeSingle(),
     ]);
 
     if (takipHatasi) throw new Error(takipHatasi.message);
+    if (profilHatasi) throw new Error(profilHatasi.message);
+
+    // Gizli profilin etkinlikleri takipçilere push bildirimi olarak da sızmamalı.
+    if (profil?.gizli_profil === true) {
+      return NextResponse.json({ ok: true, gonderilen: 0, takipci: 0, abonelik: 0 });
+    }
 
     const takipciIdleri = [
       ...new Set((takipciler || []).map((t) => t.takip_eden_id).filter(Boolean)),
@@ -188,8 +194,9 @@ export async function POST(req) {
       });
     }
 
-    const yazar = profil?.ad_soyad || 'Takip ettiğiniz uzman';
-    const unvan = profil?.unvan ? ` (${profil.unvan})` : '';
+    const anonimSerh = tur === 'serh' && yayindakiSerh?.anonim === true;
+    const yazar = anonimSerh ? 'Anonim Uzman' : profil?.ad_soyad || 'Takip ettiğiniz uzman';
+    const unvan = anonimSerh || !profil?.unvan ? '' : ` (${profil.unvan})`;
 
     const payload = JSON.stringify({
       title:
