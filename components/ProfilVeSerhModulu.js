@@ -1696,6 +1696,14 @@ export function ProfilMerkeziModal({
     setGizlilikKaydediliyor(true);
     const { error } = await supabase.from('profiller').upsert({
       id: kullanici.id,
+      // Yeni OAuth/e-posta hesabında profil satırı henüz oluşmadıysa
+      // NOT NULL ad_soyad alanını güvenli bir varsayılanla oluştur.
+      ad_soyad:
+        profil?.ad_soyad ||
+        kullanici.user_metadata?.full_name ||
+        kullanici.user_metadata?.name ||
+        kullanici.email?.split('@')[0] ||
+        'Okuyucu',
       gizli_profil: yeniGizliProfil,
       gizlilik: yeniGizlilik,
       updated_at: new Date().toISOString(),
