@@ -3486,6 +3486,18 @@ export default function PerspektifGazete() {
     return ogeler;
   }, [liste]);
 
+  // İlk haber kimliğini bir kez hesapla; her kartta findIndex ile listeyi yeniden tarama.
+  const ilkHaberId = useMemo(
+    () => gunlukGorunum.find((oge) => oge.tip === 'haber')?.haber?.id ?? null,
+    [gunlukGorunum]
+  );
+
+  // Kritik gündemin tamamlanma durumunu JSX render'ı dışında hesapla.
+  const kritikHaberlerTamamlandi = useMemo(() => {
+    const kritikHaberler = haberler.filter((h) => (h.onem_puani || 0) >= 8);
+    return kritikHaberler.length > 0 && kritikHaberler.every((h) => okunanlar.includes(h.id));
+  }, [haberler, okunanlar]);
+
   const aktifFiltreSayisi =
     (kategori !== 'Tümü' ? 1 : 0) +
     (tematikEksen !== 'Tümü' ? 1 : 0) +
@@ -4900,7 +4912,7 @@ export default function PerspektifGazete() {
                       );
                     }
                     const h = oge.haber;
-                    const oncuHaber = sekme === "gunluk" && !aramaMetni && gunlukGorunum.findIndex((x) => x.tip === "haber") === ogeIndex;
+                    const oncuHaber = sekme === "gunluk" && !aramaMetni && h.id === ilkHaberId;
                     const okundu = sekme === 'gunluk' && okunanlar.includes(h.id);
                     const kritik = (h.onem_puani || 0) >= 8;
                     const onemli = !kritik && (h.onem_puani || 0) >= 5;
@@ -5121,7 +5133,7 @@ export default function PerspektifGazete() {
                     );
                   })}
 
-                  {sekme === 'gunluk' && !aramaMetni && haberler.filter((h) => (h.onem_puani || 0) >= 8).every((h) => okunanlar.includes(h.id)) && haberler.some((h) => (h.onem_puani || 0) >= 8) && (
+                  {sekme === 'gunluk' && !aramaMetni && kritikHaberlerTamamlandi && (
                     <div className={`mb-3 rounded-xl border px-4 py-3 text-xs font-semibold ${karanlik ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-emerald-300 bg-emerald-50 text-emerald-800'}`}>
                       Bugünün kritik gündemini tamamladınız.
                     </div>
