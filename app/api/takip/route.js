@@ -3,24 +3,22 @@ import { getServiceSupabase } from '../../../lib/supabase';
 import { oturumKullanicisi } from '../../../lib/yetki';
 
 export const dynamic = 'force-dynamic';
-
 const UUID_DESENI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * Takip listesi, takipçi sayıları ve takip edilen uzmanların şerh düştüğü
- * haberler. Tarayıcı tarafındaki RLS / tablo izni sorunları takibi
- * bozmasın diye bu okuma service role ile sunucuda yapılır.
- */
 async function durumPayload(supabase, userId) {
-  const { data, error } = await supabase
-    .from('takip_iliskileri')
-    .select('takip_eden_id, takip_edilen_id');
-
+  const [{ data, error }, { data: giden, error: gidenHata }, { data: gelen, error: gelenHata }] =
+    await Promise.all([
+      supabase.from('takip_iliskileri').select('takip_eden_id, takip_edilen_id'),
+      supabase.from('takip_istekleri').select('hedef_id').eq('isteyen_id', userId),
+      supabase.from('takip_istekleri').select('id, isteyen_id, created_at')
+        .eq('hedef_id', userId).order('created_at', { ascending: false }),
+    ]);
   if (error) throw new Error(error.message);
+  if (gidenHata) throw new Error(gidenHata.message);
+  if (gelenHata) throw new Error(gelenHata.message);
 
   const sayilar = {};
   const takipEdilenIdler = [];
-
   (data || []).forEach((satir) => {
     const hedef = satir.takip_edilen_id;
     if (!hedef) return;
@@ -29,92 +27,97 @@ async function durumPayload(supabase, userId) {
   });
 
   let serhliHaberIdler = [];
-  if (takipEdilenIdler.length > 0) {
-    const { data: serhler } = await supabase
-      .from('kullanici_kayitlari')
-      .select('haber_id')
-      .in('user_id', takipEdilenIdler)
-      .eq('herkese_acik', true);
-    serhliHaberIdler = [
-      ...new Set((serhler || []).map((s) => s.haber_id).filter(Boolean)),
-    ];
+  if (takipEdilenIdler.length) {
+    const { data: serhler } = await supabase.from('kullanici_kayitlari')
+      .select('haber_id').in('user_id', takipEdilenIdler).eq('herkese_acik', true);
+    serhliHaberIdler = [...new Set((serhler || []).map((s) => s.haber_id).filter(Boolean))];
   }
 
-  return { takipEdilenIdler, sayilar, serhliHaberIdler };
+  const isteyenIdler = [...new Set((gelen || []).map((x) => x.isteyen_id))];
+  let profilMap = new Map();
+  if (isteyenIdler.length) {
+    const { data: profiller, error: profilHatasi } = await supabase.from('profiller')
+      .select('id, ad_soyad, avatar_url, handle, unvan, kurum').in('id', isteyenIdler);
+    if (profilHatasi) throw new Error(profilHatasi.message);
+    profilMap = new Map((profiller || []).map((p) => [p.id, p]));
+  }
+
+  return {
+    takipEdilenIdler, sayilar, serhliHaberIdler,
+    takipIstekIdler: (giden || []).map((x) => x.hedef_id),
+    gelenTakipIstekleri: (gelen || []).map((x) => ({
+      ...x, profil: profilMap.get(x.isteyen_id) || { ad_soyad: 'PERSPEKTİF Okuyucusu' },
+    })),
+  };
 }
 
 export async function GET(req) {
   try {
     const kullanici = await oturumKullanicisi(req);
-    if (!kullanici) {
-      return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
-    }
-
-    const supabase = getServiceSupabase();
-    const payload = await durumPayload(supabase, kullanici.id);
-    return NextResponse.json({ ok: true, ...payload });
+    if (!kullanici) return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
+    return NextResponse.json({ ok: true, ...(await durumPayload(getServiceSupabase(), kullanici.id)) });
   } catch (err) {
-    return NextResponse.json(
-      { error: err.message || 'Takip listesi okunamadı.' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: err.message || 'Takip listeniz okunamadı.' }, { status: 500 });
   }
 }
 
 export async function POST(req) {
   try {
     const kullanici = await oturumKullanicisi(req);
-    if (!kullanici) {
-      return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
-    }
-
-    const { hedefUserId, takip } = await req.json();
-
-    if (!UUID_DESENI.test(String(hedefUserId || ''))) {
-      return NextResponse.json({ error: 'Geçersiz kullanıcı.' }, { status: 400 });
-    }
-    if (hedefUserId === kullanici.id) {
-      return NextResponse.json(
-        { error: 'Kendinizi takip edemezsiniz.' },
-        { status: 400 }
-      );
-    }
-
+    if (!kullanici) return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
+    const { hedefUserId, takip, istekIslemi, istekId } = await req.json();
     const supabase = getServiceSupabase();
 
-    if (takip === false) {
-      const { error } = await supabase
-        .from('takip_iliskileri')
-        .delete()
-        .eq('takip_eden_id', kullanici.id)
-        .eq('takip_edilen_id', hedefUserId);
+    if (istekIslemi === 'kabul' || istekIslemi === 'reddet') {
+      if (!UUID_DESENI.test(String(istekId || ''))) {
+        return NextResponse.json({ error: 'Geçersiz takip isteği.' }, { status: 400 });
+      }
+      const { data: istek, error } = await supabase.from('takip_istekleri')
+        .select('id, isteyen_id').eq('id', istekId).eq('hedef_id', kullanici.id).maybeSingle();
       if (error) throw new Error(error.message);
+      if (!istek) return NextResponse.json({ error: 'Takip isteği bulunamadı.' }, { status: 404 });
+      if (istekIslemi === 'kabul') {
+        const { error: takipHatasi } = await supabase.from('takip_iliskileri')
+          .upsert({ takip_eden_id: istek.isteyen_id, takip_edilen_id: kullanici.id },
+            { onConflict: 'takip_eden_id,takip_edilen_id', ignoreDuplicates: true });
+        if (takipHatasi) throw new Error(takipHatasi.message);
+      }
+      const { error: silmeHatasi } = await supabase.from('takip_istekleri').delete().eq('id', istekId);
+      if (silmeHatasi) throw new Error(silmeHatasi.message);
     } else {
-      // Zaten takip ediliyorsa ikinci kez eklemeyelim (unique kısıtına da
-      // bağlı kalmadan güvenli davranış).
-      const { data: mevcut, error: okumaHatasi } = await supabase
-        .from('takip_iliskileri')
-        .select('takip_eden_id')
-        .eq('takip_eden_id', kullanici.id)
-        .eq('takip_edilen_id', hedefUserId)
-        .maybeSingle();
-
-      if (okumaHatasi) throw new Error(okumaHatasi.message);
-
-      if (!mevcut) {
-        const { error } = await supabase
-          .from('takip_iliskileri')
-          .insert({ takip_eden_id: kullanici.id, takip_edilen_id: hedefUserId });
-        if (error) throw new Error(error.message);
+      if (!UUID_DESENI.test(String(hedefUserId || '')) || hedefUserId === kullanici.id) {
+        return NextResponse.json({ error: 'Geçersiz kullanıcı.' }, { status: 400 });
+      }
+      if (takip === false) {
+        const [{ error: takipSilHatasi }, { error: istekSilHatasi }] = await Promise.all([
+          supabase.from('takip_iliskileri').delete().eq('takip_eden_id', kullanici.id).eq('takip_edilen_id', hedefUserId),
+          supabase.from('takip_istekleri').delete().eq('isteyen_id', kullanici.id).eq('hedef_id', hedefUserId),
+        ]);
+        if (takipSilHatasi) throw new Error(takipSilHatasi.message);
+        if (istekSilHatasi) throw new Error(istekSilHatasi.message);
+      } else {
+        const { data: hedef, error: hedefHatasi } = await supabase.from('profiller')
+          .select('gizli_profil').eq('id', hedefUserId).maybeSingle();
+        if (hedefHatasi) throw new Error(hedefHatasi.message);
+        if (hedef?.gizli_profil) {
+          const { data: mevcut, error: mevcutHatasi } = await supabase.from('takip_istekleri')
+            .select('id').eq('isteyen_id', kullanici.id).eq('hedef_id', hedefUserId).maybeSingle();
+          if (mevcutHatasi) throw new Error(mevcutHatasi.message);
+          if (!mevcut) {
+            const { error: ekleHatasi } = await supabase.from('takip_istekleri')
+              .insert({ isteyen_id: kullanici.id, hedef_id: hedefUserId });
+            if (ekleHatasi) throw new Error(ekleHatasi.message);
+          }
+        } else {
+          const { error: takipHatasi } = await supabase.from('takip_iliskileri')
+            .upsert({ takip_eden_id: kullanici.id, takip_edilen_id: hedefUserId },
+              { onConflict: 'takip_eden_id,takip_edilen_id', ignoreDuplicates: true });
+          if (takipHatasi) throw new Error(takipHatasi.message);
+        }
       }
     }
-
-    const payload = await durumPayload(supabase, kullanici.id);
-    return NextResponse.json({ ok: true, ...payload });
+    return NextResponse.json({ ok: true, ...(await durumPayload(supabase, kullanici.id)) });
   } catch (err) {
-    return NextResponse.json(
-      { error: err.message || 'Takip güncellenemedi.' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: err.message || 'Takip işlemi tamamlanamadı.' }, { status: 500 });
   }
 }
