@@ -87,10 +87,19 @@ export async function POST(req) {
   try {
     const kullanici = await oturumKullanicisi(req);
     if (!kullanici) return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
-    const { hedefUserId, takip, istekIslemi, istekId } = await req.json();
+    const { hedefUserId, takip, istekIslemi, istekId, takipciKaldir } = await req.json();
     const supabase = getServiceSupabase();
 
-    if (istekIslemi === 'kabul' || istekIslemi === 'reddet') {
+    if (takipciKaldir === true) {
+      if (!UUID_DESENI.test(String(hedefUserId || '')) || hedefUserId === kullanici.id) {
+        return NextResponse.json({ error: 'Geçersiz takipçi.' }, { status: 400 });
+      }
+      const { error: kaldirmaHatasi } = await supabase.from('takip_iliskileri')
+        .delete()
+        .eq('takip_eden_id', hedefUserId)
+        .eq('takip_edilen_id', kullanici.id);
+      if (kaldirmaHatasi) throw new Error(kaldirmaHatasi.message);
+    } else if (istekIslemi === 'kabul' || istekIslemi === 'reddet') {
       if (!UUID_DESENI.test(String(istekId || ''))) {
         return NextResponse.json({ error: 'Geçersiz takip isteği.' }, { status: 400 });
       }
