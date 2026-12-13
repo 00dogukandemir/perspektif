@@ -365,6 +365,8 @@ export function KullaniciProfilModal({
   koyuTema = true,
   profilSec,
   profilDuzenle,
+  kayitlar = [],
+  kayitlarMap = {},
 }) {
   const [profilBilgi, setProfilBilgi] = useState(null);
   const [serhler, setSerhler] = useState([]);
@@ -377,10 +379,14 @@ export function KullaniciProfilModal({
   const [takipAkisi, setTakipAkisi] = useState([]);
   const [takipAkisiYukleniyor, setTakipAkisiYukleniyor] = useState(false);
   const [sekme, setSekme] = useState('gonderiler');
+  const [icerikFiltresi, setIcerikFiltresi] = useState('gonderiler');
   const [yukleniyor, setYukleniyor] = useState(false);
   const [begenilenHaberler, setBegenilenHaberler] = useState([]);
   const [makaleKayitlari, setMakaleKayitlari] = useState([]);
   const [haberKlasorleri, setHaberKlasorleri] = useState([]);
+  const [yeniHaberKlasoru, setYeniHaberKlasoru] = useState('');
+  const [klasorHatasi, setKlasorHatasi] = useState('');
+  const [klasorOlusturuluyor, setKlasorOlusturuluyor] = useState(false);
 
   useEffect(() => {
     if (!acik) return;
@@ -621,18 +627,15 @@ export function KullaniciProfilModal({
   const kart = koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-white border-slate-200';
   const ikincilMetin = koyuTema ? 'text-slate-400' : 'text-slate-500';
   const sekmeler = [
-    ...(gizli('gonderiler') ? [] : [{ id: 'gonderiler', ad: 'Gönderiler', sayi: etkinlik.length }]),
-    ...(gizli('begeniler') ? [] : [{ id: 'begeniler', ad: 'Beğeniler', sayi: begenilenHaberler.length }]),
-    ...(gizli('gonderiler') ? [] : [{ id: 'klasorler', ad: 'Klasörler', sayi: haberKlasorleri.length }]),
+    ...(gizli('gonderiler') ? [] : [{ id: 'gonderiler', ad: 'İçerikler', sayi: etkinlik.length + begenilenHaberler.length }]),
+    ...(kendisiMi ? [{ id: 'klasorler', ad: 'Klasörler', sayi: haberKlasorleri.length }] : []),
     ...(kendisiMi && !gizli('makaleler')
       ? [{ id: 'makaleler', ad: 'Okuma Makaleleri', sayi: makaleKayitlari.length }]
       : []),
     ...(kendisiMi ? [{ id: 'takipAkisi', ad: 'Takip Akışı', sayi: takipAkisi.length }] : []),
-    ...(gizli('serhler') ? [] : [{ id: 'serhler', ad: 'Uzman Şerhleri', sayi: sayilar.serh }]),
-    ...(gizli('yorumlar') ? [] : [{ id: 'yorumlar', ad: 'Değerlendirmeler', sayi: sayilar.yorum }]),
-    ...(gizli('takipciler') ? [] : [{ id: 'takipciler', ad: 'Takipçiler', sayi: takipciSayisi }]),
-    ...(gizli('takip') ? [] : [{ id: 'takip', ad: 'Takip', sayi: sayilar.takip }]),
-    { id: 'hakkinda', ad: 'Hakkında', sayi: null },
+    ...(onayliUzmanMi(profilBilgi) && !gizli('serhler')
+      ? [{ id: 'serhler', ad: 'Uzman Şerhleri', sayi: sayilar.serh }]
+      : []),
   ];
 
   // Tamamen gizli profil: sahibi dışında kimse içeriği görmez.
