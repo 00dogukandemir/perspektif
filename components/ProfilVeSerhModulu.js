@@ -575,7 +575,7 @@ export function KullaniciProfilModal({
   const kullaniciAdi = profilKullaniciAdi(profilBilgi, adSoyad);
   // Kullanıcı kendi profilinde her şeyi görür; gizlilik yalnızca başkalarına uygulanır.
   const gizli = (alan) => !kendisiMi && alanGizliMi(profilBilgi, alan);
-  const profilGizli = Boolean(profilBilgi?.gizli_profil) && !kendisiMi;
+  const profilGizli = Boolean(profilBilgi?.gizli_profil) && !kendisiMi && !takipEdiyor;
   const avatarAdresi = gizli('avatar') ? null : profilBilgi?.avatar_url || null;
 
   const takipciSayisi = sayilar.takipci || takipSayilari[hedefUserId] || 0;
