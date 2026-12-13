@@ -2731,7 +2731,29 @@ export default function PerspektifGazete() {
   async function takipOzetiniYenile() {
     if (!kullanici?.id) return;
 
-    // Liste doğrudan tablodan okunur: araya giren bir sunucu isteği yok.
+    const uygula = (data) => {
+      setTakipEdilenIdler(data.takipEdilenIdler || []);
+      setTakipSayilari(data.sayilar || {});
+      setUzmanSerhliHaberIdler(new Set(data.serhliHaberIdler || []));
+    };
+
+    // Önce sunucu rotası denenir: tarayıcının Supabase'e erişemediği
+    // ağlarda da liste gelir.
+    try {
+      const basliklar = await yetkiBasligi();
+      if (basliklar.Authorization) {
+        const res = await fetch('/api/takip', { headers: basliklar, cache: 'no-store' });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data) {
+          uygula(data);
+          return;
+        }
+      }
+    } catch {
+      // Sunucuya ulaşılamadı: aşağıdaki doğrudan okuma denenir.
+    }
+
+    // Yedek yol: liste doğrudan tablodan okunur.
     try {
       const { data: satirlar, error } = await supabase
         .from('takip_iliskileri')
@@ -2749,9 +2771,7 @@ export default function PerspektifGazete() {
         sayilar[s.takip_edilen_id] = (sayilar[s.takip_edilen_id] || 0) + 1;
       });
 
-      setTakipEdilenIdler(takipEdilenIdler);
-      setTakipSayilari(sayilar);
-
+      let serhliHaberIdler = [];
       if (takipEdilenIdler.length > 0) {
         // Kişisel not istenmez; yalnızca yayınlanmış şerhin haberi.
         const { data: serhler } = await supabase
@@ -2759,27 +2779,14 @@ export default function PerspektifGazete() {
           .select('user_id, haber_id')
           .eq('herkese_acik', true)
           .in('user_id', takipEdilenIdler);
-        setUzmanSerhliHaberIdler(
-          new Set((serhler || []).map((s) => s.haber_id).filter(Boolean))
-        );
-      } else {
-        setUzmanSerhliHaberIdler(new Set());
+        serhliHaberIdler = (serhler || [])
+          .map((s) => s.haber_id)
+          .filter(Boolean);
       }
+
+      uygula({ takipEdilenIdler, sayilar, serhliHaberIdler });
     } catch (err) {
       uyari('Takip listeniz okunamadı: ' + (err.message || 'bilinmeyen hata'));
-      return;
-    }
-
-    // Takipçi sayıları sunucudan gelirse daha doğru olur; gelmezse
-    // sessizce atlanır, liste zaten yukarıda yüklendi.
-    try {
-      const basliklar = await yetkiBasligi();
-      if (!basliklar.Authorization) return;
-      const res = await fetch('/api/takip', { headers: basliklar, cache: 'no-store' });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.sayilar) setTakipSayilari(data.sayilar);
-    } catch {
-      // Sunucu sayıları alınamadı: eldeki sayılarla devam edilir.
     }
   }
 
