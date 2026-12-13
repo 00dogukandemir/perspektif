@@ -614,3 +614,27 @@ select, textarea {
     will-change: auto;
   }
 }
+
+
+/* Compact masthead and keep the signed-in header balanced. */
+.p-header-inner { min-height: 48px; }
+.p-header-inner > div:first-child { min-width: 0; gap: 10px; }
+.p-header-inner > div:last-child { min-width: 0; }
+.p-header-actions button { white-space: nowrap; }
+.p-feed-main > :not([hidden]) ~ :not([hidden]) { margin-top: .8rem; }
+.p-editorial-masthead > div { min-height: 26px; }
+.p-editorial-masthead + div { padding-top: 6px; }
+@media (min-width: 640px) and (max-width: 1100px) {
+  .p-header-inner { gap: 6px; }
+  .p-header-inner > div:first-child { gap: 6px; }
+  .p-header-inner > div:first-child > button:first-child { font-size: 1.05rem; }
+  .p-header-inner > div:last-child { gap: 3px; }
+  .p-header-actions > div:last-child button span { max-width: 88px; }
+}
+@media (max-width: 639px) {
+  .p-header-inner { min-height: 48px; }
+  .p-header-inner > div:first-child { gap: 6px; }
+  .p-header-actions { gap: 2px; }
+  .p-editorial-masthead + div { padding-top: 4px; }
+  .p-feed-main > :not([hidden]) ~ :not([hidden]) { margin-top: .65rem; }
+}
