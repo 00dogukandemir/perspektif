@@ -311,6 +311,8 @@ export default function PerspektifGazete() {
   const [tunelHaberler, setTunelHaberler] = useState([]);
   const [tunelIliskiliHaberler, setTunelIliskiliHaberler] = useState([]);
   const [tunelYukleniyor, setTunelYukleniyor] = useState(false);
+  const [takipEdilenAktorler, setTakipEdilenAktorler] = useState([]);
+  const [aktorTakipIsleniyor, setAktorTakipIsleniyor] = useState(false);
 
   const [ongoruOylari, setOngoruOylari] = useState({ katiliyorum: 0, gerceklesmez: 0 });
   const [kullaniciOngoruOyu, setKullaniciOngoruOyu] = useState(null);
@@ -452,6 +454,27 @@ export default function PerspektifGazete() {
   // Şerh ve yorum reaksiyonları (beğeni / beğenmeme).
   const [reaksiyonSayilari, setReaksiyonSayilari] = useState({});
   const [kullaniciReaksiyonlari, setKullaniciReaksiyonlari] = useState({});
+
+  useEffect(() => {
+    if (!kullanici?.id) {
+      setTakipEdilenAktorler([]);
+      return;
+    }
+    let iptal = false;
+    (async () => {
+      const { data } = await supabase
+        .from('bildirim_tercihleri')
+        .select('aktorler')
+        .eq('user_id', kullanici.id)
+        .maybeSingle();
+      if (!iptal) {
+        const liste = Array.isArray(data?.aktorler) ? data.aktorler : [];
+        setTakipEdilenAktorler(liste);
+        try { localStorage.setItem('perspektif_takip_aktorler', JSON.stringify(liste)); } catch {}
+      }
+    })();
+    return () => { iptal = true; };
+  }, [kullanici?.id]);
 
   const kategoriler = ['Tümü', ...KONULAR.map((k) => k.ad)];
   const seciliKategori = seciliKategoriBul(tematikEksen);
@@ -1266,6 +1289,43 @@ export default function PerspektifGazete() {
     setBrifingYukleniyor(false);
   }
 
+  async function aktorTakipDegistir(isim) {
+    if (!kullanici) {
+      setAuthModal(true);
+      uyari('Aktörleri takip etmek için giriş yapmalısınız.');
+      return;
+    }
+    if (!isim || aktorTakipIsleniyor) return;
+    setAktorTakipIsleniyor(true);
+    try {
+      const { data: mevcut } = await supabase
+        .from('bildirim_tercihleri')
+        .select('konular, aktorler, kritik, sabah')
+        .eq('user_id', kullanici.id)
+        .maybeSingle();
+      const onceki = Array.isArray(mevcut?.aktorler) ? mevcut.aktorler : [];
+      const zatenTakipte = onceki.some((a) => String(a).toLocaleLowerCase('tr-TR') === isim.toLocaleLowerCase('tr-TR'));
+      const yeniAktorler = zatenTakipte
+        ? onceki.filter((a) => String(a).toLocaleLowerCase('tr-TR') !== isim.toLocaleLowerCase('tr-TR'))
+        : [...onceki, isim];
+      const { error } = await supabase.from('bildirim_tercihleri').upsert({
+        user_id: kullanici.id,
+        konular: Array.isArray(mevcut?.konular) ? mevcut.konular : [],
+        aktorler: yeniAktorler,
+        kritik: mevcut?.kritik !== false,
+        sabah: mevcut?.sabah !== false,
+        guncellendi: new Date().toISOString(),
+      });
+      if (error) throw error;
+      setTakipEdilenAktorler(yeniAktorler);
+      try { localStorage.setItem('perspektif_takip_aktorler', JSON.stringify(yeniAktorler)); } catch {}
+      uyari(zatenTakipte ? `${isim} takipten çıkarıldı.` : `${isim} takip listene eklendi.`);
+    } catch (e) {
+      uyari('Aktör takip tercihi kaydedilemedi: ' + (e?.message || 'Bilinmeyen hata'));
+    }
+    setAktorTakipIsleniyor(false);
+  }
+
   async function krizZamanTuneliAc(birinciKonu, kaynakHaber = null, ikinciKonu = '') {
     const hedef1 = (birinciKonu || gununNabzi?.topAktorler?.at(0) || 'Türkiye').split('(').at(0).trim();
     const hedef2 = (ikinciKonu || '').split('(').at(0).trim();
@@ -1306,10 +1366,28 @@ export default function PerspektifGazete() {
           .or(orSorgusu)
           .order('created_at', { ascending: true })
           .limit(45);
-        sonuc = data && data.length > 0 ? data : kaynakHaber ? [kaynakHaber] : [];
-      } else if (sonuc.length === 0 && kaynakHaber) {
-        sonuc = [kaynakHaber];
+        sonuc = data || [];
       }
+
+      // Aktör adı yalnızca kilit_aktorler alanında kayıtlıysa metin araması
+      // sonuç vermeyebilir. Son haberleri bu alan üzerinden de tarayıp birleştir.
+      const { data: sonHaberler } = await supabase
+        .from('haberler')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(500);
+      const aktorEslesenler = (sonHaberler || []).filter((h) =>
+        (Array.isArray(h.kilit_aktorler) ? h.kilit_aktorler : []).some((a) =>
+          String(a).split('(')[0].trim().toLocaleLowerCase('tr-TR') === hedef1.toLocaleLowerCase('tr-TR')
+        )
+      );
+      const birlesik = new Map();
+      [...sonuc, ...aktorEslesenler, ...(kaynakHaber ? [kaynakHaber] : [])].forEach((h) => {
+        if (h?.id != null) birlesik.set(String(h.id), h);
+      });
+      sonuc = Array.from(birlesik.values()).sort(
+        (a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime()
+      );
       setTunelHaberler(sonuc);
 
       // Farklı olay kimliğindeki benzer gelişmeler zaman çizelgesine karışmaz;
@@ -5124,6 +5202,21 @@ export default function PerspektifGazete() {
                         </>
                       )}
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => aktorTakipDegistir(tunelKonu)}
+                      disabled={aktorTakipIsleniyor}
+                      className={`mt-2 inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs2 font-bold transition disabled:opacity-50 ${
+                        takipEdilenAktorler.some((a) => String(a).toLocaleLowerCase('tr-TR') === tunelKonu.toLocaleLowerCase('tr-TR'))
+                          ? karanlik ? 'border-amber-400/40 bg-amber-400/15 text-amber-300' : 'border-blue-300 bg-blue-50 text-blue-800'
+                          : karanlik ? 'border-slate-700 bg-slate-800 text-slate-200 hover:border-amber-400/50' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-400'
+                      }`}
+                    >
+                      <Bookmark className={`h-3.5 w-3.5 ${
+                        takipEdilenAktorler.some((a) => String(a).toLocaleLowerCase('tr-TR') === tunelKonu.toLocaleLowerCase('tr-TR')) ? 'fill-current' : ''
+                      }`} />
+                      {takipEdilenAktorler.some((a) => String(a).toLocaleLowerCase('tr-TR') === tunelKonu.toLocaleLowerCase('tr-TR')) ? 'Takipten Çıkar' : 'Takip Et'}
+                    </button>
                   </div>
 
                   <div className="flex items-center gap-1.5">
