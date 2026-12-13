@@ -5982,6 +5982,15 @@ export default function PerspektifGazete() {
                   ? 'Sıfırlama Bağlantısı Gönder'
                   : 'Şifreyi Güncelle'}
               </button>
+              {authMod === 'kayit' && (
+                <p className={`text-[11px] leading-relaxed text-center ${karanlik ? 'text-slate-400' : 'text-slate-500'}`}>
+                  Kayıt oluşturmadan önce{' '}
+                  <Link href="/kvkk" target="_blank" className="font-semibold underline underline-offset-2">
+                    KVKK Aydınlatma Metni'ni
+                  </Link>{' '}
+                  inceleyebilirsiniz.
+                </p>
+              )}
             </form>
             <div className={`mt-4 pt-3 border-t text-center ${karanlik ? 'border-slate-800' : 'border-slate-100'}`}>
               <button
@@ -7526,6 +7535,14 @@ export default function PerspektifGazete() {
         uzmanTakipDegistir={uzmanTakipDegistir}
         serhYayindanKaldir={serhYayindanKaldir}
       />
+      <footer className={`border-t px-4 py-5 text-center text-xs ${karanlik ? 'border-slate-800 text-slate-500' : 'border-slate-200 text-slate-500'}`}>
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+          <Link href="/kvkk" className="underline underline-offset-2 hover:text-[var(--p-ink)]">KVKK Aydınlatma Metni</Link>
+          <Link href="/gizlilik" className="underline underline-offset-2 hover:text-[var(--p-ink)]">Gizlilik Politikası</Link>
+          <Link href="/kullanim-kosullari" className="underline underline-offset-2 hover:text-[var(--p-ink)]">Kullanım Koşulları</Link>
+        </div>
+        <p className="mt-2">© {new Date().getFullYear()} PERSPEKTİF</p>
+      </footer>
     </div>
   );
 }
