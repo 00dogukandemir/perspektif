@@ -2717,70 +2717,57 @@ export default function PerspektifGazete() {
   // düştüğü haberleri sunucudan tazeler. Tarayıcıdaki RLS / tablo izni
   // sorunları takibi bozmasın diye okuma API üzerinden yapılır.
   async function takipOzetiniYenile() {
-    const basliklar = await yetkiBasligi();
-    if (!basliklar.Authorization) return;
+    if (!kullanici?.id) return;
 
-    const uygula = (data) => {
-      setTakipEdilenIdler(data.takipEdilenIdler || []);
-      setTakipSayilari(data.sayilar || {});
-      setUzmanSerhliHaberIdler(new Set(data.serhliHaberIdler || []));
-    };
+    // Liste doğrudan tablodan okunur: araya giren bir sunucu isteği yok.
+    try {
+      const { data: satirlar, error } = await supabase
+        .from('takip_iliskileri')
+        .select('takip_eden_id, takip_edilen_id');
+      if (error) throw error;
 
-    // Ağ hatası geçici olabilir: bir kez daha denenir.
-    for (let deneme = 0; deneme < 2; deneme += 1) {
-      try {
-        const res = await fetch('/api/takip', {
-          headers: basliklar,
-          cache: 'no-store',
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'Takip listeniz okunamadı.');
-        uygula(data);
-        return;
-      } catch (err) {
-        if (deneme === 0 && err.message === 'Failed to fetch') {
-          await new Promise((coz) => setTimeout(coz, 600));
-          continue;
-        }
+      const takipEdilenIdler = (satirlar || [])
+        .filter((s) => s.takip_eden_id === kullanici.id)
+        .map((s) => s.takip_edilen_id)
+        .filter(Boolean);
 
-        // Sunucu rotası hiç açılmıyorsa doğrudan tablodan okunur.
-        // Kişisel not bu sorguda istenmez.
-        try {
-          const [takipSonuc, serhSonuc] = await Promise.all([
-            supabase.from('takip_iliskileri').select('takip_eden_id, takip_edilen_id'),
-            supabase
-              .from('kullanici_kayitlari')
-              .select('user_id, haber_id')
-              .eq('herkese_acik', true),
-          ]);
-          if (takipSonuc.error) throw takipSonuc.error;
+      const sayilar = {};
+      (satirlar || []).forEach((s) => {
+        if (!s.takip_edilen_id) return;
+        sayilar[s.takip_edilen_id] = (sayilar[s.takip_edilen_id] || 0) + 1;
+      });
 
-          const takipEdilenIdler = [];
-          const sayilar = {};
-          (takipSonuc.data || []).forEach((satir) => {
-            const hedef = satir.takip_edilen_id;
-            if (!hedef) return;
-            sayilar[hedef] = (sayilar[hedef] || 0) + 1;
-            if (satir.takip_eden_id === kullanici?.id) takipEdilenIdler.push(hedef);
-          });
+      setTakipEdilenIdler(takipEdilenIdler);
+      setTakipSayilari(sayilar);
 
-          const hedefler = new Set(takipEdilenIdler);
-          const serhliHaberIdler = [
-            ...new Set(
-              (serhSonuc.data || [])
-                .filter((s) => hedefler.has(s.user_id))
-                .map((s) => s.haber_id)
-                .filter(Boolean)
-            ),
-          ];
-
-          uygula({ takipEdilenIdler, sayilar, serhliHaberIdler });
-          return;
-        } catch (yedekHata) {
-          uyari('Takip listeniz okunamadı: ' + (yedekHata.message || err.message));
-          return;
-        }
+      if (takipEdilenIdler.length > 0) {
+        // Kişisel not istenmez; yalnızca yayınlanmış şerhin haberi.
+        const { data: serhler } = await supabase
+          .from('kullanici_kayitlari')
+          .select('user_id, haber_id')
+          .eq('herkese_acik', true)
+          .in('user_id', takipEdilenIdler);
+        setUzmanSerhliHaberIdler(
+          new Set((serhler || []).map((s) => s.haber_id).filter(Boolean))
+        );
+      } else {
+        setUzmanSerhliHaberIdler(new Set());
       }
+    } catch (err) {
+      uyari('Takip listeniz okunamadı: ' + (err.message || 'bilinmeyen hata'));
+      return;
+    }
+
+    // Takipçi sayıları sunucudan gelirse daha doğru olur; gelmezse
+    // sessizce atlanır, liste zaten yukarıda yüklendi.
+    try {
+      const basliklar = await yetkiBasligi();
+      if (!basliklar.Authorization) return;
+      const res = await fetch('/api/takip', { headers: basliklar, cache: 'no-store' });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.sayilar) setTakipSayilari(data.sayilar);
+    } catch {
+      // Sunucu sayıları alınamadı: eldeki sayılarla devam edilir.
     }
   }
 
@@ -2815,7 +2802,26 @@ export default function PerspektifGazete() {
       setUzmanSerhliHaberIdler(new Set(data.serhliHaberIdler || []));
       uyari(takipEdiyor ? 'Takip bırakıldı.' : 'Uzman takip edilmeye başlandı.');
     } catch (err) {
-      uyari('Takip güncellenemedi: ' + err.message);
+      // Sunucu rotasına ulaşılamıyorsa doğrudan tabloya yazılır.
+      try {
+        if (takipEdiyor) {
+          const { error } = await supabase
+            .from('takip_iliskileri')
+            .delete()
+            .eq('takip_eden_id', kullanici.id)
+            .eq('takip_edilen_id', hedefUserId);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase
+            .from('takip_iliskileri')
+            .insert({ takip_eden_id: kullanici.id, takip_edilen_id: hedefUserId });
+          if (error) throw error;
+        }
+        await takipOzetiniYenile();
+        uyari(takipEdiyor ? 'Takip bırakıldı.' : 'Uzman takip edilmeye başlandı.');
+      } catch (yedekHata) {
+        uyari('Takip güncellenemedi: ' + (yedekHata.message || err.message));
+      }
     }
   }
 
