@@ -26,6 +26,7 @@ import {
   BookOpen,
   Bell,
   Search,
+  FolderPlus,
 } from 'lucide-react';
 import { KONULAR } from '../lib/konular';
 
@@ -1320,9 +1321,7 @@ export function KullaniciProfilModal({
                 <div className={`p-10 text-center text-xs rounded-xl border ${kart} ${ikincilMetin}`}>
                   {sekme === 'serhler'
                     ? 'Henüz yayınlanmış uzman şerhi yok.'
-                    : sekme === 'yorumlar'
-                    ? 'Henüz kamuya açık değerlendirme yok.'
-                    : sekme === 'begeniler'
+                    : sekme === 'gonderiler' && icerikFiltresi === 'begeniler'
                     ? 'Henüz beğenilen haber yok.'
                     : sekme === 'makaleler'
                     ? 'Henüz kaydedilmiş okuma makalesi yok.'
@@ -1330,18 +1329,22 @@ export function KullaniciProfilModal({
                 </div>
               ) : (
                 <div className="space-y-3">
+                  {sekme === 'gonderiler' && (
+                    <div className={"flex items-center gap-1 rounded-xl border p-1 w-fit " + kart}>
+                      <button type="button" onClick={() => setIcerikFiltresi('gonderiler')} className={"rounded-lg px-3 py-1.5 text-xs font-semibold " + (icerikFiltresi === 'gonderiler' ? 'bg-amber-400 text-slate-950' : ikincilMetin)}>Gönderiler</button>
+                      <button type="button" onClick={() => setIcerikFiltresi('begeniler')} className={"rounded-lg px-3 py-1.5 text-xs font-semibold " + (icerikFiltresi === 'begeniler' ? 'bg-amber-400 text-slate-950' : ikincilMetin)}>Beğeniler</button>
+                    </div>
+                  )}
                   {gosterilecekler.map((oge) =>
                     sekme === 'gonderiler'
-                      ? oge.tip === 'serh'
-                        ? serhKarti(oge.veri)
-                        : yorumKarti(oge.veri)
+                      ? icerikFiltresi === 'begeniler'
+                        ? begeniKarti(oge)
+                        : oge.tip === 'serh'
+                          ? serhKarti(oge.veri)
+                          : yorumKarti(oge.veri)
                       : sekme === 'serhler'
-                      ? serhKarti(oge)
-                      : sekme === 'begeniler'
-                      ? begeniKarti(oge)
-                      : sekme === 'makaleler'
-                      ? makaleKarti(oge)
-                      : yorumKarti(oge)
+                        ? serhKarti(oge)
+                        : makaleKarti(oge)
                   )}
                 </div>
               )}
