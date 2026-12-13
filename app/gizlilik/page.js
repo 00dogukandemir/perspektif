@@ -182,10 +182,22 @@ export default function GizlilikPolitikasiSayfasi() {
 
         <h2 className={BOLUM_BASLIK}>6. Saklama Süreleri</h2>
         <p className={PARAGRAF}>
-          Kodda sabit bir saklama süresi tanımlanmamıştır. Kişisel veriler, hesap aktif
-          olduğu sürece saklanır. Hesap silindiğinde bu sayfanın 7. bölümünde açıklanan
-          işlemler gerçekleştirilir. Platform tarafından üretilen haber ve analiz içerikleri
-          arşiv olarak saklanır ve kişisel veri içermez.
+          Kodda hesap için sabit bir otomatik silme süresi tanımlanmamıştır. Kişisel
+          veriler, hesap aktif olduğu sürece saklanır. Hesap silindiğinde bu sayfanın 7.
+          bölümünde açıklanan işlemler gerçekleştirilir. Platform tarafından üretilen haber
+          ve haftalık analiz içerikleri saklanır ve kişisel veri içermez.
+        </p>
+        <p className={PARAGRAF}>
+          Yapay zekâ sentezi önbelleği, aynı girdi için sonucu 7 gün boyunca döner;
+          dosya sentezi önbelleği kullanıcı kimliğine bağlı anahtarla saklanır ve sentez
+          sonucu bu tabloda tutulur. Bu önbellek kişisel notlardan üretilen içerik
+          içerebilir ve hesap silme işlemi bu tabloyu temizlemez.
+        </p>
+        <p className={PARAGRAF}>
+          Oturum token'ları ve tema tercihi tarayıcı yerel depolamasında tutulur; silinmeleri
+          oturumu sonlandırır. Supabase, Vercel ve üçüncü taraf hizmet sağlayıcılarının
+          yedekleri, günlükleri ve kendi saklama politikaları uygulama kodunun kontrolünde
+          değildir; bu katmanlarda verinin ne kadar sürede kaldırılacağı garanti edilemez.
         </p>
 
         <h2 className={BOLUM_BASLIK}>7. Hesap Silme</h2>
@@ -207,8 +219,18 @@ export default function GizlilikPolitikasiSayfasi() {
           <li>Kimlik doğrulama (Auth) hesabının silinmesi.</li>
         </ul>
         <p className={PARAGRAF}>
-          Herhangi bir adım başarısız olursa Auth hesabı silinmez ve kullanıcıya hata
-          döner; veri bütünlüğü korunur.
+          İşlem geri alınamaz. Herhangi bir adım başarısız olursa Auth hesabı
+          silinmez ve kullanıcıya hata döner; ancak önceki adımlar tamamlanmış
+          olabilir (örneğin kişisel veriler silinmiş ama avatarlar veya hesap kalmış
+          olabilir). İşlem tekrar denenebilir.
+        </p>
+        <p className={PARAGRAF}>
+          Hesap silme işlemi uygulama veritabanını, depolama alanını ve kimlik
+          doğrulama hesabını kapsar. Yapay zekâ sentezi önbelleği, hizmet sağlayıcı
+          yedekleri ve günlükleri bu işlemin kapsamı dışındadır. Silme işleminin bu
+          katmanlarda ne kadar sürede tamamlanacağı garanti edilemez. Yasal saklama
+          yükümlülükleri nedeniyle bazı verilerin tutulması gerekebilir; bu durum
+          uygulama kodundan doğrulanamamaktadır.
         </p>
 
         <h2 className={BOLUM_BASLIK}>8. Çerezler ve Yerel Depolama</h2>
@@ -223,8 +245,13 @@ export default function GizlilikPolitikasiSayfasi() {
           Veriler Supabase altyapısında satır düzeyi güvenlik (RLS) ile korunur. Sunucu
           tarafı işlemler service role anahtarıyla yapılır ve bu anahtar istemciye
           gönderilmez. İstemci ile sunucu arasındaki iletişim HTTPS üzerinden yapılır.
-          Kullanıcılar yalnızca kendi verilerini okuyup güncelleyebilir; başka
-          kullanıcıların kişisel verilerine erişemez.
+          Kullanıcılar yalnızca kendi özel verilerini (tam profil kaydı, kişisel
+          notlar, bildirim abonelikleri ve kendi kayıtları) okuyup
+          güncelleyebilir. Herkese açık profiller, yayınlanmış uzman şerhleri,
+          yorumlar, haber beğenileri ve öngörü oyları ise profil sahibinin gizlilik
+          ayarlarına bağlı olarak herkese açık olabilir ve platformun herkese açık
+          yüzeylerinde görüntülenebilir. Başka kullanıcıların gizli profilleri ve
+          kişisel notları erişilemez.
         </p>
 
         <h2 className={BOLUM_BASLIK}>10. Kullanıcı Hakları</h2>
