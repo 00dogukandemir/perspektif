@@ -369,6 +369,8 @@ export default function PerspektifGazete() {
   const [profilMerkeziAcik, setProfilMerkeziAcik] = useState(false);
   const [takipEdilenIdler, setTakipEdilenIdler] = useState([]);
   const [takipSayilari, setTakipSayilari] = useState({});
+  const [takipIstekIdler, setTakipIstekIdler] = useState([]);
+  const [gelenTakipIstekleri, setGelenTakipIstekleri] = useState([]);
   const [uzmanSerhliHaberIdler, setUzmanSerhliHaberIdler] = useState(new Set());
   const [sadeceTakipEdilenUzmanlar, setSadeceTakipEdilenUzmanlar] = useState(false);
   const [profilModalId, setProfilModalId] = useState(null);
@@ -609,6 +611,8 @@ export default function PerspektifGazete() {
         setKullaniciProfil(null);
         setTakipEdilenIdler([]);
         setTakipSayilari({});
+        setTakipIstekIdler([]);
+        setGelenTakipIstekleri([]);
         setUzmanSerhliHaberIdler(new Set());
         setSadeceTakipEdilenUzmanlar(false);
         setKayitlarMap({});
@@ -2769,9 +2773,32 @@ export default function PerspektifGazete() {
 
       setTakipEdilenIdler(data.takipEdilenIdler || []);
       setTakipSayilari(data.sayilar || {});
+      setTakipIstekIdler(data.takipIstekIdler || []);
+      setGelenTakipIstekleri(data.gelenTakipIstekleri || []);
       setUzmanSerhliHaberIdler(new Set(data.serhliHaberIdler || []));
     } catch (err) {
       uyari('Takip listeniz okunamadı: ' + err.message);
+    }
+  }
+
+  async function takipIstekYonet(istekId, istekIslemi) {
+    const basliklar = await yetkiBasligi();
+    try {
+      const res = await fetch('/api/takip', {
+        method: 'POST',
+        headers: { ...basliklar, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ istekId, istekIslemi }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Takip isteği işlenemedi.');
+      setTakipEdilenIdler(data.takipEdilenIdler || []);
+      setTakipSayilari(data.sayilar || {});
+      setTakipIstekIdler(data.takipIstekIdler || []);
+      setGelenTakipIstekleri(data.gelenTakipIstekleri || []);
+      setUzmanSerhliHaberIdler(new Set(data.serhliHaberIdler || []));
+      uyari(istekIslemi === 'kabul' ? 'Takip isteği kabul edildi.' : 'Takip isteği reddedildi.');
+    } catch (err) {
+      uyari('Takip isteği işlenemedi: ' + err.message);
     }
   }
 
@@ -2803,8 +2830,10 @@ export default function PerspektifGazete() {
 
       setTakipEdilenIdler(data.takipEdilenIdler || []);
       setTakipSayilari(data.sayilar || {});
+      setTakipIstekIdler(data.takipIstekIdler || []);
+      setGelenTakipIstekleri(data.gelenTakipIstekleri || []);
       setUzmanSerhliHaberIdler(new Set(data.serhliHaberIdler || []));
-      uyari(takipEdiyor ? 'Takip bırakıldı.' : 'Uzman takip edilmeye başlandı.');
+      uyari(takipEdiyor ? 'Takip bırakıldı.' : (data.takipIstekIdler || []).includes(hedefUserId) ? 'Takip isteği gönderildi.' : 'Uzman takip edilmeye başlandı.');
     } catch (err) {
       uyari('Takip güncellenemedi: ' + err.message);
     }
@@ -4726,6 +4755,7 @@ export default function PerspektifGazete() {
               koyuTema={karanlik}
               takipEdilenIdler={takipEdilenIdler}
               takipSayilari={takipSayilari}
+              takipIstekIdler={takipIstekIdler}
               uzmanTakipDegistir={uzmanTakipDegistir}
               kisiSec={(id) => setProfilModalId(id)}
               kendiProfil={() => setProfilMerkeziAcik(true)}
@@ -7362,6 +7392,8 @@ export default function PerspektifGazete() {
         mevcutKullanici={kullanici}
         takipEdilenIdler={takipEdilenIdler}
         takipSayilari={takipSayilari}
+        gelenTakipIstekleri={gelenTakipIstekleri}
+        takipIstekleriniYonet={takipIstekYonet}
         uzmanTakipDegistir={uzmanTakipDegistir}
         haberiAc={(h) => haberiAc(h, 'analiz')}
         serhKaldir={serhYayindanKaldir}
@@ -7532,6 +7564,7 @@ export default function PerspektifGazete() {
         koyuTema={karanlik}
         takipEdilenIdler={takipEdilenIdler}
         takipSayilari={takipSayilari}
+        takipIstekIdler={takipIstekIdler}
         uzmanTakipDegistir={uzmanTakipDegistir}
         serhYayindanKaldir={serhYayindanKaldir}
       />
