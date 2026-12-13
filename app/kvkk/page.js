@@ -55,7 +55,27 @@ export default function KvkkAydinlatmaSayfasi() {
           tutulur.
         </p>
 
-        <h2 className={BOLUM}>3. Kişisel Verilerin İşlenme Amaçları ve Hukuki Sebepleri</h2>
+        <h2 className={BOLUM}>3. Kişisel Verilerin Toplanma Yöntemi</h2>
+        <p className={PARAGRAF}>
+          Kişisel veriler; üyelik ve profil formlarına bilgilerinizi girmeniz, Google
+          hesabınızla giriş yapmanız, platformda haber kaydetmeniz, not/yorum/şerh
+          oluşturmanız, takip ve bildirim tercihlerinizi belirlemeniz gibi doğrudan
+          işlemleriniz sırasında sizden elektronik ortamda toplanır. Profil fotoğrafı
+          seçmeniz hâlinde görsel dosyası da sizden alınır.
+        </p>
+        <p className={PARAGRAF}>
+          Bunun yanında oturum ve hizmet güvenliği için sunucuya gelen isteklerde
+          bulunan teknik bilgiler (ör. IP adresi veya istek bilgileri) sunucu
+          kayıtlarından ve istek başlıklarından otomatik yollarla elde edilebilir.
+          Bildirim özelliğini etkinleştirmeniz hâlinde tarayıcı/cihaz tarafından
+          oluşturulan abonelik bilgileri alınır. Haber içerikleri RSS ve açık kaynak
+          akışlarından; Google ile giriş bilgileri ise Google kimlik doğrulama
+          hizmetinden elde edilir. Bu bilgiler elektronik ve otomatik yöntemlerle
+          uygulama veritabanına, kimlik doğrulama sistemine veya profil görseli
+          depolama alanına kaydedilebilir.
+        </p>
+
+        <h2 className={BOLUM}>4. Kişisel Verilerin İşlenme Amaçları ve Hukuki Sebepleri</h2>
         <p className={PARAGRAF}>
           Veriler, 6698 sayılı Kanun'un 5. maddesindeki işleme şartlarından uygun olanına
           dayanılarak ve aşağıdaki belirli amaçlarla işlenir. Hukuki sebep, her işlem
@@ -121,7 +141,7 @@ export default function KvkkAydinlatmaSayfasi() {
           her işlem için açık rıza alındığı anlamına gelmez.
         </p>
 
-        <h2 className={BOLUM}>4. Yapay Zekâ ve Google Gemini Kullanımı</h2>
+        <h2 className={BOLUM}>5. Yapay Zekâ ve Google Gemini Kullanımı</h2>
         <p className={PARAGRAF}>
           Kullanıcı haber sentezi özelliğini çalıştırdığında, seçtiği haberlerin başlık,
           kategori, tarih, özet ve arka plan bilgileri ile varsa kişisel notları,
@@ -142,13 +162,24 @@ export default function KvkkAydinlatmaSayfasi() {
           tarafından hiçbir şekilde incelenemeyeceği anlamına gelmez.
         </p>
         <p className={PARAGRAF}>
+          Sabah brifinginin kişiselleştirilmiş sürümünü seçmeniz hâlinde, brifing
+          oluşturulurken adınızın hitapta kullanılabilen kısmı, araştırma klasörleriniz,
+          ilgi kategorileriniz, takip ettiğiniz aktörler ve takip ettiğiniz uzmanların
+          yayımlanmış son görüşleri de Gemini API'ye gönderilen isteme eklenebilir.
+          Kişiselleştirilmemiş brifingde bu kişisel bağlam gönderilmez. Haber güncelleme,
+          haftalık değerlendirme ve haber/politika analizi gibi otomatik içerik
+          işlemlerinde ise temel girdi haber kaynaklarından elde edilen haber
+          içerikleridir; bu işlemlere kullanıcı hesabı veya kişisel notları dahil
+          edilmez.
+        </p>
+        <p className={PARAGRAF}>
           Google'ın açıklaması:{' '}
           <a className="underline" href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noreferrer">
             Gemini API fiyatlandırması ve ücretsiz/ücretli katman koşulları
           </a>.
         </p>
 
-        <h2 className={BOLUM}>5. Kişisel Verilerin Aktarıldığı Alıcı Grupları</h2>
+        <h2 className={BOLUM}>6. Kişisel Verilerin Aktarıldığı Alıcı Grupları</h2>
         <ul className={LISTE}>
           <li><strong>Supabase:</strong> üyelik/kimlik doğrulama, veritabanı ve profil fotoğrafı depolama hizmetlerinin sağlanması için.</li>
           <li><strong>Google:</strong> Google ile girişte kimlik doğrulama; Gemini özelliği kullanıldığında seçilen haber bilgileri ve kullanıcı notlarının yapay zekâ çıktısı oluşturulması için işlenmesi amacıyla.</li>
@@ -163,7 +194,7 @@ export default function KvkkAydinlatmaSayfasi() {
           satılmaz.
         </p>
 
-        <h2 className={BOLUM}>6. Yurt Dışına Aktarım</h2>
+        <h2 className={BOLUM}>7. Yurt Dışına Aktarım</h2>
         <p className={PARAGRAF}>
           Platformun kullandığı bazı altyapı ve hizmet sağlayıcıları Türkiye dışında
           bulunabilir veya verileri yurt dışındaki sistemlerde işleyebilir. Supabase
@@ -183,7 +214,7 @@ export default function KvkkAydinlatmaSayfasi() {
           şeklinde yorumlanmamalıdır.
         </p>
 
-        <h2 className={BOLUM}>7. Saklama Süreleri</h2>
+        <h2 className={BOLUM}>8. Saklama Süreleri</h2>
         <ul className={LISTE}>
           <li>Hesap ve hesaba bağlı kişisel veriler, hesap aktif olduğu sürece veya kullanıcı hesabını silene kadar saklanır. Otomatik hareketsizlik nedeniyle hesap silme süresi tanımlı değildir.</li>
           <li>Kişisel notlar, araştırma kayıtları ve kullanıcı içerikleri, ilgili özellik sunulduğu ve hesap aktif olduğu sürece saklanır; kullanıcı tarafından silinmeleri veya hesap silme işlemiyle kaldırılmaları mümkündür.</li>
@@ -198,7 +229,7 @@ export default function KvkkAydinlatmaSayfasi() {
           süresi, sağlayıcıların kendi politikalarına tabidir.
         </p>
 
-        <h2 className={BOLUM}>8. Profil, Yorum ve Uzman Şerhlerinin Görünürlüğü</h2>
+        <h2 className={BOLUM}>9. Profil, Yorum ve Uzman Şerhlerinin Görünürlüğü</h2>
         <p className={PARAGRAF}>
           Kullanıcının herkese açık olarak yayımladığı yorumlar ve uzman şerhleri,
           haber sayfalarında oturum açmamış kişiler tarafından da görüntülenebilir.
@@ -209,7 +240,7 @@ export default function KvkkAydinlatmaSayfasi() {
           yayımlanmasıyla ilgili ayrı kontrollerle birlikte değerlendirilir.
         </p>
 
-        <h2 className={BOLUM}>9. İlgili Kişinin Hakları</h2>
+        <h2 className={BOLUM}>10. İlgili Kişinin Hakları</h2>
         <p className={PARAGRAF}>
           KVKK'nın 11. maddesi kapsamında veri sorumlusuna başvurarak:
         </p>
@@ -227,7 +258,7 @@ export default function KvkkAydinlatmaSayfasi() {
           haklarına sahipsiniz.
         </p>
 
-        <h2 className={BOLUM}>10. Başvuru Yöntemi</h2>
+        <h2 className={BOLUM}>11. Başvuru Yöntemi</h2>
         <p className={PARAGRAF}>
           KVKK kapsamındaki taleplerinizi, kimliğinizi doğrulamaya elverişli ve talebinizi
           açıklayan bilgilerle birlikte{' '}
@@ -239,7 +270,7 @@ export default function KvkkAydinlatmaSayfasi() {
           göre kimlik doğrulaması için ek bilgi istenebilir.
         </p>
 
-        <h2 className={BOLUM}>11. Metindeki Değişiklikler</h2>
+        <h2 className={BOLUM}>12. Metindeki Değişiklikler</h2>
         <p className={PARAGRAF}>
           Veri işleme amaçları, kullanılan hizmetler veya teknik süreçler değişirse bu
           metin güncellenir. Güncel metin bu sayfada yayımlanır. Yeni bir amaçla veri
