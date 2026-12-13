@@ -501,82 +501,90 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .p-filter-reveal.is-open { visibility: visible; transition: grid-template-rows .32s cubic-bezier(.2,.75,.25,1), opacity .22s ease, transform .32s cubic-bezier(.2,.75,.25,1), margin .32s ease, visibility 0s; }
 
 
-/* Global glass language — shared across the homepage and every route. */
+/* Refined global glass: keep translucency selective and inexpensive. */
 :root {
-  --p-glass-blur: 20px;
-  --p-glass-radius: 22px;
-}
-[data-tema='aydinlik'] {
-  --p-glass-fill: rgba(248, 251, 255, .68);
-  --p-glass-edge: rgba(255, 255, 255, .78);
-  --p-glass-elevation: 0 12px 34px rgba(28, 42, 58, .055), inset 0 1px 0 rgba(255,255,255,.62);
+  --p-glass-radius: 20px;
+  --p-glass-blur: 12px;
 }
 [data-tema='karanlik'] {
-  --p-glass-fill: rgba(25, 34, 46, .66);
-  --p-glass-edge: rgba(225, 235, 248, .10);
-  --p-glass-elevation: 0 14px 38px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.035);
+  --p-glass-fill: rgba(25, 34, 46, .78);
+  --p-glass-edge: rgba(225, 235, 248, .11);
+  --p-glass-shadow: 0 12px 30px rgba(0,0,0,.16);
+}
+[data-tema='aydinlik'] {
+  --p-glass-fill: rgba(255, 255, 255, .94);
+  --p-glass-edge: rgba(148, 163, 184, .22);
+  --p-glass-shadow: 0 8px 22px rgba(28, 42, 58, .055);
 }
 
-/* Shared page chrome, menus, drawers and modal layers. */
-body > div header,
-body > div [role='menu'],
-body > div [role='dialog'],
-body > div [aria-modal='true'],
-body > div .mobile-news-drawer {
-  -webkit-backdrop-filter: blur(var(--p-glass-blur)) saturate(150%);
-  backdrop-filter: blur(var(--p-glass-blur)) saturate(150%);
-}
-body > div header {
-  background-color: var(--p-glass-fill);
+/* Restrict expensive blur to actual floating layers, not every card/control. */
+header {
+  background: var(--p-glass-fill);
   border-bottom-color: var(--p-glass-edge);
-  box-shadow: 0 5px 22px rgba(0,0,0,.035);
 }
-
-/* Semantic surface tokens become softly translucent glass on every page. */
-[class*="bg-[var(--p-surface)]"],
-[class*="bg-[var(--p-header)]"] {
-  background-color: var(--p-glass-fill) !important;
+.p-desktop-bulletin,
+.mobile-news-drawer,
+.briefing-player,
+.p-filter-content,
+[role='dialog'],
+[aria-modal='true'] {
+  background: var(--p-glass-fill);
   border-color: var(--p-glass-edge);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: var(--p-glass-shadow);
+  -webkit-backdrop-filter: blur(var(--p-glass-blur)) saturate(125%);
+  backdrop-filter: blur(var(--p-glass-blur)) saturate(125%);
 }
-[class*="bg-[var(--p-surface)]"][class*="rounded-"],
-[class*="bg-[var(--p-header)]"][class*="rounded-"] {
+.p-filter-content,
+.mobile-news-drawer {
   border-radius: var(--p-glass-radius);
-  box-shadow: var(--p-glass-elevation);
 }
-
-/* Menus and interactive tiles share the same soft material. */
-[role='menu'] {
-  background: var(--p-glass-fill) !important;
-  border-color: var(--p-glass-edge) !important;
-  border-radius: 24px !important;
-  box-shadow: var(--p-glass-elevation) !important;
-  overflow: hidden;
+.p-story.p-story-card {
+  background: var(--p-glass-fill);
+  border-color: var(--p-glass-edge);
+  box-shadow: 0 4px 16px rgba(20,30,45,.035);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-button[class*="rounded-xl"]:not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="bg-emerald"]),
-a[class*="rounded-xl"][class*="border-[var(--p-line)]"] {
-  -webkit-backdrop-filter: blur(10px) saturate(130%);
-  backdrop-filter: blur(10px) saturate(130%);
+[data-tema='aydinlik'] .p-story.p-story-card {
+  background: rgba(255,255,255,.96);
+  border-color: rgba(148,163,184,.20);
+  box-shadow: 0 3px 14px rgba(20,30,45,.045);
+}
+[data-tema='karanlik'] .p-story.p-story-card {
+  background: rgba(25,34,46,.72);
+  border-color: rgba(225,235,248,.08);
 }
 input:not([type='checkbox']):not([type='radio']),
 select, textarea {
-  background-color: color-mix(in srgb, var(--p-glass-fill) 76%, transparent);
+  background-color: var(--p-glass-fill);
   border-color: var(--p-glass-edge);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+  border-radius: 12px;
+}
+[data-tema='aydinlik'] input:not([type='checkbox']):not([type='radio']),
+[data-tema='aydinlik'] select,
+[data-tema='aydinlik'] textarea {
+  color: #172033;
+}
+[data-tema='aydinlik'] input::placeholder,
+[data-tema='aydinlik'] textarea::placeholder {
+  color: #64748b;
 }
 @media (max-width: 639px) {
-  .p-story.p-story-card {
-    background: rgba(235,242,250,.045) !important;
-    border-color: rgba(225,235,248,.085) !important;
-    -webkit-backdrop-filter: blur(14px) saturate(135%);
-    backdrop-filter: blur(14px) saturate(135%);
+  /* Mobile search opens as a single compact floating panel below the header. */
+  header .max-w-7xl > div:first-child > div:last-child {
+    transform: none;
   }
-  [data-tema='aydinlik'] .p-story.p-story-card {
-    background: rgba(255,255,255,.62) !important;
-    border-color: rgba(255,255,255,.78) !important;
+  [data-tema='aydinlik'] .mobile-news-drawer {
+    background: rgba(255,255,255,.97);
+  }
+  [data-tema='karanlik'] .mobile-news-drawer {
+    background: rgba(25,34,46,.94);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  body > div header, [role='menu'], [role='dialog'] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .p-desktop-bulletin, .mobile-news-drawer, .briefing-player,
+  .p-filter-content, [role='dialog'], [aria-modal='true'] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }

@@ -3633,77 +3633,75 @@ export default function PerspektifGazete() {
       <header
         className="sticky top-0 z-30 border-b border-[var(--p-line)] bg-[var(--p-header)]/95 backdrop-blur-md transition-colors"
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+        <div className="relative max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={() => { setSekme('gunluk'); setKategori('Tümü'); setTematikEksen('Tümü'); setSadeceKritik(false); setSadeceTakipEdilenUzmanlar(false); setAramaMetni(''); }}
               style={SERIF}
-              className={`text-lg sm:text-2xl font-bold tracking-tight text-[var(--p-ink)]`}
+              className="text-lg sm:text-2xl font-bold tracking-tight text-[var(--p-ink)]"
             >
               Perspektif365
             </button>
-                      <div className={`w-auto min-w-0 flex-none sm:w-auto sm:flex-none transition-all duration-300 ease-out ${aramaGenis ? 'w-[min(30vw,108px)] sm:w-[340px]' : 'w-[62px] sm:w-[150px]'}`}>
-            <div
-              onClick={() => {
-                setAramaGenis(true);
-                aramaInputRef.current?.focus();
-              }}
-              className={`group flex min-h-8 w-full items-center gap-1 rounded-xl transition-all duration-300 cursor-text ${
-                aramaGenis
-                  ? karanlik
-                    ? 'border border-white/[0.07] bg-white/[0.025] focus-within:bg-white/[0.045] focus-within:ring-1 focus-within:ring-amber-400/10 px-1 sm:border-slate-800 sm:bg-[#181C25] sm:focus-within:bg-[#1E232E] sm:focus-within:ring-2 sm:focus-within:ring-amber-400/20 sm:px-3 py-1 sm:py-1.5'
-                    : 'border border-slate-500/[0.10] bg-slate-500/[0.025] focus-within:bg-slate-500/[0.045] focus-within:ring-1 focus-within:ring-slate-900/[0.06] px-1 sm:border-slate-200/80 sm:bg-slate-100/90 sm:focus-within:bg-white sm:focus-within:ring-2 sm:focus-within:ring-slate-900/10 sm:px-3 py-1 sm:py-1.5'
-                  : 'border border-transparent bg-transparent px-1.5 py-1 sm:px-0 sm:py-1.5'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
+            <div className={`transition-all duration-200 ease-out sm:absolute sm:left-1/2 sm:top-1/2 sm:z-10 sm:-translate-x-1/2 sm:-translate-y-1/2 ${aramaGenis ? 'absolute left-3 right-3 top-[calc(100%+6px)] z-50 sm:static sm:left-1/2 sm:right-auto sm:top-1/2 sm:w-[340px]' : 'relative w-[62px] sm:w-[150px]'}`}>
+              <div
+                onClick={() => {
                   setAramaGenis(true);
                   aramaInputRef.current?.focus();
                 }}
-                aria-label="Arama Yap"
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-slate-600"
+                className={`flex min-h-9 w-full items-center gap-2 rounded-2xl px-2.5 py-1.5 transition-all duration-200 cursor-text shadow-sm ${
+                  aramaGenis
+                    ? karanlik
+                      ? 'border border-white/10 bg-[#1b222e]/95 text-slate-100 shadow-black/20'
+                      : 'border border-slate-200 bg-white/95 text-slate-800 shadow-slate-900/10'
+                    : 'border border-transparent bg-transparent shadow-none'
+                }`}
               >
-                <Search className="w-3.5 h-3.5" />
-              </button>
-              {!aramaGenis && (
-                <span className="select-none whitespace-nowrap text-xs text-[var(--p-ink-soft)] transition-opacity duration-200">
-                  Ara
-                </span>
-              )}
-              <input
-                ref={aramaInputRef}
-                onFocus={() => setAramaGenis(true)}
-                onBlur={() => { if (!aramaMetni) setAramaGenis(false); }}
-                type="search"
-                enterKeyHint="search"
-                aria-label="Haberlerde ara"
-                value={aramaMetni}
-                onChange={(e) => {
-                  if (sekme !== 'gunluk') setSekme('gunluk');
-                  setAramaMetni(e.target.value);
-                }}
-                placeholder="Ülke, aktör, kriz veya kavram ara..."
-                className={`min-w-0 flex-1 bg-transparent text-[11px] sm:text-xs placeholder:text-slate-400 focus:outline-none text-[var(--p-ink)] transition-all duration-300 ${aramaGenis ? "w-full opacity-100" : "hidden w-0 opacity-0"}`}
-              />
-              {aramaMetni && (
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setAramaMetni('');
+                    setAramaGenis(true);
                     aramaInputRef.current?.focus();
                   }}
-                  aria-label="Aramayı temizle"
-                  className="text-slate-400 hover:text-slate-600 shrink-0 p-2 rounded-lg min-h-[32px] min-w-[32px] inline-flex items-center justify-center"
+                  aria-label="Arama Yap"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--p-ink-soft)]"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <Search className="h-4 w-4" />
                 </button>
-              )}
+                {!aramaGenis && (
+                  <span className="select-none whitespace-nowrap text-xs text-[var(--p-ink-soft)]">Ara</span>
+                )}
+                <input
+                  ref={aramaInputRef}
+                  onFocus={() => setAramaGenis(true)}
+                  onBlur={() => { if (!aramaMetni) setAramaGenis(false); }}
+                  type="search"
+                  enterKeyHint="search"
+                  aria-label="Haberlerde ara"
+                  value={aramaMetni}
+                  onChange={(e) => {
+                    if (sekme !== 'gunluk') setSekme('gunluk');
+                    setAramaMetni(e.target.value);
+                  }}
+                  placeholder="Ülke, aktör veya kavram ara..."
+                  className={`min-w-0 flex-1 bg-transparent text-xs placeholder:text-[var(--p-ink-soft)] focus:outline-none text-[var(--p-ink)] ${aramaGenis ? 'block w-full opacity-100' : 'hidden w-0 opacity-0'}`}
+                />
+                {aramaMetni && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setAramaMetni('');
+                      aramaInputRef.current?.focus();
+                    }}
+                    aria-label="Aramayı temizle"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--p-ink-soft)]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
           </div>
 
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 order-2 sm:order-3">
