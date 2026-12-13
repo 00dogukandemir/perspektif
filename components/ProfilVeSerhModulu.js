@@ -2493,8 +2493,19 @@ export function ProfilMerkeziModal({
                             }
                             try {
                               Object.keys(window.localStorage || {}).forEach((anahtar) => {
-                                if (anahtar.startsWith('sb-') || anahtar.toLowerCase().includes('supabase')) {
+                                if (
+                                  anahtar.startsWith('sb-') ||
+                                  anahtar.toLowerCase().includes('supabase') ||
+                                  anahtar.startsWith('perspektif_')
+                                ) {
                                   window.localStorage.removeItem(anahtar);
+                                }
+                              });
+                            } catch {}
+                            try {
+                              Object.keys(window.sessionStorage || {}).forEach((anahtar) => {
+                                if (anahtar.startsWith('perspektif_')) {
+                                  window.sessionStorage.removeItem(anahtar);
                                 }
                               });
                             } catch {}
