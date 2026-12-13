@@ -1350,6 +1350,11 @@ export function ProfilMerkeziModal({
   const [acikBildirimKategori, setAcikBildirimKategori] = useState(null);
   const [bildirimYukleniyor, setBildirimYukleniyor] = useState(false);
   const [bildirimKaydediliyor, setBildirimKaydediliyor] = useState(false);
+  const [hesapSilAcik, setHesapSilAcik] = useState(false);
+  const [hesapSilIfade, setHesapSilIfade] = useState('');
+  const [hesapSilEmail, setHesapSilEmail] = useState('');
+  const [hesapSilYukleniyor, setHesapSilYukleniyor] = useState(false);
+  const [hesapSilHata, setHesapSilHata] = useState('');
 
   useEffect(() => {
     try {
@@ -2401,6 +2406,115 @@ export function ProfilMerkeziModal({
                   })}
                 </div>
               </div>
+
+              <div className={`p-4 rounded-xl border space-y-3 ${koyuTema ? 'bg-rose-500/10 border-rose-500/30' : 'bg-rose-50 border-rose-200'}`}>
+                <p className="text-xs font-bold flex items-center gap-1.5 text-rose-400">
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Hesabımı Sil
+                </p>
+                <p className="text-2xs leading-relaxed text-slate-400">
+                  Hesabınız ve tüm verileriniz (profil, kişisel notlar, yorumlar, beğeniler, takip ilişkileri, klasörler, avatar) kalıcı olarak silinir. Bu işlem geri alınamaz.
+                </p>
+
+                {!hesapSilAcik ? (
+                  <button
+                    type="button"
+                    onClick={() => { setHesapSilAcik(true); setHesapSilHata(''); }}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500 text-white hover:bg-rose-400 transition"
+                  >
+                    Hesabımı Sil
+                  </button>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-2xs leading-relaxed text-slate-400">
+                      Silinecek veriler: profil, kişisel notlar ve yayınlanmış şerhler, yorumlar, beğeniler, öngörü oyları, reaksiyonlar, takip ilişkileri, bildirim abonelikleri ve tercihleri, makale kayıtları ve klasörleri, haber klasörleri, kaynak ve düzeltme önerileri, avatar dosyaları.
+                    </p>
+                    <div>
+                      <label className="block text-2xs font-semibold text-slate-400 mb-1">
+                        Onay ifadesi (tam olarak): HESABIMI SİL
+                      </label>
+                      <input
+                        type="text"
+                        value={hesapSilIfade}
+                        onChange={(e) => setHesapSilIfade(e.target.value)}
+                        disabled={hesapSilYukleniyor}
+                        className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none ${koyuTema ? 'bg-[#12151C] border-slate-700 text-white focus:border-rose-400' : 'bg-white border-slate-200 text-slate-900 focus:border-rose-500'}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-2xs font-semibold text-slate-400 mb-1">
+                        Hesabın e-posta adresini tekrar girin
+                      </label>
+                      <input
+                        type="email"
+                        value={hesapSilEmail}
+                        onChange={(e) => setHesapSilEmail(e.target.value)}
+                        disabled={hesapSilYukleniyor}
+                        className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none ${koyuTema ? 'bg-[#12151C] border-slate-700 text-white focus:border-rose-400' : 'bg-white border-slate-200 text-slate-900 focus:border-rose-500'}`}
+                      />
+                    </div>
+                    {hesapSilHata && (
+                      <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">
+                        {hesapSilHata}
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={hesapSilYukleniyor || hesapSilIfade.trim() !== 'HESABIMI SİL' || !hesapSilEmail.trim()}
+                        onClick={async () => {
+                          setHesapSilYukleniyor(true);
+                          setHesapSilHata('');
+                          try {
+                            const { data: oturumVerisi } = await supabase.auth.getSession();
+                            const token = oturumVerisi?.session?.access_token;
+                            if (!token) throw new Error('Oturum bulunamadı.');
+                            const res = await fetch('/api/hesap/sil', {
+                              method: 'POST',
+                              headers: {
+                                'Content-Type': 'application/json',
+                                Authorization: `Bearer ${token}`,
+                              },
+                              body: JSON.stringify({
+                                onayIfadesi: hesapSilIfade.trim(),
+                                email: hesapSilEmail.trim(),
+                              }),
+                            });
+                            const sonuc = await res.json().catch(() => ({}));
+                            if (!res.ok) throw new Error(sonuc.error || 'Hesap silinemedi.');
+                            await supabase.auth.signOut();
+                            setHesapSilAcik(false);
+                            setHesapSilIfade('');
+                            setHesapSilEmail('');
+                            kapat();
+                          } catch (err) {
+                            setHesapSilHata(err?.message || 'Hesap silinemedi.');
+                          } finally {
+                            setHesapSilYukleniyor(false);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500 text-white hover:bg-rose-400 disabled:opacity-50 transition"
+                      >
+                        {hesapSilYukleniyor ? 'Siliniyor...' : 'Hesabı Kalıcı Olarak Sil'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={hesapSilYukleniyor}
+                        onClick={() => {
+                          setHesapSilAcik(false);
+                          setHesapSilIfade('');
+                          setHesapSilEmail('');
+                          setHesapSilHata('');
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition disabled:opacity-50 ${koyuTema ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-300 text-slate-600 hover:bg-slate-100'}`}
+                      >
+                        Vazgeç
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
             </div>
           ) : sekme === 'gizliSerhler' ? (
             <div className="space-y-3">
