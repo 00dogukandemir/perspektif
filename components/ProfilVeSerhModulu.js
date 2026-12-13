@@ -1862,19 +1862,7 @@ export function ProfilMerkeziModal({
             >
               Okuma Makaleleri ({makaleler.length})
             </button>
-            <button
-              type="button"
-              onClick={() => setSekme('haberklasorleri')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                sekme === 'haberklasorleri'
-                  ? 'bg-amber-400 text-slate-950'
-                  : koyuTema
-                  ? 'text-slate-400 hover:text-white'
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Haber Klasörlerim ({haberKlasorleri.length})
-            </button>
+
             <button
               type="button"
               onClick={() => setSekme('gizlilik')}
@@ -2378,24 +2366,6 @@ export function ProfilMerkeziModal({
                     </div>
                   );
                 })
-              )}
-            </div>
-          ) : sekme === 'haberklasorleri' ? (
-            <div className="space-y-3">
-              {haberKlasorleri.length === 0 ? (
-                <div className={`p-8 text-center text-xs rounded-xl border ${koyuTema ? 'bg-[#12151C] border-slate-800 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>Henüz klasör yok.</div>
-              ) : (
-                haberKlasorleri.map((k) => (
-                  <div key={k.id} className={`p-4 rounded-xl border ${koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-white border-slate-200'}`}>
-                    <div className="flex items-center gap-2">
-                      <Folder className="w-4 h-4 text-blue-500 shrink-0" />
-                      <span className="text-sm font-bold">{k.ad}</span>
-                    </div>
-                    <p className={`text-2xs mt-1 ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
-                      {(kayitlar || []).filter((r) => (r.klasor || 'Genel') === k.ad).length} haber
-                    </p>
-                  </div>
-                ))
               )}
             </div>
           ) : sekme === 'gizlilik' ? (
