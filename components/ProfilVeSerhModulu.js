@@ -431,6 +431,7 @@ export function KullaniciProfilModal({
     if (!acik || !hedefUserId) return;
     let iptal = false;
     setSekme('gonderiler');
+    setIcerikFiltresi('gonderiler');
     setYukleniyor(true);
     setProfilBilgi(null);
     setSerhler([]);
@@ -1318,14 +1319,22 @@ export function KullaniciProfilModal({
                   })}
                 </div>
               ) : gosterilecekler.length === 0 ? (
-                <div className={`p-10 text-center text-xs rounded-xl border ${kart} ${ikincilMetin}`}>
-                  {sekme === 'serhler'
-                    ? 'Henüz yayınlanmış uzman şerhi yok.'
-                    : sekme === 'gonderiler' && icerikFiltresi === 'begeniler'
-                    ? 'Henüz beğenilen haber yok.'
-                    : sekme === 'makaleler'
-                    ? 'Henüz kaydedilmiş okuma makalesi yok.'
-                    : 'Henüz gönderi yok.'}
+                <div className="space-y-3">
+                  {sekme === 'gonderiler' && (
+                    <div className={"flex items-center gap-1 rounded-xl border p-1 w-fit " + kart}>
+                      <button type="button" onClick={() => setIcerikFiltresi('gonderiler')} className={"rounded-lg px-3 py-1.5 text-xs font-semibold " + (icerikFiltresi === 'gonderiler' ? 'bg-amber-400 text-slate-950' : ikincilMetin)}>Gönderiler</button>
+                      <button type="button" onClick={() => setIcerikFiltresi('begeniler')} className={"rounded-lg px-3 py-1.5 text-xs font-semibold " + (icerikFiltresi === 'begeniler' ? 'bg-amber-400 text-slate-950' : ikincilMetin)}>Beğeniler</button>
+                    </div>
+                  )}
+                  <div className={"p-10 text-center text-xs rounded-xl border " + kart + " " + ikincilMetin}>
+                    {sekme === 'serhler'
+                      ? 'Henüz yayınlanmış uzman şerhi yok.'
+                      : sekme === 'gonderiler' && icerikFiltresi === 'begeniler'
+                      ? 'Henüz beğenilen haber yok.'
+                      : sekme === 'makaleler'
+                      ? 'Henüz kaydedilmiş okuma makalesi yok.'
+                      : 'Henüz gönderi yok.'}
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-3">
