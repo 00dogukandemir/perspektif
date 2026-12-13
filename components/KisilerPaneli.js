@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { akademisyenMiKontrol } from './ProfilVeSerhModulu';
 
-function KisiSatiri({ kisi, koyuTema, takipEdiyor, takipSayisi, onProfil, onTakip, kendisiMi }) {
+function KisiSatiri({ kisi, koyuTema, takipEdiyor, istekGonderildi, takipSayisi, onProfil, onTakip, kendisiMi }) {
   const basHarfler = (kisi.ad_soyad || 'U')
     .split(' ')
     .filter(Boolean)
@@ -117,7 +117,7 @@ function KisiSatiri({ kisi, koyuTema, takipEdiyor, takipSayisi, onProfil, onTaki
                 : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
             }`}
           >
-            {takipEdiyor ? 'Takip Ediliyor' : '+ Takip Et'}
+            {takipEdiyor ? 'Takip Ediliyor' : istekGonderildi ? 'İstek Gönderildi' : '+ Takip Et'}
           </button>
         )}
       </div>
@@ -130,6 +130,7 @@ export default function KisilerPaneli({
   kullanici,
   koyuTema = true,
   takipEdilenIdler = [],
+  takipIstekIdler = [],
   takipSayilari = {},
   uzmanTakipDegistir,
   kisiSec,
@@ -276,13 +277,14 @@ export default function KisilerPaneli({
         serhSayisi: serhSayilari[p.id] || 0,
       }))
       .slice(0, 25);
-  }, [arama, profiller, serhSayilari]);
+  }, [arama, profiller, serhSayilari, takipEdilenIdler, takipIstekIdler]);
 
   const satirProps = (kisi) => ({
     kisi,
     koyuTema,
     kendisiMi: kisi.id === kullanici?.id,
     takipEdiyor: takipEdilenIdler.includes(kisi.id),
+    istekGonderildi: takipIstekIdler.includes(kisi.id),
     takipSayisi: takipSayilari[kisi.id] || 0,
     onProfil: kisiSec,
     onTakip: uzmanTakipDegistir,
