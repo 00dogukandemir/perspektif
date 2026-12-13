@@ -137,3 +137,141 @@ html[data-tema='karanlik'] {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+
+/* --------------------------------------------------------------------------
+   PERSPEKTİF — Editoryal görsel kimlik denemesi
+   Yalnızca sunum katmanı. Bileşen davranışlarına ve uygulama mantığına dokunmaz.
+   Geri almak için bu bölümün tamamını kaldırmak yeterlidir.
+   -------------------------------------------------------------------------- */
+
+:root,
+[data-tema='aydinlik'] {
+  --p-bg: #eeece6;
+  --p-header: #f5f3ed;
+  --p-surface: #f8f6f0;
+  --p-surface-2: #e9e6de;
+  --p-ink: #24231f;
+  --p-ink-soft: #706c63;
+  --p-line: #d7d2c8;
+  --p-secili-bg: #8f5142;
+  --p-secili-ink: #fffaf4;
+  --p-accent: #9a5948;
+  --p-accent-soft: rgba(154, 89, 72, 0.11);
+}
+
+[data-tema='karanlik'] {
+  --p-bg: #191917;
+  --p-header: #201f1c;
+  --p-surface: #24231f;
+  --p-surface-2: #2b2924;
+  --p-ink: #e9e5dc;
+  --p-ink-soft: #aaa397;
+  --p-line: #3b3831;
+  --p-secili-bg: #b8755f;
+  --p-secili-ink: #171513;
+  --p-accent: #c1846e;
+  --p-accent-soft: rgba(193, 132, 110, 0.13);
+}
+
+/* Tipografi: başlıklar yayın karakteri taşısın, arayüz metinleri sade kalsın. */
+[data-tema] {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -0.008em;
+}
+
+[data-tema] h1,
+[data-tema] h2,
+[data-tema] h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.025em;
+}
+
+/* Daha sakin ve mat bir üst çubuk; cam efekti ve aşırı parlaklık yok. */
+[data-tema] header.sticky {
+  background: var(--p-header);
+  border-color: var(--p-line);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Kart dili: büyük, yuvarlak, yükseltilmiş kutular yerine editoryal yüzeyler. */
+[data-tema] div.rounded-2xl,
+[data-tema] section.rounded-2xl,
+[data-tema] article.rounded-2xl {
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+[data-tema] div.rounded-xl,
+[data-tema] section.rounded-xl,
+[data-tema] article.rounded-xl {
+  border-radius: 7px;
+}
+
+[data-tema] .shadow-2xl,
+[data-tema] .shadow-xl,
+[data-tema] .shadow-lg,
+[data-tema] .shadow-md,
+[data-tema] .shadow-sm,
+[data-tema] .shadow-xs {
+  box-shadow: none;
+}
+
+/* Parlak amber yerine kontrollü kiremit vurgusu. */
+[data-tema] .bg-amber-400,
+[data-tema] .bg-amber-500 {
+  background-color: var(--p-secili-bg);
+}
+
+[data-tema] .hover\\:bg-amber-300:hover,
+[data-tema] .hover\\:bg-amber-400:hover {
+  background-color: var(--p-accent);
+}
+
+[data-tema] .text-amber-300,
+[data-tema] .text-amber-400,
+[data-tema] .text-amber-500,
+[data-tema] .text-amber-600 {
+  color: var(--p-accent);
+}
+
+[data-tema] .border-amber-400,
+[data-tema] .border-amber-500 {
+  border-color: color-mix(in srgb, var(--p-accent) 48%, transparent);
+}
+
+/* Koyu temadaki soğuk mavi-gri yüzeyleri sıcak füme tonlarına yaklaştır. */
+[data-tema='karanlik'] .bg-slate-950,
+[data-tema='karanlik'] .bg-slate-900,
+[data-tema='karanlik'] .bg-slate-800 {
+  background-color: var(--p-surface);
+}
+
+[data-tema='karanlik'] .border-slate-800,
+[data-tema='karanlik'] .border-slate-700 {
+  border-color: var(--p-line);
+}
+
+/* Seçili alanlar ve odak durumu marka vurgusuyla tutarlı olsun. */
+[data-tema] :focus-visible {
+  outline-color: var(--p-accent);
+}
+
+[data-tema] ::selection {
+  background: var(--p-accent);
+  color: #fffaf4;
+}
+
+/* Hareketi azaltma tercihine saygı. */
+@media (prefers-reduced-motion: reduce) {
+  [data-tema] *,
+  [data-tema] *::before,
+  [data-tema] *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
