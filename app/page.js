@@ -1019,7 +1019,10 @@ export default function PerspektifGazete() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     function onPop() {
+      let profildenHabereDonus = false;
       if (detayRef.current) {
+        profildenHabereDonus = Boolean(profilHaberGecisiRef.current);
+        if (profilHaberGecisiRef.current) profilHaberGecisiRef.current = null;
         setMakaleler([]);
         setMakaleYorum('');
         setMakaleAnalizleri({});
@@ -1047,12 +1050,8 @@ export default function PerspektifGazete() {
         } catch {}
         setTimeout(() => setDetay(null), 320);
       }
-      if (profilModalIdRef.current) setProfilModalId(null);
-      else if (profilHaberGecisiRef.current) {
-        const geriDonulecekProfil = profilHaberGecisiRef.current;
-        profilHaberGecisiRef.current = null;
-        setProfilModalId(geriDonulecekProfil);
-      }
+      if (profilModalIdRef.current && !profilHaberGecisiRef.current && !profilHaberGecisiRef.current) setProfilModalId(null);
+      else if (profilModalIdRef.current && profildenHabereDonus) { /* Profil açık kalır; haberin altından görünür. */ }
       if (profilMerkeziAcikRef.current) setProfilMerkeziAcik(false);
     }
     window.addEventListener('popstate', onPop);
