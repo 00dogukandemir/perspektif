@@ -1341,7 +1341,7 @@ export function KullaniciProfilModal({
                   {sekme === 'gonderiler' && (
                     <div className={"flex items-center gap-1 rounded-xl border p-1 w-fit " + kart}>
                       <button type="button" onClick={() => setIcerikFiltresi('gonderiler')} className={"rounded-lg px-3 py-1.5 text-xs font-semibold " + (icerikFiltresi === 'gonderiler' ? 'bg-amber-400 text-slate-950' : ikincilMetin)}>Gönderiler</button>
-                      <button type="button" onClick={() => setIcerikFiltresi('begeniler')} className={"rounded-lg px-3 py-1.5 text-xs font-semibold " + (icerikFiltresi === 'begeniler' ? 'bg-amber-400 text-slate-950' : ikincilMetin)}>Beğeniler</button>
+                      {!gizli('begeniler') && <button type="button" onClick={() => setIcerikFiltresi('begeniler')} className={"rounded-lg px-3 py-1.5 text-xs font-semibold " + (icerikFiltresi === 'begeniler' ? 'bg-amber-400 text-slate-950' : ikincilMetin)}>Beğeniler</button>}
                     </div>
                   )}
                   {gosterilecekler.map((oge) =>
