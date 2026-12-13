@@ -2811,6 +2811,7 @@ export default function PerspektifGazete() {
     if (!hedefUserId || hedefUserId === kullanici.id) return;
 
     const takipEdiyor = takipEdilenIdler.includes(hedefUserId);
+    const istekBekliyor = takipIstekIdler.includes(hedefUserId);
     const basliklar = await yetkiBasligi();
 
     if (!basliklar.Authorization) {
@@ -2823,7 +2824,7 @@ export default function PerspektifGazete() {
       const res = await fetch('/api/takip', {
         method: 'POST',
         headers: { ...basliklar, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hedefUserId, takip: !takipEdiyor }),
+        body: JSON.stringify({ hedefUserId, takip: !(takipEdiyor || istekBekliyor) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Takip güncellenemedi.');
@@ -2833,7 +2834,7 @@ export default function PerspektifGazete() {
       setTakipIstekIdler(data.takipIstekIdler || []);
       setGelenTakipIstekleri(data.gelenTakipIstekleri || []);
       setUzmanSerhliHaberIdler(new Set(data.serhliHaberIdler || []));
-      uyari(takipEdiyor ? 'Takip bırakıldı.' : (data.takipIstekIdler || []).includes(hedefUserId) ? 'Takip isteği gönderildi.' : 'Uzman takip edilmeye başlandı.');
+      uyari(takipEdiyor ? 'Takip bırakıldı.' : istekBekliyor ? 'Takip isteği geri çekildi.' : (data.takipIstekIdler || []).includes(hedefUserId) ? 'Takip isteği gönderildi.' : 'Uzman takip edilmeye başlandı.');
     } catch (err) {
       uyari('Takip güncellenemedi: ' + err.message);
     }
