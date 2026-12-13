@@ -2439,6 +2439,37 @@ export default function PerspektifGazete() {
     }
   }
 
+  function haberDetayindanAktoreGit(isim, haber) {
+    // Modalı history.back() ile kapatmak popstate olayını tetikleyip
+    // aktör sekmesine geçişle yarışabiliyor. Bu geçişte mevcut kaydı
+    // doğrudan temizleyip aktör kartını aç.
+    setMakaleler([]);
+    setMakaleYorum('');
+    setMakaleAnalizleri({});
+    setModalAcik(false);
+    setCekmeY(0);
+    setDetay(null);
+    if (typeof window !== 'undefined') {
+      try { window.__perspektifBekleyenHaber = null; } catch {}
+      try {
+        const g = JSON.parse(sessionStorage.getItem('perspektif_gorunum') || 'null');
+        if (g && typeof g === 'object') {
+          g.detayId = null;
+          sessionStorage.setItem('perspektif_gorunum', JSON.stringify(g));
+        }
+      } catch {}
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('haber');
+        const yeni = url.searchParams.toString();
+        window.history.replaceState({ view: 'app' }, '', yeni ? `${url.pathname}?${yeni}` : url.pathname);
+      } catch {}
+    }
+    // Kaynak haber aktör kartına doğrudan aktarılır; ayrıca aktörün arşiv
+    // kayıtları yüklenirken bu haber her durumda başlangıç kaydıdır.
+    krizZamanTuneliAc(isim, haber);
+  }
+
   function haberiKapat() {
     if (typeof window !== 'undefined' && window.history.state?.view === 'haber') {
       window.history.back();
@@ -6436,10 +6467,7 @@ export default function PerspektifGazete() {
                           <button
                             key={i}
                             type="button"
-                            onClick={() => {
-                              haberiKapat();
-                              krizZamanTuneliAc(isim, detay);
-                            }}
+                            onClick={() => haberDetayindanAktoreGit(isim, detay)}
                             className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition ${
                               karanlik
                                 ? 'bg-slate-800 hover:bg-slate-700 text-slate-200'
