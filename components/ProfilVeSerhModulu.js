@@ -695,7 +695,8 @@ export function KullaniciProfilModal({
 
   function habereGit(haber) {
     if (!haber) return;
-    kapat();
+    // Profil modalını kapatma: haber üstte açılır, geri gelindiğinde
+    // profil ve mevcut kaydırma konumu aynen altta kalır.
     haberiAc(haber);
   }
 
@@ -2002,10 +2003,7 @@ export function ProfilMerkeziModal({
                         }`}
                       >
                         <div
-                          onClick={() => {
-                            kapat();
-                            haberiAc(h);
-                          }}
+                          onClick={() => habereGit(h)}
                           className="cursor-pointer space-y-1 flex-1"
                         >
                           <div className="flex items-center gap-2 text-2xs text-slate-400">
