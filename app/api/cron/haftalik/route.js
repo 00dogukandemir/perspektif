@@ -203,7 +203,7 @@ JSON biçimi:
         .select('id, user_id, endpoint, p256dh, auth');
       const gecerliAbonelikler = (abonelikler || []).filter((a) => a.p256dh && a.auth);
       const hedefler = await abonelikleriTerciheGoreFiltrele(supabase, gecerliAbonelikler, { tur: 'haftalik' });
-      if (hedefler.length > 0) {
+      if (!ayniHafta && hedefler.length > 0) {
         const gonderim = await abonelereBildirimGonder({
           supabase,
           abonelikler: hedefler,
