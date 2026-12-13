@@ -164,8 +164,8 @@ export default function KisilerPaneli({
         const tb = b?.updated_at ? new Date(b.updated_at).getTime() : 0;
         return tb - ta;
       });
-      // Gizli profiller yalnızca sahibine görünür.
-      setProfiller(siraliProfiller.filter((p) => !p?.gizli_profil || p.id === kullanici?.id));
+      // Gizli profiller arama ve kişi listelerinde görünür; gizlilik profil açıldığında uygulanır.
+      setProfiller(siraliProfiller);
       setSerhler(sData || []);
       if (pErr && typeof console !== 'undefined') console.warn('Profil yükleme hatası:', pErr.message);
       setYukleniyor(false);
