@@ -1296,7 +1296,29 @@ export function KullaniciProfilModal({
                       <p className="text-xs font-bold">Takip ettiğin uzmanların akışı</p>
                       <p className={`text-2xs mt-0.5 ${ikincilMetin}`}>Yayınlanan uzman şerhleri burada listelenir.</p>
                     </div>
-                    <button type="button" onClick={() => setTakipAkisiYukleniyor(true)} className="text-2xs font-semibold text-amber-500 hover:underline">Yenile</button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setTakipAkisiYukleniyor(true);
+                        try {
+                          const { data: oturum } = await supabase.auth.getSession();
+                          const token = oturum?.session?.access_token;
+                          if (!token) throw new Error('Oturum bulunamadı.');
+                          const res = await fetch('/api/takip/akis', {
+                            headers: { Authorization: `Bearer ${token}` },
+                            cache: 'no-store',
+                          });
+                          const veri = await res.json().catch(() => ({}));
+                          if (!res.ok) throw new Error(veri.error || 'Akış yenilenemedi.');
+                          setTakipAkisi(Array.isArray(veri.akis) ? veri.akis : []);
+                        } catch (err) {
+                          window.alert(err?.message || 'Takip akışı yenilenemedi.');
+                        } finally {
+                          setTakipAkisiYukleniyor(false);
+                        }
+                      }}
+                      className="text-2xs font-semibold text-amber-500 hover:underline"
+                    >Yenile</button>
                   </div>
                   {takipAkisiYukleniyor ? (
                     <div className={`p-6 text-center text-xs ${ikincilMetin}`}>Takip akışı yükleniyor…</div>
