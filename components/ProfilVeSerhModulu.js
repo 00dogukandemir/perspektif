@@ -646,10 +646,9 @@ export function KullaniciProfilModal({
               </p>
               {!kendisiMi && uzmanTakipDegistir && (
                 <button type="button" onClick={() => uzmanTakipDegistir(hedefUserId)}
-                  disabled={takipIstegiGonderildi}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 disabled:opacity-70 disabled:cursor-default">
+                  className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold ${takipIstegiGonderildi ? 'border border-rose-400/60 text-rose-400 hover:bg-rose-400/10' : 'bg-amber-400 text-slate-950 hover:bg-amber-300'}`}>
                   <UserPlus className="w-3.5 h-3.5" />
-                  {takipIstegiGonderildi ? 'İstek Gönderildi' : 'Takip İsteği Gönder'}
+                  {takipIstegiGonderildi ? 'İsteği Geri Çek' : 'Takip İsteği Gönder'}
                 </button>
               )}
             </div>
@@ -1038,9 +1037,8 @@ export function KullaniciProfilModal({
                   <button
                     type="button"
                     onClick={() => uzmanTakipDegistir?.(hedefUserId)}
-                    disabled={takipIstegiGonderildi}
-                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition disabled:opacity-70 disabled:cursor-default ${
-                      takipEdiyor
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition ${
+                      takipEdiyor || takipIstegiGonderildi
                         ? koyuTema
                           ? 'border border-slate-600 text-slate-200 hover:border-rose-400/70 hover:text-rose-300'
                           : 'border border-slate-300 text-slate-700 hover:border-rose-400 hover:text-rose-600'
@@ -1048,7 +1046,7 @@ export function KullaniciProfilModal({
                     }`}
                   >
                     {takipEdiyor ? <UserCheck className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
-                    {takipEdiyor ? 'Takip Ediliyor' : takipIstegiGonderildi ? 'İstek Gönderildi' : 'Takip Et'}
+                    {takipEdiyor ? 'Takip Ediliyor' : takipIstegiGonderildi ? 'İsteği Geri Çek' : 'Takip Et'}
                   </button>
                 )}
               </div>
