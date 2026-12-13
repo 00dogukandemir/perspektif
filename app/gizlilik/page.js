@@ -246,9 +246,9 @@ export default function GizlilikPolitikasiSayfasi() {
           tarafı işlemler service role anahtarıyla yapılır ve bu anahtar istemciye
           gönderilmez. İstemci ile sunucu arasındaki iletişim HTTPS üzerinden yapılır.
           Kullanıcılar yalnızca kendi özel verilerini (tam profil kaydı, kişisel
-          notlar, bildirim abonelikleri ve kendi kayıtları) okuyup
+          notlar, bildirim abonelikleri ve kendi araştırma kayıtları) okuyup
           güncelleyebilir. Herkese açık profiller, yayınlanmış uzman şerhleri,
-          yorumlar, haber beğenileri ve öngörü oyları ise profil sahibinin gizlilik
+          yorumlar, haber beğenileri ve öngörü oyları profil sahibinin gizlilik
           ayarlarına bağlı olarak herkese açık olabilir ve platformun herkese açık
           yüzeylerinde görüntülenebilir. Başka kullanıcıların gizli profilleri ve
           kişisel notları erişilemez.
