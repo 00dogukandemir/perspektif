@@ -1021,8 +1021,8 @@ export function KullaniciProfilModal({
                   <button
                     type="button"
                     onClick={() => {
-                      kapat();
-                      profilDuzenle?.();
+                      if (profilDuzenle) profilDuzenle();
+                      else kapat();
                     }}
                     className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border transition ${
                       koyuTema
