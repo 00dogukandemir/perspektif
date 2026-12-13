@@ -707,14 +707,14 @@ export function KullaniciProfilModal({
         }`}
       >
         <div className="flex items-start gap-3">
-          <ProfilAvatar ad={adSoyad} url={avatarAdresi} boyut="sm" koyuTema={koyuTema} halka={false} />
+          <ProfilAvatar ad={serh.anonim ? 'Anonim Uzman' : adSoyad} url={serh.anonim ? null : avatarAdresi} boyut="sm" koyuTema={koyuTema} halka={false} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-1.5 text-xs">
               <span className="font-bold truncate">{serh.anonim ? 'Anonim Uzman' : adSoyad}</span>
               {!gizli('meslek') && !serh.anonim && profilBilgi?.unvan && (
                 <span className={`truncate ${ikincilMetin}`}>· {profilBilgi.unvan}</span>
               )}
-              <span className={`truncate ${ikincilMetin}`}>{kullaniciAdi}</span>
+              {!serh.anonim && <span className={`truncate ${ikincilMetin}`}>{kullaniciAdi}</span>}
               <span className={ikincilMetin}>·</span>
               <span className={ikincilMetin}>{goreliZaman(serh.updated_at)}</span>
             </div>
