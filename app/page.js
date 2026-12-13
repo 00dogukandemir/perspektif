@@ -3963,15 +3963,16 @@ export default function PerspektifGazete() {
 
           <div className={`w-full sm:w-auto sm:flex-none order-3 sm:order-2 transition-all duration-300 ease-out ${aramaGenis ? 'sm:w-[340px]' : 'sm:w-[150px]'}`}>
             <div
-              onClick={() => setAramaGenis(true)}
-              className={`group flex items-center gap-2 rounded-xl transition-all duration-300 cursor-text ${
+              onClick={() => {
+                setAramaGenis(true);
+                aramaInputRef.current?.focus();
+              }}
+              className={`group flex min-h-11 w-full items-center gap-2 rounded-xl transition-all duration-300 cursor-text ${
                 aramaGenis
                   ? karanlik
-                    ? 'border bg-[#181C25] focus-within:bg-[#1E232E] focus-within:ring-2 focus-within:ring-amber-400/20 border-slate-800 px-3 py-1.5'
-                    : 'border bg-slate-100/90 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900/10 border-slate-200/80 px-3 py-1.5'
-                  : karanlik
-                    ? 'border border-slate-800 bg-[#181C25] px-3 py-1.5 sm:border-transparent sm:bg-transparent sm:px-0 sm:py-1.5'
-                    : 'border border-slate-200/80 bg-slate-100/90 px-3 py-1.5 sm:border-transparent sm:bg-transparent sm:px-0 sm:py-1.5'
+                    ? 'border bg-[#181C25] focus-within:bg-[#1E232E] focus-within:ring-2 focus-within:ring-amber-400/20 border-slate-800 px-3 py-2 sm:py-1.5'
+                    : 'border bg-slate-100/90 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900/10 border-slate-200/80 px-3 py-2 sm:py-1.5'
+                  : 'border border-transparent bg-transparent px-3 py-2 sm:px-0 sm:py-1.5'
               }`}
             >
               <button
@@ -3979,11 +3980,12 @@ export default function PerspektifGazete() {
                 onClick={(e) => {
                   e.stopPropagation();
                   setAramaGenis(true);
+                  aramaInputRef.current?.focus();
                 }}
                 aria-label="Arama Yap"
-                className="text-slate-400 hover:text-slate-600 shrink-0 p-0.5"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-slate-600"
               >
-                <Search className="w-3.5 h-3.5" />
+                <Search className="w-4 h-4" />
               </button>
               {!aramaGenis && (
                 <span className="select-none whitespace-nowrap text-xs text-[var(--p-ink-soft)] transition-opacity duration-200">
@@ -4003,7 +4005,7 @@ export default function PerspektifGazete() {
                   setAramaMetni(e.target.value);
                 }}
                 placeholder="Ülke, aktör, kriz veya kavram ara..."
-                className={`min-w-0 bg-transparent text-xs placeholder:text-slate-400 focus:outline-none text-[var(--p-ink)] transition-all duration-300 ${aramaGenis ? "w-full opacity-100" : "w-full sm:hidden opacity-100 sm:w-0 sm:opacity-0"}`}
+                className={`min-w-0 flex-1 bg-transparent text-xs placeholder:text-slate-400 focus:outline-none text-[var(--p-ink)] transition-all duration-300 ${aramaGenis ? "w-full opacity-100" : "hidden w-0 opacity-0"}`}
               />
               {aramaMetni && (
                 <button
