@@ -80,10 +80,15 @@ export async function POST(req) {
       if (error) throw new Error(error.message);
       if (!istek) return NextResponse.json({ error: 'Takip isteği bulunamadı.' }, { status: 404 });
       if (istekIslemi === 'kabul') {
-        const { error: takipHatasi } = await supabase.from('takip_iliskileri')
-          .upsert({ takip_eden_id: istek.isteyen_id, takip_edilen_id: kullanici.id },
-            { onConflict: 'takip_eden_id,takip_edilen_id', ignoreDuplicates: true });
-        if (takipHatasi) throw new Error(takipHatasi.message);
+        const { data: mevcutTakip, error: mevcutTakipHatasi } = await supabase.from('takip_iliskileri')
+          .select('takip_eden_id').eq('takip_eden_id', istek.isteyen_id)
+          .eq('takip_edilen_id', kullanici.id).maybeSingle();
+        if (mevcutTakipHatasi) throw new Error(mevcutTakipHatasi.message);
+        if (!mevcutTakip) {
+          const { error: takipHatasi } = await supabase.from('takip_iliskileri')
+            .insert({ takip_eden_id: istek.isteyen_id, takip_edilen_id: kullanici.id });
+          if (takipHatasi) throw new Error(takipHatasi.message);
+        }
       }
       const { error: silmeHatasi } = await supabase.from('takip_istekleri').delete().eq('id', istekId);
       if (silmeHatasi) throw new Error(silmeHatasi.message);
