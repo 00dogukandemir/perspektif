@@ -10,3 +10,6 @@ create table if not exists public.takip_istekleri (
 create index if not exists takip_istekleri_hedef_idx
   on public.takip_istekleri (hedef_id, created_at desc);
 alter table public.takip_istekleri enable row level security;
+
+-- Sunucu tarafındaki service_role erişimi; RLS açık kalır.
+grant select, insert, update, delete on table public.takip_istekleri to service_role;
