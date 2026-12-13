@@ -467,7 +467,7 @@ export function KullaniciProfilModal({
             .from('takip_iliskileri')
             .select('takip_eden_id', { count: 'exact' })
             .eq('takip_edilen_id', hedefUserId)
-            .limit(40),
+            .limit(100),
           supabase
             .from('takip_iliskileri')
             .select('takip_edilen_id', { count: 'exact' })
