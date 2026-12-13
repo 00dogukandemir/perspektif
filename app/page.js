@@ -4573,7 +4573,7 @@ export default function PerspektifGazete() {
                 </p>
               </div>
                   )}
-                </div>
+
 
               {aramaMetni.trim() && (
                 <div className="space-y-2 border-t border-[var(--p-line)] pt-2">
@@ -4610,6 +4610,7 @@ export default function PerspektifGazete() {
                       </button>
                     )}
                   </div>
+                </div>
                 </div>
                 </div>
               </div>
