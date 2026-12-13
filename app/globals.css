@@ -225,8 +225,8 @@ html[data-tema='karanlik'] {
   background-color: var(--p-secili-bg);
 }
 
-[data-tema] .hover\\:bg-amber-300:hover,
-[data-tema] .hover\\:bg-amber-400:hover {
+[data-tema] .hover\:bg-amber-300:hover,
+[data-tema] .hover\:bg-amber-400:hover {
   background-color: var(--p-accent);
 }
 
