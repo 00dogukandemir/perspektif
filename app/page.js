@@ -470,7 +470,6 @@ const HaberKarti = React.memo(function HaberKarti({
       </div>
     </div>
   </article>
-                    );
   );
 }, (onceki, sonraki) =>
   Object.keys(sonraki).every((anahtar) => {
