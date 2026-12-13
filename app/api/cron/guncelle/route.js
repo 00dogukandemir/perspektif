@@ -239,13 +239,39 @@ export async function GET(request) {
     const tumSonuclar = await Promise.all(RSS_KAYNAKLARI.map(rssCek));
     const dengeliHavuz = dengeliHavuzOlustur(tumSonuclar, mevcutUrlAnahtarlari, 50);
 
+    // Önceki 30 dakikalık taramalarda eklenen haberler de RSS havuzundan
+    // çıkarılır. Böylece mükerrer adaylar Gemini'ye gönderilmeden elenir.
+    // En güncel 500 kayıt ön kontrol için yeterlidir; aşağıdaki son kontrol
+    // ise tüm arşiv üzerinde çalışmaya devam eder.
+    const guncelHaberler = tumMevcutListe.slice(0, 500);
+    const mevcutlaEslesenHamHaberler = [];
+    const yeniHamHaberler = [];
+    for (const haber of dengeliHavuz) {
+      const eslesen = guncelHaberler.find((mevcut) =>
+        ayniOlayMi(
+          { baslik: haber.title, net_bilgi: haber.desc, kaynak_url: haber.link },
+          mevcut
+        ).ayni
+      );
+      if (eslesen) {
+        mevcutlaEslesenHamHaberler.push({ baslik: haber.title, benzer: eslesen.baslik });
+      } else {
+        yeniHamHaberler.push(haber);
+      }
+    }
+
     // Aynı olayı anlatan ajans haberleri tek temsilciye indirilir; her
     // temsilci kaç bağımsız kaynakta çıktığını taşır. Bu hem prompt'u
     // kısaltır hem de kritiklik için doğrulama sinyali üretir.
-    const hamHaberler = havuzuTekillestir(dengeliHavuz);
+    const hamHaberler = havuzuTekillestir(yeniHamHaberler);
 
     if (hamHaberler.length === 0) {
-      return NextResponse.json({ ok: true, eklenen: 0, detay: 'RSS kaynaklarında yeni URL bulunamadı.' });
+      return NextResponse.json({
+        ok: true,
+        eklenen: 0,
+        detay: 'RSS kaynaklarında yeni URL bulunamadı veya güncel haberlerle aynı olaylar elendi.',
+        mevcutlaEslesenHam: mevcutlaEslesenHamHaberler.length,
+      });
     }
 
     const kaynakHaritasi = new Map();
@@ -517,6 +543,16 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       const yayinciPuani = yayinciGuvenilirlikPuani(kaynakBilgisi?.kaynaklar || []);
       const onem = onemDegerlendir(aday, kapsam, yayinciPuani);
 
+      // Sisteme yalnızca önem puanı 5 ve üzerindeki haberler eklenir.
+      if (onem.puan < 5) {
+        reddedilenler.push({
+          baslik: aday.baslik,
+          skor: onem.puan,
+          neden: 'Önem puanı 5’in altında',
+        });
+        continue;
+      }
+
       const yeniKayit = {
         kategori,
         konu_ekseni: konuEkseni,
@@ -661,6 +697,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       aday: adayHaberler.length,
       karsilastirma: karsilastirmaHavuzu.length,
       reddedilenler: reddedilenler.slice(0, 8),
+      mevcutlaEslesenHam: mevcutlaEslesenHamHaberler.length,
       kritik: kritikHaber
         ? { id: kritikHaber.id, baslik: kritikHaber.baslik, onem: kritikHaber.onem_puani, kaynak: kritikHaber.kapsam }
         : null,
