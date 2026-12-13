@@ -597,6 +597,7 @@ export default function PerspektifGazete() {
   const oncekiProfilModalRef = useRef(null);
   const oncekiProfilMerkeziRef = useRef(false);
   const profilDuzenlemeGecisiRef = useRef(false);
+  const profilHaberGecisiRef = useRef(null);
   const oncekiDetayRef = useRef(null);
 
   const [authModal, setAuthModal] = useState(false);
@@ -1047,6 +1048,11 @@ export default function PerspektifGazete() {
         setTimeout(() => setDetay(null), 320);
       }
       if (profilModalIdRef.current) setProfilModalId(null);
+      else if (profilHaberGecisiRef.current) {
+        const geriDonulecekProfil = profilHaberGecisiRef.current;
+        profilHaberGecisiRef.current = null;
+        setProfilModalId(geriDonulecekProfil);
+      }
       if (profilMerkeziAcikRef.current) setProfilMerkeziAcik(false);
     }
     window.addEventListener('popstate', onPop);
@@ -1063,7 +1069,7 @@ export default function PerspektifGazete() {
       }
     }
     if (!profilModalId && onceki) {
-      if (!profilDuzenlemeGecisiRef.current && window.history.state?.view === 'profil') {
+      if (!profilDuzenlemeGecisiRef.current && !profilHaberGecisiRef.current && window.history.state?.view === 'profil') {
         window.history.back();
       }
     }
@@ -7596,9 +7602,14 @@ export default function PerspektifGazete() {
         takipSayilari={takipSayilari}
         takipIstekIdler={takipIstekIdler}
         uzmanTakipDegistir={uzmanTakipDegistir}
-        haberiAc={(h) => haberiAc(h, 'analiz')}
+        haberiAc={(h) => {
+          profilHaberGecisiRef.current = profilModalId;
+          haberiAc(h, 'analiz');
+        }}
         serhKaldir={serhYayindanKaldir}
         profilSec={(id) => setProfilModalId(id)}
+        kayitlar={arsivHaberler}
+        kayitlarMap={kayitlarMap}
         profilDuzenle={() => {
           profilDuzenlemeGecisiRef.current = true;
           setProfilModalId(null);
