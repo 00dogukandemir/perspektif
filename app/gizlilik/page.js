@@ -190,8 +190,7 @@ export default function GizlilikPolitikasiSayfasi() {
         <p className={PARAGRAF}>
           Yapay zekâ sentezi önbelleği, aynı girdi için sonucu 7 gün boyunca döner;
           dosya sentezi önbelleği kullanıcı kimliğine bağlı anahtarla saklanır ve sentez
-          sonucu bu tabloda tutulur. Bu önbellek kişisel notlardan üretilen içerik
-          içerebilir ve hesap silme işlemi bu tabloyu temizlemez.
+          sonucu bu tabloda tutulur. Kullanıcıya özel dosya sentezi önbelleği hesap silme sırasında temizlenir; ortak analiz önbellekleri (haber kimliğine bağlı) silinmez.
         </p>
         <p className={PARAGRAF}>
           Oturum token'ları ve tema tercihi tarayıcı yerel depolamasında tutulur; silinmeleri
@@ -226,8 +225,9 @@ export default function GizlilikPolitikasiSayfasi() {
         </p>
         <p className={PARAGRAF}>
           Hesap silme işlemi uygulama veritabanını, depolama alanını ve kimlik
-          doğrulama hesabını kapsar. Yapay zekâ sentezi önbelleği, hizmet sağlayıcı
-          yedekleri ve günlükleri bu işlemin kapsamı dışındadır. Silme işleminin bu
+          doğrulama hesabını kapsar. Kullanıcıya özel yapay zekâ sentezi önbelleği
+          de temizlenir; ortak analiz önbellekleri, hizmet sağlayıcı yedekleri ve
+          günlükleri bu işlemin kapsamı dışındadır. Silme işleminin bu
           katmanlarda ne kadar sürede tamamlanacağı garanti edilemez. Yasal saklama
           yükümlülükleri nedeniyle bazı verilerin tutulması gerekebilir; bu durum
           uygulama kodundan doğrulanamamaktadır.

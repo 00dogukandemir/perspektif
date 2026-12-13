@@ -29,7 +29,9 @@ export async function POST(request) {
       klasor: klasorAdi || '',
       haberler: haberler.map((h) => [h.id || '', h.baslik || '', h.kisisel_not || '']),
     };
-    const onbellek = await onbellektenOku('dosya-sentez', onbellekGirdisi);
+    const onbellek = await onbellektenOku('dosya-sentez', onbellekGirdisi, {
+      kullaniciId: kullanici.id,
+    });
     if (onbellek) {
       return NextResponse.json({ ok: true, sentez: onbellek, onbellek: true });
     }
@@ -97,7 +99,9 @@ ${icerikListesi}
     }
 
     const sentez = guvenliJsonParse(geminiSonuc.metin);
-    await onbellegeYaz('dosya-sentez', onbellekGirdisi, sentez);
+    await onbellegeYaz('dosya-sentez', onbellekGirdisi, sentez, {
+      kullaniciId: kullanici.id,
+    });
 
     return NextResponse.json({ ok: true, sentez, model: geminiSonuc.model });
   } catch (err) {

@@ -36,6 +36,11 @@ begin
   delete from public.kullanici_kayitlari
     where user_id = p_user_id;
 
+  -- Kullanıcıya özel yapay zekâ sentezi önbelleği (dosya sentezi).
+  -- Ortak analiz önbelleklerine dokunulmaz.
+  delete from public.analiz_onbellek
+    where kullanici_id = p_user_id;
+
   -- Yorumlar, beğeniler, öngörü oyları, şerh/yorum reaksiyonları.
   delete from public.haber_yorumlari
     where user_id = p_user_id;
