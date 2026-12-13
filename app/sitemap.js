@@ -76,6 +76,11 @@ export default async function sitemap() {
       changeFrequency: 'yearly',
       priority: 0.3,
     },
+    {
+      url: `${SITE}/kullanim-kosullari`,
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
   ];
   for (const ad of ULKE_ADLARI) {
     kayitlar.push({
