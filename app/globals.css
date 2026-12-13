@@ -588,3 +588,29 @@ select, textarea {
     backdrop-filter: none;
   }
 }
+
+
+/* Mobile search: smooth drop-in motion when the expanded panel appears. */
+@keyframes p-mobile-search-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -9px, 0) scale(.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@media (max-width: 639px) {
+  header .max-w-7xl > div:first-child > div:last-child:has(input:not(.hidden)) {
+    transform-origin: top center;
+    animation: p-mobile-search-enter .24s cubic-bezier(.2,.75,.25,1) both;
+    will-change: transform, opacity;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  header .max-w-7xl > div:first-child > div:last-child:has(input:not(.hidden)) {
+    animation: none !important;
+    will-change: auto;
+  }
+}
