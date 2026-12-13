@@ -25,6 +25,7 @@ import {
   AtSign,
   BookOpen,
   Bell,
+  Search,
 } from 'lucide-react';
 import { KONULAR } from '../lib/konular';
 
@@ -371,6 +372,10 @@ export function KullaniciProfilModal({
   const [sayilar, setSayilar] = useState({ serh: 0, yorum: 0, takipci: 0, takip: 0 });
   const [takipciListesi, setTakipciListesi] = useState([]);
   const [takipListesi, setTakipListesi] = useState([]);
+  const [takipciArama, setTakipciArama] = useState('');
+  const [takipciIslemde, setTakipciIslemde] = useState(null);
+  const [takipAkisi, setTakipAkisi] = useState([]);
+  const [takipAkisiYukleniyor, setTakipAkisiYukleniyor] = useState(false);
   const [sekme, setSekme] = useState('gonderiler');
   const [yukleniyor, setYukleniyor] = useState(false);
   const [begenilenHaberler, setBegenilenHaberler] = useState([]);
@@ -390,6 +395,30 @@ export function KullaniciProfilModal({
       document.removeEventListener('keydown', tusDinle);
     };
   }, [acik, kapat]);
+
+  useEffect(() => {
+    if (!acik || !hedefUserId || mevcutKullanici?.id !== hedefUserId) return;
+    let iptal = false;
+    setTakipAkisiYukleniyor(true);
+    (async () => {
+      try {
+        const { data: oturum } = await supabase.auth.getSession();
+        const token = oturum?.session?.access_token;
+        if (!token) return;
+        const res = await fetch('/api/takip/akis', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        const veri = await res.json().catch(() => ({}));
+        if (!iptal && res.ok) setTakipAkisi(Array.isArray(veri.akis) ? veri.akis : []);
+      } catch {
+        if (!iptal) setTakipAkisi([]);
+      } finally {
+        if (!iptal) setTakipAkisiYukleniyor(false);
+      }
+    })();
+    return () => { iptal = true; };
+  }, [acik, hedefUserId, mevcutKullanici?.id, supabase]);
 
   useEffect(() => {
     if (!acik || !hedefUserId) return;
@@ -438,7 +467,7 @@ export function KullaniciProfilModal({
             .from('takip_iliskileri')
             .select('takip_eden_id', { count: 'exact' })
             .eq('takip_edilen_id', hedefUserId)
-            .limit(40),
+            .limit(100),
           supabase
             .from('takip_iliskileri')
             .select('takip_edilen_id', { count: 'exact' })
@@ -580,7 +609,7 @@ export function KullaniciProfilModal({
   const profilGizli = Boolean(profilBilgi?.gizli_profil) && !kendisiMi && !takipEdiyor;
   const avatarAdresi = gizli('avatar') ? null : profilBilgi?.avatar_url || null;
 
-  const takipciSayisi = sayilar.takipci || takipSayilari[hedefUserId] || 0;
+  const takipciSayisi = sayilar.takipci ?? takipSayilari[hedefUserId] ?? 0;
   const katilim = gizli('katilim') ? '' : uzunTarih(profilBilgi?.created_at);
   const uzmanliklar =
     !gizli('uzmanliklar') && Array.isArray(profilBilgi?.uzmanlik_alanlari)
@@ -598,6 +627,7 @@ export function KullaniciProfilModal({
     ...(kendisiMi && !gizli('makaleler')
       ? [{ id: 'makaleler', ad: 'Okuma Makaleleri', sayi: makaleKayitlari.length }]
       : []),
+    ...(kendisiMi ? [{ id: 'takipAkisi', ad: 'Takip Akışı', sayi: takipAkisi.length }] : []),
     ...(gizli('serhler') ? [] : [{ id: 'serhler', ad: 'Uzman Şerhleri', sayi: sayilar.serh }]),
     ...(gizli('yorumlar') ? [] : [{ id: 'yorumlar', ad: 'Değerlendirmeler', sayi: sayilar.yorum }]),
     ...(gizli('takipciler') ? [] : [{ id: 'takipciler', ad: 'Takipçiler', sayi: takipciSayisi }]),
@@ -664,6 +694,31 @@ export function KullaniciProfilModal({
     haberiAc(haber);
   }
 
+  async function takipciyiKaldir(kisi) {
+    if (!kendisiMi || !kisi?.id || takipciIslemde) return;
+    const onay = window.confirm(`${kisi.ad_soyad || 'Bu kullanıcı'} takipçilerinizden kaldırılsın mı? Kullanıcı daha sonra yeniden takip isteği gönderebilir.`);
+    if (!onay) return;
+    setTakipciIslemde(kisi.id);
+    try {
+      const { data: oturum } = await supabase.auth.getSession();
+      const token = oturum?.session?.access_token;
+      if (!token) throw new Error('Oturum bulunamadı. Yeniden giriş yapın.');
+      const res = await fetch('/api/takip', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ hedefUserId: kisi.id, takipciKaldir: true }),
+      });
+      const sonuc = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(sonuc.error || 'Takipçi kaldırılamadı.');
+      setTakipciListesi((onceki) => onceki.filter((x) => x.id !== kisi.id));
+      setSayilar((onceki) => ({ ...onceki, takipci: Math.max(0, (onceki.takipci || 0) - 1) }));
+    } catch (err) {
+      window.alert(err?.message || 'Takipçi kaldırılamadı.');
+    } finally {
+      setTakipciIslemde(null);
+    }
+  }
+
   function kisiSatiri(kisi) {
     const takip = takipEdilenIdler.includes(kisi.id);
     const ben = mevcutKullanici?.id === kisi.id;
@@ -687,7 +742,17 @@ export function KullaniciProfilModal({
             </p>
           </div>
         </button>
-        {!ben && uzmanTakipDegistir && (
+        {kendisiMi && sekme === 'takipciler' ? (
+          <button
+            type="button"
+            disabled={takipciIslemde === kisi.id}
+            onClick={() => takipciyiKaldir(kisi)}
+            className="shrink-0 px-3 py-1 rounded-full text-2xs font-bold border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 transition disabled:opacity-50"
+            title="Takipçilerimden kaldır"
+          >
+            {takipciIslemde === kisi.id ? 'Kaldırılıyor…' : 'Kaldır'}
+          </button>
+        ) : !ben && uzmanTakipDegistir && (
           <button
             type="button"
             onClick={() => uzmanTakipDegistir(kisi.id)}
@@ -1183,11 +1248,40 @@ export function KullaniciProfilModal({
                 </div>
               ) : sekme === 'takipciler' || sekme === 'takip' ? (
                 (() => {
-                  const liste = sekme === 'takipciler' ? takipciListesi : takipListesi;
+                  const takipciSekmesi = sekme === 'takipciler';
+                  const liste = takipciSekmesi
+                    ? takipciListesi.filter((kisi) => {
+                        const arama = takipciArama.trim().toLocaleLowerCase('tr-TR');
+                        return !arama || `${kisi.ad_soyad || ''} ${kisi.handle || ''} ${kisi.unvan || ''} ${kisi.kurum || ''}`
+                          .toLocaleLowerCase('tr-TR').includes(arama);
+                      })
+                    : takipListesi;
+                  if (takipciSekmesi && kendisiMi) {
+                    return (
+                      <div className="space-y-3">
+                        <div className="relative">
+                          <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 ${ikincilMetin}`} />
+                          <input
+                            type="search"
+                            value={takipciArama}
+                            onChange={(e) => setTakipciArama(e.target.value)}
+                            placeholder="Takipçilerimde ara…"
+                            aria-label="Takipçilerimde ara"
+                            className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs outline-none focus:border-amber-400 ${koyuTema ? 'bg-[#12151C] border-slate-800 text-slate-100 placeholder:text-slate-500' : 'bg-white border-slate-200 text-slate-900 placeholder:text-slate-400'}`}
+                          />
+                        </div>
+                        {liste.length === 0 ? (
+                          <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${ikincilMetin}`}>
+                            {takipciListesi.length === 0 ? 'Henüz takipçiniz yok.' : 'Aramanızla eşleşen takipçi bulunamadı.'}
+                          </div>
+                        ) : <div className="space-y-2">{liste.map((kisi) => kisiSatiri(kisi))}</div>}
+                      </div>
+                    );
+                  }
                   if (liste.length === 0) {
                     return (
                       <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>
-                        {sekme === 'takipciler'
+                        {takipciSekmesi
                           ? 'Bu profili henüz kimse takip etmiyor.'
                           : 'Bu profil henüz kimseyi takip etmiyor.'}
                       </div>
@@ -1195,6 +1289,57 @@ export function KullaniciProfilModal({
                   }
                   return <div className="space-y-2">{liste.map((kisi) => kisiSatiri(kisi))}</div>;
                 })()
+              ) : sekme === 'takipAkisi' ? (
+                <div className="space-y-3">
+                  <div className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${kart}`}>
+                    <div>
+                      <p className="text-xs font-bold">Takip ettiğin uzmanların akışı</p>
+                      <p className={`text-2xs mt-0.5 ${ikincilMetin}`}>Yayınlanan uzman şerhleri burada listelenir.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setTakipAkisiYukleniyor(true);
+                        try {
+                          const { data: oturum } = await supabase.auth.getSession();
+                          const token = oturum?.session?.access_token;
+                          if (!token) throw new Error('Oturum bulunamadı.');
+                          const res = await fetch('/api/takip/akis', {
+                            headers: { Authorization: `Bearer ${token}` },
+                            cache: 'no-store',
+                          });
+                          const veri = await res.json().catch(() => ({}));
+                          if (!res.ok) throw new Error(veri.error || 'Akış yenilenemedi.');
+                          setTakipAkisi(Array.isArray(veri.akis) ? veri.akis : []);
+                        } catch (err) {
+                          window.alert(err?.message || 'Takip akışı yenilenemedi.');
+                        } finally {
+                          setTakipAkisiYukleniyor(false);
+                        }
+                      }}
+                      className="text-2xs font-semibold text-amber-500 hover:underline"
+                    >Yenile</button>
+                  </div>
+                  {takipAkisiYukleniyor ? (
+                    <div className={`p-6 text-center text-xs ${ikincilMetin}`}>Takip akışı yükleniyor…</div>
+                  ) : takipAkisi.length === 0 ? (
+                    <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${ikincilMetin}`}>Takip ettiğin kişilerin henüz yayınlanmış bir uzman şerhi yok.</div>
+                  ) : takipAkisi.map((oge) => (
+                    <article
+                      key={oge.id}
+                      onClick={() => oge.haberler && habereGit(oge.haberler)}
+                      className={`p-4 rounded-xl border space-y-2 cursor-pointer transition ${kart} ${koyuTema ? 'hover:border-amber-400/40' : 'hover:border-amber-400/70'}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-amber-500 truncate">{oge.yazar_adi || 'Uzman'}{oge.yazar_unvan ? ` · ${oge.yazar_unvan}` : ''}</span>
+                        <span className={`text-2xs shrink-0 ${ikincilMetin}`}>{goreliZaman(oge.updated_at)}</span>
+                      </div>
+                      {oge.haberler?.baslik && <p className="text-xs font-semibold text-blue-400">{oge.haberler.baslik}</p>}
+                      {oge.alinti_metni && <blockquote className={`border-l-2 border-amber-400 pl-3 text-xs italic ${ikincilMetin}`}>“{oge.alinti_metni}”</blockquote>}
+                      {oge.kisisel_not && <p className="text-xs leading-relaxed">{oge.kisisel_not}</p>}
+                    </article>
+                  ))}
+                </div>
               ) : sekme === 'klasorler' ? (
                 <div className="space-y-3">
                   {!kendisiMi ? (
@@ -1796,19 +1941,6 @@ export function ProfilMerkeziModal({
             <button type="button" onClick={() => setSekme('takipIstekleri')}
               className="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-300">
               Takip İstekleri ({gelenTakipIstekleri.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSekme('takipler')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                sekme === 'takipler'
-                  ? 'bg-amber-400 text-slate-950'
-                  : koyuTema
-                  ? 'text-slate-400 hover:text-white'
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Takip Ettiklerim ({takipEdilenIdler.length})
             </button>
             <button
               type="button"
