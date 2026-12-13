@@ -562,9 +562,21 @@ export default function PerspektifGazete() {
       // burada ikinci kez işaretlenirse haber iki kez açılıyordu.
 
       if ('serviceWorker' in navigator) {
+        // Telefonda ana ekrana eklenen uygulama eski kodu önbellekten
+        // açabiliyor. Yeni sürüm devralınca sayfa bir kez yenilenir.
+        const eskiKontrolcu = navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!eskiKontrolcu) return;
+          if (sessionStorage.getItem('perspektif_sw_yenilendi')) return;
+          sessionStorage.setItem('perspektif_sw_yenilendi', '1');
+          window.location.reload();
+        });
+
         navigator.serviceWorker
           .register('/sw.js')
           .then(async (reg) => {
+            // Yeni service worker sürümünü hemen ara.
+            reg.update().catch(() => {});
             if ('Notification' in window && Notification.permission === 'granted') {
               const sub = await reg.pushManager.getSubscription();
               if (sub) setBildirimAktif(true);
