@@ -2728,65 +2728,22 @@ export default function PerspektifGazete() {
   // Takip listesini, takipçi sayılarını ve takip edilen uzmanların şerh
   // düştüğü haberleri sunucudan tazeler. Tarayıcıdaki RLS / tablo izni
   // sorunları takibi bozmasın diye okuma API üzerinden yapılır.
+  // Liste yalnızca sunucudan okunur. Tarayıcıdan tabloya yapılan okuma
+  // kaldırıldı: telefonda bu istek düşünce "Failed to fetch" çıkıyordu.
   async function takipOzetiniYenile() {
-    if (!kullanici?.id) return;
+    const basliklar = await yetkiBasligi();
+    if (!basliklar.Authorization) return;
 
-    const uygula = (data) => {
+    try {
+      const res = await fetch('/api/takip', { headers: basliklar, cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Takip listeniz okunamadı.');
+
       setTakipEdilenIdler(data.takipEdilenIdler || []);
       setTakipSayilari(data.sayilar || {});
       setUzmanSerhliHaberIdler(new Set(data.serhliHaberIdler || []));
-    };
-
-    // Önce sunucu rotası denenir: tarayıcının Supabase'e erişemediği
-    // ağlarda da liste gelir.
-    try {
-      const basliklar = await yetkiBasligi();
-      if (basliklar.Authorization) {
-        const res = await fetch('/api/takip', { headers: basliklar, cache: 'no-store' });
-        const data = await res.json().catch(() => null);
-        if (res.ok && data) {
-          uygula(data);
-          return;
-        }
-      }
-    } catch {
-      // Sunucuya ulaşılamadı: aşağıdaki doğrudan okuma denenir.
-    }
-
-    // Yedek yol: liste doğrudan tablodan okunur.
-    try {
-      const { data: satirlar, error } = await supabase
-        .from('takip_iliskileri')
-        .select('takip_eden_id, takip_edilen_id');
-      if (error) throw error;
-
-      const takipEdilenIdler = (satirlar || [])
-        .filter((s) => s.takip_eden_id === kullanici.id)
-        .map((s) => s.takip_edilen_id)
-        .filter(Boolean);
-
-      const sayilar = {};
-      (satirlar || []).forEach((s) => {
-        if (!s.takip_edilen_id) return;
-        sayilar[s.takip_edilen_id] = (sayilar[s.takip_edilen_id] || 0) + 1;
-      });
-
-      let serhliHaberIdler = [];
-      if (takipEdilenIdler.length > 0) {
-        // Kişisel not istenmez; yalnızca yayınlanmış şerhin haberi.
-        const { data: serhler } = await supabase
-          .from('kullanici_kayitlari')
-          .select('user_id, haber_id')
-          .eq('herkese_acik', true)
-          .in('user_id', takipEdilenIdler);
-        serhliHaberIdler = (serhler || [])
-          .map((s) => s.haber_id)
-          .filter(Boolean);
-      }
-
-      uygula({ takipEdilenIdler, sayilar, serhliHaberIdler });
     } catch (err) {
-      uyari('Takip listeniz okunamadı: ' + (err.message || 'bilinmeyen hata'));
+      uyari('Takip listeniz okunamadı: ' + err.message);
     }
   }
 
@@ -2821,26 +2778,7 @@ export default function PerspektifGazete() {
       setUzmanSerhliHaberIdler(new Set(data.serhliHaberIdler || []));
       uyari(takipEdiyor ? 'Takip bırakıldı.' : 'Uzman takip edilmeye başlandı.');
     } catch (err) {
-      // Sunucu rotasına ulaşılamıyorsa doğrudan tabloya yazılır.
-      try {
-        if (takipEdiyor) {
-          const { error } = await supabase
-            .from('takip_iliskileri')
-            .delete()
-            .eq('takip_eden_id', kullanici.id)
-            .eq('takip_edilen_id', hedefUserId);
-          if (error) throw error;
-        } else {
-          const { error } = await supabase
-            .from('takip_iliskileri')
-            .insert({ takip_eden_id: kullanici.id, takip_edilen_id: hedefUserId });
-          if (error) throw error;
-        }
-        await takipOzetiniYenile();
-        uyari(takipEdiyor ? 'Takip bırakıldı.' : 'Uzman takip edilmeye başlandı.');
-      } catch (yedekHata) {
-        uyari('Takip güncellenemedi: ' + (yedekHata.message || err.message));
-      }
+      uyari('Takip güncellenemedi: ' + err.message);
     }
   }
 
@@ -3245,7 +3183,9 @@ export default function PerspektifGazete() {
     try {
       const res = await fetch('/api/cron/guncelle', { headers: basliklar });
       const data = await res.json();
-      if (!res.ok || data.ok === false) {
+      if (res.status === 401) {
+        uyari('Oturumunuz sona ermiş. Çıkış yapıp yeniden giriş yapın.');
+      } else if (!res.ok || data.ok === false) {
         uyari(data.hata || data.error || 'Tarama tamamlanamadı, lütfen tekrar deneyin.');
       } else if (data.bekleme) {
         uyari(data.mesaj || 'Akış zaten güncel.');
