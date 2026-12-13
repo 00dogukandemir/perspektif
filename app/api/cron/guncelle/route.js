@@ -428,29 +428,59 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       sonucObj = { yeni_haberler: kurtarilanHaberler, dogrulanan_ongoruler: [] };
     }
 
-    if (Array.isArray(sonucObj.dogrulanan_ongoruler) && sonucObj.dogrulanan_ongoruler.length > 0) {
-      // Öngörü güncellemeleri birbirinden bağımsız; sırayla beklemek yerine
-      // paralel yazılıyor (en çok 5 kayıt).
-      await Promise.all(
-        sonucObj.dogrulanan_ongoruler
-          .filter((dog) => dog.id && ['tuttu', 'kismen', 'degisti', 'belirsiz'].includes(dog.durum))
-          .map((dog) => {
-            const hedefHaber = bekleyenOngoruler.find((x) => String(x.id) === String(dog.id));
-            if (!hedefHaber) return null;
-            return supabase
-              .from('haberler')
-              .update({
-                ongoruler: {
-                  ...hedefHaber.ongoruler,
-                  durum: dog.durum,
-                  kanit: dog.kanit || '',
-                  degerlendirme_tarihi: new Date().toISOString(),
-                },
-              })
-              .eq('id', hedefHaber.id);
+    const guncellenenOngoruler = (Array.isArray(sonucObj.dogrulanan_ongoruler) ? sonucObj.dogrulanan_ongoruler : [])
+      .filter((dog) => dog.id && ['tuttu', 'kismen', 'degisti', 'belirsiz'].includes(dog.durum))
+      .map((dog) => ({
+        dog,
+        haber: bekleyenOngoruler.find((x) => String(x.id) === String(dog.id)),
+      }))
+      .filter((x) => x.haber);
+
+    if (guncellenenOngoruler.length > 0) {
+      await Promise.all(guncellenenOngoruler.map(({ dog, haber }) =>
+        supabase
+          .from('haberler')
+          .update({
+            ongoruler: {
+              ...haber.ongoruler,
+              durum: dog.durum,
+              kanit: dog.kanit || '',
+              degerlendirme_tarihi: new Date().toISOString(),
+            },
           })
-          .filter(Boolean)
-      );
+          .eq('id', haber.id)
+      ));
+
+      // Aynı taramada birden fazla öngörü değişirse tek toplu push gönder.
+      try {
+        const { data: abonelikler } = await supabase
+          .from('bildirim_abonelikleri')
+          .select('id, user_id, endpoint, p256dh, auth');
+        const aktorler = [...new Set(guncellenenOngoruler.flatMap(({ haber }) =>
+          Array.isArray(haber.kilit_aktorler) ? haber.kilit_aktorler : []
+        ))];
+        const hedefler = await abonelikleriTerciheGoreFiltrele(
+          supabase,
+          (abonelikler || []).filter((a) => a.p256dh && a.auth),
+          { tur: 'takip', aktorler }
+        );
+        if (hedefler.length > 0) {
+          const ilk = guncellenenOngoruler[0];
+          await abonelereBildirimGonder({
+            supabase,
+            abonelikler: hedefler,
+            payload: JSON.stringify({
+              title: 'PERSPEKTİF • Öngörü güncellendi',
+              body: guncellenenOngoruler.length === 1
+                ? `“${ilk.haber.baslik}” öngörüsü: ${ilk.dog.durum}.`
+                : `${guncellenenOngoruler.length} öngörünün durumu güncellendi.`,
+              url: '/?sekme=ongoruler',
+            }),
+          });
+        }
+      } catch (bildirimHatasi) {
+        console.error('Öngörü bildirimi gönderilemedi:', bildirimHatasi.message);
+      }
     }
 
     const adayHaberler = Array.isArray(sonucObj.yeni_haberler) ? sonucObj.yeni_haberler : [];
