@@ -111,14 +111,15 @@ function KisiSatiri({ kisi, koyuTema, takipEdiyor, istekGonderildi, takipSayisi,
           <button
             type="button"
             onClick={() => onTakip(kisi.id)}
-            disabled={istekGonderildi}
-            className={`px-2.5 py-1 rounded-lg text-2xs font-bold transition disabled:opacity-70 disabled:cursor-default ${
+            className={`px-2.5 py-1 rounded-lg text-2xs font-bold transition ${
               takipEdiyor
                 ? 'bg-slate-800 text-slate-300 border border-slate-700'
-                : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                : istekGonderildi
+                  ? 'border border-rose-400/60 text-rose-400 hover:bg-rose-400/10'
+                  : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
             }`}
           >
-            {takipEdiyor ? 'Takip Ediliyor' : istekGonderildi ? 'İstek Gönderildi' : '+ Takip Et'}
+            {takipEdiyor ? 'Takip Ediliyor' : istekGonderildi ? 'İsteği Geri Çek' : '+ Takip Et'}
           </button>
         )}
       </div>
