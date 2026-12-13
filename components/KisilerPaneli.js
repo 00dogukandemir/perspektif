@@ -111,7 +111,8 @@ function KisiSatiri({ kisi, koyuTema, takipEdiyor, istekGonderildi, takipSayisi,
           <button
             type="button"
             onClick={() => onTakip(kisi.id)}
-            className={`px-2.5 py-1 rounded-lg text-2xs font-bold transition ${
+            disabled={istekGonderildi}
+            className={`px-2.5 py-1 rounded-lg text-2xs font-bold transition disabled:opacity-70 disabled:cursor-default ${
               takipEdiyor
                 ? 'bg-slate-800 text-slate-300 border border-slate-700'
                 : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
