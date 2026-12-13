@@ -356,17 +356,14 @@ create policy "Kullanici kendi profilini gunceller"
 
 -- ---------------------------------------------------------------
 -- 4) Herkese açık okuma görünümü
---    Görünüm sahibi (postgres) RLS'yi atlar. Gizli profilin bütün
---    alanları null döner; sahibi kendi satırının tamamını görür.
+--    Görünüm sahibi (postgres) RLS'yi atlar. Gizli profilde kimlik bilgileri (ad ve kullanıcı adı) görünür, içerik alanları gizlenir; sahibi kendi satırının tamamını görür.
 -- ---------------------------------------------------------------
 drop view if exists public.profiller_herkese_acik;
 create view public.profiller_herkese_acik as
 select
   p.id,
-  case when p.id = auth.uid() or p.gizli_profil is not true
-       then p.ad_soyad end as ad_soyad,
-  case when p.id = auth.uid() or p.gizli_profil is not true
-       then p.handle end as handle,
+  p.ad_soyad,
+  p.handle,
   p.onayli,
   p.gizli_profil,
   p.created_at,
