@@ -3642,6 +3642,228 @@ export default function PerspektifGazete() {
             >
               Perspektif365
             </button>
+                      <div className={`w-auto min-w-0 flex-none sm:w-auto sm:flex-none transition-all duration-300 ease-out ${aramaGenis ? 'w-[min(42vw,160px)] sm:w-[340px]' : 'w-[62px] sm:w-[150px]'}`}>
+            <div
+              onClick={() => {
+                setAramaGenis(true);
+                aramaInputRef.current?.focus();
+              }}
+              className={`group flex min-h-9 w-full items-center gap-1 rounded-xl transition-all duration-300 cursor-text ${
+                aramaGenis
+                  ? karanlik
+                    ? 'border bg-[#181C25] focus-within:bg-[#1E232E] focus-within:ring-2 focus-within:ring-amber-400/20 border-slate-800 px-1.5 sm:px-3 py-1 sm:py-1.5'
+                    : 'border bg-slate-100/90 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900/10 border-slate-200/80 px-1.5 sm:px-3 py-1 sm:py-1.5'
+                  : 'border border-transparent bg-transparent px-1.5 py-1 sm:px-0 sm:py-1.5'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAramaGenis(true);
+                  aramaInputRef.current?.focus();
+                }}
+                aria-label="Arama Yap"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-slate-600"
+              >
+                <Search className="w-3.5 h-3.5" />
+              </button>
+              {!aramaGenis && (
+                <span className="select-none whitespace-nowrap text-xs text-[var(--p-ink-soft)] transition-opacity duration-200">
+                  Ara
+                </span>
+              )}
+              <input
+                ref={aramaInputRef}
+                onFocus={() => setAramaGenis(true)}
+                onBlur={() => { if (!aramaMetni) setAramaGenis(false); }}
+                type="search"
+                enterKeyHint="search"
+                aria-label="Haberlerde ara"
+                value={aramaMetni}
+                onChange={(e) => {
+                  if (sekme !== 'gunluk') setSekme('gunluk');
+                  setAramaMetni(e.target.value);
+                }}
+                placeholder="Ülke, aktör, kriz veya kavram ara..."
+                className={`min-w-0 flex-1 bg-transparent text-[11px] sm:text-xs placeholder:text-slate-400 focus:outline-none text-[var(--p-ink)] transition-all duration-300 ${aramaGenis ? "w-full opacity-100" : "hidden w-0 opacity-0"}`}
+              />
+              {aramaMetni && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAramaMetni('');
+                    aramaInputRef.current?.focus();
+                  }}
+                  aria-label="Aramayı temizle"
+                  className="text-slate-400 hover:text-slate-600 shrink-0 p-2 rounded-lg min-h-[32px] min-w-[32px] inline-flex items-center justify-center"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {bildirimOnayModal && (
+        <div onClick={() => !bildirimIslemde && setBildirimOnayModal(false)} className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-xs rounded-2xl p-5 shadow-2xl border ${
+              karanlik ? 'bg-[#161A22] border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-center gap-2 mb-2.5">
+              <BellRing className={`w-4 h-4 ${karanlik ? 'text-blue-400' : 'text-blue-700'}`} />
+              <h3 style={SERIF} className="text-base font-bold">Bildirim Tercihi</h3>
+            </div>
+            <p className={`text-xs leading-relaxed mb-4 text-[var(--p-ink-soft)]`}>
+              Bu cihazda kritik gelişme ve sabah 09:00 brifing bildirimleri şu an açık. Kapatmak istediğinize emin misiniz?
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                onClick={() => setBildirimOnayModal(false)}
+                disabled={bildirimIslemde}
+                className={`px-3.5 py-2 text-xs font-semibold rounded-xl transition ${
+                  karanlik ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Vazgeç
+              </button>
+              <button
+                onClick={bildirimKapatOnaylandi}
+                disabled={bildirimIslemde}
+                className="px-3.5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition disabled:opacity-50"
+              >
+                {bildirimIslemde ? 'Kapatılıyor...' : 'Bildirimleri Kapat'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {kurulumModalAcik && (
+        <div
+          onClick={() => setKurulumModalAcik(false)}
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-sm rounded-2xl p-5 shadow-2xl border ${
+              karanlik ? 'bg-[#161A22] border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3 mb-1">
+              <div className="flex items-center gap-2">
+                <Download className={`w-4 h-4 ${karanlik ? 'text-amber-300' : 'text-slate-900'}`} />
+                <h3 style={SERIF} className="text-base font-bold">Uygulamayı Yükle</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setKurulumModalAcik(false)}
+                aria-label="Kapat"
+                className="p-2 rounded-lg text-[var(--p-ink-soft)] transition hover:bg-slate-500/10"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed mb-4 text-[var(--p-ink-soft)]">
+              Perspektif365 ana ekranınıza eklenir. Uygulama gibi açılır, adres çubuğu görünmez.
+            </p>
+
+            {kurulumYuklendi ? (
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-3 text-xs leading-relaxed">
+                Bu cihazda uygulama zaten yüklü. Ana ekranınızdaki Perspektif365 simgesinden açabilirsiniz.
+              </div>
+            ) : (
+              <>
+                {kurulumIstemi && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        kurulumIstemi.prompt();
+                        const secim = await kurulumIstemi.userChoice;
+                        setKurulumIstemi(null);
+                        if (secim?.outcome === 'accepted') {
+                          setKurulumYuklendi(true);
+                          setKurulumModalAcik(false);
+                          uyari('Perspektif365 ana ekranınıza eklendi.');
+                        }
+                      } catch {
+                        setKurulumIstemi(null);
+                      }
+                    }}
+                    className="w-full mb-4 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition hover:bg-slate-800"
+                  >
+                    Tek Dokunuşla Ekle
+                  </button>
+                )}
+
+                <div className="text-2xs font-bold uppercase tracking-widest text-slate-400 mb-2">
+                  Adım Adım
+                </div>
+                <ol className="space-y-2 text-xs leading-relaxed">
+                  {(kurulumPlatform === 'ios'
+                    ? [
+                        'Safari\'de sayfanın altındaki Paylaş düğmesine dokunun.',
+                        'Açılan listede "Ana Ekrana Ekle" seçin.',
+                        'Sağ üstteki "Ekle" düğmesine dokunun.',
+                      ]
+                    : kurulumPlatform === 'android'
+                    ? [
+                        'Tarayıcının sağ üstündeki üç noktaya dokunun.',
+                        '"Uygulamayı yükle" veya "Ana ekrana ekle" seçin.',
+                        '"Yükle" düğmesine dokunun.',
+                      ]
+                    : [
+                        'Adres çubuğunun sağındaki yükle simgesine tıklayın.',
+                        'Açılan pencerede "Yükle" düğmesine tıklayın.',
+                        'Uygulama masaüstünüze kısayol olarak eklenir.',
+                      ]
+                  ).map((adim, i) => (
+                    <li key={i} className="flex gap-2.5">
+                      <span
+                        className={`w-5 h-5 shrink-0 rounded-full text-2xs font-bold flex items-center justify-center ${
+                          karanlik ? 'bg-slate-800 text-amber-300' : 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {i + 1}
+                      </span>
+                      <span>{adim}</span>
+                    </li>
+                  ))}
+                </ol>
+
+                {kurulumPlatform === 'android' && (
+                  <p className="mt-3 text-2xs leading-relaxed text-[var(--p-ink-soft)]">
+                    Chrome kullanmıyorsanız bu adımlar farklı olabilir. Chrome ile açmanız önerilir.
+                  </p>
+                )}
+                {kurulumPlatform === 'ios' && (
+                  <div className="mt-3 space-y-2">
+                    <div
+                      className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 ${
+                        karanlik ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-50'
+                      }`}
+                    >
+                      <span className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center bg-amber-400 text-slate-950">
+                        <Share2 className="w-4 h-4" />
+                      </span>
+                      <span className="text-2xs leading-relaxed">
+                        Safari'nin alt çubuğunda bu simgeye dokunun. Açılan listede "Ana Ekrana Ekle" yazar.
+                      </span>
+                    </div>
+                    <p className="text-2xs leading-relaxed text-[var(--p-ink-soft)]">
+                      Bu adımlar yalnızca Safari'de çalışır. iPhone bildirimlerini açmak için de Ana Ekrana Ekle gerekir.
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
           </div>
 
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 order-2 sm:order-3">
@@ -3961,228 +4183,7 @@ export default function PerspektifGazete() {
             </div>
           </div>
 
-          <div className={`w-full sm:w-auto sm:flex-none order-3 sm:order-2 transition-all duration-300 ease-out ${aramaGenis ? 'sm:w-[340px]' : 'sm:w-[150px]'}`}>
-            <div
-              onClick={() => {
-                setAramaGenis(true);
-                aramaInputRef.current?.focus();
-              }}
-              className={`group flex min-h-11 w-full items-center gap-2 rounded-xl transition-all duration-300 cursor-text ${
-                aramaGenis
-                  ? karanlik
-                    ? 'border bg-[#181C25] focus-within:bg-[#1E232E] focus-within:ring-2 focus-within:ring-amber-400/20 border-slate-800 px-3 py-2 sm:py-1.5'
-                    : 'border bg-slate-100/90 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900/10 border-slate-200/80 px-3 py-2 sm:py-1.5'
-                  : 'border border-transparent bg-transparent px-3 py-2 sm:px-0 sm:py-1.5'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setAramaGenis(true);
-                  aramaInputRef.current?.focus();
-                }}
-                aria-label="Arama Yap"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-slate-600"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-              {!aramaGenis && (
-                <span className="select-none whitespace-nowrap text-xs text-[var(--p-ink-soft)] transition-opacity duration-200">
-                  Arşivde ara...
-                </span>
-              )}
-              <input
-                ref={aramaInputRef}
-                onFocus={() => setAramaGenis(true)}
-                onBlur={() => { if (!aramaMetni) setAramaGenis(false); }}
-                type="search"
-                enterKeyHint="search"
-                aria-label="Haberlerde ara"
-                value={aramaMetni}
-                onChange={(e) => {
-                  if (sekme !== 'gunluk') setSekme('gunluk');
-                  setAramaMetni(e.target.value);
-                }}
-                placeholder="Ülke, aktör, kriz veya kavram ara..."
-                className={`min-w-0 flex-1 bg-transparent text-xs placeholder:text-slate-400 focus:outline-none text-[var(--p-ink)] transition-all duration-300 ${aramaGenis ? "w-full opacity-100" : "hidden w-0 opacity-0"}`}
-              />
-              {aramaMetni && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setAramaMetni('');
-                    aramaInputRef.current?.focus();
-                  }}
-                  aria-label="Aramayı temizle"
-                  className="text-slate-400 hover:text-slate-600 shrink-0 p-2 rounded-lg min-h-[32px] min-w-[32px] inline-flex items-center justify-center"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </header>
 
-      {bildirimOnayModal && (
-        <div onClick={() => !bildirimIslemde && setBildirimOnayModal(false)} className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-xs rounded-2xl p-5 shadow-2xl border ${
-              karanlik ? 'bg-[#161A22] border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
-            }`}
-          >
-            <div className="flex items-center gap-2 mb-2.5">
-              <BellRing className={`w-4 h-4 ${karanlik ? 'text-blue-400' : 'text-blue-700'}`} />
-              <h3 style={SERIF} className="text-base font-bold">Bildirim Tercihi</h3>
-            </div>
-            <p className={`text-xs leading-relaxed mb-4 text-[var(--p-ink-soft)]`}>
-              Bu cihazda kritik gelişme ve sabah 09:00 brifing bildirimleri şu an açık. Kapatmak istediğinize emin misiniz?
-            </p>
-            <div className="flex items-center justify-end gap-2">
-              <button
-                onClick={() => setBildirimOnayModal(false)}
-                disabled={bildirimIslemde}
-                className={`px-3.5 py-2 text-xs font-semibold rounded-xl transition ${
-                  karanlik ? 'text-slate-300 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                Vazgeç
-              </button>
-              <button
-                onClick={bildirimKapatOnaylandi}
-                disabled={bildirimIslemde}
-                className="px-3.5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition disabled:opacity-50"
-              >
-                {bildirimIslemde ? 'Kapatılıyor...' : 'Bildirimleri Kapat'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {kurulumModalAcik && (
-        <div
-          onClick={() => setKurulumModalAcik(false)}
-          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-sm rounded-2xl p-5 shadow-2xl border ${
-              karanlik ? 'bg-[#161A22] border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-3 mb-1">
-              <div className="flex items-center gap-2">
-                <Download className={`w-4 h-4 ${karanlik ? 'text-amber-300' : 'text-slate-900'}`} />
-                <h3 style={SERIF} className="text-base font-bold">Uygulamayı Yükle</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setKurulumModalAcik(false)}
-                aria-label="Kapat"
-                className="p-2 rounded-lg text-[var(--p-ink-soft)] transition hover:bg-slate-500/10"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs leading-relaxed mb-4 text-[var(--p-ink-soft)]">
-              Perspektif365 ana ekranınıza eklenir. Uygulama gibi açılır, adres çubuğu görünmez.
-            </p>
-
-            {kurulumYuklendi ? (
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-3 text-xs leading-relaxed">
-                Bu cihazda uygulama zaten yüklü. Ana ekranınızdaki Perspektif365 simgesinden açabilirsiniz.
-              </div>
-            ) : (
-              <>
-                {kurulumIstemi && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        kurulumIstemi.prompt();
-                        const secim = await kurulumIstemi.userChoice;
-                        setKurulumIstemi(null);
-                        if (secim?.outcome === 'accepted') {
-                          setKurulumYuklendi(true);
-                          setKurulumModalAcik(false);
-                          uyari('Perspektif365 ana ekranınıza eklendi.');
-                        }
-                      } catch {
-                        setKurulumIstemi(null);
-                      }
-                    }}
-                    className="w-full mb-4 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition hover:bg-slate-800"
-                  >
-                    Tek Dokunuşla Ekle
-                  </button>
-                )}
-
-                <div className="text-2xs font-bold uppercase tracking-widest text-slate-400 mb-2">
-                  Adım Adım
-                </div>
-                <ol className="space-y-2 text-xs leading-relaxed">
-                  {(kurulumPlatform === 'ios'
-                    ? [
-                        'Safari\'de sayfanın altındaki Paylaş düğmesine dokunun.',
-                        'Açılan listede "Ana Ekrana Ekle" seçin.',
-                        'Sağ üstteki "Ekle" düğmesine dokunun.',
-                      ]
-                    : kurulumPlatform === 'android'
-                    ? [
-                        'Tarayıcının sağ üstündeki üç noktaya dokunun.',
-                        '"Uygulamayı yükle" veya "Ana ekrana ekle" seçin.',
-                        '"Yükle" düğmesine dokunun.',
-                      ]
-                    : [
-                        'Adres çubuğunun sağındaki yükle simgesine tıklayın.',
-                        'Açılan pencerede "Yükle" düğmesine tıklayın.',
-                        'Uygulama masaüstünüze kısayol olarak eklenir.',
-                      ]
-                  ).map((adim, i) => (
-                    <li key={i} className="flex gap-2.5">
-                      <span
-                        className={`w-5 h-5 shrink-0 rounded-full text-2xs font-bold flex items-center justify-center ${
-                          karanlik ? 'bg-slate-800 text-amber-300' : 'bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        {i + 1}
-                      </span>
-                      <span>{adim}</span>
-                    </li>
-                  ))}
-                </ol>
-
-                {kurulumPlatform === 'android' && (
-                  <p className="mt-3 text-2xs leading-relaxed text-[var(--p-ink-soft)]">
-                    Chrome kullanmıyorsanız bu adımlar farklı olabilir. Chrome ile açmanız önerilir.
-                  </p>
-                )}
-                {kurulumPlatform === 'ios' && (
-                  <div className="mt-3 space-y-2">
-                    <div
-                      className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 ${
-                        karanlik ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-50'
-                      }`}
-                    >
-                      <span className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center bg-amber-400 text-slate-950">
-                        <Share2 className="w-4 h-4" />
-                      </span>
-                      <span className="text-2xs leading-relaxed">
-                        Safari'nin alt çubuğunda bu simgeye dokunun. Açılan listede "Ana Ekrana Ekle" yazar.
-                      </span>
-                    </div>
-                    <p className="text-2xs leading-relaxed text-[var(--p-ink-soft)]">
-                      Bu adımlar yalnızca Safari'de çalışır. iPhone bildirimlerini açmak için de Ana Ekrana Ekle gerekir.
-                    </p>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
         </div>
       )}
 
