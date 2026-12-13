@@ -7392,8 +7392,7 @@ export default function PerspektifGazete() {
         mevcutKullanici={kullanici}
         takipEdilenIdler={takipEdilenIdler}
         takipSayilari={takipSayilari}
-        gelenTakipIstekleri={gelenTakipIstekleri}
-        takipIstekleriniYonet={takipIstekYonet}
+        takipIstekIdler={takipIstekIdler}
         uzmanTakipDegistir={uzmanTakipDegistir}
         haberiAc={(h) => haberiAc(h, 'analiz')}
         serhKaldir={serhYayindanKaldir}
@@ -7564,7 +7563,8 @@ export default function PerspektifGazete() {
         koyuTema={karanlik}
         takipEdilenIdler={takipEdilenIdler}
         takipSayilari={takipSayilari}
-        takipIstekIdler={takipIstekIdler}
+        gelenTakipIstekleri={gelenTakipIstekleri}
+        takipIstekleriniYonet={takipIstekYonet}
         uzmanTakipDegistir={uzmanTakipDegistir}
         serhYayindanKaldir={serhYayindanKaldir}
       />
