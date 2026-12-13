@@ -970,20 +970,43 @@ export default function PerspektifGazete() {
     };
   }, [kullanici]);
 
+  // Haber detayı açıkken arka planı sabitle; kapanınca aynı kaydırma
+  // konumunu geri yükle. Detay nesnesi güncellense bile kilit yeniden kurulmaz.
   useEffect(() => {
-    if (typeof document === 'undefined') return;
-    if (detay) {
-      document.body.style.overflow = 'hidden';
-      document.documentElement.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-      document.documentElement.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-      document.documentElement.style.overflow = '';
+    if (typeof window === 'undefined' || !detay) return;
+
+    const kaydirmaY = window.scrollY || window.pageYOffset || 0;
+    const body = document.body;
+    const html = document.documentElement;
+    const oncekiStiller = {
+      bodyOverflow: body.style.overflow,
+      bodyPosition: body.style.position,
+      bodyTop: body.style.top,
+      bodyLeft: body.style.left,
+      bodyRight: body.style.right,
+      bodyWidth: body.style.width,
+      htmlOverflow: html.style.overflow,
     };
-  }, [detay]);
+
+    body.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.top = `-${kaydirmaY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    html.style.overflow = 'hidden';
+
+    return () => {
+      body.style.overflow = oncekiStiller.bodyOverflow;
+      body.style.position = oncekiStiller.bodyPosition;
+      body.style.top = oncekiStiller.bodyTop;
+      body.style.left = oncekiStiller.bodyLeft;
+      body.style.right = oncekiStiller.bodyRight;
+      body.style.width = oncekiStiller.bodyWidth;
+      html.style.overflow = oncekiStiller.htmlOverflow;
+      window.scrollTo(0, kaydirmaY);
+    };
+  }, [Boolean(detay)]);
 
   // Referansları güncel tut: popstate işleyicisi güncel durumu görsün.
   useEffect(() => { detayRef.current = detay; }, [detay]);
@@ -1014,7 +1037,11 @@ export default function PerspektifGazete() {
           const url = new URL(window.location.href);
           url.searchParams.delete('haber');
           const yeni = url.searchParams.toString();
-          window.history.replaceState(window.history.state, '', yeni ? `${url.pathname}?${yeni}` : url.pathname);
+          window.history.replaceState(
+          { ...(window.history.state || {}), view: 'app' },
+          '',
+          yeni ? `${url.pathname}?${yeni}` : url.pathname
+        );
         } catch {}
         setTimeout(() => setDetay(null), 320);
       }
@@ -1099,7 +1126,12 @@ export default function PerspektifGazete() {
     else params.delete('kritik');
     const yeni = params.toString();
     const url = yeni ? `${window.location.pathname}?${yeni}` : window.location.pathname;
-    window.history.replaceState({}, '', url);
+    // Filtre URL'sini güncellerken açık modalın gezinme durumunu koru.
+    window.history.replaceState(
+      { ...(window.history.state || {}) },
+      '',
+      url
+    );
   }, [kategori, tematikEksen, sadeceKritik]);
 
   // Görünüm durumu: sekme, filtreler, açık haber ve profil. Yenilemede geri gelir.
@@ -1139,7 +1171,8 @@ export default function PerspektifGazete() {
     if (typeof window === 'undefined') return;
     let bekliyor = false;
     function kaydet() {
-      if (bekliyor) return;
+      // Modal açıkken body sabitlenir; bu sırada 0 değerini kaydetme.
+      if (detayRef.current || bekliyor) return;
       bekliyor = true;
       requestAnimationFrame(() => {
         bekliyor = false;
@@ -2410,7 +2443,13 @@ export default function PerspektifGazete() {
     setAktifBolum(hedefBolum);
     setDetay(h);
     if (typeof window !== 'undefined' && h?.id) {
-      window.history.pushState({ view: 'haber', id: h.id }, '', `/?haber=${h.id}`);
+      const url = new URL(window.location.href);
+      url.searchParams.set('haber', h.id);
+      window.history.pushState(
+        { ...(window.history.state || {}), view: 'haber', id: h.id },
+        '',
+        `${url.pathname}?${url.searchParams.toString()}`
+      );
       try {
         const anahtar = 'perspektif_son_okunanlar';
         const liste = JSON.parse(localStorage.getItem(anahtar) || '[]');
