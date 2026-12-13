@@ -44,7 +44,47 @@ export async function GET(req) {
     const { data, error } = await sorgu;
     if (error) throw new Error(error.message);
 
-    return NextResponse.json({ ok: true, serhler: data || [] });
+    const kayitlar = data || [];
+    if (kayitlar.length === 0) {
+      return NextResponse.json({ ok: true, serhler: [] });
+    }
+
+    // Bu rota service_role kullandığı için RLS politikalarını atlar.
+    // Bu nedenle profil ve şerh gizliliği burada ayrıca uygulanmalıdır.
+    const kullaniciIdleri = [...new Set(kayitlar.map((kayit) => kayit.user_id).filter(Boolean))];
+    const { data: profilAyarları, error: profilHatasi } = await supabase
+      .from('profiller')
+      .select('id, gizli_profil, gizlilik')
+      .in('id', kullaniciIdleri);
+
+    if (profilHatasi) throw new Error(profilHatasi.message);
+
+    const profilMap = new Map((profilAyarları || []).map((profil) => [profil.id, profil]));
+    const gorunurSerhler = kayitlar
+      .filter((kayit) => {
+        // Profil ayarı bulunamazsa varsayılan olarak içeriği göstermeyiz.
+        const profil = profilMap.get(kayit.user_id);
+        if (!profil || profil.gizli_profil === true) return false;
+        if (profil.gizlilik?.serhler === true) return false;
+        // Anonim şerhler, bir kullanıcının profil sayfasında kullanıcıya
+        // bağlanmış biçimde listelenmez.
+        if (userId && kayit.anonim === true) return false;
+        return true;
+      })
+      .map((kayit) => {
+        if (!kayit.anonim) return kayit;
+        // Anonim içerikte yazarın hesabını veya profil bilgilerini açığa çıkarma.
+        return {
+          ...kayit,
+          user_id: null,
+          yazar_adi: 'Anonim Uzman',
+          yazar_unvan: null,
+          yazar_uzmanlik: null,
+          klasor: null,
+        };
+      });
+
+    return NextResponse.json({ ok: true, serhler: gorunurSerhler });
   } catch (err) {
     return NextResponse.json(
       { error: err.message || 'Şerhler okunamadı.' },

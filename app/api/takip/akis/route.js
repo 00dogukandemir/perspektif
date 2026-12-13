@@ -86,7 +86,7 @@ export async function GET(req) {
       supabase
         .from('kullanici_kayitlari')
         .select(
-          'id, user_id, haber_id, alinti_metni, yazar_adi, yazar_unvan, yazar_uzmanlik, updated_at, haberler(id, baslik, kategori, net_bilgi, created_at)'
+          'id, user_id, haber_id, alinti_metni, yazar_adi, yazar_unvan, yazar_uzmanlik, anonim, updated_at, haberler(id, baslik, kategori, net_bilgi, created_at)'
         )
         .in('user_id', idler)
         .eq('herkese_acik', true)
@@ -98,6 +98,31 @@ export async function GET(req) {
         .in('takip_edilen_id', idler),
     ]);
 
+    // Service role RLS'yi atladığından takip akışında da gizlilik
+    // tercihlerini açıkça uygula. Anonim şerhler takip edilen hesaba bağlanmaz.
+    const { data: gizlilikProfilleri, error: gizlilikHatasi } = await supabase
+      .from('profiller')
+      .select('id, gizli_profil, gizlilik')
+      .in('id', idler);
+    if (gizlilikHatasi) throw new Error(gizlilikHatasi.message);
+
+    const gizlilikMap = new Map((gizlilikProfilleri || []).map((p) => [p.id, p]));
+    const gorunurIdler = new Set(
+      idler.filter((id) => {
+        const profil = gizlilikMap.get(id);
+        return Boolean(profil) && profil.gizli_profil !== true;
+      })
+    );
+
+    const gorunurSerhler = (serhler || []).filter((serh) => {
+      const profil = gizlilikMap.get(serh.user_id);
+      return (
+        gorunurIdler.has(serh.user_id) &&
+        profil?.gizlilik?.serhler !== true &&
+        serh.anonim !== true
+      );
+    });
+
     const sayilar = {};
     (sayimlar || []).forEach((satir) => {
       if (!satir.takip_edilen_id) return;
@@ -105,7 +130,7 @@ export async function GET(req) {
     });
 
     const profilMap = new Map((profiller || []).map((p) => [p.id, p]));
-    const kisiler = idler.map(
+    const kisiler = idler.filter((id) => gorunurIdler.has(id)).map(
       (id) =>
         profilMap.get(id) || {
           id,
@@ -120,7 +145,7 @@ export async function GET(req) {
     return NextResponse.json({
       ok: true,
       kisiler,
-      akis: serhler || [],
+      akis: gorunurSerhler,
       sayilar,
       beniTakipEdenler: bildirimDurumu,
     });
