@@ -3642,17 +3642,17 @@ export default function PerspektifGazete() {
             >
               Perspektif365
             </button>
-                      <div className={`w-auto min-w-0 flex-none sm:w-auto sm:flex-none transition-all duration-300 ease-out ${aramaGenis ? 'w-[min(42vw,160px)] sm:w-[340px]' : 'w-[62px] sm:w-[150px]'}`}>
+                      <div className={`w-auto min-w-0 flex-none sm:w-auto sm:flex-none transition-all duration-300 ease-out ${aramaGenis ? 'w-[min(30vw,108px)] sm:w-[340px]' : 'w-[62px] sm:w-[150px]'}`}>
             <div
               onClick={() => {
                 setAramaGenis(true);
                 aramaInputRef.current?.focus();
               }}
-              className={`group flex min-h-9 w-full items-center gap-1 rounded-xl transition-all duration-300 cursor-text ${
+              className={`group flex min-h-8 w-full items-center gap-1 rounded-xl transition-all duration-300 cursor-text ${
                 aramaGenis
                   ? karanlik
-                    ? 'border bg-[#181C25] focus-within:bg-[#1E232E] focus-within:ring-2 focus-within:ring-amber-400/20 border-slate-800 px-1.5 sm:px-3 py-1 sm:py-1.5'
-                    : 'border bg-slate-100/90 focus-within:bg-white focus-within:ring-2 focus-within:ring-slate-900/10 border-slate-200/80 px-1.5 sm:px-3 py-1 sm:py-1.5'
+                    ? 'border border-white/[0.07] bg-white/[0.025] focus-within:bg-white/[0.045] focus-within:ring-1 focus-within:ring-amber-400/10 px-1 sm:border-slate-800 sm:bg-[#181C25] sm:focus-within:bg-[#1E232E] sm:focus-within:ring-2 sm:focus-within:ring-amber-400/20 sm:px-3 py-1 sm:py-1.5'
+                    : 'border border-slate-500/[0.10] bg-slate-500/[0.025] focus-within:bg-slate-500/[0.045] focus-within:ring-1 focus-within:ring-slate-900/[0.06] px-1 sm:border-slate-200/80 sm:bg-slate-100/90 sm:focus-within:bg-white sm:focus-within:ring-2 sm:focus-within:ring-slate-900/10 sm:px-3 py-1 sm:py-1.5'
                   : 'border border-transparent bg-transparent px-1.5 py-1 sm:px-0 sm:py-1.5'
               }`}
             >
