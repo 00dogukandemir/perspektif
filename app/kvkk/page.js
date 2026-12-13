@@ -219,14 +219,16 @@ export default function KvkkAydinlatmaSayfasi() {
           <li>Hesap ve hesaba bağlı kişisel veriler, hesap aktif olduğu sürece veya kullanıcı hesabını silene kadar saklanır. Otomatik hareketsizlik nedeniyle hesap silme süresi tanımlı değildir.</li>
           <li>Kişisel notlar, araştırma kayıtları ve kullanıcı içerikleri, ilgili özellik sunulduğu ve hesap aktif olduğu sürece saklanır; kullanıcı tarafından silinmeleri veya hesap silme işlemiyle kaldırılmaları mümkündür.</li>
           <li>Hız sınırlaması için IP adresinden türetilen sayaç kayıtlarının ilgili geçici kayıtları yaklaşık iki saatlik dönem sonunda temizlenir.</li>
+          <li>Uygulama ve altyapının işletilmesi ile güvenliği kapsamında teknik kayıtlar oluşabilir. Mevcut planların sağlayıcı dokümantasyonunda Supabase Free planı için API/veritabanı günlüklerinin saklama süresi 1 gün, Vercel çalışma zamanı günlüklerinin saklama süresi 3 gün olarak belirtilmektedir. Bu kayıtlar istek ve çalışma bilgileri ile sunucu hata kayıtlarını içerebilir; süreler sağlayıcı planı ve politikaları değiştiğinde değişebilir.</li>
+          <li>Mevcut Supabase Free planında otomatik günlük veritabanı yedeği sunulmamaktadır. Bu nedenle hesap silme sonrasında bu plan kapsamında otomatik veritabanı yedeğinde kalmaya ilişkin ayrıca bir saklama süresi öngörülmemektedir. Plan veya yedekleme yapılandırması değişirse bu açıklama güncellenmelidir.</li>
           <li>Yapay zekâ sentez sonuçları önbellekte tutulabilir. Kullanıcıya özel sentez önbelleği hesap silme sürecinde silinir; haber kimliğine bağlı ortak analiz önbellekleri kullanıcı hesabına özgü değildir.</li>
-          <li>Hesap silme işlemi uygulama veritabanı, avatar depolama alanı ve kimlik doğrulama hesabı için silme adımları başlatır. Hizmet sağlayıcıların yedek ve güvenlik günlüklerinin kendi saklama süreleri olabilir; bu süreler uygulama tarafından belirlenmez.</li>
+          <li>Hesap silme işlemi uygulama veritabanı, avatar depolama alanı ve kimlik doğrulama hesabı için silme adımları başlatır. Bu işlem, sağlayıcıların teknik günlüklerindeki kayıtları uygulama tarafından ayrıca sildiğimiz anlamına gelmez.</li>
         </ul>
         <p className={PARAGRAF}>
           Kanuni saklama yükümlülüğü veya bir hakkın tesisi, kullanılması ya da
           korunması için zorunlu olan durumlarda ilgili veriler gerekli süreyle
-          saklanabilir. Hizmet sağlayıcıların yedeklerinden ve günlüklerinden silinme
-          süresi, sağlayıcıların kendi politikalarına tabidir.
+          saklanabilir. Sağlayıcıların saklama süreleri, kullanılan plan ve güncel
+          hizmet politikalarına tabidir.
         </p>
 
         <h2 className={BOLUM}>9. Profil, Yorum ve Uzman Şerhlerinin Görünürlüğü</h2>
