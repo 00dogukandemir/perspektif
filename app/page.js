@@ -1050,8 +1050,7 @@ export default function PerspektifGazete() {
         } catch {}
         setTimeout(() => setDetay(null), 320);
       }
-      if (profilModalIdRef.current && !profilHaberGecisiRef.current && !profilHaberGecisiRef.current) setProfilModalId(null);
-      else if (profilModalIdRef.current && profildenHabereDonus) { /* Profil açık kalır; haberin altından görünür. */ }
+      if (profilModalIdRef.current && !profildenHabereDonus) setProfilModalId(null);
       if (profilMerkeziAcikRef.current) setProfilMerkeziAcik(false);
     }
     window.addEventListener('popstate', onPop);
