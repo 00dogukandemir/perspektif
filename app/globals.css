@@ -243,9 +243,8 @@ html[data-tema='karanlik'] {
 }
 
 /* Koyu temadaki soğuk mavi-gri yüzeyleri sıcak füme tonlarına yaklaştır. */
-[data-tema='karanlik'] .bg-slate-950,
-[data-tema='karanlik'] .bg-slate-900,
-[data-tema='karanlik'] .bg-slate-800 {
+[data-tema='karanlik'] .bg-slate-900:not(button),
+[data-tema='karanlik'] .bg-slate-800:not(button) {
   background-color: var(--p-surface);
 }
 
