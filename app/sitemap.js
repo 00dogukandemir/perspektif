@@ -71,9 +71,12 @@ export default async function sitemap() {
       changeFrequency: 'monthly',
       priority: 0.5,
     },
+    {
+      url: `${SITE}/gizlilik`,
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
   ];
-
-  // Ülke profilleri sabit listeden gelir; her biri kendi sayfasına gider.
   for (const ad of ULKE_ADLARI) {
     kayitlar.push({
       url: `${SITE}/ulke/${encodeURIComponent(ad)}`,
