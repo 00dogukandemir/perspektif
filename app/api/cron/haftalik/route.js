@@ -4,6 +4,7 @@ import { istekYetkiliMi } from '../../../../lib/yetki';
 import { geminiCagir, guvenliJsonParse } from '../../../../lib/gemini';
 import { abonelereBildirimGonder } from '../../../../lib/webpush';
 import { abonelikleriTerciheGoreFiltrele } from '../../../../lib/bildirimler';
+import { hizSiniriAsildiMi, sinirMesaji } from '../../../../lib/hizSiniri';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -35,6 +36,17 @@ export async function GET(request) {
   const yetki = await istekYetkiliMi(request);
   if (!yetki.ok) {
     return NextResponse.json({ error: yetki.hata }, { status: yetki.status });
+  }
+
+  // Elle çalıştırılan yönetici istekleri maliyetli işlemlerin tekrarlanmasını önlemek için sınırlandırılır.
+  if (yetki.tur === 'kullanici') {
+    const sinir = await hizSiniriAsildiMi(`cron-haftalik:${yetki.kullanici.id}`, {
+      sinir: 1,
+      pencereMs: 1800000,
+    });
+    if (sinir.asildi) {
+      return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
+    }
   }
 
   try {
