@@ -3,6 +3,7 @@ import { getServiceSupabase } from '../../../../lib/supabase';
 import { istekYetkiliMi } from '../../../../lib/yetki';
 import { abonelereBildirimGonder } from '../../../../lib/webpush';
 import { abonelikleriTerciheGoreFiltrele } from '../../../../lib/bildirimler';
+import { hizSiniriAsildiMi, sinirMesaji } from '../../../../lib/hizSiniri';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -11,6 +12,17 @@ export async function GET(request) {
   const yetki = await istekYetkiliMi(request);
   if (!yetki.ok) {
     return NextResponse.json({ error: yetki.hata }, { status: yetki.status });
+  }
+
+  // Elle çalıştırılan yönetici istekleri maliyetli işlemlerin tekrarlanmasını önlemek için sınırlandırılır.
+  if (yetki.tur === 'kullanici') {
+    const sinir = await hizSiniriAsildiMi(`cron-sabah-bildirimi:${yetki.kullanici.id}`, {
+      sinir: 1,
+      pencereMs: 900000,
+    });
+    if (sinir.asildi) {
+      return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
+    }
   }
 
   try {
