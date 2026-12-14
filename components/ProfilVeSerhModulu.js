@@ -366,6 +366,7 @@ export function KullaniciProfilModal({
   koyuTema = true,
   profilSec,
   profilDuzenle,
+  haberUstte = false,
   kayitlar = [],
   kayitlarMap = {},
 }) {
@@ -643,7 +644,7 @@ export function KullaniciProfilModal({
   // Tamamen gizli profil: sahibi dışında kimse içeriği görmez.
   if (profilGizli) {
     return (
-      <div className={`fixed inset-0 z-[60] flex justify-center ${zemin}`}>
+      <div className={`fixed inset-0 ${haberUstte ? 'z-[40]' : 'z-[60]'} flex justify-center ${zemin}`}>
         <div className={`w-full max-w-5xl h-full flex flex-col border-x ${cizgi}`}>
           <div
             className={`h-12 shrink-0 flex items-center gap-4 px-3 sm:px-4 border-b ${
@@ -973,7 +974,7 @@ export function KullaniciProfilModal({
 
 
   return (
-    <div className={`fixed inset-0 z-[60] flex justify-center ${zemin}`}>
+    <div className={`fixed inset-0 ${haberUstte ? 'z-[40]' : 'z-[60]'} flex justify-center ${zemin}`}>
       <div className={`w-full max-w-5xl h-full flex flex-col border-x ${cizgi}`}>
         <div
           className={`h-12 shrink-0 flex items-center gap-4 px-3 sm:px-4 border-b backdrop-blur ${
@@ -1277,7 +1278,7 @@ export function KullaniciProfilModal({
                       <p className="text-sm font-bold">Haber klasörlerin</p>
                       <p className={"text-2xs mt-1 " + ikincilMetin}>Kaydettiğin haberleri konu veya araştırma başlığına göre düzenle. Burada oluşturduğun klasörler Profil ve Dosya Yönetimi'ndeki haber klasörleriyle aynıdır.</p>
                     </div>
-                    <form className="flex gap-2" onSubmit={async (e) => {
+                    <form className={`flex items-center gap-2 rounded-2xl border p-2 ${koyuTema ? 'border-slate-700 bg-[#0B0E14]/70' : 'border-slate-200 bg-white'}`} onSubmit={async (e) => {
                       e.preventDefault();
                       const ad = yeniHaberKlasoru.trim();
                       if (!ad || !mevcutKullanici?.id || klasorOlusturuluyor) return;
@@ -1294,8 +1295,9 @@ export function KullaniciProfilModal({
                         setKlasorOlusturuluyor(false);
                       }
                     }}>
-                      <input value={yeniHaberKlasoru} onChange={(e) => setYeniHaberKlasoru(e.target.value)} maxLength={48} placeholder="Örn. Dış politika, Tez araştırması…" aria-label="Yeni klasör adı" className={"min-w-0 flex-1 rounded-lg border px-3 py-2 text-xs outline-none focus:border-amber-400 " + (koyuTema ? "bg-[#0B0E14] border-slate-700 text-white" : "bg-white border-slate-200 text-slate-900")} />
-                      <button type="submit" disabled={!yeniHaberKlasoru.trim() || klasorOlusturuluyor} className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-50"><FolderPlus className="h-3.5 w-3.5"/> Oluştur</button>
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-400/12 text-amber-500"><FolderPlus className="h-4 w-4" /></span>
+                      <input value={yeniHaberKlasoru} onChange={(e) => setYeniHaberKlasoru(e.target.value)} maxLength={48} placeholder="Yeni klasörün adı…" aria-label="Yeni klasör adı" className={`min-w-0 flex-1 bg-transparent px-1 py-2 text-xs outline-none ${koyuTema ? 'text-white placeholder:text-slate-500' : 'text-slate-900 placeholder:text-slate-400'}`} />
+                      <button type="submit" disabled={!yeniHaberKlasoru.trim() || klasorOlusturuluyor} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-amber-400 px-3 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-45"><FolderPlus className="h-3.5 w-3.5"/> {klasorOlusturuluyor ? 'Ekleniyor' : 'Ekle'}</button>
                     </form>
                     {klasorHatasi && <p className="text-2xs text-rose-400">{klasorHatasi}</p>}
                   </div>
@@ -1819,9 +1821,9 @@ export function ProfilMerkeziModal({
     <div
       className={`fixed inset-0 z-50 flex justify-center ${koyuTema ? 'bg-[#0B0E14] text-slate-100' : 'bg-[#F6F6F4] text-slate-900'}`}
     >
-      <div className={`w-full max-w-4xl h-full flex flex-col border-x overflow-hidden ${koyuTema ? 'border-slate-800' : 'border-slate-200'}`}>
+      <div className={`w-full max-w-3xl h-full flex flex-col border-x overflow-hidden ${koyuTema ? 'border-slate-800' : 'border-slate-200'}`}>
         <div
-          className={`px-4 sm:px-6 py-3 border-b flex items-center justify-between gap-3 shrink-0 backdrop-blur ${
+          className={`px-3 sm:px-4 py-2 border-b flex items-center justify-between gap-3 shrink-0 backdrop-blur ${
             koyuTema ? 'bg-[#0B0E14]/95 border-slate-800' : 'bg-white/95 border-slate-200'
           }`}
         >
@@ -1918,7 +1920,7 @@ export function ProfilMerkeziModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 w-full max-w-3xl mx-auto">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4 w-full max-w-2xl mx-auto">
           {sekme === 'takipIstekleri' ? (
             <div className="space-y-3">
               <div>
@@ -2050,7 +2052,7 @@ export function ProfilMerkeziModal({
               )}
             </div>
           ) : sekme === 'kimlik' ? (
-            <form onSubmit={profilKaydet} className="space-y-4">
+            <form onSubmit={profilKaydet} className="space-y-3">
               {durumMesaj && (
                 <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
                   <Check className="w-4 h-4" />
@@ -2064,7 +2066,7 @@ export function ProfilMerkeziModal({
                 </div>
               )}
 
-              <div className={`p-4 rounded-xl border space-y-3 ${koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+              <div className={`p-3 rounded-2xl border space-y-2 ${koyuTema ? 'bg-[#12151C]/80 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
                 <span className="text-xs2 font-bold uppercase tracking-widest text-amber-500">
                   Profil Görseli
                 </span>
@@ -2072,7 +2074,7 @@ export function ProfilMerkeziModal({
                   <ProfilAvatar
                     ad={adSoyad}
                     url={avatarUrl}
-                    boyut="lg"
+                    boyut="md"
                     koyuTema={koyuTema}
                     halka={false}
                   />

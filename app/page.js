@@ -2962,6 +2962,14 @@ export default function PerspektifGazete() {
     }
   }
 
+  // Kişisel akıştan ana sekmelere dönerken seçili görünümü koru.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const hedef = new URLSearchParams(window.location.search).get('sekme');
+    if (['gunluk', 'haftalik', 'kisiler'].includes(hedef)) setSekme(hedef);
+    if (hedef === 'analiz-araclari') setAnalizMenuAcik(true);
+  }, []);
+
   // Derin bağlantı: /haber/<id> veya ?haber=<id> ile açılan haber.
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -4009,6 +4017,15 @@ export default function PerspektifGazete() {
                     <button
                       type="button"
                       role="menuitem"
+                      onClick={() => { setAnalizMenuAcik(false); krizZamanTuneliAc('', null); }}
+                      className={`flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition border-t ${karanlik ? 'border-slate-800 hover:bg-slate-800/60' : 'border-slate-100 hover:bg-slate-50'}`}
+                    >
+                      <GitCommit className={`mt-0.5 w-3.5 h-3.5 shrink-0 ${karanlik ? 'text-amber-300' : 'text-blue-700'}`} />
+                      <span className="min-w-0"><span className="block text-xs font-bold">Aktör & Tünel</span><span className="block text-2xs text-[var(--p-ink-soft)]">Aktörleri ve gelişmeleri izle</span></span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
                       onClick={() => { setAnalizMenuAcik(false); setGunlukOkumaAcik(true); }}
                       className={`flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition border-t ${
                         karanlik
@@ -4509,17 +4526,18 @@ export default function PerspektifGazete() {
             <div className="px-2 pb-3 pt-1 text-[10px] font-bold tracking-[.2em] text-amber-500">PERSPEKTİF365 · BÜLTEN</div>
             {[
               { id: 'gunluk', ad: 'Günlük Akış', aciklama: 'Günün öne çıkan haberleri', ikon: LayoutList },
+              { id: 'kisisel-akis', ad: 'Kişisel Akış', aciklama: 'Takip ettiğin uzmanların şerhleri', ikon: Users, href: '/takip-akis' },
               { id: 'tunel', ad: 'Aktör & Tünel', aciklama: 'Aktörler ve gelişmeler', ikon: GitCommit, onClick: () => krizZamanTuneliAc('', null) },
               { id: 'haftalik', ad: 'Pazar Dosyası', aciklama: 'Haftalık değerlendirmeler', ikon: Calendar },
               { id: 'kisiler', ad: 'Kişiler & Uzmanlar', aciklama: 'İsimler ve uzman görüşleri', ikon: Users },
               { id: 'dosyam', ad: 'Profil & Dosyam', aciklama: 'Kaydettiklerin ve profilin', ikon: User, onClick: () => (kullanici ? setProfilMerkeziAcik(true) : setAuthModal(true)) },
             ].map((item) => {
               const Ikon = item.ikon; const aktif = sekme === item.id;
-              return <button key={item.id} type="button" onClick={() => item.onClick ? item.onClick() : setSekme(item.id)} className={`p-bulletin-link flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-all duration-300 ${aktif ? 'is-active' : ''}`}>
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500/10 text-amber-500"><Ikon className="h-4 w-4" /></span>
-                <span className="min-w-0 flex-1"><span className="block text-xs font-semibold">{item.ad}</span><span className="mt-0.5 block text-[10px] leading-snug opacity-55">{item.aciklama}</span></span>
-                <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-30 transition-transform duration-300 group-hover:translate-x-1" />
-              </button>;
+              const ortakSinif = `p-bulletin-link flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-all duration-300 ${aktif ? 'is-active' : ''}`;
+              const icerik = <><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500/10 text-amber-500"><Ikon className="h-4 w-4" /></span><span className="min-w-0 flex-1"><span className="block text-xs font-semibold">{item.ad}</span><span className="mt-0.5 block text-[10px] leading-snug opacity-55">{item.aciklama}</span></span><ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-30 transition-transform duration-300 group-hover:translate-x-1" /></>;
+              return item.href
+                ? <Link key={item.id} href={item.href} className={ortakSinif}>{icerik}</Link>
+                : <button key={item.id} type="button" onClick={() => item.onClick ? item.onClick() : setSekme(item.id)} className={ortakSinif}>{icerik}</button>;
             })}
           </div>
 
@@ -5969,6 +5987,7 @@ export default function PerspektifGazete() {
             </div>
             <nav className="grid gap-1">
               {ANALIZ_ARACLARI.map((arac) => { const Ikon = arac.ikon; return <Link key={arac.href} href={arac.href} onClick={() => setAnalizMenuAcik(false)} className={`flex items-center gap-3 border-b py-4 text-sm ${karanlik ? 'border-white/10 text-slate-200' : 'border-slate-900/10 text-slate-700'}`}><Ikon className="h-4 w-4 text-amber-500" /><span>{arac.ad}</span><span className="ml-auto text-xs opacity-55">{arac.aciklama}</span></Link>; })}
+              <button type="button" onClick={() => { setAnalizMenuAcik(false); krizZamanTuneliAc('', null); }} className={`flex items-center gap-3 border-b py-4 text-sm ${karanlik ? 'border-white/10 text-slate-200' : 'border-slate-900/10 text-slate-700'}`}><GitCommit className="h-4 w-4 text-amber-500" /><span>Aktör & Tünel</span><span className="ml-auto text-xs opacity-55">Aktörleri ve gelişmeleri izle</span></button>
             </nav>
           </section>
         </div>
@@ -5978,7 +5997,7 @@ export default function PerspektifGazete() {
       >
         {[
           { id: 'gunluk', ad: 'Akış', ikon: LayoutList },
-          { id: 'tunel', ad: 'Aktör', ikon: GitCommit, onClick: () => krizZamanTuneliAc('', null) },
+          { id: 'kisisel-akis', ad: 'Kişisel', ikon: Users, href: '/takip-akis' },
           { id: 'haftalik', ad: 'Haftalık', ikon: Calendar },
           { id: 'kisiler', ad: 'Kişiler', ikon: Users },
           { id: 'analiz-araclari', ad: 'Analiz', ikon: Sparkles, onClick: () => setAnalizMenuAcik(true) },
@@ -5986,16 +6005,17 @@ export default function PerspektifGazete() {
           const Ikon = item.ikon;
           const aktif = sekme === item.id;
           return (
-            <button
-              key={item.id}
-              onClick={() => (item.onClick ? item.onClick() : setSekme(item.id))}
-              className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-lg text-2xs font-bold transition ${
-                aktif ? 'text-[var(--p-ink)]' : 'text-slate-500'
-              }`}
-            >
-              <Ikon className={`w-4 h-4 ${aktif ? (karanlik ? 'text-amber-400' : 'text-blue-700') : ''}`} />
-              <span>{item.ad}</span>
-            </button>
+            item.href ? (
+              <Link key={item.id} href={item.href} className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-lg text-2xs font-bold transition ${aktif ? 'text-[var(--p-ink)]' : 'text-slate-500'}`}>
+                <Ikon className={`w-4 h-4 ${aktif ? (karanlik ? 'text-amber-400' : 'text-blue-700') : ''}`} />
+                <span>{item.ad}</span>
+              </Link>
+            ) : (
+              <button key={item.id} onClick={() => (item.onClick ? item.onClick() : setSekme(item.id))} className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-lg text-2xs font-bold transition ${aktif ? 'text-[var(--p-ink)]' : 'text-slate-500'}`}>
+                <Ikon className={`w-4 h-4 ${aktif ? (karanlik ? 'text-amber-400' : 'text-blue-700') : ''}`} />
+                <span>{item.ad}</span>
+              </button>
+            )
           );
         })}
       </nav>
@@ -7563,9 +7583,11 @@ export default function PerspektifGazete() {
         takipIstekIdler={takipIstekIdler}
         uzmanTakipDegistir={uzmanTakipDegistir}
         haberiAc={(h) => {
+          // Profil panelini detayın altında tut; geri dönünce kaydırma konumu korunur.
           profilHaberGecisiRef.current = profilModalId;
           haberiAc(h, 'analiz');
         }}
+        haberUstte={Boolean(detay)}
         serhKaldir={serhYayindanKaldir}
         profilSec={(id) => setProfilModalId(id)}
         kayitlar={arsivHaberler}
