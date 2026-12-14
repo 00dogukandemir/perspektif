@@ -17,6 +17,7 @@ function zaman(deger) {
 }
 
 export default function TakipAkisiSayfasi() {
+  const [tema, setTema] = useState('dark');
   const [durum, setDurum] = useState('yukleniyor');
   const [hata, setHata] = useState('');
   const [akis, setAkis] = useState([]);
@@ -48,6 +49,10 @@ export default function TakipAkisiSayfasi() {
   }
 
   useEffect(() => {
+    try { setTema(localStorage.getItem('perspektif_tema') || 'dark'); } catch {}
+  }, []);
+
+  useEffect(() => {
     let aktif = true;
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -75,7 +80,7 @@ export default function TakipAkisiSayfasi() {
   }, []);
 
   return (
-    <main data-tema="karanlik" className="min-h-screen bg-[var(--p-bg)] text-[var(--p-ink)] pb-24">
+    <main data-tema={tema === 'light' ? 'aydinlik' : 'karanlik'} className="min-h-screen bg-[var(--p-bg)] text-[var(--p-ink)] pb-24">
       <header className="sticky top-0 z-20 border-b border-[var(--p-line)] bg-[var(--p-header)]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3">
           <Link href="/" aria-label="Ana akışa dön" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--p-line)] text-[var(--p-ink-soft)] transition hover:text-[var(--p-ink)]">
