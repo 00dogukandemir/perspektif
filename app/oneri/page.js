@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import AltSayfaKabugu from '../../components/AltSayfaKabugu';
 import { supabase } from '../../lib/supabase';
 
 export default function OneriSayfasi() {
@@ -53,11 +53,10 @@ export default function OneriSayfasi() {
   }
 
   return (
-    <main className="min-h-screen p-6 md:p-10 max-w-3xl mx-auto">
-      <Link href="/" className="text-sm text-blue-600 underline">← Ana sayfa</Link>
-      <h1 className="text-2xl font-bold mt-4 mb-6">Katkı ve Düzeltme Önerileri</h1>
+    <AltSayfaKabugu baslik="Katkı ve Düzeltme Önerileri" aciklama="Perspektif365’in doğruluğunu ve kaynak çeşitliliğini birlikte geliştirelim.">
+      <div className="grid gap-4 sm:gap-5">
 
-      <section className="mb-8 border rounded p-4">
+      <section className="rounded-[22px] border border-[var(--p-line)] bg-[var(--p-surface)] p-4 shadow-sm sm:p-5">
         <h2 className="text-lg font-semibold mb-3">Kaynak önerisi</h2>
         <form onSubmit={kaynakOner} className="space-y-3">
           <input
@@ -79,12 +78,12 @@ export default function OneriSayfasi() {
             placeholder="Kategori (isteğe bağlı)"
             className="w-full border rounded px-3 py-2"
           />
-          <button type="submit" className="px-4 py-2 rounded bg-slate-900 text-white">Öner</button>
+          <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300">Öneriyi gönder</button>
           {kaynakMesaj && <p className="text-sm text-slate-600">{kaynakMesaj}</p>}
         </form>
       </section>
 
-      <section className="border rounded p-4">
+      <section className="rounded-[22px] border border-[var(--p-line)] bg-[var(--p-surface)] p-4 shadow-sm sm:p-5">
         <h2 className="text-lg font-semibold mb-3">Haber düzeltme önerisi</h2>
         <form onSubmit={duzeltmeOner} className="space-y-3">
           <input
@@ -110,6 +109,7 @@ export default function OneriSayfasi() {
           {duzeltmeMesaj && <p className="text-sm text-slate-600">{duzeltmeMesaj}</p>}
         </form>
       </section>
-    </main>
+      </div>
+    </AltSayfaKabugu>
   );
 }
