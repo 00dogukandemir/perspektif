@@ -4017,6 +4017,15 @@ export default function PerspektifGazete() {
                     <button
                       type="button"
                       role="menuitem"
+                      onClick={() => { setAnalizMenuAcik(false); krizZamanTuneliAc('', null); }}
+                      className={`flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition border-t ${karanlik ? 'border-slate-800 hover:bg-slate-800/60' : 'border-slate-100 hover:bg-slate-50'}`}
+                    >
+                      <GitCommit className={`mt-0.5 w-3.5 h-3.5 shrink-0 ${karanlik ? 'text-amber-300' : 'text-blue-700'}`} />
+                      <span className="min-w-0"><span className="block text-xs font-bold">Aktör & Tünel</span><span className="block text-2xs text-[var(--p-ink-soft)]">Aktörleri ve gelişmeleri izle</span></span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
                       onClick={() => { setAnalizMenuAcik(false); setGunlukOkumaAcik(true); }}
                       className={`flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition border-t ${
                         karanlik
@@ -5978,6 +5987,7 @@ export default function PerspektifGazete() {
             </div>
             <nav className="grid gap-1">
               {ANALIZ_ARACLARI.map((arac) => { const Ikon = arac.ikon; return <Link key={arac.href} href={arac.href} onClick={() => setAnalizMenuAcik(false)} className={`flex items-center gap-3 border-b py-4 text-sm ${karanlik ? 'border-white/10 text-slate-200' : 'border-slate-900/10 text-slate-700'}`}><Ikon className="h-4 w-4 text-amber-500" /><span>{arac.ad}</span><span className="ml-auto text-xs opacity-55">{arac.aciklama}</span></Link>; })}
+              <button type="button" onClick={() => { setAnalizMenuAcik(false); krizZamanTuneliAc('', null); }} className={`flex items-center gap-3 border-b py-4 text-sm ${karanlik ? 'border-white/10 text-slate-200' : 'border-slate-900/10 text-slate-700'}`}><GitCommit className="h-4 w-4 text-amber-500" /><span>Aktör & Tünel</span><span className="ml-auto text-xs opacity-55">Aktörleri ve gelişmeleri izle</span></button>
             </nav>
           </section>
         </div>
