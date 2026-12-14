@@ -2284,7 +2284,10 @@ export default function PerspektifGazete() {
   }
 
   const ilgiProfili = useMemo(() => {
-    const ilgilenilenIdler = new Set([...kullaniciBegenileri]);
+    const ilgilenilenIdler = new Set([
+      ...kullaniciBegenileri,
+      ...ilgiHaberleri.map((haber) => String(haber.id)),
+    ]);
     Object.entries(kayitlarMap).forEach(([id, val]) => {
       if (val.kayitli || (val.kisisel_not && val.kisisel_not.trim().length > 0)) {
         ilgilenilenIdler.add(id);
