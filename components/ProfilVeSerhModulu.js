@@ -2115,7 +2115,7 @@ export function ProfilMerkeziModal({
                           <AtSign className="h-4 w-4 shrink-0 text-slate-500" />
                           <input type="text" value={handle} onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20))} placeholder="kullaniciadi" maxLength={20} autoComplete="off" spellCheck={false} className="w-full bg-transparent py-2.5 pl-2 text-sm outline-none" />
                         </div>
-                        <p className="mt-1 text-[10px] text-slate-500">@{profilKullaniciAdi({ handle }, adSoyad)} · 3–20 karakter</p>
+                        <p className="mt-1 text-[10px] text-slate-500">{profilKullaniciAdi({ handle }, adSoyad)} · 3–20 karakter</p>
                       </div>
                     </div>
                     <div>
@@ -2153,7 +2153,7 @@ export function ProfilMerkeziModal({
                         <ProfilAvatar ad={adSoyad} url={avatarUrl} boyut="lg" koyuTema={koyuTema} halka={false} />
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold">{adSoyad || 'Ad Soyad'}</p>
-                          <p className="truncate text-[11px] text-slate-500">@{profilKullaniciAdi({ handle }, adSoyad)}</p>
+                          <p className="truncate text-[11px] text-slate-500">{profilKullaniciAdi({ handle }, adSoyad)}</p>
                         </div>
                       </div>
                       {bio ? <p className="mt-4 whitespace-pre-wrap text-xs leading-relaxed text-slate-400">{bio}</p> : <p className="mt-4 text-xs italic text-slate-500">Kısa tanıtımın burada görünecek.</p>}
