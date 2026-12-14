@@ -161,17 +161,17 @@ export function AkademikKimlikFormu({
     }
   }
 
-  const inputClass = `w-full px-3 py-2 text-xs border rounded-xl focus:outline-none ${
+  const inputClass = `w-full min-h-10 rounded-xl border px-3.5 py-2.5 text-sm outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-400/10 ${
     koyuTema
-      ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400'
-      : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
+      ? 'bg-[#0B1018] border-slate-700 text-white'
+      : 'bg-slate-50 border-slate-200 text-slate-900'
   }`;
 
   return (
     <div className="space-y-3 pt-1">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="block text-xs2 font-semibold text-slate-400 mb-1">Meslek / Rol</label>
+          <label className="mb-1.5 block text-[11px] font-semibold text-slate-400">Meslek / Rol</label>
           <select
             value={meslek}
             onChange={(e) => meslekDegisti(e.target.value)}
@@ -219,7 +219,7 @@ export function AkademikKimlikFormu({
 
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <label className="text-xs2 font-semibold text-slate-400">
+          <label className="text-[11px] font-semibold text-slate-400">
             Uzmanlık & İlgi Alanları (En fazla 4)
           </label>
           <span className="text-2xs text-slate-500">{uzmanliklar.length}/4</span>
@@ -232,7 +232,7 @@ export function AkademikKimlikFormu({
                 key={etiket}
                 type="button"
                 onClick={() => etiketDegistir(etiket)}
-                className={`text-2xs px-2.5 py-1 rounded-lg font-semibold border transition ${
+                className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold transition ${
                   secili
                     ? 'bg-amber-400 text-slate-950 border-amber-400'
                     : koyuTema
@@ -1059,7 +1059,7 @@ export function KullaniciProfilModal({
             </div>
 
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1">
                 <h2 style={{ fontFamily: 'Georgia, serif' }} className="text-xl sm:text-2xl font-bold leading-tight">
                   {adSoyad}
                 </h2>
