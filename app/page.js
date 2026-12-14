@@ -2489,11 +2489,19 @@ export default function PerspektifGazete() {
     }
 
     if (!okunmaSayildi && h?.id) {
-      supabase
-        .rpc('haber_okunma_arttir', { p_haber_id: h.id })
-        .then(({ data, error }) => {
-          if (error || typeof data !== 'number') return;
-          setDetay((prev) => (prev && prev.id === h.id ? { ...prev, okunma_sayisi: data } : prev));
+      fetch('/api/haber-okunma', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ haberId: h.id }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((sonuc) => {
+          if (typeof sonuc?.okunmaSayisi !== 'number') return;
+          setDetay((prev) =>
+            prev && prev.id === h.id
+              ? { ...prev, okunma_sayisi: sonuc.okunmaSayisi }
+              : prev
+          );
         })
         .catch(() => {});
     }
