@@ -172,7 +172,7 @@ export default function TakipAkisiSayfasi() {
         )}
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex h-14 items-center justify-around border-t border-[var(--p-line)] bg-[var(--p-header)]/90 px-2 backdrop-blur-xl lg:hidden">
+      <nav aria-label="Ana gezinme" className="fixed inset-x-0 bottom-0 z-30 flex h-14 items-center justify-around border-t border-[var(--p-glass-edge)] bg-[var(--p-glass-fill)] px-2 backdrop-blur-xl lg:hidden">
         <Link href="/" className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold text-[var(--p-ink-soft)]"><LayoutList className="h-4 w-4" />Akış</Link>
         <span className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-bold text-amber-500"><Users className="h-4 w-4" />Kişisel</span>
         <Link href="/?sekme=haftalik" className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold text-[var(--p-ink-soft)]"><Calendar className="h-4 w-4" />Haftalık</Link>
