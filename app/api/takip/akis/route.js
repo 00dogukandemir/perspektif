@@ -159,11 +159,11 @@ export async function GET(req) {
       return {
         id,
         ad_soyad: profil.ad_soyad || 'PERSPEKTİF Okuyucusu',
-        avatar_url: profil.avatar_url || null,
-        meslek: profil.meslek || '',
-        unvan: profil.unvan || '',
-        kurum: profil.kurum || '',
-        uzmanlik_alanlari: profil.uzmanlik_alanlari || [],
+        avatar_url: profil.gizlilik?.avatar === true ? null : profil.avatar_url || null,
+        meslek: profil.gizlilik?.meslek === true ? '' : profil.meslek || '',
+        unvan: profil.gizlilik?.meslek === true ? '' : profil.unvan || '',
+        kurum: profil.gizlilik?.kurum === true ? '' : profil.kurum || '',
+        uzmanlik_alanlari: profil.gizlilik?.uzmanliklar === true ? [] : profil.uzmanlik_alanlari || [],
         uzman: uzmanMi(profil),
       };
     });
@@ -180,7 +180,11 @@ export async function GET(req) {
         created_at: serh.updated_at,
         haberler: serh.haberler,
         alinti_metni: serh.alinti_metni || '',
-        profil: { ad_soyad: serh.yazar_adi || profil.ad_soyad, avatar_url: profil.avatar_url, unvan: serh.yazar_unvan || profil.unvan },
+        profil: {
+          ad_soyad: serh.yazar_adi || profil.ad_soyad,
+          avatar_url: profil.gizlilik?.avatar === true ? null : profil.avatar_url,
+          unvan: profil.gizlilik?.meslek === true ? '' : serh.yazar_unvan || profil.unvan,
+        },
         uzman: uzmanMi(profil),
       });
     });
@@ -195,7 +199,11 @@ export async function GET(req) {
         user_id: b.user_id,
         created_at: b.created_at,
         haberler: b.haberler,
-        profil: { ad_soyad: profil.ad_soyad, avatar_url: profil.avatar_url, unvan: profil.unvan },
+        profil: {
+          ad_soyad: profil.ad_soyad,
+          avatar_url: profil.gizlilik?.avatar === true ? null : profil.avatar_url,
+          unvan: profil.gizlilik?.meslek === true ? '' : profil.unvan,
+        },
         uzman: uzmanMi(profil),
       });
     });
