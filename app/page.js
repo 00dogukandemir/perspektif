@@ -2962,6 +2962,14 @@ export default function PerspektifGazete() {
     }
   }
 
+  // Kişisel akıştan ana sekmelere dönerken seçili görünümü koru.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const hedef = new URLSearchParams(window.location.search).get('sekme');
+    if (['gunluk', 'haftalik', 'kisiler'].includes(hedef)) setSekme(hedef);
+    if (hedef === 'analiz-araclari') setAnalizMenuAcik(true);
+  }, []);
+
   // Derin bağlantı: /haber/<id> veya ?haber=<id> ile açılan haber.
   useEffect(() => {
     if (typeof window === 'undefined') return;
