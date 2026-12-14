@@ -129,7 +129,7 @@ export async function GET(req) {
         .select('id, ad_soyad, avatar_url, meslek, unvan, kurum, uzmanlik_alanlari, rol, onayli, gizli_profil, gizlilik')
         .in('id', idler),
       supabase.from('kullanici_kayitlari')
-        .select(`id, user_id, haber_id, alinti_metni, yazar_adi, yazar_unvan, yazar_uzmanlik, anonim, updated_at, haberler(${HABER_SECIMI})`)
+        .select(`id, user_id, haber_id, kisisel_not, alinti_metni, yazar_adi, yazar_unvan, yazar_uzmanlik, anonim, updated_at, haberler(${HABER_SECIMI})`)
         .in('user_id', idler)
         .eq('herkese_acik', true)
         .order('updated_at', { ascending: false })
@@ -180,6 +180,7 @@ export async function GET(req) {
         created_at: serh.updated_at,
         haberler: serh.haberler,
         alinti_metni: serh.alinti_metni || '',
+        kisisel_not: serh.kisisel_not || '',
         profil: {
           ad_soyad: serh.yazar_adi || profil.ad_soyad,
           avatar_url: profil.gizlilik?.avatar === true ? null : profil.avatar_url,
