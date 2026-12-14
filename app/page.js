@@ -1402,6 +1402,8 @@ export default function PerspektifGazete() {
         const audio = new Audio(audioUrl);
         brifingAudioUrlRef.current = audioUrl;
         brifingAudioRef.current = audio;
+        audio.playbackRate = okumaHiziRef.current;
+        audio.preservesPitch = true;
         audio.onended = () => { if (sesOturumRef.current === aktifOturum) sesTamamenDurdur(); };
         audio.onerror = () => { if (sesOturumRef.current === aktifOturum) { uyari('Ses oynatılamadı.'); sesTamamenDurdur(); } };
         await audio.play();
@@ -1515,12 +1517,13 @@ export default function PerspektifGazete() {
   }
 
   function sesHiziDegistir() {
-    const hizlar = [1, 1.1, 1.25];
+    const hizlar = [1, 1.15, 1.3, 1.45];
     const sonrakiHiz = hizlar.at((hizlar.indexOf(okumaHiziRef.current) + 1) % hizlar.length);
     okumaHiziRef.current = sonrakiHiz;
     setOkumaHizi(sonrakiHiz);
+    if (brifingAudioRef.current) brifingAudioRef.current.playbackRate = sonrakiHiz;
 
-    // Hız bir sonraki cümlede uygulanır: aktif konuşmayı baştan başlatmıyoruz.
+    // Edge TTS sesinde hız anında; tarayıcı sesinde sonraki cümlede uygulanır.
   }
 
   async function sabahBrifingiBaslat(sadeceMetinAc = false, zorlaYenile = false) {
