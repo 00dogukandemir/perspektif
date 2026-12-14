@@ -862,6 +862,7 @@ export default function PerspektifGazete() {
         setKayitlarMap({});
         setKayitlarYuklendi(false);
         setArsivHaberler([]);
+        setIlgiHaberleri([]);
         setHaberKlasorleri([]);
         setKullaniciBegenileri(new Set());
         setDosyaSentezRaporu(null);
