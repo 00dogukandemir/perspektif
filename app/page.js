@@ -4509,6 +4509,7 @@ export default function PerspektifGazete() {
             <div className="px-2 pb-3 pt-1 text-[10px] font-bold tracking-[.2em] text-amber-500">PERSPEKTİF365 · BÜLTEN</div>
             {[
               { id: 'gunluk', ad: 'Günlük Akış', aciklama: 'Günün öne çıkan haberleri', ikon: LayoutList },
+              { id: 'kisisel-akis', ad: 'Kişisel Akış', aciklama: 'Takip ettiğin uzmanların şerhleri', ikon: Users, href: '/takip-akis' },
               { id: 'tunel', ad: 'Aktör & Tünel', aciklama: 'Aktörler ve gelişmeler', ikon: GitCommit, onClick: () => krizZamanTuneliAc('', null) },
               { id: 'haftalik', ad: 'Pazar Dosyası', aciklama: 'Haftalık değerlendirmeler', ikon: Calendar },
               { id: 'kisiler', ad: 'Kişiler & Uzmanlar', aciklama: 'İsimler ve uzman görüşleri', ikon: Users },
@@ -5978,7 +5979,7 @@ export default function PerspektifGazete() {
       >
         {[
           { id: 'gunluk', ad: 'Akış', ikon: LayoutList },
-          { id: 'tunel', ad: 'Aktör', ikon: GitCommit, onClick: () => krizZamanTuneliAc('', null) },
+          { id: 'kisisel-akis', ad: 'Kişisel', ikon: Users, href: '/takip-akis' },
           { id: 'haftalik', ad: 'Haftalık', ikon: Calendar },
           { id: 'kisiler', ad: 'Kişiler', ikon: Users },
           { id: 'analiz-araclari', ad: 'Analiz', ikon: Sparkles, onClick: () => setAnalizMenuAcik(true) },
@@ -5986,16 +5987,17 @@ export default function PerspektifGazete() {
           const Ikon = item.ikon;
           const aktif = sekme === item.id;
           return (
-            <button
-              key={item.id}
-              onClick={() => (item.onClick ? item.onClick() : setSekme(item.id))}
-              className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-lg text-2xs font-bold transition ${
-                aktif ? 'text-[var(--p-ink)]' : 'text-slate-500'
-              }`}
-            >
-              <Ikon className={`w-4 h-4 ${aktif ? (karanlik ? 'text-amber-400' : 'text-blue-700') : ''}`} />
-              <span>{item.ad}</span>
-            </button>
+            item.href ? (
+              <Link key={item.id} href={item.href} className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-lg text-2xs font-bold transition ${aktif ? 'text-[var(--p-ink)]' : 'text-slate-500'}`}>
+                <Ikon className={`w-4 h-4 ${aktif ? (karanlik ? 'text-amber-400' : 'text-blue-700') : ''}`} />
+                <span>{item.ad}</span>
+              </Link>
+            ) : (
+              <button key={item.id} onClick={() => (item.onClick ? item.onClick() : setSekme(item.id))} className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-lg text-2xs font-bold transition ${aktif ? 'text-[var(--p-ink)]' : 'text-slate-500'}`}>
+                <Ikon className={`w-4 h-4 ${aktif ? (karanlik ? 'text-amber-400' : 'text-blue-700') : ''}`} />
+                <span>{item.ad}</span>
+              </button>
+            )
           );
         })}
       </nav>
@@ -7563,9 +7565,11 @@ export default function PerspektifGazete() {
         takipIstekIdler={takipIstekIdler}
         uzmanTakipDegistir={uzmanTakipDegistir}
         haberiAc={(h) => {
+          // Profil panelini detayın altında tut; geri dönünce kaydırma konumu korunur.
           profilHaberGecisiRef.current = profilModalId;
           haberiAc(h, 'analiz');
         }}
+        haberUstte={Boolean(detay)}
         serhKaldir={serhYayindanKaldir}
         profilSec={(id) => setProfilModalId(id)}
         kayitlar={arsivHaberler}
