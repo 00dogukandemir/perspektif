@@ -1379,7 +1379,7 @@ export default function PerspektifGazete() {
 
     if (tur === 'brifing') {
       try {
-        setSesDurumu((prev) => ({ ...prev, durumMetni: 'Doğal yapay zekâ sesi hazırlanıyor...' }));
+        setSesDurumu((prev) => ({ ...prev, durumMetni: 'Edge doğal sesi hazırlanıyor...' }));
         let blob = brifingAudioCacheRef.current.metin === metin ? brifingAudioCacheRef.current.blob : null;
         if (!blob) {
           const response = await fetch('/api/sabah-brifingi/ses', {
@@ -1406,7 +1406,7 @@ export default function PerspektifGazete() {
         audio.onerror = () => { if (sesOturumRef.current === aktifOturum) { uyari('Ses oynatılamadı.'); sesTamamenDurdur(); } };
         await audio.play();
         if (sesOturumRef.current !== aktifOturum) { audio.pause(); return; }
-        setSesDurumu((prev) => ({ ...prev, hazirlaniyor: false, durumMetni: 'GEMINI DOĞAL SES AKTİF' }));
+        setSesDurumu((prev) => ({ ...prev, hazirlaniyor: false, durumMetni: 'EDGE TÜRKÇE DOĞAL SES AKTİF' }));
         return;
       } catch (error) {
         if (sesOturumRef.current !== aktifOturum) return;
@@ -1414,7 +1414,7 @@ export default function PerspektifGazete() {
         brifingAudioRef.current = null;
         if (brifingAudioUrlRef.current) URL.revokeObjectURL(brifingAudioUrlRef.current);
         brifingAudioUrlRef.current = null;
-        console.warn('Gemini TTS kullanılamadı, tarayıcı sesi yedeğe alınıyor:', error?.message || error);
+        console.warn('Edge TTS kullanılamadı, tarayıcı sesi yedeğe alınıyor:', error?.message || error);
         setSesDurumu((prev) => ({ ...prev, durumMetni: 'Yedek ses hazırlanıyor...' }));
       }
     }
