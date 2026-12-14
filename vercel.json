@@ -5,6 +5,14 @@
       "schedule": "0 5 * * *"
     },
     {
+      "path": "/api/cron/sabah-brifingi",
+      "schedule": "50 5 * * *"
+    },
+    {
+      "path": "/api/cron/sabah-brifingi-ses",
+      "schedule": "55 5 * * *"
+    },
+    {
       "path": "/api/cron/sabah-bildirimi",
       "schedule": "0 6 * * *"
     },
