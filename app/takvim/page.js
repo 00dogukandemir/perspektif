@@ -69,7 +69,7 @@ export default function TakvimSayfasi() {
           <span className="text-2xs font-bold text-[var(--p-ink-soft)]">{t.gun}</span>
           <span
             className={`rounded-full px-2 py-0.5 text-2xs font-bold ${
-              resmiMi ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-800'
+              resmiMi ? 'bg-amber-100 text-amber-700' : 'bg-amber-100 text-amber-800'
             }`}
           >
             {resmiMi ? 'Resmî' : 'Tahmini'}
