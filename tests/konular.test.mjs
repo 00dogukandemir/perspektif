@@ -63,3 +63,9 @@ test('Metin belirsizse geçerli model konu ekseni kullanılır', () => {
   const haber = { baslik: 'Yeni gelişme açıklandı', net_bilgi: '', konu_ekseni: 'siyaset' };
   assert.equal(konuBul(haber).id, 'siyaset');
 });
+
+
+test('Eski Dış Politika etiketi modelin genel siyaset eksenini ezmez', () => {
+  const haber = { kategori: 'Dış Politika', konu_ekseni: 'siyaset', baslik: 'Yeni gelişme açıklandı', net_bilgi: '' };
+  assert.equal(konuBul(haber).id, 'diplomasi');
+});
