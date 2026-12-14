@@ -553,8 +553,8 @@ export default function PerspektifGazete() {
     baslik: '',
     metin: '',
   });
-  const [okumaHizi, setOkumaHizi] = useState(1.1);
-  const okumaHiziRef = useRef(1.1);
+  const [okumaHizi, setOkumaHizi] = useState(1);
+  const okumaHiziRef = useRef(1);
   const sesOturumRef = useRef(0);
   const sesCumlelerRef = useRef([]);
   const sesIndeksRef = useRef(0);
@@ -1348,148 +1348,110 @@ export default function PerspektifGazete() {
 
   async function sesliMetinOku(metin, tur, baslik) {
     if (typeof window === 'undefined') return;
-    if (!window.speechSynthesis) {
-      uyari('Tarayıcınız sesli okumayı desteklemiyor.');
+
+    // Oynatıcı kapatılmışsa aynı içerik kaldığı yerden devam eder.
+    if (
+      brifingAudioRef.current &&
+      sesDurumu.metin === metin &&
+      sesDurumu.tur === tur
+    ) {
+      const mevcutAudio = brifingAudioRef.current;
+      mevcutAudio.playbackRate = okumaHiziRef.current;
+      mevcutAudio.play()
+        .then(() => setSesDurumu((prev) => ({ ...prev, aktif: true, duraklatildi: false, hazirlaniyor: false })))
+        .catch(() => uyari('Ses kaldığı yerden devam ettirilemedi.'));
+      setSesDurumu((prev) => ({ ...prev, aktif: true, duraklatildi: false }));
       return;
     }
 
     sesOturumRef.current += 1;
     const aktifOturum = sesOturumRef.current;
-    window.speechSynthesis.cancel();
+    if (typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel();
     if (brifingAudioRef.current) brifingAudioRef.current.pause();
     brifingAudioRef.current = null;
     if (brifingAudioUrlRef.current) URL.revokeObjectURL(brifingAudioUrlRef.current);
     brifingAudioUrlRef.current = null;
 
-    const cumleler = metniCumlelereBol(metin);
-    if (cumleler.length === 0) return;
-
-    sesCumlelerRef.current = cumleler;
-    sesIndeksRef.current = 0;
+    if (!String(metin || '').trim()) return;
 
     setSesDurumu({
       aktif: true,
       duraklatildi: false,
       hazirlaniyor: true,
-      durumMetni: 'Türkçe ses hazırlanıyor...',
+      durumMetni: tur === 'brifing' ? 'Ortak günlük ses yükleniyor...' : 'Edge doğal haber sesi hazırlanıyor...',
       tur,
       baslik,
       metin,
     });
 
-    if (tur === 'brifing') {
-      try {
-        setSesDurumu((prev) => ({ ...prev, durumMetni: 'Edge doğal sesi hazırlanıyor...' }));
-        let blob = brifingAudioCacheRef.current.metin === metin ? brifingAudioCacheRef.current.blob : null;
-        if (!blob) {
-          const response = await fetch('/api/sabah-brifingi/ses', {
-            method: 'POST',
+    try {
+      const ortakBrifing = tur === 'brifing';
+      const cacheAnahtari = `${tur}:${metin}`;
+      let blob = brifingAudioCacheRef.current.metin === cacheAnahtari
+        ? brifingAudioCacheRef.current.blob
+        : null;
+
+      if (!blob) {
+        const response = await fetch('/api/sabah-brifingi/ses', {
+          method: ortakBrifing ? 'GET' : 'POST',
+          ...(ortakBrifing ? {} : {
             headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
             body: JSON.stringify({ metin }),
-          });
-          if (!response.ok) throw new Error('Doğal ses servisi kullanılamıyor.');
-          const data = await response.json();
-          if (sesOturumRef.current !== aktifOturum) return;
-          const binary = window.atob(data.audio);
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-          blob = new Blob([bytes], { type: data.mimeType || 'audio/wav' });
-          brifingAudioCacheRef.current = { metin, blob };
+          }),
+          cache: ortakBrifing ? 'force-cache' : 'no-store',
+        });
+        if (!response.ok) {
+          const hata = await response.json().catch(() => ({}));
+          throw new Error(hata.error || 'Ses servisi şu anda kullanılamıyor.');
         }
-        if (sesOturumRef.current !== aktifOturum) return;
-        if (brifingAudioUrlRef.current) URL.revokeObjectURL(brifingAudioUrlRef.current);
-        const audioUrl = URL.createObjectURL(blob);
-        const audio = new Audio(audioUrl);
-        brifingAudioUrlRef.current = audioUrl;
-        brifingAudioRef.current = audio;
-        audio.playbackRate = okumaHiziRef.current;
-        audio.preservesPitch = true;
-        audio.onended = () => { if (sesOturumRef.current === aktifOturum) sesTamamenDurdur(); };
-        audio.onerror = () => { if (sesOturumRef.current === aktifOturum) { uyari('Ses oynatılamadı.'); sesTamamenDurdur(); } };
-        await audio.play();
-        if (sesOturumRef.current !== aktifOturum) { audio.pause(); return; }
-        setSesDurumu((prev) => ({ ...prev, hazirlaniyor: false, durumMetni: 'EDGE TÜRKÇE DOĞAL SES AKTİF' }));
-        return;
-      } catch (error) {
-        if (sesOturumRef.current !== aktifOturum) return;
-        if (brifingAudioRef.current) brifingAudioRef.current.pause();
-        brifingAudioRef.current = null;
-        if (brifingAudioUrlRef.current) URL.revokeObjectURL(brifingAudioUrlRef.current);
-        brifingAudioUrlRef.current = null;
-        console.warn('Edge TTS kullanılamadı, tarayıcı sesi yedeğe alınıyor:', error?.message || error);
-        setSesDurumu((prev) => ({ ...prev, durumMetni: 'Yedek ses hazırlanıyor...' }));
+        blob = await response.blob();
+        brifingAudioCacheRef.current = { metin: cacheAnahtari, blob };
       }
-    }
-    // Ses listesi bazı tarayıcılarda gecikmeli yüklenir.
-    let ses = turkceSesiBul();
-    if (!ses) {
-      await new Promise((resolve) => setTimeout(resolve, 350));
-      ses = turkceSesiBul();
-    }
 
-    const konus = () => {
       if (sesOturumRef.current !== aktifOturum) return;
-      const idx = sesIndeksRef.current;
-      if (idx >= cumleler.length) {
-        sesTamamenDurdur();
-        return;
-      }
-
-      const soyleyiş = new SpeechSynthesisUtterance(cumleler.at(idx));
-      soyleyiş.lang = 'tr-TR';
-      if (ses) soyleyiş.voice = ses;
-      soyleyiş.rate = okumaHiziRef.current;
-      soyleyiş.pitch = 1;
-
-      soyleyiş.onend = () => {
-        if (sesOturumRef.current !== aktifOturum) return;
-        sesIndeksRef.current += 1;
-        konus();
-      };
-      soyleyiş.onerror = (event) => {
-        if (sesOturumRef.current !== aktifOturum) return;
-        const neden = event?.error || '';
-        if (neden === 'interrupted' || neden === 'canceled') return;
-        if (neden === 'not-allowed') {
-          uyari('Ses için tarayıcı izni gerekli. Sayfaya bir kez dokunun.');
+      if (brifingAudioUrlRef.current) URL.revokeObjectURL(brifingAudioUrlRef.current);
+      const audioUrl = URL.createObjectURL(blob);
+      const audio = new Audio(audioUrl);
+      brifingAudioUrlRef.current = audioUrl;
+      brifingAudioRef.current = audio;
+      audio.playbackRate = okumaHiziRef.current;
+      audio.preservesPitch = true;
+      audio.onended = () => { if (sesOturumRef.current === aktifOturum) sesTamamenDurdur(); };
+      audio.onerror = () => {
+        if (sesOturumRef.current === aktifOturum) {
+          uyari('Ses oynatılamadı.');
           sesTamamenDurdur();
-          return;
         }
-        sesIndeksRef.current += 1;
-        konus();
       };
-
+      await audio.play();
+      if (sesOturumRef.current !== aktifOturum) { audio.pause(); return; }
       setSesDurumu((prev) => ({
         ...prev,
         hazirlaniyor: false,
-        duraklatildi: false,
-        durumMetni: ses ? 'TÜRKÇE SESLİ OKUMA AKTİF' : 'TÜRKÇE SES PAKETİ YOK — VARSAYILAN SES',
+        durumMetni: ortakBrifing
+          ? 'GÜNLÜK ORTAK GEMINI SESİ AKTİF'
+          : 'EDGE TÜRKÇE HABER SESİ AKTİF',
       }));
-
-      window.speechSynthesis.speak(soyleyiş);
-    };
-
-    konus();
+    } catch (error) {
+      if (sesOturumRef.current !== aktifOturum) return;
+      if (brifingAudioRef.current) brifingAudioRef.current.pause();
+      brifingAudioRef.current = null;
+      if (brifingAudioUrlRef.current) URL.revokeObjectURL(brifingAudioUrlRef.current);
+      brifingAudioUrlRef.current = null;
+      console.error('Sesli okuma hatası:', error?.message || error);
+      uyari(error?.message || 'Ses oluşturulamadı. Lütfen tekrar deneyin.');
+      sesTamamenDurdur();
+    }
   }
 
   function sesDuraklatDevam() {
-    if (!sesDurumu.aktif) return;
-    if (brifingAudioRef.current) {
-      if (sesDurumu.duraklatildi) {
-        brifingAudioRef.current.play().then(() => setSesDurumu((prev) => ({ ...prev, duraklatildi: false }))).catch(() => uyari('Ses devam ettirilemedi.'));
-      } else {
-        brifingAudioRef.current.pause();
-        setSesDurumu((prev) => ({ ...prev, duraklatildi: true }));
-      }
-      return;
-    }
-    if (typeof window === 'undefined' || !window.speechSynthesis) return;
-
+    if (!brifingAudioRef.current) return;
     if (sesDurumu.duraklatildi) {
-      window.speechSynthesis.resume();
-      setSesDurumu((prev) => ({ ...prev, duraklatildi: false }));
+      brifingAudioRef.current.play()
+        .then(() => setSesDurumu((prev) => ({ ...prev, aktif: true, duraklatildi: false })))
+        .catch(() => uyari('Ses devam ettirilemedi.'));
     } else {
-      window.speechSynthesis.pause();
+      brifingAudioRef.current.pause();
       setSesDurumu((prev) => ({ ...prev, duraklatildi: true }));
     }
   }
@@ -1516,6 +1478,11 @@ export default function PerspektifGazete() {
     });
   }
 
+  function sesOynaticiyiGizle() {
+    if (brifingAudioRef.current) brifingAudioRef.current.pause();
+    setSesDurumu((prev) => ({ ...prev, aktif: false, duraklatildi: true, hazirlaniyor: false }));
+  }
+
   function sesHiziDegistir() {
     const hizlar = [1, 1.15, 1.3, 1.45];
     const sonrakiHiz = hizlar.at((hizlar.indexOf(okumaHiziRef.current) + 1) % hizlar.length);
@@ -1535,81 +1502,27 @@ export default function PerspektifGazete() {
     if (brifingMetni && !zorlaYenile) {
       setBrifingAcik(true);
       if (!sadeceMetinAc) {
-        sesliMetinOku(brifingMetni, 'brifing', brifingKisiselMi ? 'Kişisel Sabah Brifingi' : 'Sabah Brifingi (09:00)');
+        sesliMetinOku(brifingMetni, 'brifing', 'Ortak Sabah Brifingi');
       }
       return;
     }
 
     setBrifingYukleniyor(true);
     try {
-      const kisiselMod = Boolean(
-        kullanici &&
-          (dosyamKlasorleri.length > 1 || ilgiProfili.aktif || takipEdilenIdler.length > 0)
-      );
-      let res;
-
-      if (kisiselMod) {
-        const oncelikliKategoriler = Object.entries(ilgiProfili.kategoriler || {})
-          .sort((a, b) => b.at(1) - a.at(1))
-          .slice(0, 3)
-          .map(([k]) => k);
-
-        // Takip edilen uzmanların son görüşleri brifinge girer.
-        let uzmanGorusleri = [];
-        if (takipEdilenIdler.length > 0) {
-          try {
-            const akisRes = await fetch('/api/takip/akis', {
-              headers: await yetkiBasligi(),
-              cache: 'no-store',
-            });
-            if (akisRes.ok) {
-              const akisVeri = await akisRes.json();
-              uzmanGorusleri = (akisVeri.akis || []).slice(0, 3).map((s) => ({
-                uzman: s.yazar_adi || 'Uzman',
-                unvan: s.yazar_unvan || '',
-                baslik: s.haberler?.baslik || '',
-                gorus: (s.kisisel_not || s.alinti_metni || '').slice(0, 220),
-              }));
-            }
-          } catch {
-            // Akış alınamazsa brifing yine hazırlanır.
-          }
-        }
-
-        res = await fetch('/api/sabah-brifingi', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
-          body: JSON.stringify({
-            kisiselBaglam: {
-              adSoyad: kullaniciAdSoyad || '',
-              klasorler: dosyamKlasorleri.filter((k) => k !== 'Genel'),
-              kategoriler: oncelikliKategoriler,
-              aktorler: Array.from(ilgiProfili.aktorler || []).slice(0, 5),
-              uzmanGorusleri,
-            },
-          }),
-        });
-      } else {
-        res = await fetch('/api/sabah-brifingi', { headers: await yetkiBasligi() });
-      }
-
+      const res = await fetch('/api/sabah-brifingi', { cache: 'no-store' });
       const data = await res.json();
       if (res.ok && data.metin) {
         setBrifingMetni(data.metin);
-        setBrifingKisiselMi(Boolean(data.kisisellestirildi));
+        setBrifingKisiselMi(false);
         setBrifingAcik(true);
         if (!sadeceMetinAc) {
-          sesliMetinOku(
-            data.metin,
-            'brifing',
-            data.kisisellestirildi ? 'Kişisel Sabah Brifingi' : 'Sabah Brifingi (09:00)'
-          );
+          sesliMetinOku(data.metin, 'brifing', 'Ortak Sabah Brifingi');
         }
       } else {
-        uyari(data.error || 'Brifing hazırlanamadı.');
+        uyari(data.error || 'Günlük ortak brifing henüz hazır değil.');
       }
     } catch {
-      uyari('Brifing bağlantısı kurulamadı.');
+      uyari('Günlük ortak brifing bağlantısı kurulamadı.');
     }
     setBrifingYukleniyor(false);
   }
@@ -6005,9 +5918,9 @@ export default function PerspektifGazete() {
 
               <button
                 type="button"
-                onClick={sesTamamenDurdur}
-                title="Yayını Kapat"
-                aria-label="Yayını kapat"
+                onClick={sesOynaticiyiGizle}
+                title="Dinlemeyi duraklat ve oynatıcıyı gizle"
+                aria-label="Dinlemeyi duraklat"
                 className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
               >
                 <X className="w-4 h-4" />
