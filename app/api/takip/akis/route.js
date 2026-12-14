@@ -8,8 +8,11 @@ export const dynamic = 'force-dynamic';
 
 const HABER_SECIMI = 'id, baslik, kategori, konu_ekseni, net_bilgi, created_at, onem_puani, kilit_aktorler';
 
+const AKADEMIK_UNVANLAR = new Set(['Prof. Dr.', 'Doç. Dr.', 'Dr. Öğr. Üyesi', 'Öğr. Gör.', 'Arş. Gör.']);
+
 function uzmanMi(profil) {
-  return profil?.rol === 'uzman' || profil?.rol === 'admin' || profil?.onayli === true;
+  const akademikKimlik = profil?.meslek === 'Akademisyen' || AKADEMIK_UNVANLAR.has(profil?.unvan);
+  return profil?.rol === 'uzman' || profil?.rol === 'admin' || (profil?.onayli === true && akademikKimlik);
 }
 
 function onerileriHazirla(haberler, ilgiProfili, uzmanliklar, dislananIdler) {
