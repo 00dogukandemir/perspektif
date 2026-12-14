@@ -25,3 +25,12 @@ test('uzmanlık alanı, editoryal önemle birlikte öneri üretebilir', () => {
   const sonuc = haberOneriSkoru({ id: '4', kategori: 'Siyaset', baslik: 'Anayasa hukuku ve seçim sistemi', net_bilgi: 'Parlamento yeni seçim kanununu tartışıyor.', onem_puani: 9 }, profil, ['Anayasa Hukuku']);
   assert.equal(sonuc.oneriliyor, true);
 });
+
+
+test('eski Dış Politika etiketi kişisel öneri profilinde diplomasi olarak sayılır', () => {
+  const profil = haberOneriProfiliOlustur([
+    { id: '5', kategori: 'Dış Politika', konu_ekseni: 'siyaset', baslik: 'Bölgesel diplomasi ve dış politika', kilit_aktorler: [] },
+  ], ['5']);
+  assert.equal(profil.kategoriler.diplomasi, 1);
+  assert.equal(profil.kategoriler.siyaset, undefined);
+});
