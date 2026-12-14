@@ -219,7 +219,11 @@ export async function GET(req) {
         created_at: y.created_at,
         haberler: y.haberler,
         yorum: y.yorum,
-        profil: { ad_soyad: profil.ad_soyad, avatar_url: profil.avatar_url, unvan: profil.unvan },
+        profil: {
+          ad_soyad: profil.ad_soyad,
+          avatar_url: profil.gizlilik?.avatar === true ? null : profil.avatar_url,
+          unvan: profil.gizlilik?.meslek === true ? '' : profil.unvan,
+        },
         uzman: uzmanMi(profil),
       });
     });
