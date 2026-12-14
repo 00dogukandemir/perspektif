@@ -32,6 +32,7 @@ export async function POST(req) {
 
     return NextResponse.json({ ok: true, okunmaSayisi: data });
   } catch (err) {
-    return NextResponse.json({ error: err.message || 'Okunma sayısı güncellenemedi.' }, { status: 500 });
+    console.error('Haber okunma sayacı güncellenemedi:', err);
+    return NextResponse.json({ error: 'Okunma sayısı güncellenemedi.' }, { status: 500 });
   }
 }
