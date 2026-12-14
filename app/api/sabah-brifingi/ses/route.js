@@ -25,7 +25,7 @@ export async function GET() {
       headers: {
         'Content-Type': brifing.sesMimeType,
         'Content-Length': String(ses.length),
-        'Cache-Control': 'public, max-age=3600, s-maxage=86400, immutable',
+        'Cache-Control': 'public, max-age=300, s-maxage=300',
         'X-Perspektif-Audio-Provider': brifing.sesSaglayici || 'unknown',
         'X-Perspektif-Briefing-Date': brifing.tarih || istanbulTarihAnahtari(),
       },
