@@ -3529,7 +3529,7 @@ export default function PerspektifGazete() {
       }
 
       if (authMod === 'yeniSifre') {
-        if (sifre.length < 6) throw new Error('Yeni şifre en az 6 karakter olmalı.');
+        if (sifre.length < 8) throw new Error('Yeni şifre en az 8 karakter olmalı.');
         if (sifre !== sifreTekrar) throw new Error('Şifreler birbiriyle uyuşmuyor.');
         const { error } = await supabase.auth.updateUser({ password: sifre });
         if (error) throw error;
@@ -3544,7 +3544,7 @@ export default function PerspektifGazete() {
       if (authMod === 'kayit') {
         const temizAd = adSoyad.trim();
         if (!temizAd) throw new Error('Lütfen isim ve soyisminizi girin.');
-        if (sifre.length < 6) throw new Error('Şifre en az 6 karakter olmalı.');
+        if (sifre.length < 8) throw new Error('Şifre en az 8 karakter olmalı.');
         if (sifre !== sifreTekrar) throw new Error('Şifreler birbiriyle uyuşmuyor.');
 
         const { data, error } = await supabase.auth.signUp({
@@ -6164,7 +6164,7 @@ export default function PerspektifGazete() {
                       type={sifreGorunur ? 'text' : 'password'}
                       required
                       minLength={6}
-                      placeholder={authMod === 'yeniSifre' ? 'Yeni şifreniz (en az 6 karakter)' : 'Şifreniz (en az 6 karakter)'}
+                      placeholder={authMod === 'yeniSifre' ? 'Yeni şifreniz (en az 8 karakter)' : 'Şifreniz (en az 8 karakter)'}
                       value={sifre}
                       onChange={(e) => setSifre(e.target.value)}
                       className={`w-full pl-3.5 pr-11 py-2 text-sm border rounded-xl focus:outline-none ${
