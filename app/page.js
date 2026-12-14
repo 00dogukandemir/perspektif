@@ -560,6 +560,7 @@ export default function PerspektifGazete() {
   const sesIndeksRef = useRef(0);
   const brifingAudioRef = useRef(null);
   const brifingAudioUrlRef = useRef(null);
+  const brifingAudioCacheRef = useRef({ metin: '', blob: null });
 
   const [brifingYukleniyor, setBrifingYukleniyor] = useState(false);
   const [brifingMetni, setBrifingMetni] = useState('');
@@ -1353,6 +1354,10 @@ export default function PerspektifGazete() {
     sesOturumRef.current += 1;
     const aktifOturum = sesOturumRef.current;
     window.speechSynthesis.cancel();
+    if (brifingAudioRef.current) brifingAudioRef.current.pause();
+    brifingAudioRef.current = null;
+    if (brifingAudioUrlRef.current) URL.revokeObjectURL(brifingAudioUrlRef.current);
+    brifingAudioUrlRef.current = null;
 
     const cumleler = metniCumlelereBol(metin);
     if (cumleler.length === 0) return;
@@ -1373,18 +1378,23 @@ export default function PerspektifGazete() {
     if (tur === 'brifing') {
       try {
         setSesDurumu((prev) => ({ ...prev, durumMetni: 'Doğal yapay zekâ sesi hazırlanıyor...' }));
-        const response = await fetch('/api/sabah-brifingi/ses', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
-          body: JSON.stringify({ metin }),
-        });
-        if (!response.ok) throw new Error('Doğal ses servisi kullanılamıyor.');
-        const data = await response.json();
+        let blob = brifingAudioCacheRef.current.metin === metin ? brifingAudioCacheRef.current.blob : null;
+        if (!blob) {
+          const response = await fetch('/api/sabah-brifingi/ses', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
+            body: JSON.stringify({ metin }),
+          });
+          if (!response.ok) throw new Error('Doğal ses servisi kullanılamıyor.');
+          const data = await response.json();
+          if (sesOturumRef.current !== aktifOturum) return;
+          const binary = window.atob(data.audio);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+          blob = new Blob([bytes], { type: data.mimeType || 'audio/wav' });
+          brifingAudioCacheRef.current = { metin, blob };
+        }
         if (sesOturumRef.current !== aktifOturum) return;
-        const binary = window.atob(data.audio);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-        const blob = new Blob([bytes], { type: data.mimeType || 'audio/wav' });
         if (brifingAudioUrlRef.current) URL.revokeObjectURL(brifingAudioUrlRef.current);
         const audioUrl = URL.createObjectURL(blob);
         const audio = new Audio(audioUrl);
