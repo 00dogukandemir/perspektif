@@ -553,8 +553,8 @@ export default function PerspektifGazete() {
     baslik: '',
     metin: '',
   });
-  const [okumaHizi, setOkumaHizi] = useState(1.1);
-  const okumaHiziRef = useRef(1.1);
+  const [okumaHizi, setOkumaHizi] = useState(1);
+  const okumaHiziRef = useRef(1);
   const sesOturumRef = useRef(0);
   const sesCumlelerRef = useRef([]);
   const sesIndeksRef = useRef(0);
