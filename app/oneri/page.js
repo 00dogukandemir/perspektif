@@ -79,7 +79,7 @@ export default function OneriSayfasi() {
             className="w-full border rounded px-3 py-2"
           />
           <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300">Öneriyi gönder</button>
-          {kaynakMesaj && <p className="text-sm text-slate-600">{kaynakMesaj}</p>}
+          {kaynakMesaj && <p className="text-sm text-[var(--p-ink-soft)]">{kaynakMesaj}</p>}
         </form>
       </section>
 
@@ -105,8 +105,8 @@ export default function OneriSayfasi() {
             rows={4}
             className="w-full border rounded px-3 py-2"
           />
-          <button type="submit" className="px-4 py-2 rounded bg-slate-900 text-white">Öner</button>
-          {duzeltmeMesaj && <p className="text-sm text-slate-600">{duzeltmeMesaj}</p>}
+          <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300">Öneriyi gönder</button>
+          {duzeltmeMesaj && <p className="text-sm text-[var(--p-ink-soft)]">{duzeltmeMesaj}</p>}
         </form>
       </section>
       </div>
