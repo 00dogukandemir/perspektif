@@ -877,6 +877,8 @@ export default function PerspektifGazete() {
       if (typeof window !== 'undefined' && window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
+      if (brifingAudioRef.current) brifingAudioRef.current.pause();
+      if (brifingAudioUrlRef.current) URL.revokeObjectURL(brifingAudioUrlRef.current);
     };
   }, []);
 
@@ -3913,7 +3915,7 @@ export default function PerspektifGazete() {
           </div>
           <div className="grid grid-cols-[1fr_auto] items-end gap-3">
             <div className="min-w-0">
-              <div className={'text-[11px] mb-2 ' + (karanlik ? 'text-slate-400' : 'text-slate-500')}>SON 24 SAATİN ÖNE ÇIKANLARI</div>
+              <div className={'text-[11px] mb-2 ' + (karanlik ? 'text-slate-400' : 'text-slate-500')}>{brifingKisiselMi ? 'SİZE ÖZEL GÜNDEM' : 'SON 24 SAATİN ÖNE ÇIKANLARI'}</div>
               <h2 className={'briefing-editorial-title ' + (karanlik ? 'text-white' : 'text-slate-950')}>Gündemin<br /><span>kısa panoraması.</span></h2>
               <p className={'mt-2 max-w-[34rem] text-xs leading-relaxed ' + (karanlik ? 'text-slate-400' : 'text-slate-600')}>Öne çıkan gelişmeler, arka planları ve Türkiye’ye olası etkileri. Tek bir akışta.</p>
             </div>
