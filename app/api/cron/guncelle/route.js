@@ -235,7 +235,7 @@ export async function GET(request) {
     };
 
     const tumSonuclar = await Promise.all(RSS_KAYNAKLARI.map(rssCek));
-    const dengeliHavuz = dengeliHavuzOlustur(tumSonuclar, mevcutUrlAnahtarlari, 82);
+    const dengeliHavuz = dengeliHavuzOlustur(tumSonuclar, mevcutUrlAnahtarlari, 102);
 
     // Önceki 30 dakikalık taramalarda eklenen haberler de RSS havuzundan
     // çıkarılır. Böylece mükerrer adaylar Gemini'ye gönderilmeden elenir.
