@@ -59,6 +59,7 @@ import {
 import { supabase, supabaseYapilandirildi } from '../lib/supabase';
 import { aramaFiltresiOlustur } from '../lib/metin';
 import { KONULAR, KATEGORILER, konuBul, konuEtiketi, altKonuBul, ustKonuId } from '../lib/konular';
+import { haberOneriProfiliOlustur, haberOneriSkoru } from '../lib/haberOnerileri';
 import {
   AkademikKimlikFormu,
   ProfilMerkeziModal,
@@ -370,7 +371,7 @@ const HaberKarti = React.memo(function HaberKarti({
               karanlik ? 'text-amber-300 bg-amber-500/20' : 'text-amber-600 bg-amber-50'
             }`}
           >
-            İlginizi çekebilir
+            Sizin için öneriliyor
           </span>
         )}
       </div>
@@ -2272,58 +2273,12 @@ export default function PerspektifGazete() {
         ilgilenilenIdler.add(id);
       }
     });
-
-    if (ilgilenilenIdler.size === 0) return { aktif: false, kategoriler: {}, kelimeler: new Set(), aktorler: new Set(), ilgilenilenIdler };
-
-    const tumKaynakHaberler = [...haberler, ...arsivHaberler];
-    const kategoriSayac = {};
-    const kelimeler = new Set();
-    const aktorler = new Set();
-
-    tumKaynakHaberler.forEach((h) => {
-      if (ilgilenilenIdler.has(h.id)) {
-        kategoriSayac[h.kategori] = (kategoriSayac[h.kategori] || 0) + 1;
-        kelimeCikar(h.baslik).forEach((k) => kelimeler.add(k));
-        (h.kilit_aktorler || []).forEach((a) => {
-          const isim = a.split('(').at(0).trim().toLocaleLowerCase('tr-TR');
-          if (isim.length > 2) aktorler.add(isim);
-        });
-      }
-    });
-
-    return { aktif: true, kategoriler: kategoriSayac, kelimeler, aktorler, ilgilenilenIdler };
+    return haberOneriProfiliOlustur([...haberler, ...arsivHaberler], ilgilenilenIdler);
   }, [kullaniciBegenileri, kayitlarMap, haberler, arsivHaberler]);
 
   function ilginiziCekebilirMi(haber) {
-    if (!kullanici) return false;
-    if (okunanlar.includes(haber.id)) return false;
-
-    const uzmanliklar = kullaniciProfil?.uzmanlik_alanlari || [];
-    if (uzmanliklar.length > 0) {
-      const metin = `${haber.baslik || ''} ${haber.net_bilgi || ''} ${haber.kategori || ''}`.toLocaleLowerCase('tr-TR');
-      const uzmanlikEslesmesi = uzmanliklar.some((u) => {
-        const parcalar = u.toLocaleLowerCase('tr-TR').split('&').map((p) => p.trim());
-        return parcalar.some((p) => p.length > 2 && metin.includes(p));
-      });
-      if (uzmanlikEslesmesi) return true;
-    }
-
-    if (!ilgiProfili.aktif || ilgiProfili.ilgilenilenIdler.has(haber.id)) return false;
-
-    let skor = 0;
-    if ((ilgiProfili.kategoriler[haber.kategori] || 0) >= 2) skor += 1;
-
-    const baslikKelimeleri = kelimeCikar(haber.baslik);
-    let ortakKelime = 0;
-    baslikKelimeleri.forEach((k) => {
-      if (ilgiProfili.kelimeler.has(k)) ortakKelime++;
-    });
-    if (ortakKelime >= 1) skor += 2;
-
-    const haberAktorleri = (haber.kilit_aktorler || []).map((a) => a.split('(').at(0).trim().toLocaleLowerCase('tr-TR'));
-    if (haberAktorleri.some((a) => ilgiProfili.aktorler.has(a))) skor += 2;
-
-    return skor >= 2;
+    if (!kullanici || okunanlar.includes(haber.id) || ilgiProfili.ilgilenilenIdler.has(String(haber.id))) return false;
+    return haberOneriSkoru(haber, ilgiProfili, kullaniciProfil?.uzmanlik_alanlari || []).oneriliyor;
   }
 
   async function verileriGetir() {
