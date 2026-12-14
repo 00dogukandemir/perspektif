@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
-import { ArrowLeft, ArrowUpRight, Users, Sparkles, RefreshCw, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Users, Sparkles, RefreshCw, UserRound, Calendar, LayoutList } from 'lucide-react';
 
 function zaman(deger) {
   if (!deger) return '';
@@ -127,7 +127,7 @@ export default function TakipAkisiSayfasi() {
             <UserRound className="mx-auto h-8 w-8 text-amber-500" />
             <h3 className="mt-3 font-semibold">Kişisel akışın seni bekliyor</h3>
             <p className="mt-1 text-sm text-[var(--p-ink-soft)]">Takip ettiğin uzmanların paylaşımlarını görmek için giriş yapmalısın.</p>
-            <Link href="/?giris=1" className="mt-4 inline-flex rounded-full bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950">Girişe dön</Link>
+            <Link href="/" className="mt-4 inline-flex rounded-full bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950">Ana sayfaya dön</Link>
           </section>
         )}
         {durum === 'hata' && <p role="alert" className="mt-6 rounded-2xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-500">{hata}</p>}
@@ -172,11 +172,12 @@ export default function TakipAkisiSayfasi() {
         )}
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex h-14 items-center justify-around border-t border-[var(--p-line)] bg-[var(--p-header)]/90 px-3 backdrop-blur-xl lg:hidden">
-        <Link href="/" className="flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold text-[var(--p-ink-soft)]"><span className="text-base">⌂</span>Akış</Link>
-        <span className="flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-bold text-amber-500"><Users className="h-4 w-4" />Kişisel</span>
-        <Link href="/" className="flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold text-[var(--p-ink-soft)]"><span className="text-base">◷</span>Haftalık</Link>
-        <Link href="/" className="flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-semibold text-[var(--p-ink-soft)]"><Users className="h-4 w-4" />Kişiler</Link>
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex h-14 items-center justify-around border-t border-[var(--p-line)] bg-[var(--p-header)]/90 px-2 backdrop-blur-xl lg:hidden">
+        <Link href="/" className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold text-[var(--p-ink-soft)]"><LayoutList className="h-4 w-4" />Akış</Link>
+        <span className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-bold text-amber-500"><Users className="h-4 w-4" />Kişisel</span>
+        <Link href="/?sekme=haftalik" className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold text-[var(--p-ink-soft)]"><Calendar className="h-4 w-4" />Haftalık</Link>
+        <Link href="/?sekme=kisiler" className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold text-[var(--p-ink-soft)]"><Users className="h-4 w-4" />Kişiler</Link>
+        <Link href="/?sekme=analiz-araclari" className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold text-[var(--p-ink-soft)]"><Sparkles className="h-4 w-4" />Analiz</Link>
       </nav>
     </main>
   );
