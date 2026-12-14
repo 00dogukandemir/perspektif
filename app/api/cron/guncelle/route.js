@@ -4,7 +4,7 @@ import { istekYetkiliMi } from '../../../../lib/yetki';
 import { hizSiniriAsildiMi, sinirMesaji } from '../../../../lib/hizSiniri';
 import { abonelereBildirimGonder } from '../../../../lib/webpush';
 import { abonelikleriTerciheGoreFiltrele } from '../../../../lib/bildirimler';
-import { KONULAR, konuBul, altKonuBul } from '../../../../lib/konular';
+import { konuBul, altKonuBul } from '../../../../lib/konular';
 import { geminiCagir } from '../../../../lib/gemini';
 import {
   ayniOlayMi,
@@ -51,8 +51,6 @@ function gercekBaglanti(link) {
     return link;
   }
 }
-
-const GECERLI_KONU_EKSENLERI = new Set(KONULAR.map((k) => k.id));
 
 function ortakAktorSayisi(aday, mevcut) {
   const set = new Set((aday?.kilit_aktorler || []).map((x) => String(x).toLowerCase()));
@@ -237,7 +235,7 @@ export async function GET(request) {
     };
 
     const tumSonuclar = await Promise.all(RSS_KAYNAKLARI.map(rssCek));
-    const dengeliHavuz = dengeliHavuzOlustur(tumSonuclar, mevcutUrlAnahtarlari, 50);
+    const dengeliHavuz = dengeliHavuzOlustur(tumSonuclar, mevcutUrlAnahtarlari, 102);
 
     // Önceki 30 dakikalık taramalarda eklenen haberler de RSS havuzundan
     // çıkarılır. Böylece mükerrer adaylar Gemini'ye gönderilmeden elenir.
@@ -294,6 +292,12 @@ export async function GET(request) {
 
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
 Aşağıdaki ham haber akışından analize değer en fazla 10 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
+
+TÜRKİYE İÇ SİYASETİ VE KONU ÇEŞİTLİLİĞİ:
+1. Ham akışta önem eşiğini karşılayan gerçek Türkiye iç siyaseti gelişmeleri varsa 10 haberin en az 2'sini bunlardan seç. TBMM, siyasi partiler, hükümet, muhalefet, yerel yönetimler, anayasa ve yargı-siyaset ilişkisi bu kapsamdadır. Yabancı ülkelerin iç siyaseti Türkiye iç siyaseti yerine sayılmaz.
+2. İç siyasette rutin demeçleri değil; karar, yasa, Meclis süreci, parti kongresi, seçim, atama, yargı kararı ve kamu politikası etkisi olan gelişmeleri seç.
+3. Ekonomi haberlerinin sayısını sırf siyaset alanına yer açmak için azaltma. Ekonomi önemini korusun; buna ek olarak siyaset, hukuk, toplum, teknoloji, enerji, çevre, savunma ve diğer konu başlıklarını da ham akıştaki nitelikli gelişmeler ölçüsünde doldur.
+4. Tek bir kategoriye yığılma; farklı alanlarda önem eşiğini geçen haberler varsa bunları görünür kıl. Sırf kota doldurmak için düşük değerli haber ekleme.
 
 MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI:
 1. Aşağıdaki "SİTEMİZDE ZATEN VAR OLAN SON HABERLER" listesini (TÜM KATEGORİLER DAHİL) dikkatle tara.
@@ -502,7 +506,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
     const karsilastirmaHavuzu = [...tumMevcutListe];
 
     for (const aday of adayHaberler) {
-      if (onaylananHaberler.length >= 8) break;
+      if (onaylananHaberler.length >= 10) break;
       if (!aday.baslik || !aday.net_bilgi) continue;
       if (aday.kaynak_url && mevcutUrlAnahtarlari.has(urlAnahtari(aday.kaynak_url))) continue;
 
@@ -530,20 +534,16 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       const hamKategori = String(aday.kategori || '').trim();
       const konu = konuBul({
         kategori: hamKategori,
+        konu_ekseni: aday.konu_ekseni,
         baslik: aday.baslik,
         net_bilgi: aday.net_bilgi,
         arka_plan: aday.arka_plan,
         kilit_aktorler: aday.kilit_aktorler,
       });
-      const birlesik =
-        !hamKategori ||
-        /&|\bve\b|\//i.test(hamKategori) ||
-        !KONULAR.some((k) => k.ad.toLocaleLowerCase('tr-TR') === hamKategori.toLocaleLowerCase('tr-TR'));
-      const kategori = birlesik ? konu.ad : hamKategori;
-      let konuEkseni = (aday.konu_ekseni || '').toLowerCase().trim();
-      if (!GECERLI_KONU_EKSENLERI.has(konuEkseni)) {
-        konuEkseni = konu.id;
-      }
+      // Kategori ve konu ekseni tek sınıflandırma sonucundan yazılır;
+      // eski etiketlerle eksen uyuşmazlığı oluşmaz.
+      const kategori = konu.ad;
+      const konuEkseni = konu.id;
 
       const kaynakBilgisi = aday.kaynak_url
         ? kaynakHaritasi.get(urlAnahtari(aday.kaynak_url))

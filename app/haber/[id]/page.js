@@ -106,7 +106,10 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function HaberSayfasi({ params }) {
+export default async function HaberSayfasi({ params, searchParams }) {
+  const aramaParametreleri = await Promise.resolve(searchParams || {});
+  const kaynakSayfa = typeof aramaParametreleri.from === 'string' ? aramaParametreleri.from : '';
+  const geriDonHref = kaynakSayfa.startsWith('/') && !kaynakSayfa.startsWith('//') ? kaynakSayfa : '/';
   const haber = await haberiGetir(params.id);
   if (!haber) notFound();
 
@@ -144,10 +147,10 @@ export default async function HaberSayfasi({ params }) {
             PERSPEKTİF<span className="text-amber-500">365</span>
           </Link>
           <Link
-            href="/"
+            href={geriDonHref}
             className="rounded-xl border border-[var(--p-line)] px-3 py-1.5 text-xs font-bold text-[var(--p-ink)] transition hover:bg-slate-500/10"
           >
-            Bültene Dön
+            {kaynakSayfa === '/takip-akis' ? 'Kişisel Akışa Dön' : 'Bültene Dön'}
           </Link>
         </div>
       </header>

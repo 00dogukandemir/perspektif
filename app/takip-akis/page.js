@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabase';
-import { ArrowLeft, ArrowUpRight, Users, Sparkles, RefreshCw, UserRound, Calendar, LayoutList } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Users, Sparkles, RefreshCw, UserRound, Calendar, LayoutList, Heart, MessageCircle, GraduationCap, Bookmark } from 'lucide-react';
 
 function zaman(deger) {
   if (!deger) return '';
@@ -16,12 +16,17 @@ function zaman(deger) {
   return tarih.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
 }
 
+function haberHref(id) {
+  return id ? `/haber/${encodeURIComponent(id)}?from=%2Ftakip-akis` : '/takip-akis';
+}
+
 export default function TakipAkisiSayfasi() {
   const [tema, setTema] = useState('dark');
   const [durum, setDurum] = useState('yukleniyor');
   const [hata, setHata] = useState('');
   const [akis, setAkis] = useState([]);
   const [kisiler, setKisiler] = useState([]);
+  const [oneriler, setOneriler] = useState([]);
 
   async function yukle() {
     setDurum('yukleniyor');
@@ -41,6 +46,7 @@ export default function TakipAkisiSayfasi() {
       if (!res.ok) throw new Error(json.error || 'Kişisel akış yüklenemedi.');
       setKisiler(json.kisiler || []);
       setAkis(json.akis || []);
+      setOneriler(json.oneriler || []);
       setDurum('hazir');
     } catch (err) {
       setHata(err.message || 'Bir sorun oluştu.');
@@ -50,9 +56,6 @@ export default function TakipAkisiSayfasi() {
 
   useEffect(() => {
     try { setTema(localStorage.getItem('perspektif_tema') || 'dark'); } catch {}
-  }, []);
-
-  useEffect(() => {
     let aktif = true;
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -69,6 +72,7 @@ export default function TakipAkisiSayfasi() {
         if (!aktif) return;
         setKisiler(json.kisiler || []);
         setAkis(json.akis || []);
+        setOneriler(json.oneriler || []);
         setDurum('hazir');
       } catch (err) {
         if (!aktif) return;
@@ -78,6 +82,24 @@ export default function TakipAkisiSayfasi() {
     })();
     return () => { aktif = false; };
   }, []);
+
+  const akisaYerlestir = [];
+  let oneriIndex = 0;
+  if (akis.length === 0) {
+    oneriler.forEach((haber) => akisaYerlestir.push({ tip: 'oneri', haber, key: `oneri-${haber.id}` }));
+  } else {
+    akis.forEach((oge, index) => {
+      akisaYerlestir.push({ tip: 'aktivite', oge, key: oge.id });
+      if ((index + 1) % 3 === 0 && oneriIndex < oneriler.length) {
+        const haber = oneriler[oneriIndex++];
+        akisaYerlestir.push({ tip: 'oneri', haber, key: `oneri-${haber.id}` });
+      }
+    });
+    while (oneriIndex < oneriler.length) {
+      const haber = oneriler[oneriIndex++];
+      akisaYerlestir.push({ tip: 'oneri', haber, key: `oneri-${haber.id}` });
+    }
+  }
 
   return (
     <main data-tema={tema === 'light' ? 'aydinlik' : 'karanlik'} className="min-h-screen bg-[var(--p-bg)] text-[var(--p-ink)] pb-24">
@@ -96,78 +118,112 @@ export default function TakipAkisiSayfasi() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-4xl px-4 pt-7">
-        <section className="relative overflow-hidden rounded-[28px] border border-[var(--p-line)] bg-[var(--p-surface)] p-5 sm:p-7">
-          <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-amber-400/10 blur-3xl" />
-          <div className="relative flex items-start gap-4">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-400/12 text-amber-500">
+      <div className="mx-auto max-w-3xl px-3 pt-5 sm:px-5 sm:pt-7">
+        <section className="relative mb-5 overflow-hidden rounded-[26px] border border-[var(--p-glass-edge)] bg-[var(--p-glass-fill)] p-4 shadow-sm backdrop-blur-xl sm:p-5">
+          <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-amber-400/10 blur-3xl" />
+          <div className="relative flex items-start gap-3">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-amber-400/12 text-amber-500">
               <Sparkles className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">Takip ettiklerin</p>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">Uzmanların yeni notları, tek akışta.</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--p-ink-soft)]">Takip ettiğin kişilerin yayınladığı uzman şerhlerini ve bağlı oldukları haberleri burada görebilirsin.</p>
-              <div className="mt-4 flex items-center gap-2 text-xs text-[var(--p-ink-soft)]">
-                <Users className="h-3.5 w-3.5" />
-                <span>{kisiler.length} kişiyi takip ediyorsun</span>
+              <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">Senin gündemin</p>
+              <h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">Takip ettiklerin ve keşfetmen gerekenler.</h2>
+              <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[var(--p-ink-soft)]">Uzman şerhleri, takip ettiğin kişilerin beğenileri ve yorumları; aralara da ilgi alanlarına göre seçilmiş haberler.</p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[var(--p-ink-soft)]">
+                <span className="inline-flex items-center gap-1"><Users className="h-3 w-3" />{kisiler.length} kişi</span>
                 <span className="opacity-40">·</span>
-                <span>{akis.length} yayınlanmış şerh</span>
+                <span>{akis.length} etkileşim</span>
+                <span className="opacity-40">·</span>
+                <span>{oneriler.length} keşif</span>
               </div>
             </div>
           </div>
         </section>
 
         {durum === 'yukleniyor' && (
-          <div className="mt-6 space-y-3">
-            {[0, 1, 2].map((n) => <div key={n} className="h-32 animate-pulse rounded-3xl border border-[var(--p-line)] bg-[var(--p-surface)]/70" />)}
+          <div className="mt-5 space-y-3">
+            {[0, 1, 2].map((n) => <div key={n} className="h-36 animate-pulse rounded-[24px] border border-[var(--p-line)] bg-[var(--p-surface)]/70" />)}
           </div>
         )}
         {durum === 'giris' && (
-          <section className="mt-6 rounded-3xl border border-[var(--p-line)] bg-[var(--p-surface)] p-8 text-center">
+          <section className="rounded-[24px] border border-[var(--p-line)] bg-[var(--p-surface)] p-8 text-center">
             <UserRound className="mx-auto h-8 w-8 text-amber-500" />
             <h3 className="mt-3 font-semibold">Kişisel akışın seni bekliyor</h3>
-            <p className="mt-1 text-sm text-[var(--p-ink-soft)]">Takip ettiğin uzmanların paylaşımlarını görmek için giriş yapmalısın.</p>
+            <p className="mt-1 text-sm text-[var(--p-ink-soft)]">Takip ettiklerinin etkileşimlerini ve sana özel haberleri görmek için giriş yapmalısın.</p>
             <Link href="/" className="mt-4 inline-flex rounded-full bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950">Ana sayfaya dön</Link>
           </section>
         )}
-        {durum === 'hata' && <p role="alert" className="mt-6 rounded-2xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-500">{hata}</p>}
-        {durum === 'hazir' && kisiler.length === 0 && (
-          <section className="mt-6 rounded-3xl border border-[var(--p-line)] bg-[var(--p-surface)] p-8 text-center">
+        {durum === 'hata' && <p role="alert" className="rounded-2xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-500">{hata}</p>}
+
+        {durum === 'hazir' && kisiler.length === 0 && akis.length === 0 && oneriler.length === 0 && (
+          <section className="rounded-[24px] border border-[var(--p-line)] bg-[var(--p-surface)] p-8 text-center">
             <Users className="mx-auto h-8 w-8 text-amber-500" />
             <h3 className="mt-3 font-semibold">Akışını birlikte oluşturalım</h3>
-            <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-[var(--p-ink-soft)]">Henüz takip ettiğin kimse yok. Kişiler bölümünden uzmanları ve yazarları takip ederek burada kendi gündemini oluşturabilirsin.</p>
+            <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-[var(--p-ink-soft)]">Henüz takip ettiğin kimse yok ve önerilecek haber bulunamadı. Kişiler bölümünden uzmanları ve yazarları takip ederek kendi gündemini oluşturabilirsin.</p>
             <Link href="/" className="mt-4 inline-flex items-center gap-2 rounded-full border border-[var(--p-line)] px-4 py-2 text-xs font-semibold transition hover:border-amber-400">Kişileri keşfet <ArrowUpRight className="h-3.5 w-3.5" /></Link>
           </section>
         )}
-        {durum === 'hazir' && kisiler.length > 0 && akis.length === 0 && (
-          <p className="mt-6 rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-5 text-sm text-[var(--p-ink-soft)]">Takip ettiğin kişiler henüz yeni bir uzman şerhi yayınlamadı. Yeni paylaşımlar burada otomatik görünecek.</p>
+
+        {durum === 'hazir' && kisiler.length === 0 && oneriler.length > 0 && (
+          <p className="mb-4 rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] px-4 py-3 text-xs text-[var(--p-ink-soft)]">Henüz takip ettiğin kimse yok. Aşağıdaki haberlerle gündemi keşfetmeye başlayabilirsin.</p>
         )}
-        {durum === 'hazir' && akis.length > 0 && (
-          <section className="mt-7">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-[.16em] text-[var(--p-ink-soft)]">Son yayınlananlar</h3>
-              <span className="text-[11px] text-[var(--p-ink-soft)]">En yeni önce</span>
-            </div>
-            <div className="space-y-3">
-              {akis.map((oge) => (
-                <article key={oge.id} className="rounded-[24px] border border-[var(--p-line)] bg-[var(--p-surface)] p-4 transition hover:border-amber-400/40 sm:p-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{oge.yazar_adi || 'Uzman'}{oge.yazar_unvan ? <span className="font-normal text-[var(--p-ink-soft)]"> · {oge.yazar_unvan}</span> : null}</p>
-                      <p className="mt-0.5 text-[11px] text-[var(--p-ink-soft)]">{zaman(oge.updated_at)}</p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold text-amber-500">Uzman şerhi</span>
+
+        {durum === 'hazir' && akisaYerlestir.length > 0 && (
+          <section className="space-y-3.5">
+            {akisaYerlestir.map((item) => item.tip === 'oneri' ? (
+              <article key={item.key} className="overflow-hidden rounded-[24px] border border-amber-400/25 bg-[var(--p-surface)] shadow-sm transition hover:border-amber-400/50">
+                <div className="flex items-center gap-2 px-4 pt-4">
+                  <span className="grid h-7 w-7 place-items-center rounded-xl bg-amber-400/12 text-amber-500"><Sparkles className="h-3.5 w-3.5" /></span>
+                  <span className="text-[10px] font-bold uppercase tracking-[.16em] text-amber-500">{item.haber.kisiselOneri ? 'Sizin için öneriliyor' : 'Gündemden seçtik'}</span>
+                  <span className="ml-auto text-[10px] text-[var(--p-ink-soft)]">Keşfet</span>
+                </div>
+                <Link href={haberHref(item.haber.id)} className="group block px-4 pb-4 pt-2.5">
+                  <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[10px] text-[var(--p-ink-soft)]">
+                    <span>{item.haber.kategori || 'Gündem'}</span>
+                    {item.haber.onem_puani >= 8 && <span className="rounded-full bg-amber-400 px-2 py-0.5 font-bold text-slate-950">Kritik</span>}
                   </div>
-                  {oge.haberler?.baslik && (
-                    <Link href={oge.haberler?.id ? `/?haber=${encodeURIComponent(oge.haberler.id)}` : '/'} className="mt-3 flex items-start justify-between gap-3 rounded-2xl bg-[var(--p-surface-2)] px-3.5 py-3 text-sm font-semibold leading-snug transition hover:text-amber-500">
-                      <span>{oge.haberler.baslik}</span><ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 opacity-50" />
-                    </Link>
+                  <h3 className="text-[15px] font-semibold leading-snug tracking-tight transition group-hover:text-amber-500 sm:text-base">{item.haber.baslik}</h3>
+                  {item.haber.net_bilgi && <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[var(--p-ink-soft)]">{item.haber.net_bilgi}</p>}
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <p className="text-[10px] text-[var(--p-ink-soft)]">{(item.haber.nedenler || []).join(' · ')}</p>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-amber-500" />
+                  </div>
+                </Link>
+              </article>
+            ) : (
+              <article key={item.key} className={`rounded-[24px] border bg-[var(--p-surface)] p-4 shadow-sm transition sm:p-5 ${item.oge.uzman ? 'border-amber-400/35 shadow-amber-500/5' : 'border-[var(--p-line)] hover:border-amber-400/30'}`}>
+                <div className="flex items-center gap-2.5">
+                  {item.oge.profil?.avatar_url ? (
+                    <img src={item.oge.profil.avatar_url} alt="" className="h-9 w-9 rounded-full object-cover" />
+                  ) : (
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-400/12 text-xs font-bold text-amber-600">{(item.oge.profil?.ad_soyad || 'P').slice(0, 1).toLocaleUpperCase('tr-TR')}</span>
                   )}
-                  {oge.alinti_metni && <blockquote className="mt-3 border-l-2 border-amber-400 pl-3 text-sm italic leading-relaxed text-[var(--p-ink-soft)]">“{oge.alinti_metni}”</blockquote>}
-                  {oge.kisisel_not && <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{oge.kisisel_not}</p>}
-                </article>
-              ))}
-            </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold">{item.oge.profil?.ad_soyad || 'Takip ettiğin kişi'} <span className="font-normal text-[var(--p-ink-soft)]">{item.oge.tip === 'serh' ? 'bir şerh yayınladı' : item.oge.tip === 'begeni' ? 'bu haberi beğendi' : 'haber üzerine yorum yaptı'}</span></p>
+                    <p className="mt-0.5 text-[10px] text-[var(--p-ink-soft)]">{zaman(item.oge.created_at)}{item.oge.profil?.unvan ? ` · ${item.oge.profil.unvan}` : ''}</p>
+                  </div>
+                  {item.oge.uzman ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400/12 px-2 py-1 text-[9px] font-bold text-amber-600"><GraduationCap className="h-3 w-3" />Uzman</span>
+                  ) : item.oge.tip === 'begeni' ? (
+                    <Heart className="h-4 w-4 shrink-0 text-rose-400" />
+                  ) : item.oge.tip === 'yorum' ? (
+                    <MessageCircle className="h-4 w-4 shrink-0 text-[var(--p-ink-soft)]" />
+                  ) : <Bookmark className="h-4 w-4 shrink-0 text-amber-500" />}
+                </div>
+                <Link href={haberHref(item.oge.haberler?.id)} className="group mt-3 block rounded-2xl bg-[var(--p-surface-2)] px-3.5 py-3 transition hover:bg-amber-400/5">
+                  <div className="mb-1 flex items-center gap-2 text-[10px] text-[var(--p-ink-soft)]">
+                    <span>{item.oge.haberler?.kategori || 'Haber'}</span>
+                    <span>·</span><span>{zaman(item.oge.haberler?.created_at)}</span>
+                  </div>
+                  <p className="text-sm font-semibold leading-snug transition group-hover:text-amber-500">{item.oge.haberler?.baslik || 'Haber başlığı'}</p>
+                  {item.oge.haberler?.net_bilgi && <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--p-ink-soft)]">{item.oge.haberler.net_bilgi}</p>}
+                  <div className="mt-2 flex justify-end"><ArrowUpRight className="h-4 w-4 text-amber-500" /></div>
+                </Link>
+                {item.oge.tip === 'yorum' && item.oge.yorum && <p className="mt-3 whitespace-pre-wrap text-xs leading-relaxed">{item.oge.yorum}</p>}
+                {item.oge.tip === 'serh' && item.oge.kisisel_not && <p className="mt-3 whitespace-pre-wrap text-xs leading-relaxed">{item.oge.kisisel_not}</p>}
+                {item.oge.tip === 'serh' && item.oge.alinti_metni && <blockquote className="mt-2 border-l-2 border-amber-400 pl-3 text-xs italic leading-relaxed text-[var(--p-ink-soft)]">“{item.oge.alinti_metni}”</blockquote>}
+              </article>
+            ))}
           </section>
         )}
       </div>
