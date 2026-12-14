@@ -220,7 +220,8 @@ export default function TakipAkisiSayfasi() {
                   <div className="mt-2 flex justify-end"><ArrowUpRight className="h-4 w-4 text-amber-500" /></div>
                 </Link>
                 {item.oge.tip === 'yorum' && item.oge.yorum && <p className="mt-3 whitespace-pre-wrap text-xs leading-relaxed">{item.oge.yorum}</p>}
-                {item.oge.tip === 'serh' && item.oge.alinti_metni && <blockquote className="mt-3 border-l-2 border-amber-400 pl-3 text-xs italic leading-relaxed text-[var(--p-ink-soft)]">“{item.oge.alinti_metni}”</blockquote>}
+                {item.oge.tip === 'serh' && item.oge.kisisel_not && <p className="mt-3 whitespace-pre-wrap text-xs leading-relaxed">{item.oge.kisisel_not}</p>}
+                {item.oge.tip === 'serh' && item.oge.alinti_metni && <blockquote className="mt-2 border-l-2 border-amber-400 pl-3 text-xs italic leading-relaxed text-[var(--p-ink-soft)]">“{item.oge.alinti_metni}”</blockquote>}
               </article>
             ))}
           </section>
