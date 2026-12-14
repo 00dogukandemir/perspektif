@@ -1,15 +1,17 @@
 import { NextResponse } from 'next/server';
+import { EdgeTTS } from 'node-edge-tts';
 import { hizSiniriAsildiMi, sinirMesaji } from '../../../../lib/hizSiniri';
 import { oturumKullanicisi } from '../../../../lib/yetki';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 export async function POST(request) {
   const kullanici = await oturumKullanicisi(request);
   if (!kullanici) return NextResponse.json({ error: 'Oturum doğrulanamadı.' }, { status: 401 });
 
-  const kontrol = await hizSiniriAsildiMi(`brifing-tts:${kullanici.id}`, {
+  const kontrol = await hizSiniriAsildiMi(`brifing-edge-tts:${kullanici.id}`, {
     sinir: 5,
     pencereMs: 10 * 60 * 1000,
   });
@@ -17,48 +19,39 @@ export async function POST(request) {
     return NextResponse.json({ error: sinirMesaji(kontrol.kalanSaniye) }, { status: 429 });
   }
 
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) return NextResponse.json({ error: 'Ses servisi yapılandırılmamış.' }, { status: 503 });
-
   try {
     const body = await request.json().catch(() => ({}));
     const metin = String(body?.metin || '').trim().slice(0, 6000);
-    if (metin.length < 20) return NextResponse.json({ error: 'Seslendirilecek metin bulunamadı.' }, { status: 400 });
-
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        model: 'gemini-3.8-flash-lite-tts',
-        input: [{
-          type: 'user_input',
-          content: [{
-            type: 'text',
-            text: metin,
-            annotations: [{
-              type: 'speech_metadata',
-              style: 'Natural, deep and calm male Turkish news-podcast narrator. Clear Istanbul Turkish pronunciation, measured pace, warm authoritative tone, subtle emphasis on important developments, short natural pauses between sentences. Serious and trustworthy, never theatrical or robotic. Read the transcript verbatim without adding or omitting words.',
-            }],
-          }],
-        }],
-        response_format: { type: 'audio' },
-        generation_config: { speech_config: [{ voice: 'Charon' }] },      }),
-      signal: AbortSignal.timeout(50000),
-    });
-
-    const data = await response.json().catch(() => null);
-    const audio = data?.output_audio?.data;
-    if (!response.ok || !audio) {
-      console.error('Gemini TTS error:', response.status, data?.error?.message || 'Ses verisi dönmedi.');
-      return NextResponse.json({ error: 'Doğal ses şu anda oluşturulamadı.' }, { status: response.status || 502 });
+    if (metin.length < 20) {
+      return NextResponse.json({ error: 'Seslendirilecek metin bulunamadı.' }, { status: 400 });
     }
 
-    return NextResponse.json({ audio, mimeType: data.output_audio.mime_type || 'audio/wav' });
+    const tts = new EdgeTTS({
+      voice: 'tr-TR-AhmetNeural',
+      lang: 'tr-TR',
+      outputFormat: 'audio-24khz-96kbitrate-mono-mp3',
+      rate: '-5%',
+      pitch: '-8Hz',
+      volume: '+0%',
+      timeout: 50000,
+    });
+
+    const chunks = [];
+    for await (const chunk of tts.streamAudio(metin)) {
+      if (Buffer.isBuffer(chunk)) chunks.push(chunk);
+    }
+    const audio = Buffer.concat(chunks);
+    if (!audio.length) {
+      return NextResponse.json({ error: 'Edge TTS ses verisi döndürmedi.' }, { status: 502 });
+    }
+
+    return NextResponse.json({
+      audio: audio.toString('base64'),
+      mimeType: 'audio/mpeg',
+      voice: 'tr-TR-AhmetNeural',
+    });
   } catch (error) {
-    console.error('Brifing TTS error:', error?.message || error);
-    return NextResponse.json({ error: 'Ses oluşturulurken geçici bir sorun oluştu.' }, { status: 502 });
+    console.error('Edge TTS error:', error?.message || error);
+    return NextResponse.json({ error: 'Doğal ses şu anda oluşturulamadı.' }, { status: 502 });
   }
 }
