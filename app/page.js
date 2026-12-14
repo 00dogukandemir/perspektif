@@ -347,7 +347,7 @@ const HaberKarti = React.memo(function HaberKarti({
             className={`inline-flex items-center gap-1 text-2xs font-bold px-2 py-0.5 rounded-md border ${
               karanlik
                 ? 'text-amber-300 bg-amber-500/15 border-amber-500/30'
-                : 'text-amber-800 bg-amber-50 border-amber-200'
+                : 'text-amber-600 bg-amber-50 border-amber-200'
             }`}
           >
             <Bookmark className="w-3 h-3" />
@@ -357,7 +357,7 @@ const HaberKarti = React.memo(function HaberKarti({
         {dosyamSekmesi && (
           <span
             className={`inline-flex items-center gap-1 text-2xs font-semibold px-2 py-0.5 rounded-md ${
-              karanlik ? 'text-amber-300 bg-amber-500/20' : 'text-amber-800 bg-amber-50'
+              karanlik ? 'text-amber-300 bg-amber-500/20' : 'text-amber-600 bg-amber-50'
             }`}
           >
             <Folder className="w-2.5 h-2.5" />
@@ -367,7 +367,7 @@ const HaberKarti = React.memo(function HaberKarti({
         {onerilenMi && (
           <span
             className={`text-2xs font-semibold px-2 py-0.5 rounded-md ${
-              karanlik ? 'text-amber-300 bg-amber-500/20' : 'text-amber-800 bg-amber-50'
+              karanlik ? 'text-amber-300 bg-amber-500/20' : 'text-amber-600 bg-amber-50'
             }`}
           >
             İlginizi çekebilir
@@ -3830,7 +3830,7 @@ export default function PerspektifGazete() {
           <div className="flex items-center justify-between gap-3 mb-5">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="briefing-brand-mark"><Activity className="w-3.5 h-3.5" /></span>
-              <span className={'text-[10px] font-bold tracking-[.2em] uppercase ' + (karanlik ? 'text-amber-300' : 'text-amber-800')}>PERSPEKTİF365 / BRİFİNG</span>
+              <span className={'text-[10px] font-bold tracking-[.2em] uppercase ' + (karanlik ? 'text-amber-300' : 'text-amber-600')}>PERSPEKTİF365 / BRİFİNG</span>
             </div>
             <span className={'briefing-live-label ' + (brifingCalisiyor ? 'is-live' : '')}>
               <span />
@@ -3854,8 +3854,8 @@ export default function PerspektifGazete() {
               <span>{brifingYukleniyor ? 'Editoryal özet hazırlanıyor' : brifingCalisiyor ? (sesDurumu.durumMetni || 'Sesli anlatım sürüyor') : sesDurumu.aktif && sesDurumu.tur === 'brifing' && sesDurumu.duraklatildi ? 'Dinleme duraklatıldı' : 'Yaklaşık 2 dakikalık dinleme'}</span>
             </div>
             <div className="flex items-center gap-3 shrink-0">
-              {brifingMetni && <button type="button" onClick={() => sabahBrifingiBaslat(false, true)} disabled={brifingYukleniyor} className={'text-[10px] font-semibold transition ' + (karanlik ? 'text-slate-400 hover:text-amber-300' : 'text-slate-500 hover:text-amber-800')} aria-label="Brifingi yenile"><RefreshCw className={'inline w-3 h-3 mr-1 ' + (brifingYukleniyor ? 'animate-spin' : '')} /> Yenile</button>}
-              {brifingMetni && <button type="button" onClick={() => setBrifingAcik(!brifingAcik)} className={'text-[10px] font-semibold transition ' + (karanlik ? 'text-amber-300' : 'text-amber-800')}>{brifingAcik ? 'Metni gizle' : 'Metni oku'}<ChevronDown className={'inline w-3 h-3 ml-1 transition-transform ' + (brifingAcik ? 'rotate-180' : '')} /></button>}
+              {brifingMetni && <button type="button" onClick={() => sabahBrifingiBaslat(false, true)} disabled={brifingYukleniyor} className={'text-[10px] font-semibold transition ' + (karanlik ? 'text-slate-400 hover:text-amber-300' : 'text-slate-500 hover:text-amber-600')} aria-label="Brifingi yenile"><RefreshCw className={'inline w-3 h-3 mr-1 ' + (brifingYukleniyor ? 'animate-spin' : '')} /> Yenile</button>}
+              {brifingMetni && <button type="button" onClick={() => setBrifingAcik(!brifingAcik)} className={'text-[10px] font-semibold transition ' + (karanlik ? 'text-amber-300' : 'text-amber-600')}>{brifingAcik ? 'Metni gizle' : 'Metni oku'}<ChevronDown className={'inline w-3 h-3 ml-1 transition-transform ' + (brifingAcik ? 'rotate-180' : '')} /></button>}
             </div>
           </div>
           <div className={'briefing-editorial-progress mt-3 ' + (brifingCalisiyor ? 'is-playing' : '')}><span /></div>
@@ -5020,7 +5020,7 @@ export default function PerspektifGazete() {
                   <div className="flex items-center justify-between">
                     <span
                       className={`text-2xs font-bold uppercase tracking-widest flex items-center gap-1.5 ${
-                        karanlik ? 'text-amber-400' : 'text-amber-800'
+                        karanlik ? 'text-amber-400' : 'text-amber-600'
                       }`}
                     >
                       <Sparkles className="w-3.5 h-3.5" />
@@ -5233,7 +5233,7 @@ export default function PerspektifGazete() {
                       {tunelIkinciAktor && (
                         <>
                           <ArrowLeftRight className="w-4 h-4 text-amber-400" />
-                          <h2 style={SERIF} className={`text-xl sm:text-2xl font-bold ${karanlik ? 'text-amber-300' : 'text-amber-800'}`}>
+                          <h2 style={SERIF} className={`text-xl sm:text-2xl font-bold ${karanlik ? 'text-amber-300' : 'text-amber-600'}`}>
                             {tunelIkinciAktor}
                           </h2>
                         </>
@@ -5245,7 +5245,7 @@ export default function PerspektifGazete() {
                       disabled={aktorTakipIsleniyor}
                       className={`mt-2 inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs2 font-bold transition disabled:opacity-50 ${
                         takipEdilenAktorler.some((a) => String(a).toLocaleLowerCase('tr-TR') === tunelKonu.toLocaleLowerCase('tr-TR'))
-                          ? karanlik ? 'border-amber-400/40 bg-amber-400/15 text-amber-300' : 'border-amber-300 bg-amber-50 text-amber-800'
+                          ? karanlik ? 'border-amber-400/40 bg-amber-400/15 text-amber-300' : 'border-amber-300 bg-amber-50 text-amber-600'
                           : karanlik ? 'border-slate-700 bg-slate-800 text-slate-200 hover:border-amber-400/50' : 'border-slate-200 bg-white text-slate-700 hover:border-amber-400'
                       }`}
                     >
@@ -5375,7 +5375,7 @@ export default function PerspektifGazete() {
                     </div>
                     <div className={`p-3 rounded-xl border ${karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-[#F8F7F4] border-slate-200/80'}`}>
                       <span className="text-2xs font-bold uppercase tracking-wider text-slate-400 block">KRİTİK SKOR</span>
-                      <span style={SERIF} className={`text-lg font-bold ${karanlik ? 'text-amber-300' : 'text-amber-800'}`}>
+                      <span style={SERIF} className={`text-lg font-bold ${karanlik ? 'text-amber-300' : 'text-amber-600'}`}>
                         {aktorProfilAnalizi.ortPuan} / 10
                       </span>
                     </div>
@@ -5507,7 +5507,7 @@ export default function PerspektifGazete() {
                           <h3
                             style={SERIF}
                             className={`text-base font-bold mb-1 transition ${
-                              karanlik ? 'text-white group-hover:text-amber-300' : 'text-slate-950 group-hover:text-amber-800'
+                              karanlik ? 'text-white group-hover:text-amber-300' : 'text-slate-950 group-hover:text-amber-600'
                             }`}
                           >
                             {zh.baslik}
@@ -5805,7 +5805,7 @@ export default function PerspektifGazete() {
                 {gununNabzi.kritikSayisi > 0 && (
                   <span
                     className={`text-2xs font-bold px-2 py-0.5 rounded-md ${
-                      karanlik ? 'text-amber-300 bg-amber-500/15' : 'text-amber-800 bg-amber-50'
+                      karanlik ? 'text-amber-300 bg-amber-500/15' : 'text-amber-600 bg-amber-50'
                     }`}
                   >
                     {gununNabzi.kritikSayisi} Kritik Eşik
@@ -5843,7 +5843,7 @@ export default function PerspektifGazete() {
                   %{tahminKarnesi.oran} İsabet
                 </span>
               ) : (
-                <span className={`text-xs font-bold ${karanlik ? 'text-amber-300' : 'text-amber-800'}`}>
+                <span className={`text-xs font-bold ${karanlik ? 'text-amber-300' : 'text-amber-600'}`}>
                   {tahminKarnesi.bekliyor} Takipte
                 </span>
               )}
@@ -6959,7 +6959,7 @@ export default function PerspektifGazete() {
                           <span className="text-2xs text-slate-400 block">
                             {new Date(gh.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} • {konuEtiketi(gh)}
                           </span>
-                          <p style={SERIF} className={`text-xs font-bold transition ${karanlik ? 'text-slate-200 group-hover:text-amber-300' : 'text-slate-800 group-hover:text-amber-800'}`}>
+                          <p style={SERIF} className={`text-xs font-bold transition ${karanlik ? 'text-slate-200 group-hover:text-amber-300' : 'text-slate-800 group-hover:text-amber-600'}`}>
                             {gh.baslik}
                           </p>
                           <Link
