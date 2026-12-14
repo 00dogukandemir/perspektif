@@ -1827,11 +1827,11 @@ export function ProfilMerkeziModal({
             koyuTema ? 'bg-[#0B0E14]/95 border-slate-800' : 'bg-white/95 border-slate-200'
           }`}
         >
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1">
             <button
               type="button"
               onClick={() => setSekme('dosyam')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                 sekme === 'dosyam'
                   ? 'bg-amber-400 text-slate-950'
                   : koyuTema
@@ -1844,7 +1844,7 @@ export function ProfilMerkeziModal({
             <button
               type="button"
               onClick={() => setSekme('kimlik')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                 sekme === 'kimlik'
                   ? 'bg-amber-400 text-slate-950'
                   : koyuTema
@@ -1855,13 +1855,13 @@ export function ProfilMerkeziModal({
               Profili Düzenle
             </button>
             <button type="button" onClick={() => setSekme('takipIstekleri')}
-              className="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-300">
+              className="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-300">
               Takip İstekleri ({gelenTakipIstekleri.length})
             </button>
             <button
               type="button"
               onClick={() => setSekme('makaleler')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                 sekme === 'makaleler'
                   ? 'bg-amber-400 text-slate-950'
                   : koyuTema
@@ -1875,7 +1875,7 @@ export function ProfilMerkeziModal({
             <button
               type="button"
               onClick={() => setSekme('gizlilik')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                 sekme === 'gizlilik'
                   ? 'bg-amber-400 text-slate-950'
                   : koyuTema
@@ -1888,7 +1888,7 @@ export function ProfilMerkeziModal({
             <button
               type="button"
               onClick={() => setSekme('bildirimler')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                 sekme === 'bildirimler'
                   ? 'bg-amber-400 text-slate-950'
                   : koyuTema
@@ -1901,7 +1901,7 @@ export function ProfilMerkeziModal({
             <button
               type="button"
               onClick={() => setSekme('gizliSerhler')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                 sekme === 'gizliSerhler'
                   ? 'bg-amber-400 text-slate-950'
                   : koyuTema
