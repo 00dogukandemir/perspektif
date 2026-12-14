@@ -558,6 +558,9 @@ export default function PerspektifGazete() {
   const sesOturumRef = useRef(0);
   const sesCumlelerRef = useRef([]);
   const sesIndeksRef = useRef(0);
+  const brifingAudioRef = useRef(null);
+  const brifingAudioUrlRef = useRef(null);
+  const brifingAudioCacheRef = useRef({ metin: '', blob: null });
 
   const [brifingYukleniyor, setBrifingYukleniyor] = useState(false);
   const [brifingMetni, setBrifingMetni] = useState('');
@@ -874,6 +877,8 @@ export default function PerspektifGazete() {
       if (typeof window !== 'undefined' && window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
+      if (brifingAudioRef.current) brifingAudioRef.current.pause();
+      if (brifingAudioUrlRef.current) URL.revokeObjectURL(brifingAudioUrlRef.current);
     };
   }, []);
 
@@ -1351,6 +1356,10 @@ export default function PerspektifGazete() {
     sesOturumRef.current += 1;
     const aktifOturum = sesOturumRef.current;
     window.speechSynthesis.cancel();
+    if (brifingAudioRef.current) brifingAudioRef.current.pause();
+    brifingAudioRef.current = null;
+    if (brifingAudioUrlRef.current) URL.revokeObjectURL(brifingAudioUrlRef.current);
+    brifingAudioUrlRef.current = null;
 
     const cumleler = metniCumlelereBol(metin);
     if (cumleler.length === 0) return;
@@ -1368,6 +1377,47 @@ export default function PerspektifGazete() {
       metin,
     });
 
+    if (tur === 'brifing') {
+      try {
+        setSesDurumu((prev) => ({ ...prev, durumMetni: 'Doğal yapay zekâ sesi hazırlanıyor...' }));
+        let blob = brifingAudioCacheRef.current.metin === metin ? brifingAudioCacheRef.current.blob : null;
+        if (!blob) {
+          const response = await fetch('/api/sabah-brifingi/ses', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
+            body: JSON.stringify({ metin }),
+          });
+          if (!response.ok) throw new Error('Doğal ses servisi kullanılamıyor.');
+          const data = await response.json();
+          if (sesOturumRef.current !== aktifOturum) return;
+          const binary = window.atob(data.audio);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+          blob = new Blob([bytes], { type: data.mimeType || 'audio/wav' });
+          brifingAudioCacheRef.current = { metin, blob };
+        }
+        if (sesOturumRef.current !== aktifOturum) return;
+        if (brifingAudioUrlRef.current) URL.revokeObjectURL(brifingAudioUrlRef.current);
+        const audioUrl = URL.createObjectURL(blob);
+        const audio = new Audio(audioUrl);
+        brifingAudioUrlRef.current = audioUrl;
+        brifingAudioRef.current = audio;
+        audio.onended = () => { if (sesOturumRef.current === aktifOturum) sesTamamenDurdur(); };
+        audio.onerror = () => { if (sesOturumRef.current === aktifOturum) { uyari('Ses oynatılamadı.'); sesTamamenDurdur(); } };
+        await audio.play();
+        if (sesOturumRef.current !== aktifOturum) { audio.pause(); return; }
+        setSesDurumu((prev) => ({ ...prev, hazirlaniyor: false, durumMetni: 'GEMINI DOĞAL SES AKTİF' }));
+        return;
+      } catch (error) {
+        if (sesOturumRef.current !== aktifOturum) return;
+        if (brifingAudioRef.current) brifingAudioRef.current.pause();
+        brifingAudioRef.current = null;
+        if (brifingAudioUrlRef.current) URL.revokeObjectURL(brifingAudioUrlRef.current);
+        brifingAudioUrlRef.current = null;
+        console.warn('Gemini TTS kullanılamadı, tarayıcı sesi yedeğe alınıyor:', error?.message || error);
+        setSesDurumu((prev) => ({ ...prev, durumMetni: 'Yedek ses hazırlanıyor...' }));
+      }
+    }
     // Ses listesi bazı tarayıcılarda gecikmeli yüklenir.
     let ses = turkceSesiBul();
     if (!ses) {
@@ -1422,6 +1472,15 @@ export default function PerspektifGazete() {
 
   function sesDuraklatDevam() {
     if (!sesDurumu.aktif) return;
+    if (brifingAudioRef.current) {
+      if (sesDurumu.duraklatildi) {
+        brifingAudioRef.current.play().then(() => setSesDurumu((prev) => ({ ...prev, duraklatildi: false }))).catch(() => uyari('Ses devam ettirilemedi.'));
+      } else {
+        brifingAudioRef.current.pause();
+        setSesDurumu((prev) => ({ ...prev, duraklatildi: true }));
+      }
+      return;
+    }
     if (typeof window === 'undefined' || !window.speechSynthesis) return;
 
     if (sesDurumu.duraklatildi) {
@@ -1438,6 +1497,10 @@ export default function PerspektifGazete() {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
+    if (brifingAudioRef.current) { brifingAudioRef.current.pause(); brifingAudioRef.current.src = ''; }
+    brifingAudioRef.current = null;
+    if (brifingAudioUrlRef.current && typeof URL !== 'undefined') URL.revokeObjectURL(brifingAudioUrlRef.current);
+    brifingAudioUrlRef.current = null;
     sesCumlelerRef.current = [];
     sesIndeksRef.current = 0;
     setSesDurumu({
@@ -3837,68 +3900,43 @@ export default function PerspektifGazete() {
   }), []);
 
     const brifingKarti = (
-      <section className={`briefing-player relative overflow-hidden rounded-xl px-3.5 py-3 ${karanlik ? 'briefing-player-dark' : 'briefing-player-light'}`}>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => sabahBrifingiBaslat(false, false)}
-            disabled={brifingYukleniyor}
-            aria-label={brifingYukleniyor ? 'Brifing hazırlanıyor' : brifingCalisiyor ? 'Brifingi duraklat' : 'Brifingi oynat'}
-            title={brifingCalisiyor ? 'Duraklat' : 'Brifingi oynat'}
-            className={`briefing-play-button shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition disabled:opacity-50 ${karanlik ? 'briefing-play-dark' : 'briefing-play-light'}`}
-          >
-            {brifingYukleniyor ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : brifingCalisiyor ? (
-              <Pause className="w-5 h-5 fill-current" />
-            ) : (
-              <Play className="w-5 h-5 fill-current ml-0.5" />
-            )}
-          </button>
-          <div className="min-w-0 flex-1">
-            <div className={`text-[9px] font-bold tracking-[0.18em] uppercase mb-1 ${karanlik ? 'text-amber-300' : 'text-amber-700'}`}>
-              {kullanici && (dosyamKlasorleri.length > 1 || ilgiProfili.aktif) ? 'KİŞİSEL BRİFİNG' : 'PERSPEKTİF365 • SESLİ ÖZET'}
+      <section className={'briefing-editorial relative overflow-hidden rounded-[24px] ' + (karanlik ? 'briefing-editorial-dark' : 'briefing-editorial-light')}>
+        <div className="briefing-editorial-glow" aria-hidden="true" />
+        <div className="relative z-10 p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3 mb-5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="briefing-brand-mark"><Activity className="w-3.5 h-3.5" /></span>
+              <span className={'text-[10px] font-bold tracking-[.2em] uppercase ' + (karanlik ? 'text-amber-300' : 'text-amber-800')}>PERSPEKTİF365 / BRİFİNG</span>
             </div>
-            <div className={`text-sm font-semibold leading-tight truncate ${karanlik ? 'text-slate-100' : 'text-slate-900'}`}>
-              {kullanici && (dosyamKlasorleri.length > 1 || ilgiProfili.aktif) ? 'Size özel gündem' : 'Günün özeti'}
+            <span className={'briefing-live-label ' + (brifingCalisiyor ? 'is-live' : '')}>
+              <span />
+              {brifingYukleniyor ? 'HAZIRLANIYOR' : brifingCalisiyor ? 'YAYINDA' : 'GÜNÜN DOSYASI'}
+            </span>
+          </div>
+          <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+            <div className="min-w-0">
+              <div className={'text-[11px] mb-2 ' + (karanlik ? 'text-slate-400' : 'text-slate-500')}>{brifingKisiselMi ? 'SİZE ÖZEL GÜNDEM' : 'SON 24 SAATİN ÖNE ÇIKANLARI'}</div>
+              <h2 className={'briefing-editorial-title ' + (karanlik ? 'text-white' : 'text-slate-950')}>Gündemin<br /><span>kısa panoraması.</span></h2>
+              <p className={'mt-2 max-w-[34rem] text-xs leading-relaxed ' + (karanlik ? 'text-slate-400' : 'text-slate-600')}>Öne çıkan gelişmeler, arka planları ve Türkiye’ye olası etkileri. Tek bir akışta.</p>
             </div>
-            <div className={`text-[10px] mt-1 truncate ${karanlik ? 'text-slate-400' : 'text-slate-500'}`}>
-              {brifingYukleniyor ? 'Sesli özet hazırlanıyor…' : brifingCalisiyor ? 'Şimdi oynatılıyor' : sesDurumu.aktif && sesDurumu.tur === 'brifing' && sesDurumu.duraklatildi ? 'Duraklatıldı' : 'Son 24 saatin öne çıkanları'}
+            <button type="button" onClick={() => sabahBrifingiBaslat(false, false)} disabled={brifingYukleniyor} aria-label={brifingYukleniyor ? 'Brifing hazırlanıyor' : brifingCalisiyor ? 'Brifingi duraklat' : 'Brifingi dinle'} title={brifingCalisiyor ? 'Duraklat' : 'Brifingi dinle'} className="briefing-editorial-play disabled:opacity-50">
+              {brifingYukleniyor ? <Loader2 className="w-5 h-5 animate-spin" /> : brifingCalisiyor ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
+            </button>
+          </div>
+          <div className="briefing-editorial-divider my-4" />
+          <div className="flex items-center justify-between gap-3">
+            <div className={'flex items-center gap-2 text-[10px] ' + (karanlik ? 'text-slate-400' : 'text-slate-500')}>
+              <Volume2 className="w-3.5 h-3.5" />
+              <span>{brifingYukleniyor ? 'Editoryal özet hazırlanıyor' : brifingCalisiyor ? (sesDurumu.durumMetni || 'Sesli anlatım sürüyor') : sesDurumu.aktif && sesDurumu.tur === 'brifing' && sesDurumu.duraklatildi ? 'Dinleme duraklatıldı' : 'Yaklaşık 2 dakikalık dinleme'}</span>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              {brifingMetni && <button type="button" onClick={() => sabahBrifingiBaslat(false, true)} disabled={brifingYukleniyor} className={'text-[10px] font-semibold transition ' + (karanlik ? 'text-slate-400 hover:text-amber-300' : 'text-slate-500 hover:text-amber-800')} aria-label="Brifingi yenile"><RefreshCw className={'inline w-3 h-3 mr-1 ' + (brifingYukleniyor ? 'animate-spin' : '')} /> Yenile</button>}
+              {brifingMetni && <button type="button" onClick={() => setBrifingAcik(!brifingAcik)} className={'text-[10px] font-semibold transition ' + (karanlik ? 'text-amber-300' : 'text-amber-800')}>{brifingAcik ? 'Metni gizle' : 'Metni oku'}<ChevronDown className={'inline w-3 h-3 ml-1 transition-transform ' + (brifingAcik ? 'rotate-180' : '')} /></button>}
             </div>
           </div>
-          {brifingMetni && (
-            <button
-              type="button"
-              onClick={() => sabahBrifingiBaslat(false, true)}
-              disabled={brifingYukleniyor}
-              title="Özeti yenile"
-              aria-label="Özeti yenile"
-              className={`shrink-0 p-1.5 rounded-full transition ${karanlik ? 'text-slate-400 hover:text-amber-300 hover:bg-white/5' : 'text-slate-400 hover:text-amber-700 hover:bg-slate-100'}`}
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${brifingYukleniyor ? 'animate-spin' : ''}`} />
-            </button>
-          )}
+          <div className={'briefing-editorial-progress mt-3 ' + (brifingCalisiyor ? 'is-playing' : '')}><span /></div>
+          {brifingAcik && brifingMetni && <div className={'briefing-editorial-transcript mt-4 pt-4 text-[13px] leading-[1.85] max-h-64 overflow-y-auto ' + (karanlik ? 'text-slate-300' : 'text-slate-700')}>{brifingMetni}</div>}
         </div>
-        <div className={`briefing-track mt-3 ${karanlik ? 'briefing-track-dark' : 'briefing-track-light'}`}>
-          <span className={brifingCalisiyor ? 'briefing-track-active' : ''} />
-        </div>
-        <div className="flex items-center justify-between mt-2">
-          <span className={`text-[9px] ${karanlik ? 'text-slate-500' : 'text-slate-400'}`}>GÜNDEM • ANALİZ • ETKİ</span>
-          {brifingMetni && (
-            <button
-              type="button"
-              onClick={() => setBrifingAcik(!brifingAcik)}
-              className={`text-[10px] font-semibold transition ${karanlik ? 'text-slate-400 hover:text-amber-300' : 'text-slate-500 hover:text-amber-700'}`}
-            >
-              {brifingAcik ? 'Metni kapat' : 'Metni oku'}
-            </button>
-          )}
-        </div>
-        {brifingAcik && brifingMetni && (
-          <div className={`mt-3 pt-3 border-t text-xs leading-relaxed max-h-44 overflow-y-auto ${karanlik ? 'border-slate-700/60 text-slate-300' : 'border-slate-200 text-slate-600'}`}>
-            {brifingMetni}
-          </div>
-        )}
       </section>
     );
 
