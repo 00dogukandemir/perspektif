@@ -4516,11 +4516,11 @@ export default function PerspektifGazete() {
               { id: 'dosyam', ad: 'Profil & Dosyam', aciklama: 'Kaydettiklerin ve profilin', ikon: User, onClick: () => (kullanici ? setProfilMerkeziAcik(true) : setAuthModal(true)) },
             ].map((item) => {
               const Ikon = item.ikon; const aktif = sekme === item.id;
-              return <button key={item.id} type="button" onClick={() => item.onClick ? item.onClick() : setSekme(item.id)} className={`p-bulletin-link flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-all duration-300 ${aktif ? 'is-active' : ''}`}>
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500/10 text-amber-500"><Ikon className="h-4 w-4" /></span>
-                <span className="min-w-0 flex-1"><span className="block text-xs font-semibold">{item.ad}</span><span className="mt-0.5 block text-[10px] leading-snug opacity-55">{item.aciklama}</span></span>
-                <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-30 transition-transform duration-300 group-hover:translate-x-1" />
-              </button>;
+              const ortakSinif = `p-bulletin-link flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-all duration-300 ${aktif ? 'is-active' : ''}`;
+              const icerik = <><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500/10 text-amber-500"><Ikon className="h-4 w-4" /></span><span className="min-w-0 flex-1"><span className="block text-xs font-semibold">{item.ad}</span><span className="mt-0.5 block text-[10px] leading-snug opacity-55">{item.aciklama}</span></span><ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-30 transition-transform duration-300 group-hover:translate-x-1" /></>;
+              return item.href
+                ? <Link key={item.id} href={item.href} className={ortakSinif}>{icerik}</Link>
+                : <button key={item.id} type="button" onClick={() => item.onClick ? item.onClick() : setSekme(item.id)} className={ortakSinif}>{icerik}</button>;
             })}
           </div>
 
