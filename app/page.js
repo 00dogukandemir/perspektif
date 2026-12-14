@@ -1059,7 +1059,7 @@ export default function PerspektifGazete() {
         setTimeout(() => setDetay(null), 320);
       }
       if (profilModalIdRef.current && !profildenHabereDonus) setProfilModalId(null);
-      if (profilMerkeziAcikRef.current) setProfilMerkeziAcik(false);
+      if (profilMerkeziAcikRef.current && !profildenHabereDonus) setProfilMerkeziAcik(false);
     }
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -7713,7 +7713,12 @@ export default function PerspektifGazete() {
           });
         }}
         haberler={[...haberler, ...arsivHaberler]}
-        haberiAc={(h) => haberiAc(h, 'analiz')}
+        haberiAc={(h) => {
+          // Haber detayından geri dönüldüğünde Profil Merkezi açık ve aynı konumda kalsın.
+          profilHaberGecisiRef.current = kullanici?.id || 'profil-merkezi';
+          haberiAc(h, 'analiz');
+        }}
+        haberUstte={Boolean(detay)}
         dosyaSentezCalistir={(klasor) => {
           setDosyamKlasorFiltre(klasor);
           dosyaSenteziUret(klasor);
