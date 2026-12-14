@@ -69,7 +69,7 @@ export default function TakvimSayfasi() {
           <span className="text-2xs font-bold text-[var(--p-ink-soft)]">{t.gun}</span>
           <span
             className={`rounded-full px-2 py-0.5 text-2xs font-bold ${
-              resmiMi ? 'bg-amber-100 text-amber-700' : 'bg-amber-100 text-amber-800'
+              resmiMi ? 'bg-amber-100 text-amber-600' : 'bg-amber-100 text-amber-600'
             }`}
           >
             {resmiMi ? 'Resmî' : 'Tahmini'}
@@ -81,7 +81,7 @@ export default function TakvimSayfasi() {
           type="button"
           onClick={() => hatirlatDegistir(anahtar)}
           className={`mt-2 rounded-lg border border-[var(--p-line)] px-2 py-1 text-2xs font-semibold transition hover:bg-slate-500/10 ${
-            hatirlatiyor ? 'text-amber-700' : ''
+            hatirlatiyor ? 'text-amber-600' : ''
           }`}
         >
           {hatirlatiyor ? 'Hatırlatmayı kaldır' : 'Hatırlat'}
