@@ -339,8 +339,8 @@ function ProfilAvatar({ ad, url, boyut = 'md', koyuTema, halka = true }) {
       className={`${boyutlar[boyut]} shrink-0 rounded-full flex items-center justify-center font-black tracking-tight ${
         halka
           ? koyuTema
-            ? 'bg-gradient-to-br from-amber-400 to-blue-600 text-slate-950 ring-4 ring-[#0B0E14]'
-            : 'bg-gradient-to-br from-amber-400 to-blue-600 text-white ring-4 ring-white'
+            ? 'bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 ring-4 ring-[#0B0E14]'
+            : 'bg-gradient-to-br from-amber-400 to-amber-600 text-white ring-4 ring-white'
           : koyuTema
           ? 'bg-slate-800 text-slate-300'
           : 'bg-slate-200 text-slate-700'
@@ -807,7 +807,7 @@ export function KullaniciProfilModal({
         </div>
 
         {serh.haberler?.baslik && (
-          <p className={`text-xs2 font-bold flex items-center gap-1 ${koyuTema ? 'text-blue-400' : 'text-blue-700'}`}>
+          <p className={`text-xs2 font-bold flex items-center gap-1 ${koyuTema ? 'text-amber-400' : 'text-amber-600'}`}>
             <span className="truncate">{serh.haberler.baslik}</span>
             <ExternalLink className="w-3 h-3 shrink-0" />
           </p>
@@ -873,7 +873,7 @@ export function KullaniciProfilModal({
             </div>
             <p className="text-sm2 leading-relaxed mt-1.5">{yorum.yorum}</p>
             {yorum.haberler?.baslik && (
-              <p className={`mt-2 text-xs2 font-semibold flex items-center gap-1 ${koyuTema ? 'text-blue-400' : 'text-blue-700'}`}>
+              <p className={`mt-2 text-xs2 font-semibold flex items-center gap-1 ${koyuTema ? 'text-amber-400' : 'text-amber-600'}`}>
                 <span className="truncate">↳ {yorum.haberler.baslik}</span>
               </p>
             )}
@@ -1008,7 +1008,7 @@ export function KullaniciProfilModal({
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          <div className="h-32 sm:h-44 relative bg-gradient-to-br from-blue-900 via-slate-900 to-amber-900 overflow-hidden">
+          <div className="h-32 sm:h-44 relative bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800 overflow-hidden">
             <div
               className="absolute inset-0 opacity-20"
               style={{
@@ -1265,7 +1265,7 @@ export function KullaniciProfilModal({
                         <span className="text-xs font-bold text-amber-500 truncate">{oge.yazar_adi || 'Uzman'}{oge.yazar_unvan ? ` · ${oge.yazar_unvan}` : ''}</span>
                         <span className={`text-2xs shrink-0 ${ikincilMetin}`}>{goreliZaman(oge.updated_at)}</span>
                       </div>
-                      {oge.haberler?.baslik && <p className="text-xs font-semibold text-blue-400">{oge.haberler.baslik}</p>}
+                      {oge.haberler?.baslik && <p className="text-xs font-semibold text-amber-400">{oge.haberler.baslik}</p>}
                       {oge.alinti_metni && <blockquote className={`border-l-2 border-amber-400 pl-3 text-xs italic ${ikincilMetin}`}>“{oge.alinti_metni}”</blockquote>}
                       {oge.kisisel_not && <p className="text-xs leading-relaxed">{oge.kisisel_not}</p>}
                     </article>
@@ -1311,7 +1311,7 @@ export function KullaniciProfilModal({
                     return (
                       <div key={k.id} className={"p-4 rounded-xl border space-y-2 " + kart}>
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0"><Folder className="w-4 h-4 text-blue-500 shrink-0"/><span className="text-sm font-bold truncate">{k.ad}</span></div>
+                          <div className="flex items-center gap-2 min-w-0"><Folder className="w-4 h-4 text-amber-500 shrink-0"/><span className="text-sm font-bold truncate">{k.ad}</span></div>
                           <span className={"text-2xs shrink-0 " + ikincilMetin}>{klasorHaberleri.length} haber</span>
                         </div>
                         {klasorHaberleri.length ? klasorHaberleri.slice(0,8).map((haber) => (
@@ -1952,7 +1952,7 @@ export function ProfilMerkeziModal({
                       onClick={() => setSeciliKlasor(k)}
                       className={`text-xs px-2.5 py-1 rounded-lg font-semibold transition ${
                         seciliKlasor === k
-                          ? 'bg-blue-600 text-white'
+                          ? 'bg-amber-400 text-slate-950'
                           : koyuTema
                           ? 'bg-slate-800 text-slate-300'
                           : 'bg-slate-100 text-slate-700'
@@ -2009,7 +2009,7 @@ export function ProfilMerkeziModal({
                           className="cursor-pointer space-y-1 flex-1"
                         >
                           <div className="flex items-center gap-2 text-2xs text-slate-400">
-                            <span className="font-bold text-blue-400">{k.klasor || 'Genel'}</span>
+                            <span className="font-bold text-amber-400">{k.klasor || 'Genel'}</span>
                             <span>•</span>
                             <span>{h.kategori}</span>
                             {k.herkese_acik && (
@@ -2615,7 +2615,7 @@ export function ProfilMerkeziModal({
                     return (
                       <div key={k.id || k.haber_id} className={`p-4 rounded-xl border ${koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-white border-slate-200'}`}>
                         {haber?.baslik && (
-                          <p className={`text-xs2 font-bold ${koyuTema ? 'text-blue-400' : 'text-blue-700'}`}>{haber.baslik}</p>
+                          <p className={`text-xs2 font-bold ${koyuTema ? 'text-amber-400' : 'text-amber-600'}`}>{haber.baslik}</p>
                         )}
                         {k.kisisel_not && <p className="text-xs leading-relaxed mt-1.5">{k.kisisel_not}</p>}
                         <p className={`text-2xs mt-2 ${koyuTema ? 'text-slate-400' : 'text-slate-500'}`}>{k.updated_at ? new Date(k.updated_at).toLocaleDateString('tr-TR') : ''}</p>
@@ -2906,7 +2906,7 @@ export function ProfilMerkeziModal({
                           </span>
                         </div>
                         {s.haberler?.baslik && (
-                          <p className="text-xs2 font-semibold text-blue-400 truncate">
+                          <p className="text-xs2 font-semibold text-amber-400 truncate">
                             {s.haberler.baslik}
                           </p>
                         )}

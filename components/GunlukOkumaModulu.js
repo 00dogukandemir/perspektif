@@ -352,7 +352,7 @@ export default function GunlukOkumaModulu({
 
               <div className="space-y-3">
                 <div className="flex items-center gap-1.5">
-                  <Quote className={`w-3.5 h-3.5 ${koyuTema ? 'text-amber-400' : 'text-amber-700'}`} />
+                  <Quote className={`w-3.5 h-3.5 ${koyuTema ? 'text-amber-400' : 'text-amber-600'}`} />
                   <span className={`text-2xs font-bold uppercase tracking-widest ${ikincil}`}>
                     Analiz
                   </span>
@@ -483,7 +483,7 @@ export default function GunlukOkumaModulu({
                       type="button"
                       onClick={profileEkle}
                       disabled={kaydediliyor}
-                      className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+                      className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 disabled:opacity-50"
                     >
                       {kaydediliyor ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                       Profile kaydet

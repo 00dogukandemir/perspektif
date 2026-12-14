@@ -569,7 +569,7 @@ export default function YonetimSayfasi() {
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-amber-500" />
             <span style={SERIF} className="text-base font-bold tracking-tight">
-              PERSPEKTİF Yönetim
+              PERSPEKTİF365 Yönetim
             </span>
           </div>
           <Link
