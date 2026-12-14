@@ -1274,6 +1274,7 @@ export function KullaniciProfilModal({
                         {oge.uzman && <span className="shrink-0 rounded-full bg-amber-400/12 px-2 py-1 text-[9px] font-bold text-amber-500">Uzman</span>}
                       </div>
                       {oge.haberler?.baslik && <p className="text-xs font-semibold text-amber-500">{oge.haberler.baslik}</p>}
+                      {oge.tip === 'serh' && oge.kisisel_not && <p className="line-clamp-3 text-xs leading-relaxed">{oge.kisisel_not}</p>}
                       {oge.tip === 'serh' && oge.alinti_metni && <blockquote className={`border-l-2 border-amber-400 pl-3 text-xs italic ${ikincilMetin}`}>“{oge.alinti_metni}”</blockquote>}
                       {oge.tip === 'yorum' && oge.yorum && <p className="line-clamp-3 text-xs leading-relaxed">{oge.yorum}</p>}
                     </article>
