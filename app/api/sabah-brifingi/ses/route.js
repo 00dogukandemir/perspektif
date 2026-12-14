@@ -33,10 +33,19 @@ export async function POST(request) {
       },
       body: JSON.stringify({
         model: 'gemini-3.8-flash-lite-tts',
-        input: `Aşağıdaki Türkçe haber brifingini doğal, tok ve sakin bir erkek haber-podcast anlatıcısı gibi seslendir. İstanbul Türkçesine yakın, anlaşılır telaffuz kullan. Güven veren, ciddi ve ölçülü ol; yapay bir reklam veya abartılı radyo spikeri tonuna kaçma. Cümle sonlarında kısa doğal duraklamalar ver, önemli gelişmeleri hafifçe vurgula. Metni değiştirme, ekleme veya özetleme.\n\n${metin}`,
+        input: [{
+          type: 'user_input',
+          content: [{
+            type: 'text',
+            text: metin,
+            annotations: [{
+              type: 'speech_metadata',
+              style: 'Natural, deep and calm male Turkish news-podcast narrator. Clear Istanbul Turkish pronunciation, measured pace, warm authoritative tone, subtle emphasis on important developments, short natural pauses between sentences. Serious and trustworthy, never theatrical or robotic. Read the transcript verbatim without adding or omitting words.',
+            }],
+          }],
+        }],
         response_format: { type: 'audio' },
-        generation_config: { speech_config: [{ voice: 'Charon' }] },
-      }),
+        generation_config: { speech_config: [{ voice: 'Charon' }] },      }),
       signal: AbortSignal.timeout(50000),
     });
 
