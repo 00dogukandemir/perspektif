@@ -67,9 +67,9 @@ export default async function PazarDosyasıSayfasi({ params }) {
   return (
     <div className="min-h-screen bg-[var(--p-bg)] text-[var(--p-ink)] font-sans antialiased">
       <header className="sticky top-0 z-30 border-b border-[var(--p-line)] bg-[var(--p-header)]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4">
-          <Link href="/" style={SERIF} className="text-base font-bold tracking-tight">
-            PERSPEKTİF
+        <div className="mx-auto flex h-12 max-w-3xl items-center justify-between gap-3 px-3 sm:px-4">
+          <Link href="/" style={SERIF} className="text-[15px] font-bold tracking-tight sm:text-base">
+            PERSPEKTİF<span className="text-amber-500">365</span>
           </Link>
           <Link
             href="/?sekme=haftalik"
