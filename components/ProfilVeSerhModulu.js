@@ -1390,6 +1390,7 @@ export function ProfilMerkeziModal({
   setKayitlar,
   haberler = [],
   haberiAc,
+  haberUstte = false,
   dosyaSentezCalistir,
   sentezYukleniyor,
   sentezSonucu,
@@ -1828,7 +1829,7 @@ export function ProfilMerkeziModal({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex justify-center p-0 sm:p-4 ${koyuTema ? 'bg-[#0B0E14]/95 text-slate-100' : 'bg-slate-900/20 text-slate-900'}`}
+      className={`fixed inset-0 ${haberUstte ? 'z-[40]' : 'z-50'} flex justify-center p-0 sm:p-4 ${koyuTema ? 'bg-[#0B0E14]/95 text-slate-100' : 'bg-slate-900/20 text-slate-900'}`}
     >
       <div className={`w-full max-w-5xl h-full sm:max-h-[94vh] flex flex-col overflow-hidden border sm:rounded-[28px] shadow-2xl ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-white/70 bg-[#F7F8FA]'}`}>
         <div
