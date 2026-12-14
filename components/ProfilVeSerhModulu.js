@@ -1254,20 +1254,28 @@ export function KullaniciProfilModal({
                   {takipAkisiYukleniyor ? (
                     <div className={`p-6 text-center text-xs ${ikincilMetin}`}>Takip akışı yükleniyor…</div>
                   ) : takipAkisi.length === 0 ? (
-                    <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${ikincilMetin}`}>Takip ettiğin kişilerin henüz yayınlanmış bir uzman şerhi yok.</div>
+                    <div className={`p-8 text-center text-xs rounded-xl border ${kart} ${ikincilMetin}`}>Takip ettiğin kişilerin henüz herkese açık bir etkileşimi yok.</div>
                   ) : takipAkisi.map((oge) => (
                     <article
                       key={oge.id}
                       onClick={() => oge.haberler && habereGit(oge.haberler)}
-                      className={`p-4 rounded-xl border space-y-2 cursor-pointer transition ${kart} ${koyuTema ? 'hover:border-amber-400/40' : 'hover:border-amber-400/70'}`}
+                      className={`p-4 rounded-xl border space-y-2 cursor-pointer transition ${kart} ${oge.uzman ? 'border-amber-400/35' : ''} ${koyuTema ? 'hover:border-amber-400/40' : 'hover:border-amber-400/70'}`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-amber-500 truncate">{oge.yazar_adi || 'Uzman'}{oge.yazar_unvan ? ` · ${oge.yazar_unvan}` : ''}</span>
-                        <span className={`text-2xs shrink-0 ${ikincilMetin}`}>{goreliZaman(oge.updated_at)}</span>
+                      <div className="flex items-center gap-2.5">
+                        {oge.profil?.avatar_url ? (
+                          <img src={oge.profil.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover" />
+                        ) : (
+                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber-400/12 text-[10px] font-bold text-amber-500">{(oge.profil?.ad_soyad || 'P').slice(0, 1).toLocaleUpperCase('tr-TR')}</span>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-bold">{oge.profil?.ad_soyad || 'Takip ettiğin kişi'} <span className="font-normal text-slate-500">{oge.tip === 'serh' ? 'şerh yayınladı' : oge.tip === 'begeni' ? 'haberi beğendi' : 'yorum yaptı'}</span></p>
+                          <p className={`mt-0.5 text-2xs ${ikincilMetin}`}>{oge.profil?.unvan ? `${oge.profil.unvan} · ` : ''}{goreliZaman(oge.created_at)}</p>
+                        </div>
+                        {oge.uzman && <span className="shrink-0 rounded-full bg-amber-400/12 px-2 py-1 text-[9px] font-bold text-amber-500">Uzman</span>}
                       </div>
-                      {oge.haberler?.baslik && <p className="text-xs font-semibold text-amber-400">{oge.haberler.baslik}</p>}
-                      {oge.alinti_metni && <blockquote className={`border-l-2 border-amber-400 pl-3 text-xs italic ${ikincilMetin}`}>“{oge.alinti_metni}”</blockquote>}
-                      {oge.kisisel_not && <p className="text-xs leading-relaxed">{oge.kisisel_not}</p>}
+                      {oge.haberler?.baslik && <p className="text-xs font-semibold text-amber-500">{oge.haberler.baslik}</p>}
+                      {oge.tip === 'serh' && oge.alinti_metni && <blockquote className={`border-l-2 border-amber-400 pl-3 text-xs italic ${ikincilMetin}`}>“{oge.alinti_metni}”</blockquote>}
+                      {oge.tip === 'yorum' && oge.yorum && <p className="line-clamp-3 text-xs leading-relaxed">{oge.yorum}</p>}
                     </article>
                   ))}
                 </div>
