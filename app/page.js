@@ -632,6 +632,7 @@ export default function PerspektifGazete() {
   // Kayıtlar sunucudan okunmadan yazma yapılmaz: boş harita, kişisel notu siler.
   const [kayitlarYuklendi, setKayitlarYuklendi] = useState(false);
   const [arsivHaberler, setArsivHaberler] = useState([]);
+  const [ilgiHaberleri, setIlgiHaberleri] = useState([]);
   const [aktifNot, setAktifNot] = useState('');
   const [serhAnonim, setSerhAnonim] = useState(false);
   const [aktifKlasor, setAktifKlasor] = useState('Genel');
@@ -2260,8 +2261,23 @@ export default function PerspektifGazete() {
       setArsivHaberler(arsiv);
     }
 
-    const { data: bData } = await supabase.from('haber_begenileri').select('haber_id').eq('user_id', userId);
-    if (bData) setKullaniciBegenileri(new Set(bData.map((x) => x.haber_id)));
+    const [{ data: bData }, { data: yData }] = await Promise.all([
+      supabase.from('haber_begenileri').select('haber_id').eq('user_id', userId).limit(500),
+      supabase.from('haber_yorumlari').select('haber_id').eq('user_id', userId).limit(500),
+    ]);
+    const begeniIdleri = (bData || []).map((x) => x.haber_id).filter(Boolean);
+    const yorumIdleri = (yData || []).map((x) => x.haber_id).filter(Boolean);
+    setKullaniciBegenileri(new Set(begeniIdleri));
+    const ilgiIdleri = [...new Set([...begeniIdleri, ...yorumIdleri])];
+    if (ilgiIdleri.length > 0) {
+      const { data: ilgiHaberData } = await supabase
+        .from('haberler')
+        .select('id, kategori, konu_ekseni, baslik, net_bilgi, kilit_aktorler')
+        .in('id', ilgiIdleri.slice(0, 500));
+      setIlgiHaberleri(ilgiHaberData || []);
+    } else {
+      setIlgiHaberleri([]);
+    }
 
     await haberKlasorleriniYukle();
   }
@@ -2273,8 +2289,8 @@ export default function PerspektifGazete() {
         ilgilenilenIdler.add(id);
       }
     });
-    return haberOneriProfiliOlustur([...haberler, ...arsivHaberler], ilgilenilenIdler);
-  }, [kullaniciBegenileri, kayitlarMap, haberler, arsivHaberler]);
+    return haberOneriProfiliOlustur([...haberler, ...arsivHaberler, ...ilgiHaberleri], ilgilenilenIdler);
+  }, [kullaniciBegenileri, kayitlarMap, haberler, arsivHaberler, ilgiHaberleri]);
 
   function ilginiziCekebilirMi(haber) {
     if (!kullanici || okunanlar.includes(haber.id) || ilgiProfili.ilgilenilenIdler.has(String(haber.id))) return false;
