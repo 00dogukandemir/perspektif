@@ -52,3 +52,14 @@ test('KONU_IDLERI tekrar içermez', () => {
   const benzersiz = new Set(KONU_IDLERI);
   assert.equal(benzersiz.size, KONU_IDLERI.length);
 });
+
+test('Türkiye iç siyaseti, TBMM ve parti haberleri Siyaset olarak sınıflanır', () => {
+  const haber = { baslik: 'TBMM komisyonunda CHP ve AK Parti seçim kanunu teklifini görüştü', net_bilgi: 'Milletvekilleri yeni düzenlemeyi ele aldı.' };
+  assert.equal(konuBul(haber).id, 'siyaset');
+  assert.equal(altKonuBul(haber)?.id, 'turkiye-ic-siyaset');
+});
+
+test('Metin belirsizse geçerli model konu ekseni kullanılır', () => {
+  const haber = { baslik: 'Yeni gelişme açıklandı', net_bilgi: '', konu_ekseni: 'siyaset' };
+  assert.equal(konuBul(haber).id, 'siyaset');
+});
