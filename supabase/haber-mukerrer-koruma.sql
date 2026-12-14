@@ -7,17 +7,17 @@ immutable
 parallel safe
 set search_path = public, pg_temp
 as $$
-  select lower(
-    regexp_replace(
+  select regexp_replace(
+    lower(
       translate(
         coalesce(p_baslik, ''),
         'İIıŞşĞğÜüÖöÇç',
         'iiissgguuoocc'
-      ),
-      '[^a-z0-9]+',
-      '',
-      'g'
-    )
+      )
+    ),
+    '[^a-z0-9]+',
+    '',
+    'g'
   );
 $$;
 
