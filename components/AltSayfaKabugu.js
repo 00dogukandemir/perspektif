@@ -9,6 +9,7 @@ const SERIF = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
 // Üst menüdeki "Analiz Araçları" listesi ana sayfayla aynıdır.
 const ARACLAR = [
   { ad: 'Kişisel Akış', aciklama: 'Takip ettiğin uzmanların yeni şerhleri', href: '/takip-akis', ikon: Users },
+  { ad: 'Pazar Dosyası', aciklama: 'Haftalık gelişmeler ve değerlendirmeler', href: '/?sekme=haftalik', ikon: CalendarDays },
   { ad: 'Ülke Profilleri', aciklama: 'Canlı ülke verisi ve arşiv', href: '/ulke', ikon: Globe2 },
   { ad: 'Kavram Sözlüğü', aciklama: 'Terimler ve ilgili haberler', href: '/kavramlar', ikon: BookOpen },
   { ad: 'Gündem Takvimi', aciklama: 'Önemli tarihler ve gelişmeler', href: '/takvim', ikon: CalendarDays },
