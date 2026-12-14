@@ -30,8 +30,8 @@ export async function POST(request) {
       voice: 'tr-TR-AhmetNeural',
       lang: 'tr-TR',
       outputFormat: 'audio-24khz-96kbitrate-mono-mp3',
-      rate: '-5%',
-      pitch: '-8Hz',
+      rate: '+12%',
+      pitch: '0Hz',
       volume: '+0%',
       timeout: 50000,
     });
