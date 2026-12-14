@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../../lib/supabase';
 import { oturumKullanicisi } from '../../../../lib/yetki';
 import { vapidHazirla } from '../../../../lib/webpush';
-import { haberOneriProfiliOlustur, haberOneriSkoru } from '../../../../lib/haberOnerileri';
+import { haberOneriProfiliOlustur, haberOneriSkoru, haberOneriKonuAnahtari } from '../../../../lib/haberOnerileri';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +22,7 @@ function onerileriHazirla(haberler, ilgiProfili, uzmanliklar, dislananIdler) {
   const secilen = [];
   const konuSayilari = new Map();
   const ekle = (haber, nedenler, kisisel) => {
-    const konu = String(haber.konu_ekseni || haber.kategori || 'genel');
+    const konu = haberOneriKonuAnahtari(haber) || 'genel';
     if ((konuSayilari.get(konu) || 0) >= 2) return false;
     secilen.push({ ...haber, nedenler, kisiselOneri: kisisel });
     konuSayilari.set(konu, (konuSayilari.get(konu) || 0) + 1);
