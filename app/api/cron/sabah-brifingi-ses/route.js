@@ -36,7 +36,7 @@ async function geminiSesOlustur(metin, apiKey) {
           },
         },
       }),
-      signal: AbortSignal.timeout(50000),
+      signal: AbortSignal.timeout(25000),
     }
   );
 
@@ -61,7 +61,7 @@ async function edgeSesOlustur(metin) {
     rate: '+12%',
     pitch: '0Hz',
     volume: '+0%',
-    timeout: 50000,
+    timeout: 30000,
   });
   const chunks = [];
   for await (const chunk of tts.streamAudio(metin)) {
