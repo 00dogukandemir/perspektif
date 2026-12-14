@@ -82,12 +82,12 @@ export default function TakipAkisiSayfasi() {
   return (
     <main data-tema={tema === 'light' ? 'aydinlik' : 'karanlik'} className="min-h-screen bg-[var(--p-bg)] text-[var(--p-ink)] pb-24">
       <header className="sticky top-0 z-20 border-b border-[var(--p-line)] bg-[var(--p-header)]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-4xl items-center gap-3 px-3 py-2.5">
           <Link href="/" aria-label="Ana akışa dön" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--p-line)] text-[var(--p-ink-soft)] transition hover:text-[var(--p-ink)]">
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-amber-500">Perspektif365</p>
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-amber-500">PERSPEKTİF365</p>
             <h1 className="text-base font-bold tracking-tight">Kişisel Akış</h1>
           </div>
           <button type="button" onClick={yukle} aria-label="Akışı yenile" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--p-line)] text-[var(--p-ink-soft)] transition hover:text-amber-500">
