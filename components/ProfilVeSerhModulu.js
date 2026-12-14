@@ -1819,9 +1819,9 @@ export function ProfilMerkeziModal({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex justify-center ${koyuTema ? 'bg-[#0B0E14] text-slate-100' : 'bg-[#F6F6F4] text-slate-900'}`}
+      className={`fixed inset-0 z-50 flex justify-center p-0 sm:p-4 ${koyuTema ? 'bg-[#0B0E14]/95 text-slate-100' : 'bg-slate-900/20 text-slate-900'}`}
     >
-      <div className={`w-full max-w-3xl h-full flex flex-col border-x overflow-hidden ${koyuTema ? 'border-slate-800' : 'border-slate-200'}`}>
+      <div className={`w-full max-w-5xl h-full sm:max-h-[94vh] flex flex-col overflow-hidden border sm:rounded-[28px] shadow-2xl ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-white/70 bg-[#F7F8FA]'}`}>
         <div
           className={`px-3 sm:px-4 py-2 border-b flex items-center justify-between gap-3 shrink-0 backdrop-blur ${
             koyuTema ? 'bg-[#0B0E14]/95 border-slate-800' : 'bg-white/95 border-slate-200'
@@ -1852,7 +1852,7 @@ export function ProfilMerkeziModal({
                   : 'text-slate-500 hover:text-slate-900'
               }`}
             >
-              Profil Bilgileri & Kimlik
+              Profili Düzenle
             </button>
             <button type="button" onClick={() => setSekme('takipIstekleri')}
               className="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-300">
@@ -1920,7 +1920,7 @@ export function ProfilMerkeziModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 w-full max-w-2xl mx-auto">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-5 w-full max-w-5xl mx-auto">
           {sekme === 'takipIstekleri' ? (
             <div className="space-y-3">
               <div>
@@ -2052,156 +2052,122 @@ export function ProfilMerkeziModal({
               )}
             </div>
           ) : sekme === 'kimlik' ? (
-            <form onSubmit={profilKaydet} className="space-y-3">
-              {durumMesaj && (
-                <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
-                  <Check className="w-4 h-4" />
-                  <span>{durumMesaj}</span>
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[.2em] text-amber-500">Hesap ve kimlik</p>
+                  <h2 className="mt-1 text-xl font-bold tracking-tight">Profilini düzenle</h2>
+                  <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-400">Kendini, çalışma alanlarını ve Perspektif365 topluluğuna nasıl görünmek istediğini belirle.</p>
                 </div>
-              )}
-              {hataMesaji && (
-                <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-                  <X className="w-4 h-4 shrink-0" />
-                  <span>{hataMesaji}</span>
-                </div>
-              )}
+                <span className="rounded-full border border-[var(--p-line)] px-3 py-1 text-[10px] font-semibold text-slate-400">Profil ayarları</span>
+              </div>
 
-              <div className={`p-3 rounded-2xl border space-y-2 ${koyuTema ? 'bg-[#12151C]/80 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-                <span className="text-xs2 font-bold uppercase tracking-widest text-amber-500">
-                  Profil Görseli
-                </span>
-                <div className="flex items-center gap-4">
-                  <ProfilAvatar
-                    ad={adSoyad}
-                    url={avatarUrl}
-                    boyut="md"
-                    koyuTema={koyuTema}
-                    halka={false}
-                  />
-                  <div className="space-y-1.5 min-w-0">
-                    <label
-                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer transition ${
-                        avatarYukleniyor
-                          ? 'opacity-60 cursor-wait bg-slate-700 text-slate-200'
-                          : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
-                      }`}
-                    >
-                      <Camera className="w-3.5 h-3.5" />
-                      <span>{avatarYukleniyor ? 'Yükleniyor...' : avatarUrl ? 'Avatarı Değiştir' : 'Avatar Yükle'}</span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
-                        onChange={avatarYukle}
-                        disabled={avatarYukleniyor}
-                        className="hidden"
-                      />
-                    </label>
-                    {avatarUrl && !avatarYukleniyor && (
-                      <button
-                        type="button"
-                        onClick={() => setAvatarUrl('')}
-                        className="block text-2xs font-semibold text-slate-400 hover:text-rose-400"
-                      >
-                        Avatarı kaldır
-                      </button>
-                    )}
-                    <p className="text-2xs text-slate-500">PNG, JPEG, WebP veya GIF · en fazla 2 MB</p>
+              <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_270px]">
+                <form onSubmit={profilKaydet} className="min-w-0 space-y-4">
+                  {durumMesaj && (
+                    <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-3 text-xs text-emerald-400">
+                      <Check className="h-4 w-4 shrink-0" /><span>{durumMesaj}</span>
+                    </div>
+                  )}
+                  {hataMesaji && (
+                    <div className="flex items-center gap-2 rounded-2xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-3 text-xs text-rose-400">
+                      <X className="h-4 w-4 shrink-0" /><span>{hataMesaji}</span>
+                    </div>
+                  )}
+
+                  <section className={`rounded-[22px] border p-4 sm:p-5 ${koyuTema ? 'border-slate-800 bg-[#121923]/80' : 'border-slate-200 bg-white'}`}>
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <h3 className="text-sm font-bold">Profil fotoğrafı</h3>
+                        <p className="mt-0.5 text-[10px] text-slate-500">Seni temsil eden bir görsel kullan.</p>
+                      </div>
+                      <span className="text-[10px] text-slate-500">Maks. 2 MB</span>
+                    </div>
+                    <div className="mt-3 flex items-center gap-4">
+                      <ProfilAvatar ad={adSoyad} url={avatarUrl} boyut="lg" koyuTema={koyuTema} halka={false} />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition ${avatarYukleniyor ? 'cursor-wait bg-slate-700 text-slate-200 opacity-60' : 'bg-amber-400 text-slate-950 hover:bg-amber-300'}`}>
+                          <Camera className="h-3.5 w-3.5" />
+                          {avatarYukleniyor ? 'Yükleniyor...' : avatarUrl ? 'Fotoğrafı değiştir' : 'Fotoğraf yükle'}
+                          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={avatarYukle} disabled={avatarYukleniyor} className="hidden" />
+                        </label>
+                        {avatarUrl && !avatarYukleniyor && (
+                          <button type="button" onClick={() => setAvatarUrl('')} className="rounded-xl border border-[var(--p-line)] px-3 py-2.5 text-xs font-semibold text-slate-400 transition hover:border-rose-400/50 hover:text-rose-400">Kaldır</button>
+                        )}
+                        <p className="w-full text-[10px] text-slate-500">PNG, JPEG, WebP veya GIF</p>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className={`space-y-4 rounded-[22px] border p-4 sm:p-5 ${koyuTema ? 'border-slate-800 bg-[#121923]/80' : 'border-slate-200 bg-white'}`}>
+                    <div>
+                      <h3 className="text-sm font-bold">Temel bilgiler</h3>
+                      <p className="mt-0.5 text-[10px] text-slate-500">Profilinde görünecek ad ve kısa tanıtım.</p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1.5 block text-[11px] font-semibold text-slate-400">Ad soyad</label>
+                        <input type="text" required value={adSoyad} onChange={(e) => setAdSoyad(e.target.value)} className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-400/10 ${koyuTema ? 'border-slate-700 bg-[#0B1018] text-white' : 'border-slate-200 bg-slate-50 text-slate-900'}`} />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-[11px] font-semibold text-slate-400">Kullanıcı adı</label>
+                        <div className={`flex items-center rounded-xl border px-3 ${koyuTema ? 'border-slate-700 bg-[#0B1018]' : 'border-slate-200 bg-slate-50'}`}>
+                          <AtSign className="h-4 w-4 shrink-0 text-slate-500" />
+                          <input type="text" value={handle} onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20))} placeholder="kullaniciadi" maxLength={20} autoComplete="off" spellCheck={false} className="w-full bg-transparent py-2.5 pl-2 text-sm outline-none" />
+                        </div>
+                        <p className="mt-1 text-[10px] text-slate-500">@{profilKullaniciAdi({ handle }, adSoyad)} · 3–20 karakter</p>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between">
+                        <label className="text-[11px] font-semibold text-slate-400">Kısa tanıtım</label>
+                        <span className="text-[10px] tabular-nums text-slate-500">{bio.length}/160</span>
+                      </div>
+                      <textarea value={bio} onChange={(e) => setBio(e.target.value.slice(0, 160))} rows={3} maxLength={160} placeholder="İlgi alanlarını, çalışma konunu veya kendini birkaç cümleyle tanıt..." className={`w-full resize-none rounded-xl border px-3.5 py-3 text-sm leading-relaxed outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-400/10 ${koyuTema ? 'border-slate-700 bg-[#0B1018] text-white' : 'border-slate-200 bg-slate-50 text-slate-900'}`} />
+                    </div>
+                  </section>
+
+                  <section className={`rounded-[22px] border p-4 sm:p-5 ${koyuTema ? 'border-slate-800 bg-[#121923]/80' : 'border-slate-200 bg-white'}`}>
+                    <div className="mb-3">
+                      <h3 className="text-sm font-bold">Mesleki kimlik ve uzmanlık</h3>
+                      <p className="mt-0.5 text-[10px] text-slate-500">Uzmanlık alanlarını seçerek sana daha isabetli haberler önerilmesini sağla.</p>
+                    </div>
+                    <AkademikKimlikFormu meslek={meslek} setMeslek={setMeslek} unvan={unvan} setUnvan={setUnvan} kurum={kurum} setKurum={setKurum} uzmanliklar={uzmanliklar} setUzmanliklar={setUzmanliklar} koyuTema={koyuTema} />
+                  </section>
+
+                  <div className={`sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-2xl border p-3 backdrop-blur-xl ${koyuTema ? 'border-slate-700 bg-[#0B0E14]/90' : 'border-slate-200 bg-white/90'}`}>
+                    <p className="text-[10px] text-slate-500">Değişikliklerin profilinde hemen görünür.</p>
+                    <button type="submit" disabled={kaydediliyor} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-50">
+                      {kaydediliyor ? <><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-950/30 border-t-slate-950" />Kaydediliyor</> : <><Check className="h-3.5 w-3.5" />Değişiklikleri kaydet</>}
+                    </button>
                   </div>
-                </div>
-              </div>
+                </form>
 
-              <div>
-                <label className="block text-xs2 font-semibold text-slate-400 mb-1">Ad Soyad</label>
-                <input
-                  type="text"
-                  required
-                  value={adSoyad}
-                  onChange={(e) => setAdSoyad(e.target.value)}
-                  className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none ${
-                    koyuTema
-                      ? 'bg-[#12151C] border-slate-700 text-white'
-                      : 'bg-white border-slate-200 text-slate-900'
-                  }`}
-                />
+                <aside className="space-y-3 lg:sticky lg:top-2">
+                  <section className={`overflow-hidden rounded-[22px] border ${koyuTema ? 'border-slate-800 bg-[#121923]' : 'border-slate-200 bg-white'}`}>
+                    <div className="border-b border-[var(--p-line)] px-4 py-3">
+                      <p className="text-[10px] font-bold uppercase tracking-[.16em] text-amber-500">Canlı önizleme</p>
+                    </div>
+                    <div className="p-4">
+                      <div className="flex items-center gap-3">
+                        <ProfilAvatar ad={adSoyad} url={avatarUrl} boyut="lg" koyuTema={koyuTema} halka={false} />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold">{adSoyad || 'Ad Soyad'}</p>
+                          <p className="truncate text-[11px] text-slate-500">@{profilKullaniciAdi({ handle }, adSoyad)}</p>
+                        </div>
+                      </div>
+                      {bio ? <p className="mt-4 whitespace-pre-wrap text-xs leading-relaxed text-slate-400">{bio}</p> : <p className="mt-4 text-xs italic text-slate-500">Kısa tanıtımın burada görünecek.</p>}
+                      {(unvan || kurum || meslek) && <div className="mt-4 border-t border-[var(--p-line)] pt-3"><p className="text-xs font-semibold">{unvan || meslek}</p>{kurum && <p className="mt-0.5 text-[11px] text-slate-500">{kurum}</p>}</div>}
+                      {uzmanliklar.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{uzmanliklar.map((alan) => <span key={alan} className="rounded-full bg-amber-400/10 px-2.5 py-1 text-[10px] font-semibold text-amber-500">{alan}</span>)}</div>}
+                    </div>
+                  </section>
+                  <section className={`rounded-[22px] border p-4 ${koyuTema ? 'border-slate-800 bg-[#121923]/70' : 'border-slate-200 bg-white'}`}>
+                    <div className="flex items-center gap-2 text-amber-500"><Sparkles className="h-4 w-4" /><p className="text-xs font-bold">Profil ipucu</p></div>
+                    <p className="mt-2 text-[11px] leading-relaxed text-slate-400">Uzmanlık alanlarını doğru seçmen, “Sizin için öneriliyor” bölümündeki haberlerin daha isabetli olmasına yardımcı olur.</p>
+                  </section>
+                </aside>
               </div>
-
-              <div>
-                <label className="block text-xs2 font-semibold text-slate-400 mb-1">
-                  Kullanıcı Adı
-                </label>
-                <div
-                  className={`flex items-center border rounded-xl focus-within:border-amber-400 ${
-                    koyuTema
-                      ? 'bg-[#12151C] border-slate-700 text-white'
-                      : 'bg-white border-slate-200 text-slate-900'
-                  }`}
-                >
-                  <AtSign className="w-3.5 h-3.5 ml-3 text-slate-500 shrink-0" />
-                  <input
-                    type="text"
-                    value={handle}
-                    onChange={(e) =>
-                      setHandle(
-                        e.target.value
-                          .toLowerCase()
-                          .replace(/[^a-z0-9_]/g, '')
-                          .slice(0, 20)
-                      )
-                    }
-                    placeholder="kullaniciadi"
-                    maxLength={20}
-                    autoComplete="off"
-                    spellCheck={false}
-                    className="w-full bg-transparent pl-1 pr-3 py-2 text-xs focus:outline-none"
-                  />
-                </div>
-                <p className="mt-1 text-2xs text-slate-500">
-                  Profilde {profilKullaniciAdi({ handle }, adSoyad)} olarak görünür. Boş bırakırsanız
-                  isminizden türetilir.
-                </p>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs2 font-semibold text-slate-400">Kısa Bio</label>
-                  <span className="text-2xs text-slate-500">{bio.length}/160</span>
-                </div>
-                <textarea
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value.slice(0, 160))}
-                  rows={3}
-                  maxLength={160}
-                  placeholder="Kendinizi bir iki cümleyle tanıtın: ilgi alanlarınız, çalışma konunuz..."
-                  className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none resize-none ${
-                    koyuTema
-                      ? 'bg-[#12151C] border-slate-700 text-white'
-                      : 'bg-white border-slate-200 text-slate-900'
-                  }`}
-                />
-              </div>
-
-              <AkademikKimlikFormu
-                meslek={meslek}
-                setMeslek={setMeslek}
-                unvan={unvan}
-                setUnvan={setUnvan}
-                kurum={kurum}
-                setKurum={setKurum}
-                uzmanliklar={uzmanliklar}
-                setUzmanliklar={setUzmanliklar}
-                koyuTema={koyuTema}
-              />
-
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={kaydediliyor}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 disabled:opacity-50 transition"
-                >
-                  {kaydediliyor ? 'Kaydediliyor...' : 'Bilgileri Kaydet'}
-                </button>
-              </div>
-            </form>
+            </div>
           ) : sekme === 'makaleler' ? (
             <div className="space-y-3">
               <div
