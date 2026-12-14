@@ -660,3 +660,110 @@ select, textarea {
 .briefing-editorial-transcript { border-top:1px solid rgba(148,163,184,.16); white-space:pre-wrap; }
 @keyframes briefing-pulse { 50% { opacity:.55; transform:scale(.88); } }
 @media (max-width:480px) { .briefing-editorial-title { font-size:27px; } .briefing-editorial-play { width:48px; height:48px; } }
+
+
+/* PERSPEKTİF365 — shared editorial component language */
+:root {
+  --p-accent: #e5b52f;
+  --p-accent-soft: rgba(229,181,47,.13);
+  --p-panel-radius: 22px;
+  --p-control-radius: 13px;
+}
+[data-tema='karanlik'] {
+  --p-panel-fill: rgba(23,31,42,.88);
+  --p-panel-edge: rgba(226,232,240,.10);
+  --p-panel-shadow: 0 18px 46px rgba(0,0,0,.22);
+}
+[data-tema='aydinlik'] {
+  --p-panel-fill: rgba(255,255,255,.94);
+  --p-panel-edge: rgba(148,163,184,.22);
+  --p-panel-shadow: 0 14px 38px rgba(27,39,52,.065);
+}
+
+/* Menus, popovers and modal surfaces share one quiet glass treatment. */
+[role='menu'],
+[role='listbox'],
+[role='dialog'],
+[aria-modal='true'],
+.p-filter-content,
+.mobile-news-drawer {
+  border-color: var(--p-panel-edge) !important;
+  border-radius: var(--p-panel-radius) !important;
+  box-shadow: var(--p-panel-shadow);
+}
+[role='menu'] a,
+[role='menu'] button,
+[role='listbox'] [role='option'] {
+  min-height: 42px;
+  border-radius: 14px;
+  transition: background-color .18s ease, transform .18s ease, color .18s ease;
+}
+[role='menu'] a:hover,
+[role='menu'] button:hover,
+[role='listbox'] [role='option']:hover {
+  background: var(--p-accent-soft);
+}
+[role='menu'] a:active,
+[role='menu'] button:active { transform: scale(.985); }
+
+/* Compact, consistent form controls across profile, folders, search and tools. */
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  min-height: 40px;
+  border-radius: var(--p-control-radius) !important;
+  border-color: var(--p-panel-edge);
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+textarea { min-height: 88px; }
+input:not([type='checkbox']):not([type='radio']):focus,
+select:focus,
+textarea:focus {
+  border-color: rgba(229,181,47,.72) !important;
+  box-shadow: 0 0 0 3px rgba(229,181,47,.11);
+}
+button, a { -webkit-tap-highlight-color: transparent; }
+button[class*='rounded-'],
+a[class*='rounded-'] { transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease; }
+
+/* Unified panels in all secondary pages and profile workspaces. */
+main section[class*='rounded-2xl'][class*='border'],
+main article[class*='rounded-2xl'][class*='border'],
+main > div > section[class*='rounded-2xl'][class*='border'] {
+  border-color: var(--p-panel-edge);
+  box-shadow: 0 8px 26px rgba(12,20,30,.035);
+}
+[data-tema='karanlik'] main section[class*='rounded-2xl'][class*='border'],
+[data-tema='karanlik'] main article[class*='rounded-2xl'][class*='border'],
+[data-tema='karanlik'] main > div > section[class*='rounded-2xl'][class*='border'] {
+  box-shadow: 0 10px 30px rgba(0,0,0,.10);
+}
+
+/* The same restrained amber accent is used for selected navigation and tabs. */
+.p-bulletin-link.is-active,
+.p-filter-tabs button[aria-pressed='true'],
+[role='tab'][aria-selected='true'] {
+  color: var(--p-ink);
+  background: var(--p-accent-soft);
+}
+.p-bulletin-link.is-active::before { background: var(--p-accent); }
+.p-filter-tabs button,
+[role='tab'] {
+  border-radius: 13px;
+  transition: background-color .18s ease, color .18s ease, transform .18s ease;
+}
+
+/* Shared mobile navigation for secondary pages. */
+nav[aria-label='Ana gezinme'] {
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@media (max-width: 639px) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [role='menu'] a, [role='menu'] button, button[class*='rounded-'], a[class*='rounded-'] {
+    transition: none !important;
+  }
+}
