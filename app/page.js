@@ -4560,31 +4560,21 @@ export default function PerspektifGazete() {
                   <span className="truncate">{k}</span>
                 </button>
               ))}
-              <div className="flex items-center gap-1.5 px-1 pt-1">
+              <form onSubmit={(e) => { e.preventDefault(); haberKlasoruOlustur(yeniHaberKlasoru); }} className={`mt-2 flex items-center gap-2 rounded-2xl border p-1.5 ${karanlik ? 'border-slate-700/80 bg-[#121923]/75' : 'border-slate-200 bg-white/80'}`}>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-amber-400/12 text-amber-500"><FolderPlus className="h-4 w-4" /></span>
                 <input
                   type="text"
                   value={yeniHaberKlasoru}
                   onChange={(e) => setYeniHaberKlasoru(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      haberKlasoruOlustur(yeniHaberKlasoru);
-                    }
-                  }}
-                  placeholder="Yeni klasör"
-                  className={`flex-1 min-w-0 px-2 py-1 text-xs rounded-lg border ${
-                    karanlik ? 'bg-[#12151C] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
-                  }`}
+                  maxLength={48}
+                  placeholder="Klasör adı"
+                  aria-label="Yeni klasör adı"
+                  className="h-8 min-w-0 flex-1 border-0 bg-transparent px-1 text-xs outline-none focus:ring-0"
                 />
-                <button
-                  type="button"
-                  onClick={() => haberKlasoruOlustur(yeniHaberKlasoru)}
-                  disabled={haberKlasoruOlusturuluyor || !yeniHaberKlasoru.trim()}
-                  className="shrink-0 px-2 py-1 text-xs font-bold rounded-lg bg-amber-500 text-white disabled:opacity-50"
-                >
-                  +
+                <button type="submit" disabled={haberKlasoruOlusturuluyor || !yeniHaberKlasoru.trim()} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-amber-400 px-2.5 text-[11px] font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-45">
+                  {haberKlasoruOlusturuluyor ? <Loader2 className="h-3 w-3 animate-spin" /> : <FolderPlus className="h-3 w-3" />} Ekle
                 </button>
-              </div>
+              </form>
             </div>
           )}
         </aside>
