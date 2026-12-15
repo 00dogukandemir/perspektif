@@ -119,29 +119,43 @@ function temizTezler(tezler) {
 
 const RSS_IZINLI_HOSTLAR = rssIzinliHostlariOlustur(RSS_KAYNAKLARI);
 
+async function sinirliParalelCalistir(liste, eszamanlilik, islem) {
+  const sonuc = new Array(liste.length);
+  let siradaki = 0;
+  const isciSayisi = Math.min(Math.max(1, eszamanlilik), liste.length);
+  await Promise.all(Array.from({ length: isciSayisi }, async () => {
+    while (true) {
+      const index = siradaki++;
+      if (index >= liste.length) return;
+      sonuc[index] = await islem(liste[index]);
+    }
+  }));
+  return sonuc;
+}
+
 async function rssCek(kaynak) {
   try {
     const xml = await rssXmlGuvenliCek(kaynak, { izinliHostlar: RSS_IZINLI_HOSTLAR });
-    const items = [...xml.matchAll(/<item[\\s\\S]*?<\\/item>/gi)].slice(0, 8);
+    const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 8);
     return items.map((m) => {
       const blok = m.at(0);
-      const title = (blok.match(/<title><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/title>/i)?.at(1) ||
-                     blok.match(/<title>([\\s\\S]*?)<\\/title>/i)?.at(1) || '').trim();
-      const link = (blok.match(/<link><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/link>/i)?.at(1) ||
-                    blok.match(/<link>([\\s\\S]*?)<\\/link>/i)?.at(1) || '').trim();
-      const desc = (blok.match(/<description><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/description>/i)?.at(1) ||
-                    blok.match(/<description>([\\s\\S]*?)<\\/description>/i)?.at(1) || '')
+      const title = (blok.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>/i)?.at(1) ||
+                     blok.match(/<title>([\s\S]*?)<\/title>/i)?.at(1) || '').trim();
+      const link = (blok.match(/<link><!\[CDATA\[([\s\S]*?)\]\]><\/link>/i)?.at(1) ||
+                    blok.match(/<link>([\s\S]*?)<\/link>/i)?.at(1) || '').trim();
+      const desc = (blok.match(/<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>/i)?.at(1) ||
+                    blok.match(/<description>([\s\S]*?)<\/description>/i)?.at(1) || '')
                     .replace(/<[^>]+>/g, ' ')
-                    .replace(/\\s+/g, ' ')
+                    .replace(/\s+/g, ' ')
                     .trim()
                     .slice(0, 260);
       return {
         kaynak: kaynak.ad,
-        title: varlikCoz(title).replace(/\\s+-\\s+[^-]{2,30}$/, '').trim(),
+        title: varlikCoz(title).replace(/\s+-\s+[^-]{2,30}$/, '').trim(),
         link: gercekBaglanti(varlikCoz(link)),
         desc: varlikCoz(desc),
       };
-    }).filter((x) => x.title && x.link && /^https:\\/\\//i.test(x.link));
+    }).filter((x) => x.title && x.link && /^https:\/\//i.test(x.link));
   } catch (error) {
     console.warn(`RSS kaynağı atlandı: ${kaynak.ad} — ${error.message}`);
     return [];
@@ -238,7 +252,7 @@ export async function GET(request) {
     };
 
     const [rssSonuclari, gdeltSonuclari] = await Promise.all([
-      Promise.all(RSS_KAYNAKLARI.map(rssCek)),
+      sinirliParalelCalistir(RSS_KAYNAKLARI, 6, rssCek),
       gdeltKesifAra({
         query: '("diplomacy" OR "conflict" OR "election" OR "trade" OR "sanctions")',
         maxRecords: 50,
