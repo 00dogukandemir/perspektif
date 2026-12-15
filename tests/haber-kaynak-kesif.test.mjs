@@ -160,6 +160,8 @@ test('kaynak kayıtlarında başlık-only ve açıklamalı kanıt rolleri ayrı 
   assert.equal(merged[0].kaynakKayitlari.length, 3);
   assert.equal(merged[0].kaynakKayitlari.filter((k) => k.metadataOnly).length, 2);
   assert.equal(merged[0].kaynakKayitlari.filter((k) => !k.metadataOnly).length, 1);
+  assert.equal(merged[0].kaynakKayitlari.find((k) => k.ad === 'DW Türkçe').aciklama, 'Taraflar görüşmelerin gelecek ay başlayacağını açıkladı.');
+  assert.equal(merged[0].kaynakKayitlari.find((k) => k.ad === 'TRT Haber').aciklama, '');
   assert.equal(merged[0].kaynakKayitlari.every((k) => k.url.startsWith('https://')), true);
   assert.equal(analizeUygunHaberler(merged).length, 1);
 });
