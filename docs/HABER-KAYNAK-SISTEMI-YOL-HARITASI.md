@@ -49,6 +49,8 @@ Tarih: 16 Aralık 2026
 - [x] Mevcut main için geri dönüş branch'i oluşturuldu.
 - [x] Ayrı geliştirme branch'i oluşturuldu.
 - [ ] Tüm aktif feed'ler tek tek yayıncı/şartlar/izin kapsamı ile eşleştirilecek.
+- [x] Microsoft şartları nedeniyle 18 Bing News RSS akışı aktif taramadan çıkarıldı; denetim envanterinde pasif tutuluyor.
+- [x] NTV, Hürriyet ve Sözcü doğrudan RSS adresleri izin/teknik doğrulama bekleyen aday olarak eklendi.
 - [ ] Kaynak risk matrisi hazırlanacak.
 
 ### B. Güvenli toplama çekirdeği

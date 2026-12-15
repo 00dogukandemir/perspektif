@@ -110,6 +110,7 @@ test('kaynak envanteri mevcut RSS akışlarını da kapsar ve hepsini otomatik a
   assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.every((kaynak) => kaynak.durum === 'mevcut'));
   assert.ok(PASIF_BING_KAYNAKLARI.length >= 10);
   assert.ok(PASIF_BING_KAYNAKLARI.every((kaynak) => kaynak.durum === 'pasif' && kaynak.izinDurumu === 'microsoft_kosullari_uygun_degil'));
+  assert.ok(PASIF_BING_KAYNAKLARI.every((kaynak) => kaynakEnvanteriBul(`bing-pasif-${kaynak.ad.toLocaleLowerCase('tr-TR').replace(/[^a-z0-9]+/g, '-')}`) === null || kaynak.id));
   assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.length >= 3);
   assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.every((kaynak) => kaynak.durum === 'aday' && kaynak.izinDurumu === 'kosullar_incelenmeli'));
   assert.ok(!MEVCUT_RSS_KAYNAK_ENVANTERI.some((kaynak) => kaynak.arac === 'Bing News RSS'));
