@@ -337,7 +337,9 @@ export async function GET(request) {
         ok: true,
         eklenen: 0,
         detay: 'RSS kaynaklarında yeni URL bulunamadı; değerlendirilecek bekleyen öngörü de yok.',
-        mevcutlaEslesenHam: mevcutlaEslesenHamHaberler.length,\n        gdeltKesif: gdeltKesifOzeti,\n      rssSaglik: rssSaglikOzeti,\n        rssSaglik: rssSaglikOzeti,
+        mevcutlaEslesenHam: mevcutlaEslesenHamHaberler.length,
+        gdeltKesif: gdeltKesifOzeti,
+        rssSaglik: rssSaglikOzeti,
       });
     }
 
@@ -561,7 +563,9 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         ok: true,
         eklenen: 0,
         model: geminiSonuc.model,
-        detay: `Ham haber: ${hamHaberler.length}, model yeni aday üretmedi.`,\n        gdeltKesif: gdeltKesifOzeti,
+        detay: `Ham haber: ${hamHaberler.length}, model yeni aday üretmedi.`,
+        gdeltKesif: gdeltKesifOzeti,
+        rssSaglik: rssSaglikOzeti,
         ornekCikti: temizJson.slice(0, 300),
       });
     }
@@ -691,7 +695,9 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         aday: adayHaberler.length,
         karsilastirma: karsilastirmaHavuzu.length,
         reddedilenler: reddedilenler.slice(0, 8),
-        detay: `Model ${adayHaberler.length} aday üretti; ${reddedilenler.length} tanesi mevcut haberlerle aynı olay, kalanı eksik alanlı olduğu için eklenmedi.`,\n        gdeltKesif: gdeltKesifOzeti,
+        detay: `Model ${adayHaberler.length} aday üretti; ${reddedilenler.length} tanesi mevcut haberlerle aynı olay, kalanı eksik alanlı olduğu için eklenmedi.`,
+        gdeltKesif: gdeltKesifOzeti,
+        rssSaglik: rssSaglikOzeti,
       });
     }
 
@@ -865,7 +871,9 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       })),
       bildirim: bildirimler[0] || null,
       bildirimler,
-      aktorBildirimi,\n      gdeltKesif: gdeltKesifOzeti,
+      aktorBildirimi,
+      gdeltKesif: gdeltKesifOzeti,
+      rssSaglik: rssSaglikOzeti,
     });
   } catch (err) {
     return NextResponse.json({ error: err.message || 'Tarama hatası' }, { status: 500 });
