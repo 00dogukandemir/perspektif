@@ -20,7 +20,13 @@ Tarih: 16 Aralık 2026
 - Türkiye tarafında doğrudan RSS yanında Bing News RSS üzerinden yayıncı alan adına filtrelenmiş çok sayıda akış var.
 - T24/NTV gibi bazı kaynakların doğrudan RSS erişim sorunu nedeniyle Bing akışına geçildiği kod yorumlarında belirtilmiş.
 - Microsoft Hizmet Sözleşmesi'nin 30 Eylül 2026'da yürürlüğe giren sürümü Bing ve MSN materyallerini kişisel/ticari olmayan kullanımla sınırlar; ticari kullanım için Microsoft veya hak sahibinden açık izin gerekir. Bu nedenle tüm Bing News RSS akışları aktif taramadan çıkarıldı ve pasif envanterde saklandı.
-- NTV, Hürriyet ve Sözcü doğrudan RSS uçları aday olarak kaydedildi; resmi RSS sayfalarının bulunması teknik/yeniden kullanım lisansı anlamına gelmediğinden henüz aktif edilmedi.
+- TRT Haber'in resmi RSS listesinde yayımlanan manşet, son dakika, gündem ve ekonomi akışları aday olarak envantere alındı; ticari yeniden kullanım izni verilmiş sayılmadı.
+- AA Yeşilhat, Teyit Hattı ve Ayrımcılık Hattı RSS sayfaları aday olarak incelendi; AA'nın kendi yasal uyarısı abone olmayanların haber/veri kullanımını yasakladığı ve internet yayıncıları için abonelik sözleşmesi gerektiğini belirttiği için bu akışlar pasif tutuldu.
+- Habertürk resmi RSS servisi sunuyor; kullanım koşulları bireysel amaç dışı kullanım, ticari kullanım, arşivleme ve otomatik toplu çekme bakımından kısıtlayıcı olduğundan yazılı izin olmadan kapalı.
+- Sözcü RSS servis listesi mevcut; üyelik koşullarındaki otomatik araçlarla izleme/çoğaltma kısıtları nedeniyle yazılı izin olmadan kapalı.
+- Hürriyet, NTV, CNN Türk, Milliyet, Webrazzi, ShiftDelete ve DonanımHaber feed'leri aday olarak envantere alındı; teknik erişim ve ticari kullanım izni doğrulanmadan aktif edilmeyecek.
+- Bloomberg HT koşulları otomatik bot/crawler, veri madenciliği ve AI model eğitimi için açık yazılı izin arıyor; pasif tutuldu.
+- Dışişleri Bakanlığı RSS'i birincil açıklama kaynağı adayı olarak eklendi; RSS varlığı tek başına yeniden kullanım lisansı sayılmadı.
 - TRT Haber doğrudan RSS adreslerini kendi “Sitene Ekle” sayfasında yayımlıyor; bu da tek başına ticari yeniden yayınlama lisansı olarak yorumlanmıyor.
 - AA ve BBC'nin bazı doğrudan akışları lisans belirsizliği nedeniyle zaten yorum satırına alınmış; benzer kontrol tüm kaynaklara uygulanmalı.
 - Kaynak dosyası tek başına yeterli bir denetim kaydı değil: kaynak sahibi, ülke/dil, içerik türü, kullanım izni, atıf şartı, saklama süresi, son kontrol ve teknik sağlık bilgileri ayrı bir envanterde tutulmalı.
@@ -50,7 +56,7 @@ Tarih: 16 Aralık 2026
 - [x] Ayrı geliştirme branch'i oluşturuldu.
 - [ ] Tüm aktif feed'ler tek tek yayıncı/şartlar/izin kapsamı ile eşleştirilecek.
 - [x] Microsoft şartları nedeniyle 18 Bing News RSS akışı aktif taramadan çıkarıldı; denetim envanterinde pasif tutuluyor.
-- [x] NTV, Hürriyet ve Sözcü doğrudan RSS adresleri izin/teknik doğrulama bekleyen aday olarak eklendi.
+- [x] TRT, AA tematik akışları, Habertürk, Hürriyet, NTV, Sözcü, CNN Türk, Milliyet, Bloomberg HT, Webrazzi, ShiftDelete, DonanımHaber ve Dışişleri Bakanlığı kaynakları hukuki/teknik durumlarıyla aday envanterine işlendi.
 - [ ] Kaynak risk matrisi hazırlanacak.
 
 ### B. Güvenli toplama çekirdeği

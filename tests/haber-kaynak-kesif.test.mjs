@@ -111,8 +111,13 @@ test('kaynak envanteri mevcut RSS akışlarını da kapsar ve hepsini otomatik a
   assert.ok(PASIF_BING_KAYNAKLARI.length >= 10);
   assert.ok(PASIF_BING_KAYNAKLARI.every((kaynak) => kaynak.durum === 'pasif' && kaynak.izinDurumu === 'microsoft_kosullari_uygun_degil'));
   assert.ok(PASIF_BING_KAYNAKLARI.every((kaynak) => TUM_HABER_KAYNAK_ENVANTERI.some((kayit) => kayit.feedUrl === kaynak.url && kayit.id)));
-  assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.length >= 3);
-  assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.every((kaynak) => kaynak.durum === 'aday' && kaynak.izinDurumu === 'kosullar_incelenmeli'));
+  assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.length >= 15);
+  assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.every((kaynak) => ['aday', 'pasif'].includes(kaynak.durum) && kaynak.izinDurumu));
+  assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.every((kaynak) => kaynak.kullanim === 'izin_alinana_kadar_kapali' || kaynak.kullanim === 'abonelik_ve_yazili_izin_olmadan_kapali' || kaynak.kullanim === 'yazili_izin_olmadan_kapali' || kaynak.kullanim === 'resmi_aciklama_ve_orijinal_link'));
+  assert.equal(kaynakEnvanteriBul('aa-yesilhat').izinDurumu, 'abonelik_sozlesmesi_gerekli');
+  assert.equal(kaynakEnvanteriBul('haberturk-all').durum, 'pasif');
+  assert.equal(kaynakEnvanteriBul('bloomberght').durum, 'pasif');
+  assert.ok(kaynakEnvanteriBul('trt-son-dakika'));
   assert.ok(!MEVCUT_RSS_KAYNAK_ENVANTERI.some((kaynak) => kaynak.arac === 'Bing News RSS'));
   assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.every((kaynak) => kaynak.izinDurumu === 'kosullar_incelenmeli'));
 });
