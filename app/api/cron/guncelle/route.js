@@ -377,7 +377,8 @@ export async function GET(request) {
       const kaynakSatirlari = kaynakKayitlari.map((k) => {
         const rol = k.metadataOnly ? 'yalnız başlık/kaynak/link; içerik kanıtı değildir' : 'RSS açıklaması mevcut';
         const dagitim = k.sendikasyon ? '; sendikasyon/kopya olabilir' : '';
-        return `  - ${k.ad} [${rol}${dagitim}] ${k.url}`;
+        const aciklama = !k.metadataOnly && k.aciklama ? ` | RSS açıklaması: ${k.aciklama}` : '';
+        return `  - ${k.ad} [${rol}${dagitim}] ${k.url}${aciklama}`;
       }).join('\n');
       return `[${i + 1}] Temsilci: ${h.kaynak} | bağımsız yayıncı sayısı: ${h.kaynakSayisi} | açıklamalı bağımsız yayıncı sayısı: ${icerikYayincilari.size} | temsilci açıklama durumu: ${h.metadataOnly ? 'yok' : 'var'}
 Başlık: ${h.title}
@@ -443,7 +444,7 @@ ${ongorulerMetni}
 
 Öngörü değerlendirme kuralı: geçerlilik tarihi geçmiş ve kanıt yoksa "belirsiz"; gerçekleşmişse "tuttu"; kısmen gerçekleşmişse "kismen"; senaryo değişmişse "degisti". Her değerlendirme için kanıt cümlesi zorunludur.
 
-YENİ HAM HABER AKIŞI (her satırda o olayı veren bağımsız kaynak sayısı yazıyor):
+YENİ HAM HABER AKIŞI (her yayıncının bağlantısı ve varsa kısa RSS açıklaması ayrı gösterilir):
 ${hamHaberAkisiMetni}
 
 Çıktıyı SADECE geçerli bir JSON objesi olarak döndür:
