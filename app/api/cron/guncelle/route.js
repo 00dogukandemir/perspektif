@@ -295,11 +295,13 @@ export async function GET(request) {
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
 Aşağıdaki ham haber akışından analize değer en fazla 10 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
 
-TÜRKİYE İÇ SİYASETİ VE KONU ÇEŞİTLİLİĞİ:
-1. Ham akışta önem eşiğini karşılayan gerçek Türkiye iç siyaseti gelişmeleri varsa 10 haberin en az 2'sini bunlardan seç. TBMM, siyasi partiler, hükümet, muhalefet, yerel yönetimler, anayasa ve yargı-siyaset ilişkisi bu kapsamdadır. Yabancı ülkelerin iç siyaseti Türkiye iç siyaseti yerine sayılmaz.
-2. İç siyasette rutin demeçleri değil; karar, yasa, Meclis süreci, parti kongresi, seçim, atama, yargı kararı ve kamu politikası etkisi olan gelişmeleri seç.
-3. Ekonomi haberlerinin sayısını sırf siyaset alanına yer açmak için azaltma. Ekonomi önemini korusun; buna ek olarak siyaset, hukuk, toplum, teknoloji, enerji, çevre, savunma ve diğer konu başlıklarını da ham akıştaki nitelikli gelişmeler ölçüsünde doldur.
-4. Tek bir kategoriye yığılma; farklı alanlarda önem eşiğini geçen haberler varsa bunları görünür kıl. Sırf kota doldurmak için düşük değerli haber ekleme.
+TÜRKİYE İÇ GÜNDEMİNE ÖNCELİK VE KONU ÇEŞİTLİLİĞİ:
+1. PERSPEKTİF365'in ana okur kitlesi Türkiye'dedir. Ham akışta önem eşiğini karşılayan yeterli gelişme varsa seçilen 10 haberin yaklaşık 3'ü Türkiye'nin iç gündeminden olsun. Bunların en az 2'si siyaset, TBMM, partiler, hükümet, muhalefet, seçim, yerel yönetimler veya yargı-siyaset ilişkisi; en az 1'i ise siyaset dışı bir iç gelişme (ekonomi/çalışma hayatı, kamu yönetimi, hukuk, eğitim, sağlık, toplumsal politika, iç güvenlik veya afet) olsun.
+2. Türkiye iç gündemini yalnızca parti açıklamalarına indirgeme. Vatandaşın hayatını, kamu hizmetlerini ve kurumları etkileyen somut kararları; enflasyon, bütçe, vergi, istihdam, emeklilik, tarım, eğitim, sağlık, belediyeler, yargı, kamu yönetimi, afet ve çevre gelişmelerini de izle.
+3. Rutin demeç, polemik, kulis, doğrulanmamış iddia ve tek cümlelik açıklamaları haber kotası doldurmak için seçme. Karar, yasa, Meclis süreci, yargı kararı, veri, bütçe, atama, uygulama değişikliği veya ölçülebilir toplumsal etki ara.
+4. Türkiye'nin dış politika ve uluslararası ilişkiler haberlerini Türkiye iç gündemi diye etiketleme; bunları Diplomasi, Savunma, Ekonomi vb. gerçek konu kategorilerinde tut.
+5. Türkiye iç gündeminde yeterli sayıda yüksek nitelikli gelişme yoksa 3 haber kotasını zorlamadan daha güçlü küresel haberleri seç. Ekonomi, dış politika ve diğer coğrafyalar için de önem eşiğini koru; sırf yerli haber eklemek için düşük değerli içerik üretme.
+6. Türkiye'ye dair haberlerde yalnızca Ankara'daki merkezi siyasete değil; belediyelere, bölgelere, kamu kurumlarına, çalışma hayatına ve toplumsal gelişmelere de yer ver. Farklı kaynak ve bakış açılarını dengeli kullan.
 
 MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI:
 1. Aşağıdaki "SİTEMİZDE ZATEN VAR OLAN SON HABERLER" listesini (TÜM KATEGORİLER DAHİL) dikkatle tara.
@@ -323,7 +325,7 @@ Serbest bir "1-10" hissi puanı verme. Her haber için aşağıdaki beş ölçü
 - "kuresel_etki" (0-4): Kaç bölgeyi/pazarı etkiliyor? 0 = yalnızca yerel ve rutin, 4 = küresel sistemik (savaş, büyük merkez bankası kararı, küresel enerji arzı).
 - "kalici_sonuc" (0-4): Kalıcı kurumsal/hukuki/yapısal sonuç doğuruyor mu? 0 = günlük açıklama, 4 = sınır, ittifak, anayasa, yaptırım rejimi değişikliği.
 - "aciliyet" (0-4): Şu anda karar/eylem gerektiriyor mu? 0 = geçmişe dönük özet, 4 = saatler içinde sonuç doğuracak karar veya askeri hareket.
-- "turkiye_etkisi" (0-3): Türkiye'nin dış politikası, güvenliği, ticareti veya piyasalarına doğrudan etkisi.
+- "turkiye_etkisi" (0-3): Türkiye haberlerinde vatandaşları, kamu kurumlarını, hukuku veya ekonomiyi doğrudan etkileyen sonuç; küresel haberlerde Türkiye'nin dış politikası, güvenliği, ticareti veya piyasalarına etkisi.
 - "haber_degeri" (0-3): Olayın kendisi doğrulanmış ve somut mu? 0 = yorum/söylenti veya tek cümlelik rutin temas, 3 = doğrulanmış somut karar/gelişme.
 Kritik eşiği: Bir haber ancak yukarıdaki ölçütlerden en az ikisinde 3+ puan alıyorsa gerçekten kritiktir. Rutin bakan görüşmesi, tekrarlanan tehdit söylemi, anket/tahmin ve zaten bilinen bir pozisyonun yeniden açıklanması düşük puan alır. Kaynak sayısı haber_degeri veya stratejik önem puanını yükseltmez; kaynak sayısı ayrı bir bağımsız doğrulama göstergesidir. haber_degeri yalnızca olayın somut ve doğrulanabilir olmasına göre puanlanır.
 
@@ -342,8 +344,8 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
 {
   "yeni_haberler": [
     {
-      "kategori": "Tek konu seç: Siyaset | Diplomasi | Ekonomi | Finans | Savunma | Güvenlik | Enerji | Ticaret | Sanayi | Teknoloji | Dijital | Hukuk | Kamu | Yönetişim | Göç | Toplum | Sağlık | Çevre | Bölgesel Krizler | Küresel Düzen. Birleşik ad yazma (ör. \"Siyaset & Diplomasi\" yasak).",
-      "konu_ekseni": "siyaset" | "diplomasi" | "ekonomi" | "finans" | "savunma" | "guvenlik" | "enerji" | "ticaret" | "sanayi" | "teknoloji" | "dijital" | "hukuk" | "kamu" | "yonetim" | "goc" | "toplum" | "saglik" | "cevre" | "bolge" | "kuresel",
+      "kategori": "Tek konu seç: Türkiye Gündemi | Siyaset | Diplomasi | Ekonomi | Finans | Savunma | Güvenlik | Enerji | Ticaret | Sanayi | Teknoloji | Dijital | Hukuk | Kamu | Yönetişim | Göç | Toplum | Sağlık | Çevre | Bölgesel Krizler | Küresel Düzen. Türkiye içindeki gelişmelerde Türkiye Gündemi; Türkiye'nin dış ilişkilerinde ilgili konu kategorisini seç. Birleşik ad yazma.",
+      "konu_ekseni": "turkiye" | "siyaset" | "diplomasi" | "ekonomi" | "finans" | "savunma" | "guvenlik" | "enerji" | "ticaret" | "sanayi" | "teknoloji" | "dijital" | "hukuk" | "kamu" | "yonetim" | "goc" | "toplum" | "saglik" | "cevre" | "bolge" | "kuresel",
       "baslik": "Çarpıcı, ciddi gazete manşeti",
       "net_bilgi": "Olayın ne olduğunu özetleyen 2 net cümle",
       "arka_plan": "Olayın tarihsel, diplomatik ve jeopolitik arka planını açıklayan 2 paragraf (paragraflar arası \\n\\n kullan)",
@@ -354,7 +356,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         "guven": "yuksek" | "orta"
       },
       "somut_etki": {
-        "turkiye_etkisi": "Türkiye'nin dış politikası, ticareti veya piyasalarına doğrudan yansıması (1-2 cümle)",
+        "turkiye_etkisi": "Türkiye iç gündeminde vatandaşlara, kamu hizmetlerine, kurumlara veya ekonomiye doğrudan yansıma; uluslararası gelişmelerde Türkiye'ye somut yansıma (1-2 cümle)",
         "cuzdan_etkisi": "Sıradan vatandaşın alım gücüne, akaryakıta, dövize veya gündelik hayata olası etkisi (1 cümle)",
         "kazananlar": ["Kazanan aktör/sektör 1", "Kazanan aktör/sektör 2"],
         "kaybedenler": ["Kaybeden aktör/sektör 1", "Kaybeden aktör/sektör 2"]
