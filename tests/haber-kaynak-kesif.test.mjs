@@ -147,3 +147,19 @@ test('kaynak envanteri mevcut RSS akışlarını da kapsar ve hepsini otomatik a
   assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.filter((kaynak) => kaynak.ad === 'TRT Haber' || kaynak.ad === 'Hürriyet').every((kaynak) => kaynak.kullanim === 'yalniz_baslik_kaynak_orijinal_link'));
   assert.ok(['sozcu-gundem', 'aa-yesilhat', 'haberturk-all', 'bloomberght'].every((id) => ['pasif'].includes(kaynakEnvanteriBul(id).durum)));
 });
+
+
+test('kaynak kayıtlarında başlık-only ve açıklamalı kanıt rolleri ayrı korunur', () => {
+  const merged = havuzuTekillestir([
+    { kaynak: 'TRT Haber', title: 'Türkiye ile AB yeni görüşme takvimi açıkladı', link: 'https://www.trthaber.com/haber/1', desc: '', metadataOnly: true },
+    { kaynak: 'DW Türkçe', title: 'Türkiye ile AB yeni görüşme takvimini duyurdu', link: 'https://www.dw.com/tr/story/2', desc: 'Taraflar görüşmelerin gelecek ay başlayacağını açıkladı.', metadataOnly: false },
+    { kaynak: 'Hürriyet', title: 'Türkiye ile AB yeni görüşme takvimi açıkladı', link: 'https://www.hurriyet.com.tr/haber/3', desc: '', metadataOnly: true },
+  ]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].metadataOnly, false);
+  assert.equal(merged[0].kaynakKayitlari.length, 3);
+  assert.equal(merged[0].kaynakKayitlari.filter((k) => k.metadataOnly).length, 2);
+  assert.equal(merged[0].kaynakKayitlari.filter((k) => !k.metadataOnly).length, 1);
+  assert.equal(merged[0].kaynakKayitlari.every((k) => k.url.startsWith('https://')), true);
+  assert.equal(analizeUygunHaberler(merged).length, 1);
+});
