@@ -119,3 +119,18 @@ test('aktör takibi yalnızca seçilen aktörle eşleşen kullanıcılara gider'
   });
   assert.deepEqual(sonuc, [abone]);
 });
+
+
+test('öngörü sonuç bildirimi konu ve aktör tercihlerinden bağımsız gönderilir', async () => {
+  const supabase = fakeSupabase([{
+    ...temelTercih,
+    konular: ['ekonomi'],
+    aktorler: ['Avrupa Birliği'],
+    kritik: false,
+  }]);
+  const sonuc = await abonelikleriTerciheGoreFiltrele(supabase, [abone], {
+    tur: 'ongoru',
+    aktorler: ['Donald Trump'],
+  });
+  assert.deepEqual(sonuc, [abone]);
+});
