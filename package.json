@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
     "test": "node --test tests/*.test.mjs"
   },
@@ -13,9 +13,9 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
     "lucide-react": "^0.454.0",
-    "next": "14.2.15",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "web-push": "^3.6.7",
     "node-edge-tts": "^1.2.12"
   },
@@ -23,5 +23,8 @@
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.13"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }

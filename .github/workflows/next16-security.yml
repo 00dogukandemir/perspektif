@@ -1,0 +1,56 @@
+name: Next.js 16 security migration validation
+
+on:
+  push:
+    branches: [feature/next16-security-upgrade]
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Regenerate lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit regenerated lockfile without triggering Vercel
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "[skip vercel] Regenerate lockfile for Next.js 16.5.2"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Install exact lockfile
+        run: npm ci
+      - name: Syntax checks
+        run: |
+          node --check app/haber/[id]/page.js
+          node --check app/pazar/[id]/page.js
+          node --check app/api/cron/guncelle/route.js
+          node --check lib/haberKaynakEnvanteri.js
+          node --check lib/rssKaynaklari.js
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+          SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
+          GEMINI_API_KEY: ci-placeholder
+          CRON_SECRET: ci-placeholder
+      - name: Unit tests
+        run: npm test
+      - name: Production dependency audit
+        run: npm audit --omit=dev --audit-level=high

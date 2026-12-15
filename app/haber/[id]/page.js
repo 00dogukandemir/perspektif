@@ -92,7 +92,8 @@ function aktorlerMetni(haber) {
 }
 
 export async function generateMetadata({ params }) {
-  const haber = await haberiGetir(params.id);
+  const { id } = await params;
+  const haber = await haberiGetir(id);
   if (!haber) return { title: 'Haber bulunamadı — PERSPEKTİF' };
   return {
     title: `${haber.baslik} — PERSPEKTİF`,
@@ -107,10 +108,13 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function HaberSayfasi({ params, searchParams, modal = false }) {
-  const aramaParametreleri = await Promise.resolve(searchParams || {});
+  const [{ id }, aramaParametreleri] = await Promise.all([
+    Promise.resolve(params || {}),
+    Promise.resolve(searchParams || {}),
+  ]);
   const kaynakSayfa = typeof aramaParametreleri.from === 'string' ? aramaParametreleri.from : '';
   const geriDonHref = kaynakSayfa.startsWith('/') && !kaynakSayfa.startsWith('//') ? kaynakSayfa : '/';
-  const haber = await haberiGetir(params.id);
+  const haber = await haberiGetir(id);
   if (!haber) notFound();
 
   const etkiler = Array.isArray(haber.olasi_etkiler) ? haber.olasi_etkiler : [];

@@ -33,7 +33,8 @@ function tarihYaz(deger) {
 }
 
 export async function generateMetadata({ params }) {
-  const dosya = await dosyaGetir(params.id);
+  const { id } = await params;
+  const dosya = await dosyaGetir(id);
   if (!dosya) return { title: 'Pazar Dosyası bulunamadı — PERSPEKTİF' };
   return {
     title: `${dosya.hafta_basligi} — PERSPEKTİF Pazar Dosyası`,
@@ -55,7 +56,8 @@ function riskRengi(risk) {
 }
 
 export default async function PazarDosyasıSayfasi({ params }) {
-  const dosya = await dosyaGetir(params.id);
+  const { id } = await params;
+  const dosya = await dosyaGetir(id);
   if (!dosya) notFound();
 
   const nabiz = dosya.nabiz || {};

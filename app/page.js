@@ -189,6 +189,10 @@ function kaynakAdiBul(url) {
   if (u.includes('aa.com.tr')) return 'AA';
   if (u.includes('bbc')) return 'BBC';
   if (u.includes('trthaber')) return 'TRT';
+  if (u.includes('hurriyet.com.tr')) return 'Hürriyet';
+  if (u.includes('ntv.com.tr')) return 'NTV';
+  if (u.includes('cnnturk.com')) return 'CNN Türk';
+  if (u.includes('milliyet.com.tr')) return 'Milliyet';
   if (u.includes('t24.com.tr')) return 'T24';
   if (u.includes('cumhuriyet.com.tr')) return 'Cumhuriyet';
   if (u.includes('birgun.net')) return 'BirGün';

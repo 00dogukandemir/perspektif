@@ -12,6 +12,7 @@ import {
 } from '../lib/gdeltKesif.js';
 import { HABER_KAYNAK_ENVANTERI, MEVCUT_RSS_KAYNAK_ENVANTERI, PASIF_BING_KAYNAKLARI, ADAY_DOGRUDAN_RSS_KAYNAKLARI, TUM_HABER_KAYNAK_ENVANTERI, kaynakEnvanteriBul } from '../lib/haberKaynakEnvanteri.js';
 import { havuzuTekillestir } from '../lib/haberSecimi.js';
+import { RSS_KAYNAKLARI } from '../lib/rssKaynaklari.js';
 
 test('GDELT sorgusu sabit resmi uç noktaya ve sınırlandırılmış parametrelere gider', () => {
   const url = gdeltSorguUrl({ query: 'Ukraine diplomacy', maxRecords: 500, timespan: '24h' });
@@ -112,13 +113,19 @@ test('kaynak envanteri mevcut RSS akışlarını da kapsar ve hepsini otomatik a
   assert.ok(PASIF_BING_KAYNAKLARI.every((kaynak) => kaynak.durum === 'pasif' && kaynak.izinDurumu === 'microsoft_kosullari_uygun_degil'));
   assert.ok(PASIF_BING_KAYNAKLARI.every((kaynak) => TUM_HABER_KAYNAK_ENVANTERI.some((kayit) => kayit.feedUrl === kaynak.url && kayit.id)));
   assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.length >= 15);
-  assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.every((kaynak) => ['aday', 'pasif'].includes(kaynak.durum) && kaynak.izinDurumu));
-  assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.every((kaynak) => kaynak.kullanim === 'izin_alinana_kadar_kapali' || kaynak.kullanim === 'abonelik_ve_yazili_izin_olmadan_kapali' || kaynak.kullanim === 'yazili_izin_olmadan_kapali' || kaynak.kullanim === 'resmi_aciklama_ve_orijinal_link'));
+  assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.every((kaynak) => ['aday', 'pasif', 'mevcut', 'kontrollu'].includes(kaynak.durum) && kaynak.izinDurumu));
+  assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.every((kaynak) => ['izin_alinana_kadar_kapali', 'abonelik_ve_yazili_izin_olmadan_kapali', 'yazili_izin_olmadan_kapali', 'resmi_aciklama_ve_orijinal_link', 'yalniz_baslik_kaynak_orijinal_link'].includes(kaynak.kullanim)));
   assert.equal(kaynakEnvanteriBul('aa-yesilhat').izinDurumu, 'abonelik_sozlesmesi_gerekli');
   assert.equal(kaynakEnvanteriBul('haberturk-all').durum, 'pasif');
   assert.equal(kaynakEnvanteriBul('bloomberght').durum, 'pasif');
   assert.ok(kaynakEnvanteriBul('trt-son-dakika'));
   assert.ok(!MEVCUT_RSS_KAYNAK_ENVANTERI.some((kaynak) => kaynak.arac === 'Bing News RSS'));
-  assert.ok(!MEVCUT_RSS_KAYNAK_ENVANTERI.some((kaynak) => kaynak.ad === 'TRT Haber'));
-  assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.every((kaynak) => kaynak.izinDurumu === 'kosullar_incelenmeli'));
+  assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.some((kaynak) => kaynak.ad === 'TRT Haber'));
+  assert.ok(['TRT Haber', 'TRT Haber Gündem', 'TRT Haber Ekonomi', 'Hürriyet', 'NTV', 'CNN Türk', 'Milliyet'].every((ad) => RSS_KAYNAKLARI.some((kaynak) => kaynak.ad === ad && kaynak.metadataOnly === true)));
+  assert.ok(RSS_KAYNAKLARI.filter((kaynak) => kaynak.metadataOnly).every((kaynak) => !['AA', 'Habertürk', 'Sözcü', 'Bloomberg HT'].includes(kaynak.ad)));
+  assert.equal(kaynakEnvanteriBul('trt-son-dakika').durum, 'mevcut');
+  assert.equal(kaynakEnvanteriBul('ntv-son-dakika').durum, 'kontrollu');
+  assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.every((kaynak) => kaynak.izinDurumu));
+  assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.filter((kaynak) => kaynak.ad === 'TRT Haber' || kaynak.ad === 'Hürriyet').every((kaynak) => kaynak.kullanim === 'yalniz_baslik_kaynak_orijinal_link'));
+  assert.ok(['sozcu-gundem', 'aa-yesilhat', 'haberturk-all', 'bloomberght'].every((id) => ['pasif'].includes(kaynakEnvanteriBul(id).durum)));
 });

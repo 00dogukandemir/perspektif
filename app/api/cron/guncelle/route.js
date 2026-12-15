@@ -145,12 +145,14 @@ async function rssCek(kaynak) {
                      blok.match(/<title>([\s\S]*?)<\/title>/i)?.at(1) || '').trim();
       const link = (blok.match(/<link><!\[CDATA\[([\s\S]*?)\]\]><\/link>/i)?.at(1) ||
                     blok.match(/<link>([\s\S]*?)<\/link>/i)?.at(1) || '').trim();
-      const desc = (blok.match(/<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>/i)?.at(1) ||
-                    blok.match(/<description>([\s\S]*?)<\/description>/i)?.at(1) || '')
-                    .replace(/<[^>]+>/g, ' ')
-                    .replace(/\s+/g, ' ')
-                    .trim()
-                    .slice(0, 260);
+      // Metadata-only kaynaklarda açıklama metni hiç ayrıştırılmaz; yalnız başlık ve özgün URL kullanılır.
+      const desc = kaynak.metadataOnly ? '' :
+        (blok.match(/<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>/i)?.at(1) ||
+         blok.match(/<description>([\s\S]*?)<\/description>/i)?.at(1) || '')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 260);
       return {
         kaynak: kaynak.ad,
         title: varlikCoz(title).replace(/\s+-\s+[^-]{2,30}$/, '').trim(),
