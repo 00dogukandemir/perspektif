@@ -252,7 +252,7 @@ export async function GET(request) {
     };
 
     const [rssSonuclari, gdeltSonuclari] = await Promise.all([
-      sinirliParalelCalistir(RSS_KAYNAKLARI, 6, rssCek),
+      sinirliParalelCalistir(RSS_KAYNAKLARI, 24, rssCek),
       gdeltKesifAra({
         query: '("diplomacy" OR "conflict" OR "election" OR "trade" OR "sanctions")',
         maxRecords: 50,
