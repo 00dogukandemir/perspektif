@@ -33,6 +33,9 @@ export async function GET(request) {
     if (!brifing?.metin || brifing.tarih !== bugun) {
       return NextResponse.json({ ok: false, gonderilen: 0, mesaj: 'Günlük brifing henüz hazır değil; bildirim gönderilmedi.' }, { status: 409 });
     }
+    if (!brifing.ses || !brifing.sesMimeType) {
+      return NextResponse.json({ ok: false, gonderilen: 0, mesaj: 'Brifing metni hazır ancak ses dosyası henüz tamamlanmadı; bildirim ertelendi.' }, { status: 409 });
+    }
     const bildirimAnahtari = `sabah_bildirimi_gonderildi_${bugun}`;
     const { data: oncekiBildirim } = await supabase.from('site_ayarlari').select('anahtar').eq('anahtar', bildirimAnahtari).maybeSingle();
     if (oncekiBildirim) return NextResponse.json({ ok: true, atlandi: true, mesaj: 'Bugünün sabah bildirimi daha önce gönderildi.' });

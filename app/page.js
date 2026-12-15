@@ -4548,7 +4548,10 @@ export default function PerspektifGazete() {
                       {KATEGORILER.map((k) => {
                         const secili = onboardingSecili.includes(k.id);
                         return <div key={k.id} className={`rounded-2xl border p-4 transition ${secili ? 'border-amber-300/50 bg-amber-300/[.07]' : 'border-white/10 bg-white/[.025]'}`}>
-                          <button type="button" onClick={() => setOnboardingSecili((onceki) => onceki.includes(k.id) ? onceki.filter((x) => x !== k.id) : [...onceki, k.id])} className="flex w-full items-center justify-between gap-3 text-left"><span className="text-sm font-semibold">{k.ad}</span><span className={`grid h-5 w-5 place-items-center rounded-full border text-[10px] ${secili ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-white/25 text-slate-500'}`}>{secili ? '✓' : '+'}</span></button>
+                          <button type="button" onClick={() => setOnboardingSecili((onceki) => {
+                            const konuIdleri = [k.id, ...(k.altKonular || []).map((alt) => alt.id)];
+                            return secili ? onceki.filter((x) => !konuIdleri.includes(x)) : [...onceki, k.id];
+                          })} className="flex w-full items-center justify-between gap-3 text-left"><span className="text-sm font-semibold">{k.ad}</span><span className={`grid h-5 w-5 place-items-center rounded-full border text-[10px] ${secili ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-white/25 text-slate-500'}`}>{secili ? '✓' : '+'}</span></button>
                           {secili && (k.altKonular || []).length > 0 && <div className="mt-3 flex flex-wrap gap-1.5 border-t border-white/10 pt-3">{k.altKonular.map((alt) => {
                             const altSecili = onboardingSecili.includes(alt.id);
                             return <button key={alt.id} type="button" onClick={() => setOnboardingSecili((onceki) => onceki.includes(alt.id) ? onceki.filter((x) => x !== alt.id) : [...onceki, alt.id])} className={`rounded-full border px-2.5 py-1 text-[10px] transition ${altSecili ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-white/10 text-slate-400 hover:border-white/30'}`}>{alt.ad}</button>;

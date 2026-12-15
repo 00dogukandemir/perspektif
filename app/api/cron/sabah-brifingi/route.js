@@ -34,7 +34,7 @@ export async function GET(request) {
       .lt('created_at', aralik.bitis)
       .order('onem_puani', { ascending: false })
       .order('created_at', { ascending: false })
-      .limit(30);
+      .limit(80);
 
     if (error) throw new Error(error.message);
     if (!haberler?.length) {
