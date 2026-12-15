@@ -2358,10 +2358,12 @@ export default function PerspektifGazete() {
       if (duyuruVeri?.deger) setDuyuru(duyuruVeri.deger);
     } catch (e) {
       console.error(e);
-      try {
-        const cache = JSON.parse(localStorage.getItem('perspektif_haberler_cache') || '[]');
-        if (Array.isArray(cache) && cache.length > 0) setHaberler(cache);
-      } catch {}
+      if (!sessiz) {
+        try {
+          const cache = JSON.parse(localStorage.getItem('perspektif_haberler_cache') || '[]');
+          if (Array.isArray(cache) && cache.length > 0) setHaberler(cache);
+        } catch {}
+      }
     } finally {
       veriYenilemeRef.current = false;
       if (!sessiz) setYukleniyor(false);
