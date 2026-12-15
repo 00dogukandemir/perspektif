@@ -22,7 +22,7 @@ Her kaynak için RSS'in ticari bir haber/analiz platformunda kullanılmasına, b
 
 ## Bing News RSS aramaları
 
-Kodda `bing.com/news/search?...&format=RSS` biçiminde arama akışları kullanılıyor. Bu, Microsoft'un Azure üzerinden sunulan Bing Search API anahtarıyla yapılan klasik API çağrısıyla aynı şey değildir; ancak bu teknik ayrım tek başına yeniden yayınlama hakkı sağlamaz. Microsoft'un Bing Search API koşulları, o API üzerinden alınan içeriğin internet arama deneyimi dışında kullanılmasını, önbelleğe alınmasını ve makine öğrenimi/AI faaliyetlerinde kullanılmasını sınırlandırıyor. Bing News RSS uçlarının bu şartların hangi kapsamına girdiği ve içeriklerin uygulamada saklanıp işlenmesine izin verilip verilmediği Microsoft'tan yazılı olarak teyit edilmelidir.
+Kodda `bing.com/news/search?...&format=RSS` biçiminde **18 aktif Bing News RSS arama akışı** bulunuyor (T24, NTV, Hürriyet, Medyascope, Cumhuriyet, BirGün, ANKA, Gazete Duvar, Sözcü, TRT Haber ve Dünya sorguları). Bunlar Azure üzerinden sunulan Bing Search API anahtarıyla yapılan klasik API çağrıları değildir; dolayısıyla Bing Search API teknik koşullarıyla bire bir aynı ürün sayılmamalıdır. Ancak Microsoft Hizmet Sözleşmesi'nin **Bing ve MSN Malzemeleri** bölümü, Bing ve MSN'de bulunan makale, metin, fotoğraf ve üçüncü taraf materyallerini ticari olmayan kişisel kullanımla sınırlar; indirme, kopyalama, yeniden dağıtma veya bu materyallerle kendi ürününü oluşturma gibi diğer kullanımlara yalnızca Microsoft/hak sahibi açıkça izin verirse veya telif hukuku izin verirse imkân tanır. Bu nedenle Bing News RSS sonuçlarını bir haber platformunda düzenli biçimde çekmek, saklamak ve AI ile işlemek ciddi bir lisans riski taşır. **Bu 18 akış, Microsoft ve ilgili hak sahiplerinden yazılı izin alınana kadar üretimden çıkarılmalıdır.**
 
 ## Teknik kullanım
 
@@ -36,7 +36,8 @@ Kodda `bing.com/news/search?...&format=RSS` biçiminde arama akışları kullan�
 
 - Anadolu Ajansı — Yasal Uyarı: https://www.aa.com.tr/tr/teyithatti/p/yasal-uyari
 - BBC — Terms of Use, Metadata and RSS feeds (business use): https://downloads.bbc.co.uk/usingthebbc/bbc_terms_of_use_19September2022english.pdf
-- Microsoft — Bing Search APIs Legal Information: https://www.microsoft.com/en-us/bing/apis/legal
+- Microsoft — Hizmet Sözleşmesi, Bing ve MSN Malzemeleri (özellikle § 13.f): https://www.microsoft.com/tr-TR/servicesagreement
+- Microsoft — Bing Search APIs Legal Information (Azure Bing Search API kullanımı için ayrı koşullar): https://www.microsoft.com/en-us/bing/apis/legal
 - Reuters Connect — Platform Terms and Conditions (Reuters şu an etkin RSS listesinde değildir): https://cdn1.agency.thomsonreuters.com/static/Reuters-Connect-Platform-Terms-and-Conditions.pdf
 
 ## Yayın öncesi yapılacaklar
