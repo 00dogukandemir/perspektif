@@ -139,7 +139,7 @@ async function rssCek(kaynak) {
   try {
     const xml = await rssXmlGuvenliCek(kaynak, { izinliHostlar: RSS_IZINLI_HOSTLAR });
     const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 8);
-    return items.map((m) => {
+    const sonuc = items.map((m) => {
       const blok = m.at(0);
       const title = (blok.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>/i)?.at(1) ||
                      blok.match(/<title>([\s\S]*?)<\/title>/i)?.at(1) || '').trim();
@@ -157,7 +157,8 @@ async function rssCek(kaynak) {
         link: gercekBaglanti(varlikCoz(link)),
         desc: varlikCoz(desc),
       };
-    }).filter((x) => x.title && x.link && /^https:\/\\//i.test(x.link));
+    }).filter((x) => x.title && x.link && /^https:\/\//i.test(x.link));
+
     RSS_KAYNAK_SAGLIK.set(kaynak.ad, {
       ok: true,
       haber: sonuc.length,
@@ -171,7 +172,7 @@ async function rssCek(kaynak) {
       sureMs: Date.now() - baslangic,
       hata: String(error.message || 'RSS hatası').slice(0, 160),
     });
-    console.warn(`RSS kaynağı atlandı: ${kaynak.ad} — ${error.message}`);
+    console.warn('RSS kaynağı atlandı: ' + kaynak.ad + ' — ' + error.message);
     return [];
   }
 }
