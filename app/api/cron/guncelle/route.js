@@ -263,11 +263,13 @@ export async function GET(request) {
     // kısaltır hem de kritiklik için doğrulama sinyali üretir.
     const hamHaberler = havuzuTekillestir(yeniHamHaberler);
 
-    if (hamHaberler.length === 0) {
+    // Yeni haber bulunmasa bile bekleyen öngörüler değerlendirilmelidir.
+    // Aksi hâlde sakin haber günlerinde 30 günlük öngörüler hiç sonuçlanmaz.
+    if (hamHaberler.length === 0 && bekleyenOngoruler.length === 0) {
       return NextResponse.json({
         ok: true,
         eklenen: 0,
-        detay: 'RSS kaynaklarında yeni URL bulunamadı veya güncel haberlerle aynı olaylar elendi.',
+        detay: 'RSS kaynaklarında yeni URL bulunamadı; değerlendirilecek bekleyen öngörü de yok.',
         mevcutlaEslesenHam: mevcutlaEslesenHamHaberler.length,
       });
     }
