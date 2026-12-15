@@ -74,7 +74,7 @@ export const viewport = {
   themeColor: '#0F2942',
 };
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children, modal }) {
   return (
     <html lang="tr" className="overflow-x-hidden">
       <body className="overflow-x-hidden w-full max-w-[100vw] m-0 p-0 antialiased selection:bg-slate-900 selection:text-white">
@@ -86,6 +86,7 @@ export default function RootLayout({ children }) {
           }}
         />
         {children}
+        {modal}
         <Analytics />
         <SpeedInsights />
       </body>

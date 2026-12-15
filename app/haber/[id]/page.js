@@ -106,7 +106,7 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function HaberSayfasi({ params, searchParams }) {
+export default async function HaberSayfasi({ params, searchParams, modal = false }) {
   const aramaParametreleri = await Promise.resolve(searchParams || {});
   const kaynakSayfa = typeof aramaParametreleri.from === 'string' ? aramaParametreleri.from : '';
   const geriDonHref = kaynakSayfa.startsWith('/') && !kaynakSayfa.startsWith('//') ? kaynakSayfa : '/';
@@ -140,20 +140,23 @@ export default async function HaberSayfasi({ params, searchParams }) {
     .filter(Boolean);
 
   return (
-    <div className="min-h-screen bg-[var(--p-bg)] text-[var(--p-ink)] font-sans antialiased">
-      <header className="sticky top-0 z-30 border-b border-[var(--p-line)] bg-[var(--p-header)]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-12 max-w-3xl items-center justify-between gap-3 px-3 sm:px-4">
-          <Link href="/" style={SERIF} className="text-[15px] font-bold tracking-tight sm:text-base">
-            PERSPEKTİF<span className="text-amber-500">365</span>
-          </Link>
-          <Link
-            href={geriDonHref}
-            className="rounded-xl border border-[var(--p-line)] px-3 py-1.5 text-xs font-bold text-[var(--p-ink)] transition hover:bg-slate-500/10"
-          >
-            {kaynakSayfa === '/takip-akis' ? 'Kişisel Akışa Dön' : 'Bültene Dön'}
-          </Link>
-        </div>
-      </header>
+    <div className={`${modal ? "min-h-0" : "min-h-screen"} bg-[var(--p-bg)] text-[var(--p-ink)] font-sans antialiased`}>
+      {!modal && (
+        <header className="sticky top-0 z-30 border-b border-[var(--p-line)] bg-[var(--p-header)]/95 backdrop-blur-md">
+          <div className="mx-auto flex h-12 max-w-3xl items-center justify-between gap-3 px-3 sm:px-4">
+            <Link href="/" style={SERIF} className="text-[15px] font-bold tracking-tight sm:text-base">
+              PERSPEKTİF<span className="text-amber-500">365</span>
+            </Link>
+            <Link
+              href={geriDonHref}
+              className="rounded-xl border border-[var(--p-line)] px-3 py-1.5 text-xs font-bold text-[var(--p-ink)] transition hover:bg-slate-500/10"
+            >
+              {kaynakSayfa === '/takip-akis' ? 'Kişisel Akışa Dön' : 'Bültene Dön'}
+            </Link>
+          </div>
+        </header>
+  
+      )}
 
       <main className="mx-auto max-w-3xl px-4 py-8">
         <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-[var(--p-ink-soft)]">
