@@ -378,14 +378,14 @@ export async function GET(request) {
         const rol = k.metadataOnly ? 'yalnız başlık/kaynak/link; içerik kanıtı değildir' : 'RSS açıklaması mevcut';
         const dagitim = k.sendikasyon ? '; sendikasyon/kopya olabilir' : '';
         return `  - ${k.ad} [${rol}${dagitim}] ${k.url}`;
-      }).join('\\n');
+      }).join('\n');
       return `[${i + 1}] Temsilci: ${h.kaynak} | bağımsız yayıncı sayısı: ${h.kaynakSayisi} | açıklamalı bağımsız yayıncı sayısı: ${icerikYayincilari.size} | temsilci açıklama durumu: ${h.metadataOnly ? 'yok' : 'var'}
 Başlık: ${h.title}
 RSS açıklaması: ${h.desc || '(yok)'}
 Orijinal bağlantı: ${h.link}
 Kaynak kayıtları:
 ${kaynakSatirlari || '  - Kaynak kaydı bulunamadı'}`;
-    }).join('\\n\\n');
+    }).join('\n\n');
 
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
 Aşağıdaki ham haber akışından analize değer en fazla 10 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
