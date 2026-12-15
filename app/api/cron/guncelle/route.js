@@ -719,27 +719,41 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       }
     }
 
-    let bildirim = null;
-    const kritikHaber = kritikListe[0];
+    const kritikHaber = kritikListe[0] || null;
+    const bildirimler = [];
 
-    if (kritikHaber) {
+    if (kritikListe.length > 0) {
       const { data: tumAbonelikler } = await supabase
         .from('bildirim_abonelikleri')
         .select('id, user_id, endpoint, p256dh, auth');
 
-      // Anahtarı boş abonelikler push servisinde reddedilir; hiç göndermeyelim.
-      // Kullanıcı yalnızca seçtiği konularda ve kritik bildirimleri açıksa alır.
-      const abonelikler = await abonelikleriTerciheGoreFiltrele(
-        supabase,
-        (tumAbonelikler || []).filter((a) => a.p256dh && a.auth),
-        {
-          tur: 'kritik',
-          konu: altKonuBul(kritikHaber.kayit)?.id || kritikHaber.kayit.konu_ekseni || null,
-          aktorler: Array.isArray(kritikHaber.kayit.kilit_aktorler) ? kritikHaber.kayit.kilit_aktorler : [],
-        }
-      );
+      const gecerliAbonelikler = (tumAbonelikler || []).filter((a) => a.p256dh && a.auth);
 
-      if (abonelikler.length > 0) {
+      // Kritik adayların her biri ayrı filtrelenir. Böylece kullanıcının seçtiği
+      // aktör ilk sıradaki kritik haberde yoksa, sonraki kritik haber eşleştiğinde
+      // o kullanıcı yine de kendi tercihine uygun bildirimi alabilir.
+      for (const kritikHaber of kritikListe) {
+        const abonelikler = await abonelikleriTerciheGoreFiltrele(
+          supabase,
+          gecerliAbonelikler,
+          {
+            tur: 'kritik',
+            konu: altKonuBul(kritikHaber.kayit)?.id || kritikHaber.kayit.konu_ekseni || null,
+            aktorler: Array.isArray(kritikHaber.kayit.kilit_aktorler) ? kritikHaber.kayit.kilit_aktorler : [],
+          }
+        );
+
+        if (abonelikler.length === 0) {
+          bildirimler.push({
+            haberId: kritikHaber.id,
+            baslik: kritikHaber.baslik,
+            gonderilen: 0,
+            abonelik: 0,
+            hata: 'Bu kritik haber için eşleşen bildirim aboneliği yok.',
+          });
+          continue;
+        }
+
         const payload = JSON.stringify({
           title: `PERSPEKTİF • ${kritikHaber.kayit.kategori}`,
           body: kritikHaber.baslik,
@@ -747,14 +761,14 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         });
 
         const gonderim = await abonelereBildirimGonder({ supabase, abonelikler, payload });
-        bildirim = {
-          gonderilen: gonderim.gonderilen,
+        bildirimler.push({
+          haberId: kritikHaber.id,
+          baslik: kritikHaber.baslik,
+          gonderilen: gonderim.gonderilen || 0,
           abonelik: abonelikler.length,
           hata: gonderim.hata || null,
           hatalar: (gonderim.hatalar || []).slice(0, 3),
-        };
-      } else {
-        bildirim = { gonderilen: 0, abonelik: 0, hata: 'Kayıtlı push aboneliği yok.' };
+        });
       }
     }
 
@@ -781,7 +795,8 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         kritik: d.kritik,
         kaynak: d.kapsam,
       })),
-      bildirim,
+      bildirim: bildirimler[0] || null,
+      bildirimler,
       aktorBildirimi,
     });
   } catch (err) {
