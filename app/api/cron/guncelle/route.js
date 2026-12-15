@@ -9,6 +9,7 @@ import { geminiCagir } from '../../../../lib/gemini';
 import {
   ayniOlayMi,
   havuzuTekillestir,
+  analizeUygunHaberler,
   kritikleriSec,
   onemDegerlendir,
   ozelIsimleriCikar,
@@ -158,6 +159,7 @@ async function rssCek(kaynak) {
         title: varlikCoz(title).replace(/\s+-\s+[^-]{2,30}$/, '').trim(),
         link: gercekBaglanti(varlikCoz(link)),
         desc: varlikCoz(desc),
+        metadataOnly: kaynak.metadataOnly === true || !Boolean(varlikCoz(desc)),
       };
     }).filter((x) => x.title && x.link && /^https:\/\//i.test(x.link));
 
@@ -330,7 +332,7 @@ export async function GET(request) {
     // Aynı olayı anlatan ajans haberleri tek temsilciye indirilir; her
     // temsilci kaç bağımsız kaynakta çıktığını taşır. Bu hem prompt'u
     // kısaltır hem de kritiklik için doğrulama sinyali üretir.
-    const hamHaberler = havuzuTekillestir(yeniHamHaberler);
+    const hamHaberler = analizeUygunHaberler(havuzuTekillestir(yeniHamHaberler));
 
     // Yeni haber bulunmasa bile bekleyen öngörüler değerlendirilmelidir.
     // Aksi hâlde sakin haber günlerinde 30 günlük öngörüler hiç sonuçlanmaz.
@@ -338,7 +340,9 @@ export async function GET(request) {
       return NextResponse.json({
         ok: true,
         eklenen: 0,
-        detay: 'RSS kaynaklarında yeni URL bulunamadı; değerlendirilecek bekleyen öngörü de yok.',
+        detay: yeniHamHaberler.length > 0
+          ? 'Yalnızca başlık/link düzeyindeki kaynaklar bulundu; bağımsız ve açıklamalı kaynakla desteklenmeyenler AI analizine alınmadı.'
+          : 'RSS kaynaklarında yeni URL bulunamadı; değerlendirilecek bekleyen öngörü de yok.',
         mevcutlaEslesenHam: mevcutlaEslesenHamHaberler.length,
         gdeltKesif: gdeltKesifOzeti,
         rssSaglik: rssSaglikOzeti,

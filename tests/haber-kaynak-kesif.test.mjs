@@ -11,7 +11,7 @@ import {
   gdeltKesifAra,
 } from '../lib/gdeltKesif.js';
 import { HABER_KAYNAK_ENVANTERI, MEVCUT_RSS_KAYNAK_ENVANTERI, PASIF_BING_KAYNAKLARI, ADAY_DOGRUDAN_RSS_KAYNAKLARI, TUM_HABER_KAYNAK_ENVANTERI, kaynakEnvanteriBul } from '../lib/haberKaynakEnvanteri.js';
-import { havuzuTekillestir } from '../lib/haberSecimi.js';
+import { havuzuTekillestir, analizeUygunHaberler } from '../lib/haberSecimi.js';
 import { RSS_KAYNAKLARI } from '../lib/rssKaynaklari.js';
 
 test('GDELT sorgusu sabit resmi uç noktaya ve sınırlandırılmış parametrelere gider', () => {
@@ -102,6 +102,24 @@ test('GDELT keşfi bağımsız yayıncı doğrulaması sayılmaz', () => {
   ]);
   assert.equal(merged.length, 1);
   assert.equal(merged[0].kaynakSayisi, 1);
+});
+
+test('metadata-only başlıklar bağımsız açıklamalı yayıncıyla doğrulanmadan AI analizine girmez', () => {
+  const tekBaslik = havuzuTekillestir([
+    { kaynak: 'TRT Haber', title: 'Türkiye dış politikada yeni adım atıyor', link: 'https://www.trthaber.com/haber/1', desc: '', metadataOnly: true },
+  ]);
+  assert.equal(tekBaslik[0].metadataOnly, true);
+  assert.equal(analizeUygunHaberler(tekBaslik).length, 0);
+
+  const desteklenen = havuzuTekillestir([
+    { kaynak: 'TRT Haber', title: 'Türkiye dış politikada yeni adım atıyor', link: 'https://www.trthaber.com/haber/1', desc: '', metadataOnly: true },
+    { kaynak: 'DW World', title: 'Ankara unveils a new foreign policy initiative', link: 'https://www.dw.com/en/story/2', desc: 'The government announced a new diplomatic initiative during a formal briefing.', metadataOnly: false },
+  ]);
+  assert.equal(desteklenen.length, 1);
+  assert.equal(desteklenen[0].metadataOnly, false);
+  assert.equal(desteklenen[0].desc, 'The government announced a new diplomatic initiative during a formal briefing.');
+  assert.equal(desteklenen[0].kaynak, 'DW World');
+  assert.equal(analizeUygunHaberler(desteklenen).length, 1);
 });
 
 test('kaynak envanteri mevcut RSS akışlarını da kapsar ve hepsini otomatik aktifleştirmez', () => {
