@@ -106,7 +106,7 @@ test('GDELT keşfi bağımsız yayıncı doğrulaması sayılmaz', () => {
 
 test('metadata-only başlıklar bağımsız açıklamalı yayıncıyla doğrulanmadan AI analizine girmez', () => {
   const tekBaslik = havuzuTekillestir([
-    { kaynak: 'TRT Haber', title: 'ABD Başkanı Türkiye ile Ankara'da yeni diplomatik anlaşma imzaladı', link: 'https://www.trthaber.com/haber/1', desc: '', metadataOnly: true },
+    { kaynak: 'TRT Haber', title: "ABD Başkanı Türkiye ile Ankara'da yeni diplomatik anlaşma imzaladı", link: 'https://www.trthaber.com/haber/1', desc: '', metadataOnly: true },
   ]);
   assert.equal(tekBaslik[0].metadataOnly, true);
   assert.equal(analizeUygunHaberler(tekBaslik).length, 0);
