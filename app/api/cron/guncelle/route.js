@@ -460,13 +460,10 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         const { data: abonelikler } = await supabase
           .from('bildirim_abonelikleri')
           .select('id, user_id, endpoint, p256dh, auth');
-        const aktorler = [...new Set(guncellenenOngoruler.flatMap(({ haber }) =>
-          Array.isArray(haber.kilit_aktorler) ? haber.kilit_aktorler : []
-        ))];
         const hedefler = await abonelikleriTerciheGoreFiltrele(
           supabase,
           (abonelikler || []).filter((a) => a.p256dh && a.auth),
-          { tur: 'takip', aktorler }
+          { tur: 'ongoru' }
         );
         if (hedefler.length > 0) {
           const ilk = guncellenenOngoruler[0];
