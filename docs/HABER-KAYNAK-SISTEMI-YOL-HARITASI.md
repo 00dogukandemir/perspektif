@@ -20,7 +20,7 @@ Tarih: 16 Aralık 2026
 - Türkiye tarafında doğrudan RSS yanında Bing News RSS üzerinden yayıncı alan adına filtrelenmiş çok sayıda akış var.
 - T24/NTV gibi bazı kaynakların doğrudan RSS erişim sorunu nedeniyle Bing akışına geçildiği kod yorumlarında belirtilmiş.
 - Microsoft Hizmet Sözleşmesi'nin 30 Eylül 2026'da yürürlüğe giren sürümü Bing ve MSN materyallerini kişisel/ticari olmayan kullanımla sınırlar; ticari kullanım için Microsoft veya hak sahibinden açık izin gerekir. Bu nedenle tüm Bing News RSS akışları aktif taramadan çıkarıldı ve pasif envanterde saklandı.
-- TRT Haber'in resmi RSS listesinde yayımlanan manşet, son dakika, gündem ve ekonomi akışları aday olarak envantere alındı; ticari yeniden kullanım izni verilmiş sayılmadı.
+- TRT Haber'in resmi RSS listesinde yayımlanan manşet, son dakika, gündem ve ekonomi akışları aday olarak envantere alındı; mevcut aktif manşet akışı da izin kapsamı açık olmadığından duraklatıldı. RSS listesinde yayınlanması ticari yeniden kullanım izni olarak değerlendirilmedi.
 - AA Yeşilhat, Teyit Hattı ve Ayrımcılık Hattı RSS sayfaları aday olarak incelendi; AA'nın kendi yasal uyarısı abone olmayanların haber/veri kullanımını yasakladığı ve internet yayıncıları için abonelik sözleşmesi gerektiğini belirttiği için bu akışlar pasif tutuldu.
 - Habertürk resmi RSS servisi sunuyor; kullanım koşulları bireysel amaç dışı kullanım, ticari kullanım, arşivleme ve otomatik toplu çekme bakımından kısıtlayıcı olduğundan yazılı izin olmadan kapalı.
 - Sözcü RSS servis listesi mevcut; üyelik koşullarındaki otomatik araçlarla izleme/çoğaltma kısıtları nedeniyle yazılı izin olmadan kapalı.

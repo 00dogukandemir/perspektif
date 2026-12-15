@@ -119,5 +119,6 @@ test('kaynak envanteri mevcut RSS akışlarını da kapsar ve hepsini otomatik a
   assert.equal(kaynakEnvanteriBul('bloomberght').durum, 'pasif');
   assert.ok(kaynakEnvanteriBul('trt-son-dakika'));
   assert.ok(!MEVCUT_RSS_KAYNAK_ENVANTERI.some((kaynak) => kaynak.arac === 'Bing News RSS'));
+  assert.ok(!MEVCUT_RSS_KAYNAK_ENVANTERI.some((kaynak) => kaynak.ad === 'TRT Haber'));
   assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.every((kaynak) => kaynak.izinDurumu === 'kosullar_incelenmeli'));
 });
