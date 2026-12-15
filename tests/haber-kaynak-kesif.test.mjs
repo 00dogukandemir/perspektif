@@ -1,11 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  rssUrlDogrula,
+  rssXmlGuvenliCek,
+  rssIzinliHostlariOlustur,
+} from '../lib/rssGuvenliCek.js';
+import {
   gdeltSorguUrl,
   gdeltMakaleleriniNormalizeEt,
   gdeltKesifAra,
 } from '../lib/gdeltKesif.js';
-import { HABER_KAYNAK_ENVANTERI, kaynakEnvanteriBul } from '../lib/haberKaynakEnvanteri.js';
+import { HABER_KAYNAK_ENVANTERI, MEVCUT_RSS_KAYNAK_ENVANTERI, kaynakEnvanteriBul } from '../lib/haberKaynakEnvanteri.js';
+import { havuzuTekillestir } from '../lib/haberSecimi.js';
 
 test('GDELT sorgusu sabit resmi uç noktaya ve sınırlandırılmış parametrelere gider', () => {
   const url = gdeltSorguUrl({ query: 'Ukraine diplomacy', maxRecords: 500, timespan: '24h' });
@@ -21,11 +27,12 @@ test('boş veya aşırı uzun GDELT sorgusu reddedilir', () => {
   assert.throws(() => gdeltSorguUrl({ query: 'test', timespan: '365d' }), /zaman aralığı/);
 });
 
-test('GDELT makaleleri metadata-only normalize edilir ve güvenli URL şartı aranır', () => {
+test('GDELT makaleleri metadata-only normalize edilir ve IP URL reddedilir', () => {
   const items = gdeltMakaleleriniNormalizeEt({ articles: [
     { title: '  Global   diplomacy ', url: 'https://example.org/story', domain: 'example.org', language: 'English', sourcecountry: 'United States' },
     { title: 'Insecure', url: 'http://example.org/story' },
     { title: 'Local', url: 'https://127.0.0.1/private' },
+    { title: 'Custom port', url: 'https://example.org:8443/story' },
     { title: '', url: 'https://example.org/no-title' },
   ] });
   assert.equal(items.length, 1);
@@ -44,8 +51,62 @@ test('GDELT istemcisi yönlendirmeyi kapatır ve JSON olmayan yanıtı reddeder'
   assert.equal(requestOptions.cache, 'no-store');
 });
 
-test('kaynak envanteri yeni kurumsal kaynakları aktif etmeden kaydeder', () => {
+test('RSS URL yalnızca HTTPS ve envanterdeki hostlara izin verir', () => {
+  const allowed = new Set(['feeds.example.org']);
+  assert.equal(rssUrlDogrula('https://feeds.example.org/rss', allowed).hostname, 'feeds.example.org');
+  assert.throws(() => rssUrlDogrula('http://feeds.example.org/rss', allowed), /HTTPS/);
+  assert.throws(() => rssUrlDogrula('https://127.0.0.1/rss', allowed), /güvenli/);
+  assert.throws(() => rssUrlDogrula('https://attacker.example/rss', allowed), /izin listesinde/);
+});
+
+test('RSS istemcisi yönlendirmeyi kapatır, XML doğrular ve DTD/ENTITY reddeder', async () => {
+  const allowed = new Set(['feeds.example.org']);
+  let options;
+  const validFetch = async (_url, opts) => {
+    options = opts;
+    return new Response('<?xml version="1.0"?><rss><channel></channel></rss>', {
+      status: 200,
+      headers: { 'content-type': 'application/rss+xml' },
+    });
+  };
+  const xml = await rssXmlGuvenliCek({ url: 'https://feeds.example.org/rss' }, { izinliHostlar: allowed, fetchImpl: validFetch });
+  assert.match(xml, /<rss>/);
+  assert.equal(options.redirect, 'error');
+  assert.equal(options.cache, 'no-store');
+
+  const dtdFetch = async () => new Response('<!DOCTYPE rss [<!ENTITY x "boom">]><rss/>', {
+    status: 200, headers: { 'content-type': 'application/rss+xml' },
+  });
+  await assert.rejects(() => rssXmlGuvenliCek(
+    { url: 'https://feeds.example.org/rss' }, { izinliHostlar: allowed, fetchImpl: dtdFetch }
+  ), /DTD\/ENTITY/);
+});
+
+test('RSS yanıt boyutu ve host allowlist sınırları uygulanır', async () => {
+  const allowed = new Set(['feeds.example.org']);
+  const largeFetch = async () => new Response('x'.repeat(200), {
+    status: 200, headers: { 'content-type': 'application/rss+xml', 'content-length': '200' },
+  });
+  await assert.rejects(() => rssXmlGuvenliCek(
+    { url: 'https://feeds.example.org/rss' },
+    { izinliHostlar: allowed, fetchImpl: largeFetch, maxBytes: 100 }
+  ), /boyut sınırını/);
+  assert.equal(rssIzinliHostlariOlustur([{ url: 'https://feeds.example.org/rss' }]).has('feeds.example.org'), true);
+});
+
+test('GDELT keşfi bağımsız yayıncı doğrulaması sayılmaz', () => {
+  const merged = havuzuTekillestir([
+    { kaynak: 'DW World', title: 'Global diplomacy talks continue in Geneva', link: 'https://dw.com/a/1', desc: 'Global diplomacy talks continue in Geneva between officials.' },
+    { kaynak: 'GDELT keşif', title: 'Global diplomacy talks continue in Geneva', link: 'https://dw.com/a/1?utm_source=gdelt', desc: 'Publisher: dw.com' },
+  ]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].kaynakSayisi, 1);
+});
+
+test('kaynak envanteri mevcut RSS akışlarını da kapsar ve hepsini otomatik aktifleştirmez', () => {
   assert.ok(HABER_KAYNAK_ENVANTERI.length >= 5);
-  assert.equal(kaynakEnvanteriBul('gdelt-doc').durum, 'aday');
-  assert.ok(HABER_KAYNAK_ENVANTERI.every((kaynak) => kaynak.durum !== 'aktif'));
+  assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.length > 20);
+  assert.ok(kaynakEnvanteriBul('gdelt-doc'));
+  assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.every((kaynak) => kaynak.durum === 'mevcut'));
+  assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.every((kaynak) => kaynak.izinDurumu === 'kosullar_incelenmeli'));
 });
