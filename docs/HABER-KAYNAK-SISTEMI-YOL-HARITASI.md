@@ -19,7 +19,9 @@ Tarih: 16 Aralık 2026
 - Uluslararası kaynaklarda doğrudan yayıncı RSS'leri (DW, Politico, Euronews, France 24, Guardian, NPR, Al Jazeera, SCMP, TASS, CNBC, vb.) bulunuyor.
 - Türkiye tarafında doğrudan RSS yanında Bing News RSS üzerinden yayıncı alan adına filtrelenmiş çok sayıda akış var.
 - T24/NTV gibi bazı kaynakların doğrudan RSS erişim sorunu nedeniyle Bing akışına geçildiği kod yorumlarında belirtilmiş.
-- Bing News RSS kullanımı, arama/keşif erişimi ile yayıncı içeriğini yeniden kullanma hakkını aynı şeymiş gibi değerlendirmemeli. Microsoft ve ilgili yayıncıların şartları ayrıca doğrulanmalı.
+- Microsoft Hizmet Sözleşmesi'nin 30 Eylül 2026'da yürürlüğe giren sürümü Bing ve MSN materyallerini kişisel/ticari olmayan kullanımla sınırlar; ticari kullanım için Microsoft veya hak sahibinden açık izin gerekir. Bu nedenle tüm Bing News RSS akışları aktif taramadan çıkarıldı ve pasif envanterde saklandı.
+- NTV, Hürriyet ve Sözcü doğrudan RSS uçları aday olarak kaydedildi; resmi RSS sayfalarının bulunması teknik/yeniden kullanım lisansı anlamına gelmediğinden henüz aktif edilmedi.
+- TRT Haber doğrudan RSS adreslerini kendi “Sitene Ekle” sayfasında yayımlıyor; bu da tek başına ticari yeniden yayınlama lisansı olarak yorumlanmıyor.
 - AA ve BBC'nin bazı doğrudan akışları lisans belirsizliği nedeniyle zaten yorum satırına alınmış; benzer kontrol tüm kaynaklara uygulanmalı.
 - Kaynak dosyası tek başına yeterli bir denetim kaydı değil: kaynak sahibi, ülke/dil, içerik türü, kullanım izni, atıf şartı, saklama süresi, son kontrol ve teknik sağlık bilgileri ayrı bir envanterde tutulmalı.
 

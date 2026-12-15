@@ -10,7 +10,7 @@ import {
   gdeltMakaleleriniNormalizeEt,
   gdeltKesifAra,
 } from '../lib/gdeltKesif.js';
-import { HABER_KAYNAK_ENVANTERI, MEVCUT_RSS_KAYNAK_ENVANTERI, kaynakEnvanteriBul } from '../lib/haberKaynakEnvanteri.js';
+import { HABER_KAYNAK_ENVANTERI, MEVCUT_RSS_KAYNAK_ENVANTERI, PASIF_BING_KAYNAKLARI, ADAY_DOGRUDAN_RSS_KAYNAKLARI, kaynakEnvanteriBul } from '../lib/haberKaynakEnvanteri.js';
 import { havuzuTekillestir } from '../lib/haberSecimi.js';
 
 test('GDELT sorgusu sabit resmi uç noktaya ve sınırlandırılmış parametrelere gider', () => {
@@ -105,8 +105,13 @@ test('GDELT keşfi bağımsız yayıncı doğrulaması sayılmaz', () => {
 
 test('kaynak envanteri mevcut RSS akışlarını da kapsar ve hepsini otomatik aktifleştirmez', () => {
   assert.ok(HABER_KAYNAK_ENVANTERI.length >= 5);
-  assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.length > 20);
+  assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.length > 10);
   assert.ok(kaynakEnvanteriBul('gdelt-doc'));
   assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.every((kaynak) => kaynak.durum === 'mevcut'));
+  assert.ok(PASIF_BING_KAYNAKLARI.length >= 10);
+  assert.ok(PASIF_BING_KAYNAKLARI.every((kaynak) => kaynak.durum === 'pasif' && kaynak.izinDurumu === 'microsoft_kosullari_uygun_degil'));
+  assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.length >= 3);
+  assert.ok(ADAY_DOGRUDAN_RSS_KAYNAKLARI.every((kaynak) => kaynak.durum === 'aday' && kaynak.izinDurumu === 'kosullar_incelenmeli'));
+  assert.ok(!MEVCUT_RSS_KAYNAK_ENVANTERI.some((kaynak) => kaynak.arac === 'Bing News RSS'));
   assert.ok(MEVCUT_RSS_KAYNAK_ENVANTERI.every((kaynak) => kaynak.izinDurumu === 'kosullar_incelenmeli'));
 });
