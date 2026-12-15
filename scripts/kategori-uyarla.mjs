@@ -58,7 +58,7 @@ function konuBul(haber) {
   if (/dış politika|diplomasi/.test(eski)) return KATEGORILER.find((k) => k.id === 'diplomasi');
   if (/hukuk|yargı/.test(eski)) return KATEGORILER.find((k) => k.id === 'hukuk');
   if (/kamu/.test(eski)) return KATEGORILER.find((k) => k.id === 'kamu');
-  return KATEGORILER[0];
+  return KATEGORILER.find((k) => k.id === 'siyaset') || KATEGORILER[0];
 }
 
 function sqlEscape(s) {
