@@ -4,6 +4,7 @@ import { istekYetkiliMi } from '../../../../lib/yetki';
 import { abonelereBildirimGonder } from '../../../../lib/webpush';
 import { abonelikleriTerciheGoreFiltrele } from '../../../../lib/bildirimler';
 import { hizSiniriAsildiMi, sinirMesaji } from '../../../../lib/hizSiniri';
+import { ortakBrifingOku, istanbulTarihAnahtari } from '../../../../lib/sabahBrifingiOrtak';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -27,6 +28,14 @@ export async function GET(request) {
 
   try {
     const supabase = getServiceSupabase();
+    const bugun = istanbulTarihAnahtari();
+    const brifing = await ortakBrifingOku(supabase);
+    if (!brifing?.metin || brifing.tarih !== bugun) {
+      return NextResponse.json({ ok: false, gonderilen: 0, mesaj: 'Günlük brifing henüz hazır değil; bildirim gönderilmedi.' }, { status: 409 });
+    }
+    const bildirimAnahtari = `sabah_bildirimi_gonderildi_${bugun}`;
+    const { data: oncekiBildirim } = await supabase.from('site_ayarlari').select('anahtar').eq('anahtar', bildirimAnahtari).maybeSingle();
+    if (oncekiBildirim) return NextResponse.json({ ok: true, atlandi: true, mesaj: 'Bugünün sabah bildirimi daha önce gönderildi.' });
 
     const yirmiDortSaatOnce = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { data: haberler, error } = await supabase
@@ -81,6 +90,14 @@ export async function GET(request) {
       return NextResponse.json({ error: gonderim.hata }, { status: 500 });
     }
 
+    if ((gonderim.gonderilen || 0) > 0) {
+      const { error: markerError } = await supabase.from('site_ayarlari').upsert({
+        anahtar: bildirimAnahtari,
+        deger: JSON.stringify({ tarih: bugun, gonderilen: gonderim.gonderilen, olusturuldu: new Date().toISOString() }),
+        guncellendi: new Date().toISOString(),
+      }, { onConflict: 'anahtar' });
+      if (markerError) console.error('Sabah bildirimi işaretlenemedi:', markerError.message);
+    }
     return NextResponse.json({ ok: true, gonderilen: gonderim.gonderilen });
   } catch (err) {
     return NextResponse.json(

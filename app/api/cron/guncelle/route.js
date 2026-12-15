@@ -295,13 +295,13 @@ export async function GET(request) {
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
 Aşağıdaki ham haber akışından analize değer en fazla 10 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
 
-TÜRKİYE İÇ GÜNDEMİNE ÖNCELİK VE KONU ÇEŞİTLİLİĞİ:
-1. PERSPEKTİF365'in ana okur kitlesi Türkiye'dedir. Ham akışta önem eşiğini karşılayan yeterli gelişme varsa seçilen 10 haberin yaklaşık 3'ü Türkiye'nin iç gündeminden olsun. Bunların en az 2'si siyaset, TBMM, partiler, hükümet, muhalefet, seçim, yerel yönetimler veya yargı-siyaset ilişkisi; en az 1'i ise siyaset dışı bir iç gelişme (ekonomi/çalışma hayatı, kamu yönetimi, hukuk, eğitim, sağlık, toplumsal politika, iç güvenlik veya afet) olsun.
-2. Türkiye iç gündemini yalnızca parti açıklamalarına indirgeme. Vatandaşın hayatını, kamu hizmetlerini ve kurumları etkileyen somut kararları; enflasyon, bütçe, vergi, istihdam, emeklilik, tarım, eğitim, sağlık, belediyeler, yargı, kamu yönetimi, afet ve çevre gelişmelerini de izle.
-3. Rutin demeç, polemik, kulis, doğrulanmamış iddia ve tek cümlelik açıklamaları haber kotası doldurmak için seçme. Karar, yasa, Meclis süreci, yargı kararı, veri, bütçe, atama, uygulama değişikliği veya ölçülebilir toplumsal etki ara.
-4. Türkiye'nin dış politika ve uluslararası ilişkiler haberlerini Türkiye iç gündemi diye etiketleme; bunları Diplomasi, Savunma, Ekonomi vb. gerçek konu kategorilerinde tut.
-5. Türkiye iç gündeminde yeterli sayıda yüksek nitelikli gelişme yoksa 3 haber kotasını zorlamadan daha güçlü küresel haberleri seç. Ekonomi, dış politika ve diğer coğrafyalar için de önem eşiğini koru; sırf yerli haber eklemek için düşük değerli içerik üretme.
-6. Türkiye'ye dair haberlerde yalnızca Ankara'daki merkezi siyasete değil; belediyelere, bölgelere, kamu kurumlarına, çalışma hayatına ve toplumsal gelişmelere de yer ver. Farklı kaynak ve bakış açılarını dengeli kullan.
+ULUSLARARASI GÜNDEM ÖNCELİĞİ VE TÜRKİYE DENGESİ:
+1. PERSPEKTİF365'in ana editoryal odağı uluslararası gelişmeler, dış politika, diplomasi, savaş ve güvenlik, büyük güç rekabeti, küresel ekonomi, enerji, ticaret ve uluslararası kurumlardır. Önem eşiğini karşılayan yeterli haber varsa seçilen 10 haberin yaklaşık 8'i uluslararası gündemden gelsin.
+2. Türkiye'nin iç gündemi göz ardı edilmesin; yeterli nitelikte gelişme varsa yaklaşık 10 haberin 2'si Türkiye'nin iç gündeminden seçilebilir. Bu bir kota değildir: önemli gelişme yoksa düşük değerli haberle doldurma.
+3. Türkiye iç gündemini yalnızca parti açıklamalarına indirgeme. Vatandaşın hayatını, kamu hizmetlerini ve kurumları etkileyen somut kararları; enflasyon, bütçe, vergi, istihdam, emeklilik, tarım, eğitim, sağlık, belediyeler, yargı, kamu yönetimi, afet ve çevre gelişmelerini izle.
+4. Türkiye'nin dış politika ve uluslararası ilişkiler haberlerini Türkiye iç gündemi diye etiketleme. Türkiye-AB, NATO, Suriye, Doğu Akdeniz, Türk dünyası, bölgesel diplomasi ve Ankara'nın küresel girişimleri Diplomasi, Savunma, Ekonomi veya ilgili uluslararası kategoride değerlendirilir; uluslararası gündem payına dahildir.
+5. Rutin demeç, polemik, kulis, doğrulanmamış iddia ve tek cümlelik açıklamaları haber kotası doldurmak için seçme. Karar, yasa, Meclis süreci, yargı kararı, veri, bütçe, atama, uygulama değişikliği veya ölçülebilir toplumsal etki ara.
+6. Türkiye iç gündeminde yeterli sayıda yüksek nitelikli gelişme yoksa 2 haber hedefini zorlamadan daha güçlü küresel haberleri seç. Farklı coğrafya ve bakış açılarını dengeli kullan.
 
 MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI:
 1. Aşağıdaki "SİTEMİZDE ZATEN VAR OLAN SON HABERLER" listesini (TÜM KATEGORİLER DAHİL) dikkatle tara.

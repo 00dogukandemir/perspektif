@@ -19,6 +19,18 @@
     {
       "path": "/api/cron/haftalik",
       "schedule": "0 16 * * 0"
+    },
+    {
+      "path": "/api/cron/sabah-brifingi",
+      "schedule": "15 6 * * *"
+    },
+    {
+      "path": "/api/cron/sabah-brifingi-ses",
+      "schedule": "20 6 * * *"
+    },
+    {
+      "path": "/api/cron/sabah-bildirimi",
+      "schedule": "25 6 * * *"
     }
   ]
 }

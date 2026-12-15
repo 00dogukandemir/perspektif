@@ -93,10 +93,6 @@ export async function GET(request) {
     if (kayit.ses && kayit.sesMimeType) {
       return NextResponse.json({ ok: true, atlandi: true, saglayici: kayit.sesSaglayici });
     }
-    if (kayit.sesDurumu === 'basarisiz') {
-      return NextResponse.json({ ok: false, atlandi: true, hata: 'Bugünün ses üretimi daha önce başarısız oldu.' }, { status: 502 });
-    }
-
     let sesSonucu;
     let geminiHatasi = null;
     try {

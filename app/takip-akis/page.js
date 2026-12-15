@@ -199,7 +199,7 @@ export default function TakipAkisiSayfasi() {
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-400/12 text-xs font-bold text-amber-600">{(item.oge.profil?.ad_soyad || 'P').slice(0, 1).toLocaleUpperCase('tr-TR')}</span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold">{item.oge.profil?.ad_soyad || 'Takip ettiğin kişi'} <span className="font-normal text-[var(--p-ink-soft)]">{item.oge.tip === 'serh' ? 'bir şerh yayınladı' : item.oge.tip === 'begeni' ? 'bu haberi beğendi' : 'haber üzerine yorum yaptı'}</span></p>
+                    <p className="truncate text-xs font-semibold">{item.oge.user_id ? <Link href={`/?profil=${encodeURIComponent(item.oge.user_id)}`} className="rounded-sm transition hover:text-amber-500 hover:underline">{item.oge.profil?.ad_soyad || 'Takip ettiğin kişi'}</Link> : (item.oge.profil?.ad_soyad || 'Takip ettiğin kişi')} <span className="font-normal text-[var(--p-ink-soft)]">{item.oge.tip === 'serh' ? 'bir şerh yayınladı' : item.oge.tip === 'begeni' ? 'bu haberi beğendi' : 'haber üzerine yorum yaptı'}</span></p>
                     <p className="mt-0.5 text-[10px] text-[var(--p-ink-soft)]">{zaman(item.oge.created_at)}{item.oge.profil?.unvan ? ` · ${item.oge.profil.unvan}` : ''}</p>
                   </div>
                   {item.oge.uzman ? (

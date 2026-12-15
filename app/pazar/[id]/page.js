@@ -63,6 +63,8 @@ export default async function PazarDosyasıSayfasi({ params }) {
   const aktorler = Array.isArray(dosya.aktorler) ? dosya.aktorler : [];
   const senaryolar = Array.isArray(dosya.senaryolar) ? dosya.senaryolar : [];
   const takvim = Array.isArray(dosya.takvim) ? dosya.takvim : [];
+  const oneCikanAktor = nabiz.one_cikan_aktorler?.[0];
+  const oneCikanAktorAdi = typeof oneCikanAktor === 'string' ? oneCikanAktor : oneCikanAktor?.isim || oneCikanAktor?.ad || '—';
 
   return (
     <div className="min-h-screen bg-[var(--p-bg)] text-[var(--p-ink)] font-sans antialiased">
@@ -113,7 +115,7 @@ export default async function PazarDosyasıSayfasi({ params }) {
                     ? `${nabiz.degisim > 0 ? '+' : ''}${nabiz.degisim}%`
                     : '—',
               },
-              { ad: 'ÖNE ÇIKAN AKTÖR', deger: nabiz.one_cikan_aktorler?.[0] || '—' },
+              { ad: 'ÖNE ÇIKAN AKTÖR', deger: oneCikanAktorAdi },
             ].map((kutu) => (
               <div key={kutu.ad} className="bg-[var(--p-surface)] px-4 py-3">
                 <span className="block text-2xs font-bold uppercase tracking-wider text-slate-400">

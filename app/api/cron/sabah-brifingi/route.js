@@ -29,7 +29,7 @@ export async function GET(request) {
 
     const { data: haberler, error } = await supabase
       .from('haberler')
-      .select('kategori, baslik, net_bilgi, karsit_tezler, somut_etki, onem_puani, kilit_aktorler, created_at')
+      .select('kategori, konu_ekseni, baslik, net_bilgi, karsit_tezler, somut_etki, onem_puani, kilit_aktorler, created_at')
       .gte('created_at', aralik.baslangic)
       .lt('created_at', aralik.bitis)
       .order('onem_puani', { ascending: false })
@@ -44,7 +44,10 @@ export async function GET(request) {
       }, { status: 404 });
     }
 
-    const secilenler = haberler.slice(0, 12);
+    const turkiyeIciMi = (haber) => haber.konu_ekseni === 'turkiye' || ['Türkiye Gündemi', 'Türkiye'].includes(haber.kategori);
+    const uluslararasi = haberler.filter((haber) => !turkiyeIciMi(haber)).slice(0, 10);
+    const turkiye = haberler.filter(turkiyeIciMi).slice(0, 2);
+    const secilenler = [...uluslararasi, ...turkiye].sort((a, b) => haberler.indexOf(a) - haberler.indexOf(b)).slice(0, 12);
     const haberMetni = secilenler.map((h, i) =>
       `${i + 1}. [${h.kategori || 'Gündem'}] ${h.baslik}
 Özet: ${h.net_bilgi || ''}
@@ -59,9 +62,10 @@ ${aralik.hedefTarih} gününün gelişmelerini kullanarak tüm okuyucular için 
 
 EDİTORYAL YAKLAŞIM:
 - Açılış: “Günaydın, PERSPEKTİF365'in günlük brifingine hoş geldiniz.”
-- Önceki günün en önemli 5-7 gelişmesini önem sırasına göre birbirine bağlayarak anlat.
+- Önceki günün en önemli 5-7 gelişmesini önem sırasına göre birbirine bağlayarak anlat; gündemin ana gövdesi uluslararası gelişmeler olsun.
+- Uluslararası gelişmelerin en az 4-5 tanesine yer ver: dış politika, diplomasi, savaş ve güvenlik, büyük güç rekabeti, küresel ekonomi ve uluslararası kurumlar.
+- Türkiye'nin iç gündeminden en fazla 1-2 önemli gelişmeye yer ver; Türkiye'nin dış politikadaki rolü uluslararası gündem içinde ele alınır.
 - Sadece haberleri art arda sıralama; aralarındaki ilişkiyi, güç dengelerine etkisini ve Türkiye açısından önemini açıkla.
-- Türkiye'ye etkisi olan gelişmelere özellikle yer ver.
 - Kaynak metinlerde olmayan bilgi, tarih, sayı, neden-sonuç veya kulis üretme.
 - Kör nokta alanı boşsa spekülasyon yapma.
 - Metin konuşma dilinde, akıcı ve doğal olsun. Kısa ve orta uzunlukta cümleler kullan.

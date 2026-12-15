@@ -85,11 +85,12 @@ export async function GET(req) {
     };
 
     // Kişisel öneriler takip edilen kişi olmasa da üretilir.
-    const [{ data: kendiBegenileri }, { data: kendiKayitlari }, { data: kendiProfili }, { data: sonHaberler }] = await Promise.all([
+    const [{ data: kendiBegenileri }, { data: kendiKayitlari }, { data: kendiProfili }, { data: sonHaberler }, { data: bildirimTercihleri }] = await Promise.all([
       supabase.from('haber_begenileri').select('haber_id').eq('user_id', kullanici.id).limit(300),
       supabase.from('kullanici_kayitlari').select('haber_id, kayitli, okundu, kisisel_not').eq('user_id', kullanici.id).limit(500),
       supabase.from('profiller').select('uzmanlik_alanlari').eq('id', kullanici.id).maybeSingle(),
       supabase.from('haberler').select(HABER_SECIMI).order('created_at', { ascending: false }).limit(120),
+      supabase.from('bildirim_tercihleri').select('konular, aktorler').eq('user_id', kullanici.id).maybeSingle(),
     ]);
 
     const begenilenIdler = (kendiBegenileri || []).map((x) => x.haber_id).filter(Boolean);
@@ -105,7 +106,7 @@ export async function GET(req) {
       const { data } = await supabase.from('haberler').select(HABER_SECIMI).in('id', ilgiIdleri.slice(0, 300));
       ilgiHaberleri = data || [];
     }
-    const ilgiProfili = haberOneriProfiliOlustur(ilgiHaberleri, ilgiIdleri);
+    const ilgiProfili = haberOneriProfiliOlustur(ilgiHaberleri, ilgiIdleri, bildirimTercihleri?.konular || []);
     const oneriler = onerileriHazirla(
       sonHaberler || [],
       ilgiProfili,
