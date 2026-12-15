@@ -341,7 +341,7 @@ export async function GET(request) {
         ok: true,
         eklenen: 0,
         detay: yeniHamHaberler.length > 0
-          ? 'Yalnızca başlık/link düzeyindeki kaynaklar bulundu; bağımsız ve açıklamalı kaynakla desteklenmeyenler AI analizine alınmadı.'
+          ? 'Yalnızca başlık/link düzeyindeki kaynaklar bulundu; bunlar olay keşfi ve başlık düzeyinde çapraz kontrol için tutuldu, içerik dayanağı olmadan AI analizine alınmadı.'
           : 'RSS kaynaklarında yeni URL bulunamadı; değerlendirilecek bekleyen öngörü de yok.',
         mevcutlaEslesenHam: mevcutlaEslesenHamHaberler.length,
         gdeltKesif: gdeltKesifOzeti,
@@ -367,6 +367,21 @@ export async function GET(request) {
       ? bekleyenOngoruler.map((h) => `[ID: ${h.id}] Haber: "${h.baslik}" -> Öngörü: "${h.ongoruler.tahmin}" (geçerlilik: ${ongoruSonTarih(h.ongoruler)})`).join('\n')
       : '(Bekleyen öngörü yok)';
 
+    // Modele tüm yayıncı kayıtları verilir; başlık/link-only kayıtlar içerik kanıtı sayılmaz.
+    const hamHaberAkisiMetni = hamHaberler.map((h, i) => {
+      const kaynakSatirlari = (h.kaynakKayitlari || []).map((k) => {
+        const rol = k.metadataOnly ? 'yalnız başlık/kaynak/link; içerik kanıtı değildir' : 'RSS açıklaması mevcut';
+        const dagitim = k.sendikasyon ? '; sendikasyon/kopya olabilir' : '';
+        return `  - ${k.ad} [${rol}${dagitim}] ${k.url}`;
+      }).join('\\n');
+      return `[${i + 1}] Temsilci: ${h.kaynak} | bağımsız yayıncı sayısı: ${h.kaynakSayisi} | temsilci açıklama durumu: ${h.metadataOnly ? 'yok' : 'var'}
+Başlık: ${h.title}
+RSS açıklaması: ${h.desc || '(yok)'}
+Orijinal bağlantı: ${h.link}
+Kaynak kayıtları:
+${kaynakSatirlari || '  - Kaynak kaydı bulunamadı'}`;
+    }).join('\\n\\n');
+
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
 Aşağıdaki ham haber akışından analize değer en fazla 10 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
 
@@ -377,6 +392,17 @@ ULUSLARARASI GÜNDEM ÖNCELİĞİ VE TÜRKİYE DENGESİ:
 4. Türkiye'nin dış politika ve uluslararası ilişkiler haberlerini Türkiye iç gündemi diye etiketleme. Türkiye-AB, NATO, Suriye, Doğu Akdeniz, Türk dünyası, bölgesel diplomasi ve Ankara'nın küresel girişimleri Diplomasi, Savunma, Ekonomi veya ilgili uluslararası kategoride değerlendirilir; uluslararası gündem payına dahildir.
 5. Rutin demeç, polemik, kulis, doğrulanmamış iddia ve tek cümlelik açıklamaları haber kotası doldurmak için seçme. Karar, yasa, Meclis süreci, yargı kararı, veri, bütçe, atama, uygulama değişikliği veya ölçülebilir toplumsal etki ara.
 6. Türkiye iç gündeminde yeterli sayıda yüksek nitelikli gelişme yoksa 2 haber hedefini zorlamadan daha güçlü küresel haberleri seç. Farklı coğrafya ve bakış açılarını dengeli kullan.
+
+KANIT, KAYNAK VE ÖZGÜN ANALİZ STANDARDI (ZORUNLU):
+1. "RSS açıklaması mevcut" kaynakların sağlanan başlık/açıklamaları mevcut olgusal kanıttır. "yalnız başlık/kaynak/link; içerik kanıtı değildir" kayıtları yalnızca başlık düzeyinde olay keşfi/çapraz kontrol sağlar; ayrıntı, neden, aktör tutumu veya sonuç kanıtı değildir.
+2. Bağımsız yayıncı sayısı ile içerik bakımından kullanılabilir kaynak sayısını karıştırma. Sendikasyon/kopya kayıtlarını bağımsız doğrulama sayma.
+3. Birincil kurum açıklaması ilgili tarafın kendi beyanıdır; bağımsız doğrulama değildir. "Kurumun açıklamasına göre" diye nitele.
+4. Ham başlık/açıklamada bulunmayan güncel ayrıntı, tarih, rakam, alıntı, belge, aktör niyeti veya kesin sonuç uydurma. Bilgi yoksa alanı sınırlı tut veya boş bırak.
+5. "arka_plan" alanında genel tarihsel bağlamı analiz edebilirsin; güncel olaya ilişkin yeni olgular ekleme. Genel bağlamı doğrulanmış güncel olgulardan dilde ayır.
+6. "karsit_tezler", "aktor_iliskileri", "kazananlar/kaybedenler" ve "ongoruler" alanlarında doluluk uğruna taraflara görüş, niyet veya pozisyon atfetme. Kanıt yetmiyorsa boş liste/string kullan.
+7. Birincil bağlantıyı aynen koru. Diğer kaynakların bağlantılarını da kaynak kayıtlarında muhafaza et; kaynak sayısı tek başına doğruluk kanıtı değildir.
+8. Haber metnini yeniden üretme veya RSS açıklamasını uzun biçimde kopyalama. Kısa olgusal özet ve özgün PERSPEKTİF365 sentezi yaz.
+9. Tek açıklamalı kaynak varsa olgusal iddiaları o açıklamanın sınırında tut, çıkarımları değerlendirme olarak işaretle ve güven düzeyini düşür. İkinci bir başlık kaydı tek başına çok kaynaklı teyit değildir.
 
 MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI:
 1. Aşağıdaki "SİTEMİZDE ZATEN VAR OLAN SON HABERLER" listesini (TÜM KATEGORİLER DAHİL) dikkatle tara.
@@ -413,7 +439,7 @@ ${ongorulerMetni}
 Öngörü değerlendirme kuralı: geçerlilik tarihi geçmiş ve kanıt yoksa "belirsiz"; gerçekleşmişse "tuttu"; kısmen gerçekleşmişse "kismen"; senaryo değişmişse "degisti". Her değerlendirme için kanıt cümlesi zorunludur.
 
 YENİ HAM HABER AKIŞI (her satırda o olayı veren bağımsız kaynak sayısı yazıyor):
-${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kaynakSayisi}) ${h.title} | ${h.desc} | URL: ${h.link}`).join('\n')}
+${hamHaberAkisiMetni}
 
 Çıktıyı SADECE geçerli bir JSON objesi olarak döndür:
 {
