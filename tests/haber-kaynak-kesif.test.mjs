@@ -113,7 +113,7 @@ test('metadata-only başlıklar bağımsız açıklamalı yayıncıyla doğrulan
 
   const desteklenen = havuzuTekillestir([
     { kaynak: 'TRT Haber', title: "ABD Başkanı Türkiye ile Ankara'da yeni diplomatik anlaşma imzaladı", link: 'https://www.trthaber.com/haber/1', desc: '', metadataOnly: true },
-    { kaynak: 'DW World', title: 'ABD Başkanı Türkiye ile Ankara'da yeni diplomatik anlaşmayı imzaladı', link: 'https://www.dw.com/en/story/2', desc: 'The government announced a new diplomatic initiative during a formal briefing.', metadataOnly: false },
+    { kaynak: 'DW World', title: "ABD Başkanı Türkiye ile Ankara'da yeni diplomatik anlaşmayı imzaladı", link: 'https://www.dw.com/en/story/2', desc: 'The government announced a new diplomatic initiative during a formal briefing.', metadataOnly: false },
   ]);
   assert.equal(desteklenen.length, 1);
   assert.equal(desteklenen[0].metadataOnly, false);
