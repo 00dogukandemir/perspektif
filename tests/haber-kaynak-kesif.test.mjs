@@ -151,9 +151,9 @@ test('kaynak envanteri mevcut RSS akışlarını da kapsar ve hepsini otomatik a
 
 test('kaynak kayıtlarında başlık-only ve açıklamalı kanıt rolleri ayrı korunur', () => {
   const merged = havuzuTekillestir([
-    { kaynak: 'TRT Haber', title: 'Türkiye ile AB yeni görüşme takvimi açıkladı', link: 'https://www.trthaber.com/haber/1', desc: '', metadataOnly: true },
-    { kaynak: 'DW Türkçe', title: 'Türkiye ile AB yeni görüşme takvimini duyurdu', link: 'https://www.dw.com/tr/story/2', desc: 'Taraflar görüşmelerin gelecek ay başlayacağını açıkladı.', metadataOnly: false },
-    { kaynak: 'Hürriyet', title: 'Türkiye ile AB yeni görüşme takvimi açıkladı', link: 'https://www.hurriyet.com.tr/haber/3', desc: '', metadataOnly: true },
+    { kaynak: 'TRT Haber', title: 'Ankara Brüksel yeni görüşme takvimi açıkladı', link: 'https://www.trthaber.com/haber/1', desc: '', metadataOnly: true },
+    { kaynak: 'DW Türkçe', title: 'Ankara Brüksel yeni görüşme takvimini duyurdu', link: 'https://www.dw.com/tr/story/2', desc: 'Taraflar görüşmelerin gelecek ay başlayacağını açıkladı.', metadataOnly: false },
+    { kaynak: 'Hürriyet', title: 'Ankara Brüksel yeni görüşme takvimi açıkladı', link: 'https://www.hurriyet.com.tr/haber/3', desc: '', metadataOnly: true },
   ]);
   assert.equal(merged.length, 1);
   assert.equal(merged[0].metadataOnly, false);
