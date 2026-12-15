@@ -719,6 +719,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       }
     }
 
+    const kritikHaber = kritikListe[0] || null;
     const bildirimler = [];
 
     if (kritikListe.length > 0) {
