@@ -118,6 +118,7 @@ function temizTezler(tezler) {
 }
 
 const RSS_IZINLI_HOSTLAR = rssIzinliHostlariOlustur(RSS_KAYNAKLARI);
+const RSS_KAYNAK_SAGLIK = new Map();
 
 async function sinirliParalelCalistir(liste, eszamanlilik, islem) {
   const sonuc = new Array(liste.length);
@@ -134,6 +135,7 @@ async function sinirliParalelCalistir(liste, eszamanlilik, islem) {
 }
 
 async function rssCek(kaynak) {
+  const baslangic = Date.now();
   try {
     const xml = await rssXmlGuvenliCek(kaynak, { izinliHostlar: RSS_IZINLI_HOSTLAR });
     const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 8);
@@ -155,8 +157,20 @@ async function rssCek(kaynak) {
         link: gercekBaglanti(varlikCoz(link)),
         desc: varlikCoz(desc),
       };
-    }).filter((x) => x.title && x.link && /^https:\/\//i.test(x.link));
+    }).filter((x) => x.title && x.link && /^https:\/\\//i.test(x.link));
+    RSS_KAYNAK_SAGLIK.set(kaynak.ad, {
+      ok: true,
+      haber: sonuc.length,
+      sureMs: Date.now() - baslangic,
+    });
+    return sonuc;
   } catch (error) {
+    RSS_KAYNAK_SAGLIK.set(kaynak.ad, {
+      ok: false,
+      haber: 0,
+      sureMs: Date.now() - baslangic,
+      hata: String(error.message || 'RSS hatası').slice(0, 160),
+    });
     console.warn(`RSS kaynağı atlandı: ${kaynak.ad} — ${error.message}`);
     return [];
   }
@@ -275,6 +289,18 @@ export async function GET(request) {
       yayincilar: [...new Set(gdeltSonuclari.map((haber) => haber.desc.match(/Yayıncı: ([^·]+)/)?.[1]?.trim()).filter(Boolean))].slice(0, 12),
     };
     console.info('GDELT keşif özeti:', JSON.stringify(gdeltKesifOzeti));
+    const rssSaglikKayitlari = [...RSS_KAYNAK_SAGLIK.entries()].map(([ad, durum]) => ({ ad, ...durum }));
+    const rssSaglikOzeti = {
+      toplamKaynak: RSS_KAYNAKLARI.length,
+      basariliKaynak: rssSaglikKayitlari.filter((x) => x.ok).length,
+      hataliKaynak: rssSaglikKayitlari.filter((x) => !x.ok).length,
+      bulunanHaber: rssSaglikKayitlari.reduce((toplam, x) => toplam + x.haber, 0),
+      ortalamaSureMs: rssSaglikKayitlari.length
+        ? Math.round(rssSaglikKayitlari.reduce((toplam, x) => toplam + x.sureMs, 0) / rssSaglikKayitlari.length)
+        : 0,
+      hatalar: rssSaglikKayitlari.filter((x) => !x.ok).slice(0, 10).map(({ ad, hata }) => ({ ad, hata })),
+    };
+    console.info('RSS kaynak sağlık özeti:', JSON.stringify(rssSaglikOzeti));
     const dengeliHavuz = dengeliHavuzOlustur(rssSonuclari, mevcutUrlAnahtarlari, 102);
 
     // Önceki 30 dakikalık taramalarda eklenen haberler de RSS havuzundan
@@ -310,7 +336,7 @@ export async function GET(request) {
         ok: true,
         eklenen: 0,
         detay: 'RSS kaynaklarında yeni URL bulunamadı; değerlendirilecek bekleyen öngörü de yok.',
-        mevcutlaEslesenHam: mevcutlaEslesenHamHaberler.length,\n        gdeltKesif: gdeltKesifOzeti,
+        mevcutlaEslesenHam: mevcutlaEslesenHamHaberler.length,\n        gdeltKesif: gdeltKesifOzeti,\n      rssSaglik: rssSaglikOzeti,\n        rssSaglik: rssSaglikOzeti,
       });
     }
 
