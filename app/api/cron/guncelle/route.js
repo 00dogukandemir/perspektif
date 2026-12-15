@@ -369,12 +369,17 @@ export async function GET(request) {
 
     // Modele tüm yayıncı kayıtları verilir; başlık/link-only kayıtlar içerik kanıtı sayılmaz.
     const hamHaberAkisiMetni = hamHaberler.map((h, i) => {
-      const kaynakSatirlari = (h.kaynakKayitlari || []).map((k) => {
+      const kaynakKayitlari = h.kaynakKayitlari || [];
+      const icerikYayincilari = new Set(kaynakKayitlari
+        .filter((k) => !k.metadataOnly && !k.sendikasyon)
+        .map((k) => k.yayinci)
+        .filter(Boolean));
+      const kaynakSatirlari = kaynakKayitlari.map((k) => {
         const rol = k.metadataOnly ? 'yalnız başlık/kaynak/link; içerik kanıtı değildir' : 'RSS açıklaması mevcut';
         const dagitim = k.sendikasyon ? '; sendikasyon/kopya olabilir' : '';
         return `  - ${k.ad} [${rol}${dagitim}] ${k.url}`;
       }).join('\\n');
-      return `[${i + 1}] Temsilci: ${h.kaynak} | bağımsız yayıncı sayısı: ${h.kaynakSayisi} | temsilci açıklama durumu: ${h.metadataOnly ? 'yok' : 'var'}
+      return `[${i + 1}] Temsilci: ${h.kaynak} | bağımsız yayıncı sayısı: ${h.kaynakSayisi} | açıklamalı bağımsız yayıncı sayısı: ${icerikYayincilari.size} | temsilci açıklama durumu: ${h.metadataOnly ? 'yok' : 'var'}
 Başlık: ${h.title}
 RSS açıklaması: ${h.desc || '(yok)'}
 Orijinal bağlantı: ${h.link}
