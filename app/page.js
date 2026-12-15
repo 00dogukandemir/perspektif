@@ -481,6 +481,7 @@ const HaberKarti = React.memo(function HaberKarti({
 );
 
 export default function PerspektifGazete() {
+  const veriYenilemeRef = useRef(false);
   const [sekme, setSekme] = useState('gunluk');
   const [kategori, setKategori] = useState('Tümü');
   const [tematikEksen, setTematikEksen] = useState('Tümü');
@@ -711,13 +712,18 @@ export default function PerspektifGazete() {
     };
   }, []);
 
-  // Sekme öne gelince verileri yenile: cron yeni haber eklemiş olabilir.
+  // Akış açıkken yeni haberleri periyodik olarak al; sekme yeniden görünür
+  // olduğunda da beklemeden yenile. Arka plan yenilemesi ekranı sıfırlamaz.
   useEffect(() => {
-    const gorunurOlunca = () => {
-      if (document.visibilityState === 'visible') verileriGetir();
+    const yenile = () => {
+      if (document.visibilityState === 'visible') verileriGetir({ sessiz: true });
     };
-    document.addEventListener('visibilitychange', gorunurOlunca);
-    return () => document.removeEventListener('visibilitychange', gorunurOlunca);
+    document.addEventListener('visibilitychange', yenile);
+    const aralik = window.setInterval(yenile, 60_000);
+    return () => {
+      document.removeEventListener('visibilitychange', yenile);
+      window.clearInterval(aralik);
+    };
   }, []);
 
   useEffect(() => {
@@ -2301,8 +2307,10 @@ export default function PerspektifGazete() {
     return haberOneriSkoru(haber, ilgiProfili, kullaniciProfil?.uzmanlik_alanlari || []).oneriliyor;
   }
 
-  async function verileriGetir() {
-    setYukleniyor(true);
+  async function verileriGetir({ sessiz = false } = {}) {
+    if (veriYenilemeRef.current) return;
+    veriYenilemeRef.current = true;
+    if (!sessiz) setYukleniyor(true);
     try {
       const { data: hData } = await supabase
         .from('haberler')
@@ -2311,7 +2319,11 @@ export default function PerspektifGazete() {
         .range(0, SAYFA_BOYUTU - 1);
 
       if (hData) {
-        setHaberler(hData);
+        setHaberler((onceki) => {
+          if (!sessiz) return hData;
+          const yeniIdler = new Set(hData.map((haber) => haber.id));
+          return [...hData, ...onceki.filter((haber) => !yeniIdler.has(haber.id))];
+        });
         setDahaFazlaVar(hData.length === SAYFA_BOYUTU);
         try { localStorage.setItem('perspektif_haberler_cache', JSON.stringify(hData.slice(0, 60))); } catch {}
         const { data: { session } } = await supabase.auth.getSession();
@@ -2350,8 +2362,10 @@ export default function PerspektifGazete() {
         const cache = JSON.parse(localStorage.getItem('perspektif_haberler_cache') || '[]');
         if (Array.isArray(cache) && cache.length > 0) setHaberler(cache);
       } catch {}
+    } finally {
+      veriYenilemeRef.current = false;
+      if (!sessiz) setYukleniyor(false);
     }
-    setYukleniyor(false);
   }
 
   async function eskiHaberleriGetir() {
