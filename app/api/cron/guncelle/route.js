@@ -267,8 +267,15 @@ export async function GET(request) {
         return [];
       }),
     ]);
-    const tumSonuclar = [...rssSonuclari, gdeltSonuclari];
-    const dengeliHavuz = dengeliHavuzOlustur(tumSonuclar, mevcutUrlAnahtarlari, 102);
+    // GDELT yalnızca keşif/kapsam sinyali üretir. İndekslediği yayıncıların
+    // kullanım izni ayrı doğrulanmadığı için sonuçları otomatik yayın havuzuna
+    // sokmuyoruz; böylece tek başına GDELT kaydı haber yayımlatamaz.
+    const gdeltKesifOzeti = {
+      bulunan: gdeltSonuclari.length,
+      yayincilar: [...new Set(gdeltSonuclari.map((haber) => haber.desc.match(/Yayıncı: ([^·]+)/)?.[1]?.trim()).filter(Boolean))].slice(0, 12),
+    };
+    console.info('GDELT keşif özeti:', JSON.stringify(gdeltKesifOzeti));
+    const dengeliHavuz = dengeliHavuzOlustur(rssSonuclari, mevcutUrlAnahtarlari, 102);
 
     // Önceki 30 dakikalık taramalarda eklenen haberler de RSS havuzundan
     // çıkarılır. Böylece mükerrer adaylar Gemini'ye gönderilmeden elenir.
@@ -303,7 +310,7 @@ export async function GET(request) {
         ok: true,
         eklenen: 0,
         detay: 'RSS kaynaklarında yeni URL bulunamadı; değerlendirilecek bekleyen öngörü de yok.',
-        mevcutlaEslesenHam: mevcutlaEslesenHamHaberler.length,
+        mevcutlaEslesenHam: mevcutlaEslesenHamHaberler.length,\n        gdeltKesif: gdeltKesifOzeti,
       });
     }
 
@@ -527,7 +534,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         ok: true,
         eklenen: 0,
         model: geminiSonuc.model,
-        detay: `Ham haber: ${hamHaberler.length}, model yeni aday üretmedi.`,
+        detay: `Ham haber: ${hamHaberler.length}, model yeni aday üretmedi.`,\n        gdeltKesif: gdeltKesifOzeti,
         ornekCikti: temizJson.slice(0, 300),
       });
     }
@@ -657,7 +664,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
         aday: adayHaberler.length,
         karsilastirma: karsilastirmaHavuzu.length,
         reddedilenler: reddedilenler.slice(0, 8),
-        detay: `Model ${adayHaberler.length} aday üretti; ${reddedilenler.length} tanesi mevcut haberlerle aynı olay, kalanı eksik alanlı olduğu için eklenmedi.`,
+        detay: `Model ${adayHaberler.length} aday üretti; ${reddedilenler.length} tanesi mevcut haberlerle aynı olay, kalanı eksik alanlı olduğu için eklenmedi.`,\n        gdeltKesif: gdeltKesifOzeti,
       });
     }
 
@@ -831,7 +838,7 @@ ${hamHaberler.map((h, i) => `[${i + 1}] (${h.kaynak} | kaynak sayısı: ${h.kayn
       })),
       bildirim: bildirimler[0] || null,
       bildirimler,
-      aktorBildirimi,
+      aktorBildirimi,\n      gdeltKesif: gdeltKesifOzeti,
     });
   } catch (err) {
     return NextResponse.json({ error: err.message || 'Tarama hatası' }, { status: 500 });
