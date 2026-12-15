@@ -21,6 +21,8 @@ export const maxDuration = 60;
 
 // Küresel ve yerel RSS haber kaynakları
 import { RSS_KAYNAKLARI } from '../../../../lib/rssKaynaklari';
+import { rssXmlGuvenliCek, rssIzinliHostlariOlustur } from '../../../../lib/rssGuvenliCek';
+import { gdeltKesifAra } from '../../../../lib/gdeltKesif';
 
 // RSS metinlerindeki HTML varlıkları: Bing başlıkları "&#231;" gibi sayısal
 // varlıklar, bağlantıları "&amp;" ile geliyor. Çözülmezse T24 bağlantısı
@@ -115,32 +117,33 @@ function temizTezler(tezler) {
   return temiz;
 }
 
+const RSS_IZINLI_HOSTLAR = rssIzinliHostlariOlustur(RSS_KAYNAKLARI);
+
 async function rssCek(kaynak) {
   try {
-    const res = await fetch(kaynak.url, { next: { revalidate: 0 }, signal: AbortSignal.timeout(8000) });
-    if (!res.ok) return [];
-    const xml = await res.text();
-    const items = [...xml.matchAll(/<item[\s\S]*?<\/item>/gi)].slice(0, 8);
+    const xml = await rssXmlGuvenliCek(kaynak, { izinliHostlar: RSS_IZINLI_HOSTLAR });
+    const items = [...xml.matchAll(/<item[\\s\\S]*?<\\/item>/gi)].slice(0, 8);
     return items.map((m) => {
       const blok = m.at(0);
-      const title = (blok.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>/i)?.at(1) ||
-                     blok.match(/<title>([\s\S]*?)<\/title>/i)?.at(1) || '').trim();
-      const link = (blok.match(/<link><!\[CDATA\[([\s\S]*?)\]\]><\/link>/i)?.at(1) ||
-                    blok.match(/<link>([\s\S]*?)<\/link>/i)?.at(1) || '').trim();
-      const desc = (blok.match(/<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>/i)?.at(1) ||
-                    blok.match(/<description>([\s\S]*?)<\/description>/i)?.at(1) || '')
+      const title = (blok.match(/<title><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/title>/i)?.at(1) ||
+                     blok.match(/<title>([\\s\\S]*?)<\\/title>/i)?.at(1) || '').trim();
+      const link = (blok.match(/<link><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/link>/i)?.at(1) ||
+                    blok.match(/<link>([\\s\\S]*?)<\\/link>/i)?.at(1) || '').trim();
+      const desc = (blok.match(/<description><!\\[CDATA\\[([\\s\\S]*?)\\]\\]><\\/description>/i)?.at(1) ||
+                    blok.match(/<description>([\\s\\S]*?)<\\/description>/i)?.at(1) || '')
                     .replace(/<[^>]+>/g, ' ')
-                    .replace(/\s+/g, ' ')
+                    .replace(/\\s+/g, ' ')
                     .trim()
                     .slice(0, 260);
       return {
         kaynak: kaynak.ad,
-        title: varlikCoz(title).replace(/\s+-\s+[^-]{2,30}$/, '').trim(),
+        title: varlikCoz(title).replace(/\\s+-\\s+[^-]{2,30}$/, '').trim(),
         link: gercekBaglanti(varlikCoz(link)),
         desc: varlikCoz(desc),
       };
-    }).filter((x) => x.title && x.link);
-  } catch {
+    }).filter((x) => x.title && x.link && /^https:\\/\\//i.test(x.link));
+  } catch (error) {
+    console.warn(`RSS kaynağı atlandı: ${kaynak.ad} — ${error.message}`);
     return [];
   }
 }
@@ -234,7 +237,23 @@ export async function GET(request) {
       return tarih ? String(tarih).slice(0, 10) : 'belirtilmedi';
     };
 
-    const tumSonuclar = await Promise.all(RSS_KAYNAKLARI.map(rssCek));
+    const [rssSonuclari, gdeltSonuclari] = await Promise.all([
+      Promise.all(RSS_KAYNAKLARI.map(rssCek)),
+      gdeltKesifAra({
+        query: '("diplomacy" OR "conflict" OR "election" OR "trade" OR "sanctions")',
+        maxRecords: 50,
+        timespan: '24h',
+      }).then((makaleler) => makaleler.map((haber) => ({
+        kaynak: 'GDELT keşif',
+        title: haber.baslik,
+        link: haber.kaynakUrl,
+        desc: [haber.yayinci && `Yayıncı: ${haber.yayinci}`, haber.ulke && `Ülke: ${haber.ulke}`, haber.dil && `Dil: ${haber.dil}`].filter(Boolean).join(' · '),
+      }))).catch((error) => {
+        console.warn('GDELT keşif geçici olarak kullanılamadı:', error.message);
+        return [];
+      }),
+    ]);
+    const tumSonuclar = [...rssSonuclari, gdeltSonuclari];
     const dengeliHavuz = dengeliHavuzOlustur(tumSonuclar, mevcutUrlAnahtarlari, 102);
 
     // Önceki 30 dakikalık taramalarda eklenen haberler de RSS havuzundan
