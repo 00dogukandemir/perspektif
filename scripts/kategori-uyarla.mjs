@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 // lib/konular.js ile ayni konu agaci (KATEGORILER) ve konuBul mantigi.
 const KATEGORILER = [
+  { id: 'turkiye', ad: 'Türkiye Gündemi', anahtarlar: ['tbmm','türkiye büyük millet meclisi','anayasa mahkemesi','yargıtay','danıştay','sayıştay','tüik','tcmb','sgk','chp','ak parti','akp','mhp','dem parti','iyi parti','zafer partisi','özgür özel','devlet bahçeli','recep tayyip erdoğan','ekrem imamoğlu','mansur yavaş','ibb','istanbul büyükşehir belediyesi','ankara büyükşehir belediyesi','izmir büyükşehir belediyesi','valilik','kaymakamlık'] },
   { id: 'siyaset', ad: 'Siyaset', anahtarlar: ['seçim', 'sandık', 'kabine', 'parlamento', 'meclis', 'cumhurbaşkanı', 'başbakan', 'muhalefet', 'parti', 'hükümet', 'siyasi', 'seçmen', 'kamuoyu', 'anket'], altKonular: [] },
   { id: 'diplomasi', ad: 'Diplomasi', anahtarlar: ['diplomasi', 'zirve', 'görüşme', 'müzakere', 'büyükelçi', 'dışişleri', 'normalleşme', 'mutabakat', 'konsolosluk', 'arabuluculuk', 'heyet', 'dış politika'], altKonular: [] },
   { id: 'ekonomi', ad: 'Ekonomi', anahtarlar: ['enflasyon', 'faiz', 'tcmb', 'merkez bankası', 'bütçe', 'vergi', 'cari açık', 'büyüme', 'asgari ücret', 'ekonomi', 'resesyon', 'işsizlik', 'gsyh'], altKonular: [] },
@@ -28,8 +29,18 @@ function haberMetni(haber) {
   return `${haber?.baslik || ''} ${haber?.net_bilgi || ''} ${haber?.arka_plan || ''} ${(haber?.kilit_aktorler || []).join(' ')}`.toLocaleLowerCase('tr-TR');
 }
 
+function turkiyeGundemiMi(haber, metin) {
+  const guclu = ['tbmm','türkiye büyük millet meclisi','anayasa mahkemesi','yargıtay','danıştay','sayıştay','tüik','tcmb','sgk','chp','ak parti','akp','mhp','dem parti','iyi parti','zafer partisi','özgür özel','devlet bahçeli','recep tayyip erdoğan','ekrem imamoğlu','mansur yavaş','ibb','istanbul büyükşehir belediyesi','ankara büyükşehir belediyesi','izmir büyükşehir belediyesi','valilik','kaymakamlık'];
+  if (guclu.some((x) => metin.includes(x))) return true;
+  if (/(^|[^a-zçğıöşü])(meb|yök|ösym|aym|ysk|tcmb|tüik|sgk)([^a-zçğıöşü]|$)/i.test(metin)) return true;
+  const turkiye = /türkiye|türkiye'nin|türkiye'de|ankara|istanbul|izmir|bursa|konya/.test(metin);
+  const icSinyal = /belediye|yerel yönetim|valilik|kaymakamlık|kamu ihalesi|bakanlık|emniyet|jandarma|sağlık bakanlığı|milli eğitim/.test(metin);
+  return String(haber?.konu_ekseni || '').toLowerCase() === 'turkiye' && turkiye || turkiye && icSinyal;
+}
+
 function konuBul(haber) {
   const metin = haberMetni(haber);
+  if (turkiyeGundemiMi(haber, metin)) return KATEGORILER.find((k) => k.id === 'turkiye');
   let enIyi = null;
   let enIyiSkor = 0;
   for (const konu of KATEGORILER) {

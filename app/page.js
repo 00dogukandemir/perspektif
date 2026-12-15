@@ -135,11 +135,15 @@ function konuBulKimlik(id) {
 }
 
 function haberTemasiBul(haber) {
+  const anaKonu = konuBul(haber);
+  // Türkiye iç gündemi, model eski "siyaset/ekonomi" ekseni döndürse bile
+  // ayrı Türkiye filtresinde ve alt başlığında görünmelidir.
+  if (anaKonu.id === 'turkiye') return altKonuBul(haber) || anaKonu;
   if (haber.konu_ekseni) {
     const eslesen = konuBulKimlik(haber.konu_ekseni);
     if (eslesen) return eslesen;
   }
-  return konuBul(haber);
+  return anaKonu;
 }
 
 // "Hukuk" ya da "Hukuk · Uluslararası Hukuk" gibi okunur ad.
