@@ -16,8 +16,8 @@ export async function GET() {
   try {
     const supabase = getServiceSupabase();
     const brifing = await ortakBrifingOku(supabase);
-    if (!brifing?.ses || !brifing?.sesMimeType) {
-      return NextResponse.json({ error: 'Günlük brifing sesi henüz hazır değil.' }, { status: 404 });
+    if (!brifing?.metin || brifing.surum !== 2 || brifing.tarih !== istanbulTarihAnahtari() || !brifing.ses || !brifing.sesMimeType || brifing.sesSurum !== 2) {
+      return NextResponse.json({ error: 'Dünün brifinginin güncel Türkçe ses kaydı henüz hazır değil.' }, { status: 404 });
     }
 
     const ses = Buffer.from(brifing.ses, 'base64');
@@ -25,9 +25,9 @@ export async function GET() {
       headers: {
         'Content-Type': brifing.sesMimeType,
         'Content-Length': String(ses.length),
-        'Cache-Control': 'public, max-age=300, s-maxage=300',
-        'X-Perspektif-Audio-Provider': brifing.sesSaglayici || 'unknown',
-        'X-Perspektif-Briefing-Date': brifing.tarih || istanbulTarihAnahtari(),
+        'Cache-Control': 'private, no-store',
+        'X-Perspektif-Audio-Provider': brifing.sesSaglayici || 'Microsoft Edge Türkçe TTS',
+        'X-Perspektif-Briefing-Date': brifing.kapsamTarihi || istanbulTarihAnahtari(),
       },
     });
   } catch (error) {
@@ -62,7 +62,7 @@ export async function POST(request) {
       voice: 'tr-TR-AhmetNeural',
       lang: 'tr-TR',
       outputFormat: 'audio-24khz-96kbitrate-mono-mp3',
-      rate: '+12%',
+      rate: '+3%',
       pitch: '0Hz',
       volume: '+0%',
       timeout: 50000,

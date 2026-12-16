@@ -97,12 +97,20 @@ function ongoruNormalize(ongoru) {
   if (!tahmin) return {};
   const simdi = new Date();
   const gecerlilik = new Date(simdi.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const olasilikHam = typeof ongoru.olasilik === 'string' ? ongoru.olasilik.replace('%', '').trim() : ongoru.olasilik;
+  const olasilik = Number(olasilikHam);
+  const hedefZaman = typeof ongoru.hedef_tarih === 'string' ? Date.parse(ongoru.hedef_tarih) : NaN;
+  const hedefGecerli = Number.isFinite(hedefZaman) && hedefZaman > simdi.getTime() && hedefZaman <= gecerlilik.getTime();
   return {
     tahmin,
-    durum: ongoru.durum === 'bekliyor' ? 'bekliyor' : 'bekliyor',
+    durum: 'bekliyor',
     kanit: typeof ongoru.kanit === 'string' ? ongoru.kanit.trim() : '',
+    olasilik: Number.isFinite(olasilik) ? Math.max(5, Math.min(95, Math.round(olasilik))) : null,
+    hedef_tarih: hedefGecerli ? new Date(hedefZaman).toISOString() : '',
+    olculebilir_gosterge: typeof ongoru.olculebilir_gosterge === 'string' ? ongoru.olculebilir_gosterge.trim() : '',
+    tetikleyici: typeof ongoru.tetikleyici === 'string' ? ongoru.tetikleyici.trim() : '',
     olusturma_tarihi: simdi.toISOString(),
-    gecerlilik_tarihi: gecerlilik.toISOString(),
+    gecerlilik_tarihi: hedefGecerli ? new Date(hedefZaman).toISOString() : gecerlilik.toISOString(),
   };
 }
 
@@ -331,7 +339,7 @@ export async function GET(request) {
 
     // Aynı olayı anlatan ajans haberleri tek temsilciye indirilir; her
     // temsilci kaç bağımsız kaynakta çıktığını taşır. Bu hem prompt'u
-    // kısaltır hem de kritiklik için doğrulama sinyali üretir.
+    // kısaltır hem de bağımsız doğrulama göstergesini besler.
     const hamHaberler = analizeUygunHaberler(havuzuTekillestir(yeniHamHaberler));
 
     // Yeni haber bulunmasa bile bekleyen öngörüler değerlendirilmelidir.
@@ -388,6 +396,7 @@ Kaynak kayıtları:
 ${kaynakSatirlari || '  - Kaynak kaydı bulunamadı'}`;
     }).join('\n\n');
 
+    const promptTarihi = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
 Aşağıdaki ham haber akışından analize değer en fazla 10 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
 
@@ -434,7 +443,7 @@ Serbest bir "1-10" hissi puanı verme. Her haber için aşağıdaki beş ölçü
 - "aciliyet" (0-4): Şu anda karar/eylem gerektiriyor mu? 0 = geçmişe dönük özet, 4 = saatler içinde sonuç doğuracak karar veya askeri hareket.
 - "turkiye_etkisi" (0-3): Türkiye haberlerinde vatandaşları, kamu kurumlarını, hukuku veya ekonomiyi doğrudan etkileyen sonuç; küresel haberlerde Türkiye'nin dış politikası, güvenliği, ticareti veya piyasalarına etkisi.
 - "haber_degeri" (0-3): Olayın kendisi doğrulanmış ve somut mu? 0 = yorum/söylenti veya tek cümlelik rutin temas, 3 = doğrulanmış somut karar/gelişme.
-Kritik eşiği: Bir haber ancak yukarıdaki ölçütlerden en az ikisinde 3+ puan alıyorsa gerçekten kritiktir. Rutin bakan görüşmesi, tekrarlanan tehdit söylemi, anket/tahmin ve zaten bilinen bir pozisyonun yeniden açıklanması düşük puan alır. Kaynak sayısı haber_degeri veya stratejik önem puanını yükseltmez; kaynak sayısı ayrı bir bağımsız doğrulama göstergesidir. haber_degeri yalnızca olayın somut ve doğrulanabilir olmasına göre puanlanır.
+Kritik eşiği: Ölçütlü değerlendirmede 10 üzerinden 9 veya daha yüksek puan alan haber kritiktir. Bu puanı yalnızca etkisi gerçekten güçlü ve somut gelişmelere ver. Rutin bakan görüşmesi, tekrarlanan tehdit söylemi, anket/tahmin ve zaten bilinen bir pozisyonun yeniden açıklanması düşük puan alır. Kaynak sayısı haber_degeri veya stratejik önem puanını yükseltmez; kaynak sayısı ayrı bir bağımsız doğrulama göstergesidir. haber_degeri yalnızca olayın somut ve doğrulanabilir olmasına göre puanlanır.
 
 SİTEMİZDE ZATEN VAR OLAN SON HABERLER:
 ${sonBasliklarOzet || '(Henüz kayıt yok)'}
@@ -442,7 +451,8 @@ ${sonBasliklarOzet || '(Henüz kayıt yok)'}
 DOĞRULANMAYI BEKLEYEN GEÇMİŞ ÖNGÖRÜLER:
 ${ongorulerMetni}
 
-Öngörü değerlendirme kuralı: geçerlilik tarihi geçmiş ve kanıt yoksa "belirsiz"; gerçekleşmişse "tuttu"; kısmen gerçekleşmişse "kismen"; senaryo değişmişse "degisti". Her değerlendirme için kanıt cümlesi zorunludur.
+ÖNGÖRÜ KALİTESİ (ZORUNLU): Bugünün tarihi ${promptTarihi}; hedef tarih bugünden sonraki 1-30 gün içinde gerçek bir takvim tarihi olmalı. Olasılığı 5-95 arasında tam sayı olarak ver. Her habere öngörü yazmak zorunda değilsin; anlamlı bir gelecek sonucu çıkarılamıyorsa ongoruler alanını boş bırak. Öngörü, haberin zaten gerçekleşmiş sonucunu tekrar etmemeli ve "gelişmeler izlenecek", "gerilim sürebilir", "taraflar görüşebilir" gibi muğlak/neredeyse kesin cümlelerden oluşmamalı. Tek, somut, gözlenebilir ve yanlışlanabilir bir sonuç üret. Uygun olduğunda yüzde/oran, fiyat bandı, miktar, kurum kararı veya net tarih ver; örneğin ekonomik haberde beklenen artış oranı ve bunun karşılık geldiği aralık, seçimde oy/katılım bandı, diplomatik süreçte beklenen karar veya toplantı adımı. Kaynakta güncel bir baz değer varsa, beklenen yüzde değişimi ve bunun hesaplanan karşılığını birlikte yaz (örneğin mevcut tutar + öngörülen zam oranı = beklenen yeni tutar). Baz değer kaynakta yoksa tutar uydurma; bunun yerine ölçülebilir kurumsal adım ve net son tarih kullan. Olasılık yüzde olarak ifade edilsin, kesinlik gibi sunulmasın. Hedef tarih en fazla 30 gün sonrası olsun. Öngörü yalnızca haberin dayanaklarıyla makul biçimde kurulabiliyorsa yazılsın.
+Öngörü değerlendirme kuralı: geçerlilik tarihi geçmiş ve kanıt yoksa "belirsiz"; gerçekleşmişse "tuttu"; kısmen gerçekleşmişse "kismen"; senaryo değişmişse "degisti". Her değerlendirme için somut kanıt cümlesi zorunludur.
 
 YENİ HAM HABER AKIŞI (her yayıncının bağlantısı ve varsa kısa RSS açıklaması ayrı gösterilir):
 ${hamHaberAkisiMetni}
@@ -469,7 +479,11 @@ ${hamHaberAkisiMetni}
         "kaybedenler": ["Kaybeden aktör/sektör 1", "Kaybeden aktör/sektör 2"]
       },
       "ongoruler": {
-        "tahmin": "Bu gelişmeye dayanarak önümüzdeki 30 gün içinde gerçekleşmesi beklenen ölçülebilir 1 somut siyasi/ekonomik adım",
+        "tahmin": "Haberdeki gelişmeden sonra gerçekleşmesini beklediğin, dışarıdan gözlenebilir ve yanlışlanabilir tek bir somut sonuç. Mümkünse sayı, oran, fiyat bandı, tarih, karar veya kurum adı içersin; olayın zaten gerçekleşmiş kısmını tekrar etme.",
+        "olasilik": 65,
+        "hedef_tarih": "Gerçek bir YYYY-MM-DD tarihi",
+        "olculebilir_gosterge": "Tahminin tuttuğunu gösterecek somut veri, karar veya olay",
+        "tetikleyici": "Tahmini değiştirebilecek en önemli gelişme",
         "durum": "bekliyor",
         "kanit": ""
       },
@@ -566,32 +580,48 @@ ${hamHaberAkisiMetni}
           .eq('id', haber.id)
       ));
 
-      // Aynı taramada birden fazla öngörü değişirse tek toplu push gönder.
+      // Sonuç bildirimi yalnızca ilgili öngörüyü takip listesine ekleyen kullanıcılara gider.
       try {
-        const { data: abonelikler } = await supabase
+        const { data: tumAbonelikler } = await supabase
           .from('bildirim_abonelikleri')
           .select('id, user_id, endpoint, p256dh, auth');
-        const hedefler = await abonelikleriTerciheGoreFiltrele(
-          supabase,
-          (abonelikler || []).filter((a) => a.p256dh && a.auth),
-          { tur: 'ongoru' }
-        );
-        if (hedefler.length > 0) {
-          const ilk = guncellenenOngoruler[0];
+        const gecerliAbonelikler = (tumAbonelikler || []).filter((a) => a.user_id && a.p256dh && a.auth);
+
+        for (const { dog, haber } of guncellenenOngoruler) {
+          const { data: takipler } = await supabase
+            .from('ongoru_takipleri')
+            .select('user_id')
+            .eq('haber_id', haber.id);
+          const takipciIdleri = new Set((takipler || []).map((x) => x.user_id).filter(Boolean));
+          if (!takipciIdleri.size) continue;
+
+          const payload = {
+            title: dog.durum === 'tuttu' ? 'PERSPEKTİF • Öngörü gerçekleşti' : 'PERSPEKTİF • Öngörü sonucu güncellendi',
+            body: `“${haber.baslik}” öngörüsü: ${dog.durum}.`,
+            url: `/haber/${haber.id}`,
+          };
+          // Takip eden kullanıcı uygulama kutusuna sonucu push aboneliği olmasa da alır.
+          const { error: kayitHatasi } = await supabase.from('uygulama_bildirimleri').insert(
+            [...takipciIdleri].map((user_id) => ({
+              user_id,
+              title: payload.title,
+              body: payload.body,
+              url: payload.url,
+            }))
+          );
+          if (kayitHatasi) console.error('Takip edilen öngörü uygulama bildirimi kaydedilemedi:', kayitHatasi.message);
+
+          const hedefler = gecerliAbonelikler.filter((a) => takipciIdleri.has(a.user_id));
+          if (!hedefler.length) continue;
           await abonelereBildirimGonder({
             supabase,
             abonelikler: hedefler,
-            payload: JSON.stringify({
-              title: 'PERSPEKTİF • Öngörü güncellendi',
-              body: guncellenenOngoruler.length === 1
-                ? `“${ilk.haber.baslik}” öngörüsü: ${ilk.dog.durum}.`
-                : `${guncellenenOngoruler.length} öngörünün durumu güncellendi.`,
-              url: '/?sekme=ongoruler',
-            }),
+            payload: JSON.stringify(payload),
+            uygulamaKaydiYaz: false,
           });
         }
       } catch (bildirimHatasi) {
-        console.error('Öngörü bildirimi gönderilemedi:', bildirimHatasi.message);
+        console.error('Takip edilen öngörü bildirimi gönderilemedi:', bildirimHatasi.message);
       }
     }
 
@@ -748,8 +778,7 @@ ${hamHaberAkisiMetni}
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // Kritik: yalnızca yüksek puanlı VE en az iki bağımsız kaynakta çıkan
-    // haberler; tarama başına en fazla 2 bildirim.
+    // Kritik: 9/10 ve üzeri puan alan haberler; tarama başına en fazla 1 bildirim.
     const eklenenAnahtar = new Map();
     (eklenenler || []).forEach((h) => {
       if (h.kaynak_url) eklenenAnahtar.set(urlAnahtari(h.kaynak_url), h);
@@ -793,10 +822,10 @@ ${hamHaberAkisiMetni}
         .filter(Boolean)
     );
 
-    // 5–7 puanlı yeni haberlerde, yalnızca haberdeki aktörleri takip
+    // 8 puanlı (kritik olmayan) yeni haberlerde, yalnızca haberdeki aktörleri takip
     // eden kullanıcılara bildirim gönder. Her taramada en fazla bir tane.
     const takipEdilenAktorHaberi = degerlendirilenler
-      .filter((d) => d.puan >= 5 && d.puan < 8 && Array.isArray(d.kayit.kilit_aktorler) && d.kayit.kilit_aktorler.length > 0)
+      .filter((d) => d.puan >= 8 && d.puan < 9 && Array.isArray(d.kayit.kilit_aktorler) && d.kayit.kilit_aktorler.length > 0)
       .sort((a, b) => b.puan - a.puan)[0];
     let aktorBildirimi = { gonderilen: 0 };
     if (takipEdilenAktorHaberi) {
