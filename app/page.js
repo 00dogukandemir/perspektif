@@ -1191,8 +1191,21 @@ export default function PerspektifGazete() {
         .select('haber_id')
         .eq('user_id', kullanici.id);
       if (iptal || error) return;
-      const idler = (data || []).map((x) => x.haber_id).filter(Boolean);
+      const veritabaniIdleri = (data || []).map((x) => x.haber_id).filter(Boolean);
+      let yerelIdler = [];
+      try {
+        const kayitli = JSON.parse(localStorage.getItem('perspektif_ongoru_takip') || '[]');
+        if (Array.isArray(kayitli)) yerelIdler = kayitli.filter(Boolean);
+      } catch {}
+      const idler = [...new Set([...veritabaniIdleri, ...yerelIdler])];
       setTakipEdilenOngoruler(idler);
+      const eksikler = yerelIdler.filter((id) => !veritabaniIdleri.includes(id));
+      if (eksikler.length) {
+        await supabase.from('ongoru_takipleri').upsert(
+          eksikler.map((haber_id) => ({ user_id: kullanici.id, haber_id })),
+          { onConflict: 'user_id,haber_id', ignoreDuplicates: true }
+        );
+      }
     })();
     return () => { iptal = true; };
   }, [kullanici?.id]);
@@ -1972,25 +1985,31 @@ export default function PerspektifGazete() {
   const tahminKarnesi = useMemo(() => {
     let tuttu = 0;
     let degisti = 0;
+    let kismen = 0;
+    let belirsiz = 0;
     let bekliyor = 0;
     let sonDogrulananHaber = null;
 
-    haberler.forEach((h) => {
+    takipOngoruleriHaberler.forEach((h) => {
       const durum = h.ongoruler?.durum;
       if (durum === 'tuttu') {
         tuttu++;
         if (!sonDogrulananHaber) sonDogrulananHaber = h;
       } else if (durum === 'degisti') {
         degisti++;
+      } else if (durum === 'kismen') {
+        kismen++;
+      } else if (durum === 'belirsiz') {
+        belirsiz++;
       } else if (h.ongoruler?.tahmin) {
         bekliyor++;
       }
     });
 
-    const sonuclanan = tuttu + degisti;
+    const sonuclanan = tuttu + degisti + kismen + belirsiz;
     const oran = sonuclanan > 0 ? Math.round((tuttu / sonuclanan) * 100) : null;
-    return { tuttu, degisti, bekliyor, oran, sonDogrulananHaber };
-  }, [haberler]);
+    return { tuttu, degisti, kismen, belirsiz, bekliyor, oran, sonDogrulananHaber };
+  }, [takipOngoruleriHaberler]);
 
   const dosyamKlasorleri = useMemo(() => {
     const set = new Set(['Genel']);
@@ -4242,7 +4261,7 @@ export default function PerspektifGazete() {
               >
                 <Bell className="h-4 w-4" />
                 {uygulamaBildirimleri.some((x) => !x.read_at) && (
-                  <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[var(--p-header)]" />
+                  <span className="absolute -right-1 -top-1 min-w-4 h-4 rounded-full bg-rose-500 px-1 text-[9px] font-bold leading-4 text-white ring-2 ring-[var(--p-header)]">{uygulamaBildirimleri.filter((x) => !x.read_at).length > 9 ? '9+' : uygulamaBildirimleri.filter((x) => !x.read_at).length}</span>
                 )}
               </button>
               {bildirimPanelAcik && (
