@@ -593,17 +593,31 @@ ${hamHaberAkisiMetni}
             .select('user_id')
             .eq('haber_id', haber.id);
           const takipciIdleri = new Set((takipler || []).map((x) => x.user_id).filter(Boolean));
+          if (!takipciIdleri.size) continue;
+
+          const payload = {
+            title: dog.durum === 'tuttu' ? 'PERSPEKTİF • Öngörü gerçekleşti' : 'PERSPEKTİF • Öngörü sonucu güncellendi',
+            body: `“${haber.baslik}” öngörüsü: ${dog.durum}.`,
+            url: `/haber/${haber.id}`,
+          };
+          // Takip eden kullanıcı uygulama kutusuna sonucu push aboneliği olmasa da alır.
+          const { error: kayitHatasi } = await supabase.from('uygulama_bildirimleri').insert(
+            [...takipciIdleri].map((user_id) => ({
+              user_id,
+              title: payload.title,
+              body: payload.body,
+              url: payload.url,
+            }))
+          );
+          if (kayitHatasi) console.error('Takip edilen öngörü uygulama bildirimi kaydedilemedi:', kayitHatasi.message);
+
           const hedefler = gecerliAbonelikler.filter((a) => takipciIdleri.has(a.user_id));
           if (!hedefler.length) continue;
-
           await abonelereBildirimGonder({
             supabase,
             abonelikler: hedefler,
-            payload: JSON.stringify({
-              title: dog.durum === 'tuttu' ? 'PERSPEKTİF • Öngörü gerçekleşti' : 'PERSPEKTİF • Öngörü sonucu güncellendi',
-              body: `“${haber.baslik}” öngörüsü: ${dog.durum}.`,
-              url: `/haber/${haber.id}`,
-            }),
+            payload: JSON.stringify(payload),
+            uygulamaKaydiYaz: false,
           });
         }
       } catch (bildirimHatasi) {
