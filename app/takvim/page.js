@@ -6,6 +6,33 @@ import AltSayfaKabugu from '../../components/AltSayfaKabugu';
 
 const HATIRLATMA_ANAHTARI = 'perspektif_takvim_hatirlatmalari';
 
+const AY_ADLARI = {
+  ocak: 0, subat: 1, şubat: 1, mart: 2, nisan: 3, mayis: 4, mayıs: 4,
+  haziran: 5, temmuz: 6, agustos: 7, ağustos: 7, eylul: 8, eylül: 8,
+  ekim: 9, kasim: 10, kasım: 10, aralik: 11, aralık: 11,
+};
+
+function olayTarihiBul(olay) {
+  const ham = String(olay?.tarih || olay?.gun || '').trim();
+  if (!ham) return null;
+  const iso = new Date(ham);
+  if (!Number.isNaN(iso.getTime())) return iso;
+  const eslesme = ham.toLocaleLowerCase('tr-TR').match(/^(\d{1,2})\s+([\p{L}]+)(?:\s+(\d{4}))?/u);
+  if (!eslesme) return null;
+  const ay = AY_ADLARI[eslesme[2]];
+  if (ay == null) return null;
+  const yil = Number(eslesme[3]) || new Date().getFullYear();
+  return new Date(yil, ay, Number(eslesme[1]), 12, 0, 0);
+}
+
+function olayGerceklesmisMi(olay) {
+  const tarih = olayTarihiBul(olay);
+  if (!tarih) return false;
+  const bugun = new Date();
+  const bugunBaslangic = new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate());
+  return tarih < bugunBaslangic;
+}
+
 function olayAnahtari(t, i) {
   return `${t.gun || ''}|${t.olay || ''}|${i}`;
 }
@@ -36,7 +63,14 @@ export default function TakvimSayfasi() {
 
       if (!aktif) return;
       setBaslik(data?.hafta_basligi || '');
-      setTakvim(Array.isArray(data?.takvim) ? data.takvim : []);
+      const liste = Array.isArray(data?.takvim) ? data.takvim : [];
+      setTakvim(liste);
+      const gecmisAnahtarlar = new Set(liste.map((t, i) => olayGerceklesmisMi(t) ? olayAnahtari(t, i) : null).filter(Boolean));
+      setHatirlatmalar((onceki) => {
+        const yeni = onceki.filter((anahtar) => !gecmisAnahtarlar.has(anahtar));
+        try { localStorage.setItem(HATIRLATMA_ANAHTARI, JSON.stringify(yeni)); } catch {}
+        return yeni;
+      });
       setYukleniyor(false);
     }
     yukle();
@@ -57,12 +91,14 @@ export default function TakvimSayfasi() {
     });
   }
 
-  const resmi = takvim.filter((t) => t.tur === 'resmi');
-  const tahmini = takvim.filter((t) => t.tur !== 'resmi');
+  const gerceklesenler = takvim.map((t, i) => ({ olay: t, index: i })).filter((x) => olayGerceklesmisMi(x.olay));
+  const gelecektekiler = takvim.map((t, i) => ({ olay: t, index: i })).filter((x) => !olayGerceklesmisMi(x.olay));
+  const resmi = gelecektekiler.filter((x) => x.olay.tur === 'resmi');
+  const tahmini = gelecektekiler.filter((x) => x.olay.tur !== 'resmi');
 
-  function olayKarti(t, i, resmiMi) {
+  function olayKarti(t, i, resmiMi, tamamlandi = false) {
     const anahtar = olayAnahtari(t, i);
-    const hatirlatiyor = hatirlatmalar.includes(anahtar);
+    const hatirlatiyor = !tamamlandi && hatirlatmalar.includes(anahtar);
     return (
       <li key={anahtar} className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-3.5">
         <div className="flex items-center gap-2">
@@ -79,12 +115,13 @@ export default function TakvimSayfasi() {
         {t.kaynak && <div className="mt-1 text-2xs text-[var(--p-ink-soft)]">Kaynak: {t.kaynak}</div>}
         <button
           type="button"
-          onClick={() => hatirlatDegistir(anahtar)}
-          className={`mt-2 rounded-lg border border-[var(--p-line)] px-2 py-1 text-2xs font-semibold transition hover:bg-slate-500/10 ${
+          onClick={() => !tamamlandi && hatirlatDegistir(anahtar)}
+          disabled={tamamlandi}
+          className={`mt-2 rounded-lg border border-[var(--p-line)] px-2 py-1 text-2xs font-semibold transition hover:bg-slate-500/10 disabled:cursor-not-allowed disabled:opacity-50 ${
             hatirlatiyor ? 'text-amber-600' : ''
           }`}
         >
-          {hatirlatiyor ? 'Hatırlatmayı kaldır' : 'Hatırlat'}
+          {tamamlandi ? 'Etkinlik gerçekleşti' : hatirlatiyor ? 'Hatırlatmayı kaldır' : 'Hatırlat'}
         </button>
       </li>
     );
@@ -93,7 +130,7 @@ export default function TakvimSayfasi() {
   return (
     <AltSayfaKabugu
       baslik="Gündem Takvimi"
-      aciklama="Resmî etkinlikler ile yapay zekâ tahminleri ayrı etiketlenir. Hatırlatmalar bu cihazda saklanır."
+      aciklama="Gündem Takvimi, önümüzdeki günlerde yaşanması beklenen siyasi, ekonomik ve diplomatik gelişmeleri tek yerde toplar. Resmî etkinlikler tarihi kurumlarca açıklanmış programları; tahmini etkinlikler ise mevcut verilerden hareketle öngörülen olası tarihleri gösterir. Hatırlatma kurduğunda bu tarayıcıda saklanır. Tarihi geçen etkinlikler otomatik olarak Gerçekleşenler bölümüne taşınır."
     >
       {baslik && <p className="mb-3 text-sm font-semibold text-[var(--p-ink-soft)]">{baslik}</p>}
       {yukleniyor && <p className="text-sm text-[var(--p-ink-soft)]">Yükleniyor…</p>}
@@ -108,7 +145,7 @@ export default function TakvimSayfasi() {
               <h2 className="mb-2 text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
                 Resmî etkinlikler
               </h2>
-              <ul className="space-y-2">{resmi.map((t, i) => olayKarti(t, i, true))}</ul>
+              <ul className="space-y-2">{resmi.map((x) => olayKarti(x.olay, x.index, true))}</ul>
             </section>
           )}
 
@@ -117,7 +154,17 @@ export default function TakvimSayfasi() {
               <h2 className="mb-2 text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
                 Tahmini etkinlikler
               </h2>
-              <ul className="space-y-2">{tahmini.map((t, i) => olayKarti(t, i + resmi.length, false))}</ul>
+              <ul className="space-y-2">{tahmini.map((x) => olayKarti(x.olay, x.index, false))}</ul>
+            </section>
+          )}
+
+          {gerceklesenler.length > 0 && (
+            <section>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">Gerçekleşenler</h2>
+                <span className="text-2xs text-[var(--p-ink-soft)]">{gerceklesenler.length} etkinlik</span>
+              </div>
+              <ul className="space-y-2">{gerceklesenler.map((x) => olayKarti(x.olay, x.index, x.olay.tur === 'resmi', true))}</ul>
             </section>
           )}
         </div>
