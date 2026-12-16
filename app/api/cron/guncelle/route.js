@@ -807,10 +807,10 @@ ${hamHaberAkisiMetni}
         .filter(Boolean)
     );
 
-    // 5–7 puanlı yeni haberlerde, yalnızca haberdeki aktörleri takip
+    // 8 puanlı (kritik olmayan) yeni haberlerde, yalnızca haberdeki aktörleri takip
     // eden kullanıcılara bildirim gönder. Her taramada en fazla bir tane.
     const takipEdilenAktorHaberi = degerlendirilenler
-      .filter((d) => d.puan >= 5 && d.puan < 8 && Array.isArray(d.kayit.kilit_aktorler) && d.kayit.kilit_aktorler.length > 0)
+      .filter((d) => d.puan >= 8 && d.puan < 9 && Array.isArray(d.kayit.kilit_aktorler) && d.kayit.kilit_aktorler.length > 0)
       .sort((a, b) => b.puan - a.puan)[0];
     let aktorBildirimi = { gonderilen: 0 };
     if (takipEdilenAktorHaberi) {
