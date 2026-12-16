@@ -49,7 +49,7 @@ export async function GET(request) {
     if (!kayit?.metin || kayit.tarih !== bugun) {
       return NextResponse.json({ error: 'Bugünün ortak brifingi henüz oluşturulmamış.' }, { status: 404 });
     }
-    if (kayit.ses && kayit.sesMimeType) {
+    if (kayit.ses && kayit.sesMimeType && kayit.sesSurum === 2) {
       return NextResponse.json({ ok: true, atlandi: true, saglayici: kayit.sesSaglayici });
     }
     let sesSonucu;
@@ -77,6 +77,7 @@ export async function GET(request) {
       sesMimeType: sesSonucu.mimeType,
       sesSaglayici: sesSonucu.saglayici,
       sesDurumu: 'hazir',
+      sesSurum: 2,
       sesOlusturuldu: new Date().toISOString(),
       ...(sesHatasi ? { sesUretimHatasi: sesHatasi } : {}),
     });
