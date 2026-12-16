@@ -296,9 +296,7 @@ const HaberKarti = React.memo(function HaberKarti({
     <div className="flex items-center justify-between gap-2 mb-2.5">
       <div className="flex items-center gap-1.5 flex-wrap">
         <span
-          className={`text-2xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
-            karanlik ? 'bg-slate-800/90 text-slate-200 border-slate-700' : stil.badge
-          }`}
+          className="text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]"
         >
           {hKonu}
         </span>
@@ -574,12 +572,17 @@ export default function PerspektifGazete() {
 
   const [brifingYukleniyor, setBrifingYukleniyor] = useState(false);
   const [brifingMetni, setBrifingMetni] = useState('');
+  const [brifingTarihi, setBrifingTarihi] = useState('');
   const [brifingKisiselMi, setBrifingKisiselMi] = useState(false);
   const [brifingAcik, setBrifingAcik] = useState(false);
 
   const [bildirimAktif, setBildirimAktif] = useState(false);
   const [bildirimOnayModal, setBildirimOnayModal] = useState(false);
   const [bildirimIslemde, setBildirimIslemde] = useState(false);
+  const [uygulamaBildirimleri, setUygulamaBildirimleri] = useState([]);
+  const [bildirimPanelAcik, setBildirimPanelAcik] = useState(false);
+  const [bildirimlerYukleniyor, setBildirimlerYukleniyor] = useState(false);
+  const [takipOngoruleriHaberler, setTakipOngoruleriHaberler] = useState([]);
 
   // "Ana Ekrana Ekle": tarayıcının kurulum isteği ve adım adım rehber.
   const [kurulumIstemi, setKurulumIstemi] = useState(null);
@@ -1179,7 +1182,67 @@ export default function PerspektifGazete() {
     } catch {}
   }, [takipEdilenOngoruler, gorunumYuklendi]);
 
-  // Filtre durumu URL'de saklanır: paylaşılabilir ve yenilemede korunur.
+    useEffect(() => {
+    if (!kullanici?.id) return;
+    let iptal = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from('ongoru_takipleri')
+        .select('haber_id')
+        .eq('user_id', kullanici.id);
+      if (iptal || error) return;
+      const idler = (data || []).map((x) => x.haber_id).filter(Boolean);
+      setTakipEdilenOngoruler(idler);
+    })();
+    return () => { iptal = true; };
+  }, [kullanici?.id]);
+
+  useEffect(() => {
+    if (!kullanici?.id) {
+      setUygulamaBildirimleri([]);
+      return;
+    }
+    let iptal = false;
+    async function yukle() {
+      setBildirimlerYukleniyor(true);
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token) return;
+        const res = await fetch('/api/bildirim/uygulama', {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+          cache: 'no-store',
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!iptal && res.ok) setUygulamaBildirimleri(json.bildirimler || []);
+      } catch {}
+      finally { if (!iptal) setBildirimlerYukleniyor(false); }
+    }
+    yukle();
+    const aralik = window.setInterval(yukle, 60000);
+    return () => { iptal = true; window.clearInterval(aralik); };
+  }, [kullanici?.id]);
+
+  useEffect(() => {
+    if (takipEdilenOngoruler.length === 0) {
+      setTakipOngoruleriHaberler([]);
+      return;
+    }
+    let iptal = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from('haberler')
+        .select('*')
+        .in('id', takipEdilenOngoruler);
+      if (!iptal && !error) {
+        const liste = (data || []).filter((h) => h.ongoruler?.tahmin);
+        liste.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        setTakipOngoruleriHaberler(liste);
+      }
+    })();
+    return () => { iptal = true; };
+  }, [takipEdilenOngoruler]);
+
+// Filtre durumu URL'de saklanır: paylaşılabilir ve yenilemede korunur.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
@@ -1269,17 +1332,79 @@ export default function PerspektifGazete() {
     haberiAc(hedef, 'analiz');
   }, [haberler, yukleniyor]);
 
-  function ongoruTakipDegistir(id) {
+  async function uygulamaBildirimleriniYenile() {
+    if (!kullanici?.id) return;
+    setBildirimlerYukleniyor(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+      const res = await fetch('/api/bildirim/uygulama', {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        cache: 'no-store',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) setUygulamaBildirimleri(json.bildirimler || []);
+    } catch {}
+    setBildirimlerYukleniyor(false);
+  }
+
+  async function uygulamaBildiriminiAc(bildirim) {
+    if (!bildirim) return;
+    if (!bildirim.read_at && kullanici?.id) {
+      const simdi = new Date().toISOString();
+      setUygulamaBildirimleri((onceki) => onceki.map((x) => x.id === bildirim.id ? { ...x, read_at: simdi } : x));
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          await fetch('/api/bildirim/uygulama', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ id: bildirim.id }),
+          });
+        }
+      } catch {}
+    }
+    setBildirimPanelAcik(false);
+    const hedef = typeof bildirim.url === 'string' && bildirim.url.startsWith('/') ? bildirim.url : '/';
+    window.location.href = hedef;
+  }
+
+  async function uygulamaBildirimlerininTumunuOku() {
+    if (!kullanici?.id) return;
+    const simdi = new Date().toISOString();
+    setUygulamaBildirimleri((onceki) => onceki.map((x) => x.read_at ? x : { ...x, read_at: simdi }));
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        await fetch('/api/bildirim/uygulama', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ tumunuOku: true }),
+        });
+      }
+    } catch {}
+  }
+
+  async function ongoruTakipDegistir(id) {
     if (!id) return;
     const takipte = takipEdilenOngoruler.includes(id);
     setTakipEdilenOngoruler((onceki) =>
       takipte ? onceki.filter((x) => x !== id) : [...onceki, id]
     );
-    uyari(
-      takipte
-        ? 'Öngörü takipten çıkarıldı.'
-        : 'Öngörü takibe alındı. Akışta "Takipte" rozetiyle görünecek.'
-    );
+    if (kullanici?.id) {
+      const islem = takipte
+        ? supabase.from('ongoru_takipleri').delete().eq('user_id', kullanici.id).eq('haber_id', id)
+        : supabase.from('ongoru_takipleri').insert({ user_id: kullanici.id, haber_id: id });
+      const { error } = await islem;
+      if (error) {
+        setTakipEdilenOngoruler((onceki) =>
+          takipte ? [...onceki, id] : onceki.filter((x) => x !== id)
+        );
+        uyari('Öngörü takip tercihi kaydedilemedi. Lütfen tekrar deneyin.');
+        return;
+      }
+    }
+    uyari(takipte ? 'Öngörü takipten çıkarıldı.' : 'Öngörü takibe alındı. Bildirimleri bu öngörü için alacaksınız.');
   }
 
   function kaynakGorunurlukDegistir(ad) {
@@ -1353,7 +1478,7 @@ export default function PerspektifGazete() {
           query = query.eq('kategori', kategori);
         }
         if (sadeceKritik) {
-          query = query.gte('onem_puani', 8);
+          query = query.gte('onem_puani', 9);
         }
 
         const { data } = await query;
@@ -1561,6 +1686,7 @@ export default function PerspektifGazete() {
       const data = await res.json();
       if (res.ok && data.metin) {
         setBrifingMetni(data.metin);
+        setBrifingTarihi(data.tarih || '');
         setBrifingKisiselMi(false);
         setBrifingAcik(true);
         if (!sadeceMetinAc) {
@@ -1826,7 +1952,7 @@ export default function PerspektifGazete() {
     let kritikSayisi = 0;
 
     sonHaberler.forEach((h) => {
-      if ((h.onem_puani || 0) >= 8) kritikSayisi++;
+      if ((h.onem_puani || 0)  >= 9) kritikSayisi++;
       (h.kilit_aktorler || []).forEach((a) => {
         const isim = a.split('(').at(0).trim();
         if (isim.length > 1) {
@@ -1894,7 +2020,7 @@ export default function PerspektifGazete() {
 
       if (dosyamKlasorFiltre !== 'Tümü' && klasor !== dosyamKlasorFiltre) return false;
       if (dosyamDurumFiltre === 'notlu' && !kayit.kisisel_not?.trim()) return false;
-      if (dosyamDurumFiltre === 'kritik' && (h.onem_puani || 0) < 8) return false;
+      if (dosyamDurumFiltre === 'kritik' && (h.onem_puani || 0) < 9) return false;
 
       if (dosyamArama.trim()) {
         const q = dosyamArama.toLocaleLowerCase('tr-TR');
@@ -3738,7 +3864,7 @@ export default function PerspektifGazete() {
       if (sadeceTakipEdilenUzmanlar && !uzmanSerhliHaberIdler.has(h.id)) return false;
       if (kategori !== 'Tümü' && konuEtiketi(h) !== kategori) return false;
       if (!haberEksenEslesiyor(h, tematikEksen)) return false;
-      if (sadeceKritik && (h.onem_puani || 0) < 8) return false;
+      if (sadeceKritik && (h.onem_puani || 0) < 9) return false;
       if (gizliKaynaklar.length > 0 && gizliKaynaklar.includes(kaynakAdiBul(h.kaynak_url))) return false;
       if (sadeceTakiptekiOngoruler && !takipEdilenOngoruler.includes(h.id)) return false;
       return true;
@@ -3805,7 +3931,7 @@ export default function PerspektifGazete() {
 
   // Kritik gündemin tamamlanma durumunu JSX render'ı dışında hesapla.
   const kritikHaberlerTamamlandi = useMemo(() => {
-    const kritikHaberler = haberler.filter((h) => (h.onem_puani || 0) >= 8);
+    const kritikHaberler = haberler.filter((h) => (h.onem_puani || 0)  >= 9);
     return kritikHaberler.length > 0 && kritikHaberler.every((h) => okunanlar.includes(h.id));
   }, [haberler, okunanlar]);
 
@@ -3896,9 +4022,9 @@ export default function PerspektifGazete() {
           </div>
           <div className="grid grid-cols-[1fr_auto] items-end gap-3">
             <div className="min-w-0">
-              <div className={'text-[11px] mb-2 ' + (karanlik ? 'text-slate-400' : 'text-slate-500')}>{brifingKisiselMi ? 'SİZE ÖZEL GÜNDEM' : 'SON 24 SAATİN ÖNE ÇIKANLARI'}</div>
-              <h2 className={'briefing-editorial-title ' + (karanlik ? 'text-white' : 'text-slate-950')}>Gündemin<br /><span>kısa panoraması.</span></h2>
-              <p className={'mt-2 max-w-[34rem] text-xs leading-relaxed ' + (karanlik ? 'text-slate-400' : 'text-slate-600')}>Öne çıkan gelişmeler, arka planları ve Türkiye’ye olası etkileri. Tek bir akışta.</p>
+              <div className={'text-[11px] mb-2 ' + (karanlik ? 'text-slate-400' : 'text-slate-500')}>{brifingKisiselMi ? 'SİZE ÖZEL GÜNDEM' : `DÜNÜN BRİFİNGİ${brifingTarihi ? ' • ' + new Date(brifingTarihi + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) : ''}`}</div>
+              <h2 className={'briefing-editorial-title ' + (karanlik ? 'text-white' : 'text-slate-950')}>Dünün<br /><span>gündem özeti.</span></h2>
+              <p className={'mt-2 max-w-[34rem] text-xs leading-relaxed ' + (karanlik ? 'text-slate-400' : 'text-slate-600')}>Dün yaşanan en önemli gelişmeler, birbirleriyle bağlantıları ve Türkiye açısından anlamları.</p>
             </div>
             <button type="button" onClick={() => sabahBrifingiBaslat(false, false)} disabled={brifingYukleniyor} aria-label={brifingYukleniyor ? 'Brifing hazırlanıyor' : brifingCalisiyor ? 'Brifingi duraklat' : 'Brifingi dinle'} title={brifingCalisiyor ? 'Duraklat' : 'Brifingi dinle'} className="briefing-editorial-play disabled:opacity-50">
               {brifingYukleniyor ? <Loader2 className="w-5 h-5 animate-spin" /> : brifingCalisiyor ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
@@ -4101,6 +4227,59 @@ export default function PerspektifGazete() {
               )}
             </div>
 
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!kullanici) { setAuthModal(true); return; }
+                  setBildirimPanelAcik((acik) => !acik);
+                  uygulamaBildirimleriniYenile();
+                }}
+                aria-label="Uygulama içi bildirimler"
+                aria-expanded={bildirimPanelAcik}
+                title="Bildirimler"
+                className={`relative grid h-9 w-9 place-items-center rounded-xl border border-[var(--p-line)] transition hover:border-amber-400/60 ${bildirimPanelAcik ? 'bg-amber-400/10 text-amber-500' : 'text-[var(--p-ink-soft)]'}`}
+              >
+                <Bell className="h-4 w-4" />
+                {uygulamaBildirimleri.some((x) => !x.read_at) && (
+                  <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[var(--p-header)]" />
+                )}
+              </button>
+              {bildirimPanelAcik && (
+                <>
+                  <button type="button" aria-label="Bildirim panelini kapat" className="fixed inset-0 z-40 cursor-default" onClick={() => setBildirimPanelAcik(false)} />
+                  <section className="absolute right-0 top-full z-50 mt-2 w-[min(92vw,390px)] overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] shadow-2xl">
+                    <div className="flex items-center justify-between gap-3 border-b border-[var(--p-line)] px-4 py-3">
+                      <div>
+                        <h2 className="text-sm font-bold">Bildirimler</h2>
+                        <p className="text-2xs text-[var(--p-ink-soft)]">Cihazına gelen bildirimlerin uygulama geçmişi</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button type="button" onClick={uygulamaBildirimleriniYenile} aria-label="Bildirimleri yenile" className="rounded-lg p-1.5 text-[var(--p-ink-soft)] hover:bg-[var(--p-surface-2)]"><RefreshCw className={`h-3.5 w-3.5 ${bildirimlerYukleniyor ? 'animate-spin' : ''}`} /></button>
+                        {uygulamaBildirimleri.some((x) => !x.read_at) && <button type="button" onClick={uygulamaBildirimlerininTumunuOku} className="text-2xs font-semibold text-amber-500">Tümünü okundu yap</button>}
+                      </div>
+                    </div>
+                    <div className="max-h-[min(65vh,520px)] overflow-y-auto">
+                      {bildirimlerYukleniyor && uygulamaBildirimleri.length === 0 && <p className="p-5 text-center text-xs text-[var(--p-ink-soft)]">Bildirimler yükleniyor…</p>}
+                      {!bildirimlerYukleniyor && uygulamaBildirimleri.length === 0 && <p className="p-6 text-center text-xs leading-relaxed text-[var(--p-ink-soft)]">Henüz bir bildirimin yok. Kritik gelişmeler ve takip ettiğin öngörülerin sonuçları burada birikecek.</p>}
+                      {uygulamaBildirimleri.map((b) => (
+                        <button key={b.id} type="button" onClick={() => uygulamaBildiriminiAc(b)} className={`block w-full border-b border-[var(--p-line)] px-4 py-3 text-left transition hover:bg-[var(--p-surface-2)] ${b.read_at ? 'opacity-70' : 'bg-amber-400/[.045]'}`}>
+                          <span className="flex items-start gap-2">
+                            {!b.read_at && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />}
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-xs font-bold">{b.title}</span>
+                              <span className="mt-1 block text-xs leading-relaxed text-[var(--p-ink-soft)]">{b.body}</span>
+                              <span className="mt-1.5 block text-2xs text-[var(--p-ink-soft)]">{new Date(b.created_at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                            </span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                </>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={temaDegistir}
@@ -4299,16 +4478,6 @@ export default function PerspektifGazete() {
                     role="menu"
                     className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] shadow-2xl"
                   >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      disabled={guncelleniyor}
-                      onClick={() => { setDahaFazlaAcik(false); simdiTara(); }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-[var(--p-ink)] transition hover:bg-slate-500/10 disabled:opacity-50"
-                    >
-                      <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${guncelleniyor ? 'animate-spin text-amber-500' : ''}`} />
-                      Şimdi Tara
-                    </button>
                     <button
                       type="button"
                       role="menuitem"
@@ -4687,7 +4856,7 @@ export default function PerspektifGazete() {
                       {[
                         kategori !== 'Tümü' ? kategori : null,
                         tematikEksen !== 'Tümü' ? eksenAdi(tematikEksen) : null,
-                        sadeceKritik ? 'Kritik (8+)' : null,
+                        sadeceKritik ? 'Kritik (9+)' : null,
                         sadeceTakiptekiOngoruler ? 'Takipteki öngörüler' : null,
                         gizliKaynaklar.length > 0 ? `${gizliKaynaklar.length} kaynak gizli` : null,
                       ]
@@ -4812,7 +4981,7 @@ export default function PerspektifGazete() {
                   }`}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                  Kritik (8+)
+                  Kritik (9+)
                 </button>
 
                 <button
@@ -5070,7 +5239,7 @@ export default function PerspektifGazete() {
                     {[
                       { id: 'tumu', ad: 'Tümü' },
                       { id: 'notlu', ad: 'Notlular' },
-                      { id: 'kritik', ad: 'Kritik (8+)' },
+                      { id: 'kritik', ad: 'Kritik (9+)' },
                     ].map((f) => (
                       <button
                         key={f.id}
@@ -5170,6 +5339,40 @@ export default function PerspektifGazete() {
             />
           ) : sekme === 'gunluk' || sekme === 'dosyam' ? (
             <div className="space-y-3.5">
+              {sadeceTakiptekiOngoruler && (
+                <section className="overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)]">
+                  <div className="border-b border-[var(--p-line)] p-4 sm:p-5">
+                    <span className="text-2xs font-bold uppercase tracking-[.18em] text-amber-500">KİŞİSEL ÖNGÖRÜ TAKİBİ</span>
+                    <h2 className="mt-1 text-xl font-bold">Gelecek için izlediğin tahminler</h2>
+                    <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--p-ink-soft)]">Her öngörü; ölçülebilir bir sonuç, hedef tarih ve olasılık üzerinden izlenir. Yeni gelişmeler geldikçe sistem sonucu yeniden değerlendirir.</p>
+                    <div className="mt-4 grid grid-cols-3 gap-2 sm:max-w-md">
+                      <div className="rounded-xl bg-[var(--p-surface-2)] p-3"><strong className="block text-xl">{takipOngoruleriHaberler.filter((h) => h.ongoruler?.durum === 'tuttu').length}</strong><span className="text-2xs text-[var(--p-ink-soft)]">Gerçekleşti</span></div>
+                      <div className="rounded-xl bg-[var(--p-surface-2)] p-3"><strong className="block text-xl">{takipOngoruleriHaberler.filter((h) => h.ongoruler?.durum === 'bekliyor').length}</strong><span className="text-2xs text-[var(--p-ink-soft)]">Takipte</span></div>
+                      <div className="rounded-xl bg-[var(--p-surface-2)] p-3"><strong className="block text-xl">{takipOngoruleriHaberler.filter((h) => ['degisti','kismen','belirsiz'].includes(h.ongoruler?.durum)).length}</strong><span className="text-2xs text-[var(--p-ink-soft)]">Sonuçlandı</span></div>
+                    </div>
+                  </div>
+                  <div className="divide-y divide-[var(--p-line)]">
+                    {takipOngoruleriHaberler.length === 0 ? (
+                      <p className="p-5 text-sm text-[var(--p-ink-soft)]">Henüz takip ettiğin bir öngörü yok. Bir haberin analizini açıp “Öngörüyü takip et” seçeneğini kullanabilirsin.</p>
+                    ) : takipOngoruleriHaberler.map((h) => (
+                      <article key={h.id} className="p-4 sm:p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-2xs font-bold uppercase tracking-wide text-amber-500">{h.ongoruler?.durum === 'tuttu' ? 'Gerçekleşti' : h.ongoruler?.durum === 'kismen' ? 'Kısmen gerçekleşti' : h.ongoruler?.durum === 'degisti' ? 'Senaryo değişti' : h.ongoruler?.durum === 'belirsiz' ? 'Belirsiz' : 'Aktif takip'}</span>
+                          <span className="text-2xs text-[var(--p-ink-soft)]">{h.ongoruler?.hedef_tarih ? 'Hedef tarih: ' + new Date(h.ongoruler.hedef_tarih + 'T12:00:00').toLocaleDateString('tr-TR') : '30 günlük izleme'}</span>
+                        </div>
+                        <h3 className="mt-2 text-sm font-bold leading-snug">{h.ongoruler?.tahmin || 'Bu haber için yapılandırılmış bir öngörü bulunmuyor.'}</h3>
+                        {h.ongoruler?.olasilik != null && <p className="mt-2 text-xs font-semibold text-[var(--p-ink-soft)]">Başlangıç olasılığı: %{h.ongoruler.olasilik}</p>}
+                        {h.ongoruler?.olculebilir_gosterge && <p className="mt-1 text-xs leading-relaxed text-[var(--p-ink-soft)]">İzlenecek gösterge: {h.ongoruler.olculebilir_gosterge}</p>}
+                        {h.ongoruler?.kanit && <p className="mt-2 rounded-lg bg-[var(--p-surface-2)] p-2.5 text-xs leading-relaxed">Son değerlendirme: {h.ongoruler.kanit}</p>}
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <button type="button" onClick={() => haberiAc(h, 'etki')} className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950">Analizi ve sonucu aç</button>
+                          <button type="button" onClick={() => ongoruTakipDegistir(h.id)} className="rounded-lg border border-[var(--p-line)] px-3 py-1.5 text-xs font-semibold text-[var(--p-ink-soft)]">Takipten çıkar</button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
               {sekme === 'dosyam' && sonOkunanlar.length > 0 && (
                 <div className={`rounded-2xl border p-4 ${karanlik ? 'bg-[#141820] border-slate-800' : 'bg-white border-slate-200/60'}`}>
                   <p className={`text-2xs font-bold uppercase tracking-widest mb-2 ${karanlik ? 'text-amber-300' : 'text-amber-500'}`}>
@@ -5231,7 +5434,7 @@ export default function PerspektifGazete() {
                     const h = oge.haber;
                     const oncuHaber = sekme === "gunluk" && !aramaMetni && h.id === ilkHaberId;
                     const okundu = sekme === 'gunluk' && okunanlar.includes(h.id);
-                    const kritik = (h.onem_puani || 0) >= 8;
+                    const kritik = (h.onem_puani || 0)  >= 9;
                     const onemli = !kritik && (h.onem_puani || 0) >= 5;
                     const secili = detay?.id === h.id;
                     const kayitliMi = kayitlarMap[h.id]?.kayitli;
@@ -5908,39 +6111,45 @@ export default function PerspektifGazete() {
             </div>
           )}
 
-          <div
-            className={`border rounded-2xl p-5 space-y-3 bg-[var(--p-surface)] border-[var(--p-line)]`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-2xs font-bold uppercase tracking-widest text-slate-400">
-                TAHMİN KARNESİ (30 GÜN)
-              </span>
-              {tahminKarnesi.oran !== null ? (
-                <span className={`text-xs font-bold ${karanlik ? 'text-emerald-400' : 'text-emerald-700'}`}>
-                  %{tahminKarnesi.oran} İsabet
-                </span>
+          <div className="overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)]">
+            <div className="border-b border-[var(--p-line)] px-4 py-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-2xs font-bold uppercase tracking-[.16em] text-amber-500">ÖNGÖRÜ MERKEZİ</span>
+                  <h2 className="mt-1 text-base font-bold">Tahmin karnesi</h2>
+                </div>
+                <span className="rounded-full bg-amber-400/12 px-2.5 py-1 text-2xs font-bold text-amber-500">{takipOngoruleriHaberler.length} takip</span>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                <div className="rounded-xl bg-[var(--p-surface-2)] p-2"><strong className="block text-lg tabular-nums">{tahminKarnesi.tuttu}</strong><span className="text-2xs text-[var(--p-ink-soft)]">Tuttu</span></div>
+                <div className="rounded-xl bg-[var(--p-surface-2)] p-2"><strong className="block text-lg tabular-nums">{tahminKarnesi.degisti}</strong><span className="text-2xs text-[var(--p-ink-soft)]">Değişti</span></div>
+                <div className="rounded-xl bg-[var(--p-surface-2)] p-2"><strong className="block text-lg tabular-nums">{tahminKarnesi.bekliyor}</strong><span className="text-2xs text-[var(--p-ink-soft)]">Bekliyor</span></div>
+              </div>
+              {tahminKarnesi.oran !== null && <p className="mt-2 text-2xs font-semibold text-emerald-500">Sonuçlanan öngörülerde isabet: %{tahminKarnesi.oran}</p>}
+            </div>
+            <div className="p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">Takip ettiğin öngörüler</span>
+                <button type="button" onClick={() => { setSadeceTakiptekiOngoruler(true); setKategori('Tümü'); setTematikEksen('Tümü'); }} className="text-2xs font-semibold text-amber-500">Tümünü gör</button>
+              </div>
+              {takipOngoruleriHaberler.length === 0 ? (
+                <p className="rounded-xl bg-[var(--p-surface-2)] p-3 text-xs leading-relaxed text-[var(--p-ink-soft)]">Henüz takip ettiğin bir öngörü yok. Haber analizindeki “Öngörüyü takip et” seçeneğiyle burada biriktirebilirsin.</p>
               ) : (
-                <span className={`text-xs font-bold ${karanlik ? 'text-amber-300' : 'text-amber-600'}`}>
-                  {tahminKarnesi.bekliyor} Takipte
-                </span>
+                <div className="space-y-2">
+                  {takipOngoruleriHaberler.slice(0, 4).map((h) => (
+                    <button key={h.id} type="button" onClick={() => haberiAc(h, 'etki')} className="block w-full rounded-xl border border-[var(--p-line)] p-3 text-left transition hover:border-amber-400/60">
+                      <span className="mb-1 flex items-center justify-between gap-2">
+                        <span className="text-2xs font-bold uppercase tracking-wide text-amber-500">{h.ongoruler?.durum === 'tuttu' ? 'Gerçekleşti' : h.ongoruler?.durum === 'degisti' ? 'Senaryo değişti' : h.ongoruler?.durum === 'kismen' ? 'Kısmen gerçekleşti' : 'Takipte'}</span>
+                        {h.ongoruler?.olasilik != null && <span className="text-2xs font-semibold text-[var(--p-ink-soft)]">%{h.ongoruler.olasilik}</span>}
+                      </span>
+                      <span className="block text-xs font-semibold leading-snug">{h.ongoruler?.tahmin || h.baslik}</span>
+                      <span className="mt-1 block text-2xs text-[var(--p-ink-soft)]">{h.ongoruler?.hedef_tarih ? 'Hedef: ' + new Date(h.ongoruler.hedef_tarih + 'T12:00:00').toLocaleDateString('tr-TR') : '30 günlük değerlendirme'}</span>
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
-            <p className={`text-xs leading-relaxed text-[var(--p-ink-soft)]`}>
-              {tahminKarnesi.tuttu + tahminKarnesi.degisti > 0
-                ? `Son 30 günde sonuçlanan ${tahminKarnesi.tuttu + tahminKarnesi.degisti} öngörüden ${tahminKarnesi.tuttu} tanesi gerçekleşti; ${tahminKarnesi.bekliyor} öngörü takip ediliyor.`
-                : `Sistem şu an ${tahminKarnesi.bekliyor} aktif 30 günlük stratejik öngörüyü yeni gelişmelerle otomatik karşılaştırıyor.`}
-            </p>
-            {tahminKarnesi.sonDogrulananHaber && (
-              <button
-                onClick={() => haberiAc(tahminKarnesi.sonDogrulananHaber, 'etki')}
-                className={`w-full py-2 text-xs font-bold rounded-xl transition ${
-                  karanlik ? 'text-slate-200 bg-slate-800 hover:bg-slate-700' : 'text-slate-800 bg-slate-100 hover:bg-slate-200'
-                }`}
-              >
-                Son Doğrulanan Öngörüyü İncele →
-              </button>
-            )}
-          </div>
+          </div>>
         </aside>
       </div>
 
@@ -6415,13 +6624,13 @@ export default function PerspektifGazete() {
                       })}
                     </span>
                   )}
-                  {(detay.onem_puani || 0) >= 8 ? (
+                  {(detay.onem_puani || 0)  >= 9 ? (
                     <span className="rounded-md bg-amber-400 px-2 py-0.5 font-bold text-slate-950">
-                      Kritik • {detay.onem_puani}/14
+                      Kritik • {detay.onem_puani}/10
                     </span>
                   ) : (detay.onem_puani || 0) > 0 ? (
                     <span className="rounded-md border border-[var(--p-line)] px-2 py-0.5 text-[var(--p-ink-soft)]">
-                      Önem {detay.onem_puani}/14
+                      Önem {detay.onem_puani}/10
                     </span>
                   ) : null}
                   {detay.konu_ekseni && (
