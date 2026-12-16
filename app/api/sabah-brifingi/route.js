@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServiceSupabase } from '../../../lib/supabase';
-import { ortakBrifingOku } from '../../../lib/sabahBrifingiOrtak';
+import { ortakBrifingOku, istanbulTarihAnahtari } from '../../../lib/sabahBrifingiOrtak';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,7 +8,7 @@ export async function GET() {
   try {
     const supabase = getServiceSupabase();
     const brifing = await ortakBrifingOku(supabase);
-    if (!brifing?.metin || brifing.surum !== 2) {
+    if (!brifing?.metin || brifing.surum !== 2 || brifing.tarih !== istanbulTarihAnahtari()) {
       return NextResponse.json({
         error: 'Dünün brifingi yeni editoryal sürümle henüz oluşturulmadı. Günlük brifing görevi çalıştığında hazır olacak.',
       }, { status: 404 });
@@ -23,7 +23,7 @@ export async function GET() {
       sesDurumu: brifing.sesDurumu || 'bekliyor',
       sesSaglayici: brifing.sesSaglayici || null,
     }, {
-      headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' },
+      headers: { 'Cache-Control': 'private, no-store' },
     });
   } catch (error) {
     console.error('Ortak sabah brifingi okunamadı:', error?.message || error);
