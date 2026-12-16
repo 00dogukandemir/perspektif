@@ -12,6 +12,7 @@ create table if not exists public.uygulama_bildirimleri (
 create index if not exists uygulama_bildirimleri_user_created_idx on public.uygulama_bildirimleri (user_id, created_at desc);
 alter table public.uygulama_bildirimleri enable row level security;
 revoke all on table public.uygulama_bildirimleri from anon, authenticated;
+drop policy if exists "Kullanici kendi uygulama bildirimlerini gunceller" on public.uygulama_bildirimleri;
 drop policy if exists "Kullanici kendi uygulama bildirimlerini okur" on public.uygulama_bildirimleri;
 create policy "Kullanici kendi uygulama bildirimlerini okur" on public.uygulama_bildirimleri for select to authenticated using ((select auth.uid()) = user_id);
 grant select on public.uygulama_bildirimleri to authenticated;
