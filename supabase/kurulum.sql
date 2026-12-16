@@ -107,15 +107,22 @@ create policy "Kullanici kendi yorumunu siler"
 -- ---------------------------------------------------------------
 grant usage on schema public to anon, authenticated, service_role;
 
--- Misafir okuma: Kişiler paneli, profil penceresi ve haber altındaki herkese
--- açık uzman şerhleri giriş yapmadan da görünmeli. RLS satırları zaten
--- sınırlıyor (profiller herkese açık, kayıtlar yalnızca herkese_acik = true).
+-- Misafir okuma: Kişiler paneli ve profil penceresi herkese açık profil
+-- görünümünü kullanır. Yayınlanmış uzman şerhleri /api/serhler üzerinden
+-- sunulur; temel kayıt tablosuna anonim doğrudan okuma izni verilmez.
 grant select on public.profiller to anon;
-grant select on public.kullanici_kayitlari to anon;
+-- Tarayıcı rolleri kişisel_not kolonunu hiçbir zaman doğrudan okuyamaz.
 
 grant select, insert, delete on public.takip_iliskileri to authenticated, service_role;
 grant select, insert, update on public.profiller to authenticated, service_role;
-grant select, insert, update, delete on public.kullanici_kayitlari to authenticated, service_role;
+revoke select on public.kullanici_kayitlari from anon, authenticated;
+grant select (
+  id, user_id, haber_id, kayitli, okundu, updated_at, klasor,
+  herkese_acik, alinti_metni, yazar_adi, yazar_unvan,
+  yazar_uzmanlik, anonim
+) on public.kullanici_kayitlari to authenticated;
+grant insert, update, delete on public.kullanici_kayitlari to authenticated;
+grant select, insert, update, delete on public.kullanici_kayitlari to service_role;
 grant select, insert, delete on public.haber_yorumlari to authenticated, service_role;
 
 -- bigserial kimlik kolonları için dizi izni (takip kaydı eklerken gerekir).

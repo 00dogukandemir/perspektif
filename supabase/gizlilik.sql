@@ -196,12 +196,19 @@ create policy "Takip gizlilik kurali"
 
 -- ---------------------------------------------------------------
 -- 6) Yetkiler
---    Tablo okuma izni kalır; satırları RLS sınırlar. Yazma izinleri
---    kendi profiliyle sınırlıdır.
+--    Kişisel not kolonu hariç gerekli alanlar okunabilir; özel notlar
+--    doğrulanmış /api/kayitlarim rotasından sunulur.
 -- ---------------------------------------------------------------
 grant select on public.profiller to anon;
 grant select, insert, update on public.profiller to authenticated, service_role;
 grant select, insert, delete on public.haber_begenileri to authenticated, service_role;
 grant select, insert, delete on public.haber_yorumlari to authenticated, service_role;
-grant select, insert, update, delete on public.kullanici_kayitlari to authenticated, service_role;
+revoke select on public.kullanici_kayitlari from anon, authenticated;
+grant select (
+  id, user_id, haber_id, kayitli, okundu, updated_at, klasor,
+  herkese_acik, alinti_metni, yazar_adi, yazar_unvan,
+  yazar_uzmanlik, anonim
+) on public.kullanici_kayitlari to authenticated;
+grant insert, update, delete on public.kullanici_kayitlari to authenticated;
+grant select, insert, update, delete on public.kullanici_kayitlari to service_role;
 grant select, insert, delete on public.takip_iliskileri to authenticated, service_role;

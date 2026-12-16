@@ -13,8 +13,8 @@
 -- Uygulama yayınlanmış şerhleri /api/serhler, kendi notları ise
 -- /api/kayitlarim rotasından okur. İki rota da service_role kullanır.
 -- Yazma izinleri (insert/update/delete) değişmez.
--- RLS politikaları user_id ve herkese_acik sütunlarını kullandığı için bu iki
--- sütun izin listesinde kalır.
+-- RLS ve güncelleme filtreleri için gerekli alanlar izin listesinde kalır.
+-- Kişisel notlar yalnızca /api/kayitlarim üzerinden, oturum sahibi için okunur.
 
 revoke select on public.kullanici_kayitlari from anon;
 revoke select on public.kullanici_kayitlari from authenticated;
