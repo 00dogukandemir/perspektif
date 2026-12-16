@@ -339,7 +339,7 @@ export async function GET(request) {
 
     // Aynı olayı anlatan ajans haberleri tek temsilciye indirilir; her
     // temsilci kaç bağımsız kaynakta çıktığını taşır. Bu hem prompt'u
-    // kısaltır hem de kritiklik için doğrulama sinyali üretir.
+    // kısaltır hem de bağımsız doğrulama göstergesini besler.
     const hamHaberler = analizeUygunHaberler(havuzuTekillestir(yeniHamHaberler));
 
     // Yeni haber bulunmasa bile bekleyen öngörüler değerlendirilmelidir.
