@@ -9,7 +9,6 @@ import { istanbulTarihAnahtari } from '../../../../lib/sabahBrifingiOrtak';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
-export const maxDuration = 60;
 
 // Ortak sabah brifinginin sesi cron tarafından günde bir kez üretilir.
 // Her ziyaretçi aynı kayıtlı ses dosyasını alır; yeni TTS kotası harcanmaz.
