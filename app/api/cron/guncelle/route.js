@@ -97,12 +97,19 @@ function ongoruNormalize(ongoru) {
   if (!tahmin) return {};
   const simdi = new Date();
   const gecerlilik = new Date(simdi.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const olasilik = Number(ongoru.olasilik);
   return {
     tahmin,
-    durum: ongoru.durum === 'bekliyor' ? 'bekliyor' : 'bekliyor',
+    durum: 'bekliyor',
     kanit: typeof ongoru.kanit === 'string' ? ongoru.kanit.trim() : '',
+    olasilik: Number.isFinite(olasilik) ? Math.max(5, Math.min(95, Math.round(olasilik))) : null,
+    hedef_tarih: typeof ongoru.hedef_tarih === 'string' ? ongoru.hedef_tarih.trim() : '',
+    olculebilir_gosterge: typeof ongoru.olculebilir_gosterge === 'string' ? ongoru.olculebilir_gosterge.trim() : '',
+    tetikleyici: typeof ongoru.tetikleyici === 'string' ? ongoru.tetikleyici.trim() : '',
     olusturma_tarihi: simdi.toISOString(),
-    gecerlilik_tarihi: gecerlilik.toISOString(),
+    gecerlilik_tarihi: ongoru.hedef_tarih && !Number.isNaN(Date.parse(ongoru.hedef_tarih))
+      ? new Date(ongoru.hedef_tarih).toISOString()
+      : gecerlilik.toISOString(),
   };
 }
 
@@ -442,7 +449,8 @@ ${sonBasliklarOzet || '(Henüz kayıt yok)'}
 DOĞRULANMAYI BEKLEYEN GEÇMİŞ ÖNGÖRÜLER:
 ${ongorulerMetni}
 
-Öngörü değerlendirme kuralı: geçerlilik tarihi geçmiş ve kanıt yoksa "belirsiz"; gerçekleşmişse "tuttu"; kısmen gerçekleşmişse "kismen"; senaryo değişmişse "degisti". Her değerlendirme için kanıt cümlesi zorunludur.
+ÖNGÖRÜ KALİTESİ (ZORUNLU): Her habere öngörü yazmak zorunda değilsin; anlamlı bir gelecek sonucu çıkarılamıyorsa ongoruler alanını boş bırak. Öngörü, haberin zaten gerçekleşmiş sonucunu tekrar etmemeli ve "gelişmeler izlenecek", "gerilim sürebilir", "taraflar görüşebilir" gibi muğlak/neredeyse kesin cümlelerden oluşmamalı. Tek, somut, gözlenebilir ve yanlışlanabilir bir sonuç üret. Uygun olduğunda yüzde/oran, fiyat bandı, miktar, kurum kararı veya net tarih ver; örneğin ekonomik haberde beklenen artış oranı ve bunun karşılık geldiği aralık, seçimde oy/katılım bandı, diplomatik süreçte beklenen karar veya toplantı adımı. Sayısal dayanak yoksa rakam uydurma; bunun yerine ölçülebilir kurumsal adım ve net son tarih kullan. Olasılık yüzde olarak ifade edilsin, kesinlik gibi sunulmasın. Hedef tarih en fazla 30 gün sonrası olsun. Öngörü yalnızca haberin dayanaklarıyla makul biçimde kurulabiliyorsa yazılsın.
+Öngörü değerlendirme kuralı: geçerlilik tarihi geçmiş ve kanıt yoksa "belirsiz"; gerçekleşmişse "tuttu"; kısmen gerçekleşmişse "kismen"; senaryo değişmişse "degisti". Her değerlendirme için somut kanıt cümlesi zorunludur.
 
 YENİ HAM HABER AKIŞI (her yayıncının bağlantısı ve varsa kısa RSS açıklaması ayrı gösterilir):
 ${hamHaberAkisiMetni}
@@ -469,7 +477,11 @@ ${hamHaberAkisiMetni}
         "kaybedenler": ["Kaybeden aktör/sektör 1", "Kaybeden aktör/sektör 2"]
       },
       "ongoruler": {
-        "tahmin": "Bu gelişmeye dayanarak önümüzdeki 30 gün içinde gerçekleşmesi beklenen ölçülebilir 1 somut siyasi/ekonomik adım",
+        "tahmin": "Haberdeki gelişmeden sonra gerçekleşmesini beklediğin, dışarıdan gözlenebilir ve yanlışlanabilir tek bir somut sonuç. Mümkünse sayı, oran, fiyat bandı, tarih, karar veya kurum adı içersin; olayın zaten gerçekleşmiş kısmını tekrar etme.",
+        "olasilik": "0-100 arasında yüzde olasılık (kesinlik değil; 50-70 aralığını temkinli kullan)",
+        "hedef_tarih": "YYYY-MM-DD biçiminde beklenen sonuç tarihi; en fazla 30 gün sonrası",
+        "olculebilir_gosterge": "Tahminin tuttuğunu gösterecek somut veri/karar/olay",
+        "tetikleyici": "Tahmini değiştirebilecek en önemli gelişme",
         "durum": "bekliyor",
         "kanit": ""
       },
@@ -566,32 +578,34 @@ ${hamHaberAkisiMetni}
           .eq('id', haber.id)
       ));
 
-      // Aynı taramada birden fazla öngörü değişirse tek toplu push gönder.
+      // Sonuç bildirimi yalnızca ilgili öngörüyü takip listesine ekleyen kullanıcılara gider.
       try {
-        const { data: abonelikler } = await supabase
+        const { data: tumAbonelikler } = await supabase
           .from('bildirim_abonelikleri')
           .select('id, user_id, endpoint, p256dh, auth');
-        const hedefler = await abonelikleriTerciheGoreFiltrele(
-          supabase,
-          (abonelikler || []).filter((a) => a.p256dh && a.auth),
-          { tur: 'ongoru' }
-        );
-        if (hedefler.length > 0) {
-          const ilk = guncellenenOngoruler[0];
+        const gecerliAbonelikler = (tumAbonelikler || []).filter((a) => a.user_id && a.p256dh && a.auth);
+
+        for (const { dog, haber } of guncellenenOngoruler) {
+          const { data: takipler } = await supabase
+            .from('ongoru_takipleri')
+            .select('user_id')
+            .eq('haber_id', haber.id);
+          const takipciIdleri = new Set((takipler || []).map((x) => x.user_id).filter(Boolean));
+          const hedefler = gecerliAbonelikler.filter((a) => takipciIdleri.has(a.user_id));
+          if (!hedefler.length) continue;
+
           await abonelereBildirimGonder({
             supabase,
             abonelikler: hedefler,
             payload: JSON.stringify({
-              title: 'PERSPEKTİF • Öngörü güncellendi',
-              body: guncellenenOngoruler.length === 1
-                ? `“${ilk.haber.baslik}” öngörüsü: ${ilk.dog.durum}.`
-                : `${guncellenenOngoruler.length} öngörünün durumu güncellendi.`,
-              url: '/?sekme=ongoruler',
+              title: dog.durum === 'tuttu' ? 'PERSPEKTİF • Öngörü gerçekleşti' : 'PERSPEKTİF • Öngörü sonucu güncellendi',
+              body: `“${haber.baslik}” öngörüsü: ${dog.durum}.`,
+              url: `/haber/${haber.id}`,
             }),
           });
         }
       } catch (bildirimHatasi) {
-        console.error('Öngörü bildirimi gönderilemedi:', bildirimHatasi.message);
+        console.error('Takip edilen öngörü bildirimi gönderilemedi:', bildirimHatasi.message);
       }
     }
 
