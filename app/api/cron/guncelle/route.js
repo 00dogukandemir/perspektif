@@ -97,19 +97,20 @@ function ongoruNormalize(ongoru) {
   if (!tahmin) return {};
   const simdi = new Date();
   const gecerlilik = new Date(simdi.getTime() + 30 * 24 * 60 * 60 * 1000);
-  const olasilik = Number(ongoru.olasilik);
+  const olasilikHam = typeof ongoru.olasilik === 'string' ? ongoru.olasilik.replace('%', '').trim() : ongoru.olasilik;
+  const olasilik = Number(olasilikHam);
+  const hedefZaman = typeof ongoru.hedef_tarih === 'string' ? Date.parse(ongoru.hedef_tarih) : NaN;
+  const hedefGecerli = Number.isFinite(hedefZaman) && hedefZaman > simdi.getTime() && hedefZaman <= gecerlilik.getTime();
   return {
     tahmin,
     durum: 'bekliyor',
     kanit: typeof ongoru.kanit === 'string' ? ongoru.kanit.trim() : '',
     olasilik: Number.isFinite(olasilik) ? Math.max(5, Math.min(95, Math.round(olasilik))) : null,
-    hedef_tarih: typeof ongoru.hedef_tarih === 'string' ? ongoru.hedef_tarih.trim() : '',
+    hedef_tarih: hedefGecerli ? new Date(hedefZaman).toISOString() : '',
     olculebilir_gosterge: typeof ongoru.olculebilir_gosterge === 'string' ? ongoru.olculebilir_gosterge.trim() : '',
     tetikleyici: typeof ongoru.tetikleyici === 'string' ? ongoru.tetikleyici.trim() : '',
     olusturma_tarihi: simdi.toISOString(),
-    gecerlilik_tarihi: ongoru.hedef_tarih && !Number.isNaN(Date.parse(ongoru.hedef_tarih))
-      ? new Date(ongoru.hedef_tarih).toISOString()
-      : gecerlilik.toISOString(),
+    gecerlilik_tarihi: hedefGecerli ? new Date(hedefZaman).toISOString() : gecerlilik.toISOString(),
   };
 }
 
