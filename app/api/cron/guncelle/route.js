@@ -396,6 +396,7 @@ Kaynak kayıtları:
 ${kaynakSatirlari || '  - Kaynak kaydı bulunamadı'}`;
     }).join('\n\n');
 
+    const promptTarihi = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const prompt = `Sen Siyaset Bilimi, Uluslararası İlişkiler ve Küresel Ekonomi alanında uzman kıdemli bir stratejik istihbarat başeditörüsün.
 Aşağıdaki ham haber akışından analize değer en fazla 10 benzersiz haberi seç ve Türkçe olarak derinlemesine, çok boyutlu analiz et.
 
@@ -450,7 +451,7 @@ ${sonBasliklarOzet || '(Henüz kayıt yok)'}
 DOĞRULANMAYI BEKLEYEN GEÇMİŞ ÖNGÖRÜLER:
 ${ongorulerMetni}
 
-ÖNGÖRÜ KALİTESİ (ZORUNLU): Her habere öngörü yazmak zorunda değilsin; anlamlı bir gelecek sonucu çıkarılamıyorsa ongoruler alanını boş bırak. Öngörü, haberin zaten gerçekleşmiş sonucunu tekrar etmemeli ve "gelişmeler izlenecek", "gerilim sürebilir", "taraflar görüşebilir" gibi muğlak/neredeyse kesin cümlelerden oluşmamalı. Tek, somut, gözlenebilir ve yanlışlanabilir bir sonuç üret. Uygun olduğunda yüzde/oran, fiyat bandı, miktar, kurum kararı veya net tarih ver; örneğin ekonomik haberde beklenen artış oranı ve bunun karşılık geldiği aralık, seçimde oy/katılım bandı, diplomatik süreçte beklenen karar veya toplantı adımı. Sayısal dayanak yoksa rakam uydurma; bunun yerine ölçülebilir kurumsal adım ve net son tarih kullan. Olasılık yüzde olarak ifade edilsin, kesinlik gibi sunulmasın. Hedef tarih en fazla 30 gün sonrası olsun. Öngörü yalnızca haberin dayanaklarıyla makul biçimde kurulabiliyorsa yazılsın.
+ÖNGÖRÜ KALİTESİ (ZORUNLU): Bugünün tarihi ${promptTarihi}; hedef tarih bugünden sonraki 1-30 gün içinde gerçek bir takvim tarihi olmalı. Olasılığı 5-95 arasında tam sayı olarak ver. Her habere öngörü yazmak zorunda değilsin; anlamlı bir gelecek sonucu çıkarılamıyorsa ongoruler alanını boş bırak. Öngörü, haberin zaten gerçekleşmiş sonucunu tekrar etmemeli ve "gelişmeler izlenecek", "gerilim sürebilir", "taraflar görüşebilir" gibi muğlak/neredeyse kesin cümlelerden oluşmamalı. Tek, somut, gözlenebilir ve yanlışlanabilir bir sonuç üret. Uygun olduğunda yüzde/oran, fiyat bandı, miktar, kurum kararı veya net tarih ver; örneğin ekonomik haberde beklenen artış oranı ve bunun karşılık geldiği aralık, seçimde oy/katılım bandı, diplomatik süreçte beklenen karar veya toplantı adımı. Kaynakta güncel bir baz değer varsa, beklenen yüzde değişimi ve bunun hesaplanan karşılığını birlikte yaz (örneğin mevcut tutar + öngörülen zam oranı = beklenen yeni tutar). Baz değer kaynakta yoksa tutar uydurma; bunun yerine ölçülebilir kurumsal adım ve net son tarih kullan. Olasılık yüzde olarak ifade edilsin, kesinlik gibi sunulmasın. Hedef tarih en fazla 30 gün sonrası olsun. Öngörü yalnızca haberin dayanaklarıyla makul biçimde kurulabiliyorsa yazılsın.
 Öngörü değerlendirme kuralı: geçerlilik tarihi geçmiş ve kanıt yoksa "belirsiz"; gerçekleşmişse "tuttu"; kısmen gerçekleşmişse "kismen"; senaryo değişmişse "degisti". Her değerlendirme için somut kanıt cümlesi zorunludur.
 
 YENİ HAM HABER AKIŞI (her yayıncının bağlantısı ve varsa kısa RSS açıklaması ayrı gösterilir):
@@ -479,9 +480,9 @@ ${hamHaberAkisiMetni}
       },
       "ongoruler": {
         "tahmin": "Haberdeki gelişmeden sonra gerçekleşmesini beklediğin, dışarıdan gözlenebilir ve yanlışlanabilir tek bir somut sonuç. Mümkünse sayı, oran, fiyat bandı, tarih, karar veya kurum adı içersin; olayın zaten gerçekleşmiş kısmını tekrar etme.",
-        "olasilik": "0-100 arasında yüzde olasılık (kesinlik değil; 50-70 aralığını temkinli kullan)",
-        "hedef_tarih": "YYYY-MM-DD biçiminde beklenen sonuç tarihi; en fazla 30 gün sonrası",
-        "olculebilir_gosterge": "Tahminin tuttuğunu gösterecek somut veri/karar/olay",
+        "olasilik": 65,
+        "hedef_tarih": "Gerçek bir YYYY-MM-DD tarihi",
+        "olculebilir_gosterge": "Tahminin tuttuğunu gösterecek somut veri, karar veya olay",
         "tetikleyici": "Tahmini değiştirebilecek en önemli gelişme",
         "durum": "bekliyor",
         "kanit": ""
