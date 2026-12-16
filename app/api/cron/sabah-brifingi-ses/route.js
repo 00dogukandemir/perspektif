@@ -31,7 +31,7 @@ async function edgeSesOlustur(metin) {
   return {
     ses: audio.toString('base64'),
     mimeType: 'audio/mpeg',
-    saglayici: 'Microsoft Edge TTS yedeği',
+    saglayici: 'Microsoft Edge Türkçe TTS',
   };
 }
 
@@ -46,8 +46,8 @@ export async function GET(request) {
     const kayit = await ortakBrifingOku(supabase);
     const bugun = istanbulTarihAnahtari();
 
-    if (!kayit?.metin || kayit.tarih !== bugun) {
-      return NextResponse.json({ error: 'Bugünün ortak brifingi henüz oluşturulmamış.' }, { status: 404 });
+    if (!kayit?.metin || kayit.tarih !== bugun || kayit.surum !== 2) {
+      return NextResponse.json({ error: 'Günün yeni sürüm brifingi henüz oluşturulmamış; önce metin üretim görevi çalışmalı.' }, { status: 404 });
     }
     if (kayit.ses && kayit.sesMimeType && kayit.sesSurum === 2) {
       return NextResponse.json({ ok: true, atlandi: true, saglayici: kayit.sesSaglayici });
