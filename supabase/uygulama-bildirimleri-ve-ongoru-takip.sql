@@ -13,9 +13,7 @@ create index if not exists uygulama_bildirimleri_user_created_idx on public.uygu
 alter table public.uygulama_bildirimleri enable row level security;
 drop policy if exists "Kullanici kendi uygulama bildirimlerini okur" on public.uygulama_bildirimleri;
 create policy "Kullanici kendi uygulama bildirimlerini okur" on public.uygulama_bildirimleri for select using (auth.uid() = user_id);
-drop policy if exists "Kullanici kendi uygulama bildirimlerini gunceller" on public.uygulama_bildirimleri;
-create policy "Kullanici kendi uygulama bildirimlerini gunceller" on public.uygulama_bildirimleri for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-grant select, update on public.uygulama_bildirimleri to authenticated;
+grant select on public.uygulama_bildirimleri to authenticated;
 grant all on public.uygulama_bildirimleri to service_role;
 
 create table if not exists public.ongoru_takipleri (
