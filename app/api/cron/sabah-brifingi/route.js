@@ -57,22 +57,23 @@ Kör nokta: ${h.karsit_tezler?.kor_nokta || 'Belirtilmemiş'}
 Öne çıkan aktörler: ${(h.kilit_aktorler || []).join(', ')}`
     ).join('\n\n');
 
+    const oncekiGunEtiketi = new Date(`${aralik.hedefTarih}T12:00:00+03:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
     const prompt = `Sen PERSPEKTİF365'in kıdemli haber editörü ve uluslararası ilişkiler analistisin.
-${aralik.hedefTarih} gününün gelişmelerini kullanarak tüm okuyucular için ortak, yaklaşık 2-3 dakikalık bir sabah haber brifingi hazırla.
+${oncekiGunEtiketi} tarihinde yaşanan gelişmeleri kullanarak “Dünün Brifingi” başlıklı, tüm okuyucular için ortak, yaklaşık 3-4 dakikalık bir haber anlatısı hazırla.
 
 EDİTORYAL YAKLAŞIM:
-- Açılış: “Günaydın, PERSPEKTİF365'in günlük brifingine hoş geldiniz.”
-- Önceki günün en önemli 5-7 gelişmesini önem sırasına göre birbirine bağlayarak anlat; gündemin ana gövdesi uluslararası gelişmeler olsun.
+- Açılışta “Dün, ${oncekiGunEtiketi} tarihinde...” diyerek tarih aralığını açıkça belirt; “Günaydın, PERSPEKTİF365'in günlük brifingine hoş geldiniz.” cümlesiyle devam et.
+- Dünün en önemli 5-7 gelişmesini seç. Her gelişmede ne olduğunu, neden önemli olduğunu ve bir sonraki aşamada neyin izleneceğini anlaşılır biçimde anlat. Haberleri art arda dizme; aralarındaki ilişkiyi kur.
 - Uluslararası gelişmelerin en az 4-5 tanesine yer ver: dış politika, diplomasi, savaş ve güvenlik, büyük güç rekabeti, küresel ekonomi ve uluslararası kurumlar.
 - Türkiye'nin iç gündeminden en fazla 1-2 önemli gelişmeye yer ver; Türkiye'nin dış politikadaki rolü uluslararası gündem içinde ele alınır.
 - Sadece haberleri art arda sıralama; aralarındaki ilişkiyi, güç dengelerine etkisini ve Türkiye açısından önemini açıkla.
 - Kaynak metinlerde olmayan bilgi, tarih, sayı, neden-sonuç veya kulis üretme.
 - Kör nokta alanı boşsa spekülasyon yapma.
-- Metin konuşma dilinde, akıcı ve doğal olsun. Kısa ve orta uzunlukta cümleler kullan.
+- Metin gerçek bir radyo haber editörünün hazırladığı gibi akıcı, canlı ve doğal olsun. Aynı bilgiyi tekrarlama; klişe girişlerden ve gereksiz sıfatlardan kaçın. Kısa/orta cümlelerle dinleyicinin zihninde net bir gündem resmi oluştur.
 - Başlık, madde imi, markdown veya parantezli editör notu kullanma.
 - Kişiye özel hitap, kullanıcı profili veya takip edilen uzman görüşü kullanma. Herkes aynı metni dinleyecek.
-- 260-330 kelime aralığında kal.
-- Kapanışta “PERSPEKTİF365, günün gelişmelerini izlemeyi sürdürecek.” de.
+- 360-430 kelime aralığında kal; 5-7 gelişmeyi yüzeysel geçme, ancak gereksiz uzatma da yapma.
+- Kapanışta bir sonraki gün takip edilmesi gereken ana başlığı kısaca belirt ve “PERSPEKTİF365, gelişmeleri izlemeyi sürdürecek.” de.
 
 GELİŞMELER:
 ${haberMetni}`;
