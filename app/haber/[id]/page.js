@@ -170,7 +170,7 @@ export default async function HaberSayfasi({ params, searchParams, modal = false
             </span>
           )}
           {tarihYaz(haber.created_at) && <span>{tarihYaz(haber.created_at)}</span>}
-          {(haber.onem_puani || 0) >= 8 && (
+          {(haber.onem_puani || 0) >= 9 && (
             <span className="rounded-md bg-amber-400 px-2 py-0.5 font-bold text-slate-950">Kritik</span>
           )}
         </div>
