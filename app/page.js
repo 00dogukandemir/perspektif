@@ -4060,7 +4060,7 @@ export default function PerspektifGazete() {
             >
               Perspektif365
             </button>
-            <div className={`transition-all duration-200 ease-out sm:absolute sm:left-1/2 sm:top-1/2 sm:z-10 sm:-translate-x-1/2 sm:-translate-y-1/2 ${aramaGenis ? 'absolute left-3 right-3 top-[calc(100%+6px)] z-50 sm:static sm:left-1/2 sm:right-auto sm:top-1/2 sm:w-[340px]' : 'relative w-[62px] sm:w-[150px]'}`}>
+            <div className={`p-header-search-wrapper transition-all duration-200 ease-out sm:absolute sm:left-1/2 sm:top-1/2 sm:z-10 sm:-translate-x-1/2 sm:-translate-y-1/2 ${aramaGenis ? 'absolute left-3 right-3 top-[calc(100%+6px)] z-50 sm:static sm:left-1/2 sm:right-auto sm:top-1/2 sm:w-[340px]' : 'relative w-[62px] sm:w-[150px]'}`}>
               <div
                 onClick={() => {
                   setAramaGenis(true);
@@ -4221,7 +4221,7 @@ export default function PerspektifGazete() {
                 aria-label="Uygulama içi bildirimler"
                 aria-expanded={bildirimPanelAcik}
                 title="Bildirimler"
-                className={`relative grid h-9 w-9 place-items-center rounded-xl border border-[var(--p-line)] transition hover:border-amber-400/60 ${bildirimPanelAcik ? 'bg-amber-400/10 text-amber-500' : 'text-[var(--p-ink-soft)]'}`}
+                className={`p-notification-trigger relative grid h-9 w-9 place-items-center rounded-xl border-0 transition hover:bg-slate-500/10 ${bildirimPanelAcik ? 'bg-amber-400/10 text-amber-500' : 'text-[var(--p-ink-soft)]'}`}
               >
                 <Bell className="h-4 w-4" />
                 {uygulamaBildirimleri.some((x) => !x.read_at) && (
@@ -4231,7 +4231,7 @@ export default function PerspektifGazete() {
               {bildirimPanelAcik && (
                 <>
                   <button type="button" aria-label="Bildirim panelini kapat" className="fixed inset-0 z-40 cursor-default" onClick={() => setBildirimPanelAcik(false)} />
-                  <section className="absolute right-0 top-full z-50 mt-2 w-[min(92vw,390px)] overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] shadow-2xl">
+                  <section className="p-notification-popover absolute right-0 top-full z-50 mt-2 w-[min(92vw,390px)] overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] shadow-2xl">
                     <div className="flex items-center justify-between gap-3 border-b border-[var(--p-line)] px-4 py-3">
                       <div>
                         <h2 className="text-sm font-bold">Bildirimler</h2>
@@ -4301,14 +4301,14 @@ export default function PerspektifGazete() {
                   ) : (
                     <User className="w-3.5 h-3.5 shrink-0" />
                   )}
-                  <span className="max-w-[75px] sm:max-w-[130px] truncate">
+                  <span className="p-header-profile-name max-w-[75px] sm:max-w-[130px] truncate">
                     {kullaniciProfil?.unvan && kullaniciProfil.unvan !== 'Belirtmek İstemiyorum'
                       ? `${kullaniciProfil.unvan} `
                       : ''}
                     {kullaniciProfil?.ad_soyad || kullaniciAdSoyad || kullanici.email.split('@').at(0)}
                   </span>
                   <ChevronDown
-                    className={`w-3 h-3 shrink-0 transition-transform ${hesapMenuAcik ? 'rotate-180' : ''}`}
+                    className={`p-header-profile-chevron w-3 h-3 shrink-0 transition-transform ${hesapMenuAcik ? 'rotate-180' : ''}`}
                   />
                 </button>
 
