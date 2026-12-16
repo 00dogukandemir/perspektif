@@ -272,6 +272,14 @@ export default async function HaberSayfasi({ params, searchParams, modal = false
               30 Günlük Öngörü
             </h2>
             <p className="text-sm2 leading-relaxed">{ongoru.tahmin}</p>
+            {(ongoru.olasilik != null || ongoru.hedef_tarih) && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {ongoru.olasilik != null && <div className="rounded-xl bg-[var(--p-surface-2)] p-3"><span className="block text-2xs text-[var(--p-ink-soft)]">Başlangıç olasılığı</span><strong className="mt-1 block text-base">%{ongoru.olasilik}</strong></div>}
+                {ongoru.hedef_tarih && <div className="rounded-xl bg-[var(--p-surface-2)] p-3"><span className="block text-2xs text-[var(--p-ink-soft)]">Hedef tarih</span><strong className="mt-1 block text-sm">{tarihYaz(ongoru.hedef_tarih)}</strong></div>}
+              </div>
+            )}
+            {ongoru.olculebilir_gosterge && <p className="mt-2 text-sm2 leading-relaxed"><strong>İzlenecek gösterge:</strong> {ongoru.olculebilir_gosterge}</p>}
+            {ongoru.tetikleyici && <p className="mt-2 text-xs leading-relaxed text-[var(--p-ink-soft)]"><strong>Senaryoyu değiştirebilecek gelişme:</strong> {ongoru.tetikleyici}</p>}
             {ongoru.durum && ongoru.durum !== 'bekliyor' && (
               <p className="mt-2 text-xs text-[var(--p-ink-soft)]">
                 Durum: <strong>{ongoru.durum}</strong>
