@@ -22,8 +22,9 @@ export async function GET(request) {
     const aralik = oncekiGunAraligi();
     const mevcut = await ortakBrifingOku(supabase);
 
-    // Aynı günün brifingi bir kez üretilir; tekrar çağrılar Gemini kotası tüketmez.
-    if (mevcut?.tarih === aralik.bugun && mevcut?.metin) {
+    // Prompt sürümü değiştiğinde aynı günün metnini bir kez yeniden üret; ardından tekrar çağrıları atla.
+    const BRIFING_SURUMU = 2;
+    if (mevcut?.tarih === aralik.bugun && mevcut?.metin && mevcut?.surum === BRIFING_SURUMU) {
       return NextResponse.json({ ok: true, atlandi: true, tarih: mevcut.tarih });
     }
 
@@ -93,6 +94,7 @@ ${haberMetni}`;
 
     const kayit = {
       tarih: aralik.bugun,
+      surum: BRIFING_SURUMU,
       kapsamTarihi: aralik.hedefTarih,
       kapsamBaslangic: aralik.baslangic,
       kapsamBitis: aralik.bitis,
