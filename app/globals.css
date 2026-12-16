@@ -944,18 +944,60 @@ html[data-tema='karanlik'] body {
   .p-header-actions button {
     white-space: nowrap;
   }
-  .p-header-actions > div:last-child > button span {
+  .p-header-profile-name,
+  .p-header-profile-chevron {
     display: none;
   }
-  .p-header-actions > div:last-child > button {
+  .p-header-actions > div:has(.p-header-profile-name) > button {
     gap: 2px;
     padding-left: 6px;
     padding-right: 6px;
   }
-  .p-header-actions > div:last-child > button svg:last-child {
-    display: none;
-  }
   .p-header-actions > button {
     padding: 6px !important;
+  }
+}
+
+
+/* Mobile header overlays: anchor search and notifications to the viewport,
+   not to the shrinking flex columns. Keep the overflow menu control visible. */
+@media (max-width: 639px) {
+  header .p-header-search-wrapper:has(input:not(.hidden)) {
+    position: absolute !important;
+    top: calc(100% + 6px) !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    z-index: 60 !important;
+    transform: none !important;
+    animation: p-mobile-search-enter .22s ease-out both;
+  }
+  header .p-header-search-wrapper:has(input:not(.hidden)) > div {
+    width: 100%;
+    min-height: 42px;
+    box-sizing: border-box;
+  }
+  header .p-header-search-wrapper:has(input:not(.hidden)) input {
+    min-width: 0;
+    width: 100%;
+  }
+  .p-notification-trigger {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  .p-notification-popover {
+    position: absolute !important;
+    top: calc(100% + 6px) !important;
+    left: auto !important;
+    right: 0 !important;
+    width: min(calc(100vw - 16px), 390px) !important;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 72px) !important;
+    margin: 0 !important;
+    z-index: 60 !important;
+  }
+  .p-header-actions > div:last-child > button > svg {
+    display: block !important;
   }
 }
