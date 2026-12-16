@@ -6142,7 +6142,7 @@ export default function PerspektifGazete() {
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2">
                 <div className="rounded-xl bg-[var(--p-surface-2)] p-2"><strong className="block text-lg tabular-nums">{tahminKarnesi.tuttu}</strong><span className="text-2xs text-[var(--p-ink-soft)]">Tuttu</span></div>
-                <div className="rounded-xl bg-[var(--p-surface-2)] p-2"><strong className="block text-lg tabular-nums">{tahminKarnesi.degisti}</strong><span className="text-2xs text-[var(--p-ink-soft)]">Değişti</span></div>
+                <div className="rounded-xl bg-[var(--p-surface-2)] p-2"><strong className="block text-lg tabular-nums">{tahminKarnesi.degisti + tahminKarnesi.kismen + tahminKarnesi.belirsiz}</strong><span className="text-2xs text-[var(--p-ink-soft)]">Sonuçlandı</span></div>
                 <div className="rounded-xl bg-[var(--p-surface-2)] p-2"><strong className="block text-lg tabular-nums">{tahminKarnesi.bekliyor}</strong><span className="text-2xs text-[var(--p-ink-soft)]">Bekliyor</span></div>
               </div>
               {tahminKarnesi.oran !== null && <p className="mt-2 text-2xs font-semibold text-emerald-500">Sonuçlanan öngörülerde isabet: %{tahminKarnesi.oran}</p>}
