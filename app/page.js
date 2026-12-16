@@ -1350,15 +1350,16 @@ export default function PerspektifGazete() {
     setBildirimlerYukleniyor(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) return;
-      const res = await fetch('/api/bildirim/uygulama', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-        cache: 'no-store',
-      });
-      const json = await res.json().catch(() => ({}));
-      if (res.ok) setUygulamaBildirimleri(json.bildirimler || []);
+      if (session?.access_token) {
+        const res = await fetch('/api/bildirim/uygulama', {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+          cache: 'no-store',
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok) setUygulamaBildirimleri(json.bildirimler || []);
+      }
     } catch {}
-    setBildirimlerYukleniyor(false);
+    finally { setBildirimlerYukleniyor(false); }
   }
 
   async function uygulamaBildiriminiAc(bildirim) {
@@ -1417,7 +1418,7 @@ export default function PerspektifGazete() {
         return;
       }
     }
-    uyari(takipte ? 'Öngörü takipten çıkarıldı.' : 'Öngörü takibe alındı. Bildirimleri bu öngörü için alacaksınız.');
+    uyari(takipte ? 'Öngörü takipten çıkarıldı.' : kullanici?.id ? 'Öngörü takibe alındı. Sonuç bildirimleri bu öngörü için gönderilecek.' : 'Öngörü bu cihazda takibe alındı. Sonuç bildirimlerini hesabına kaydetmek için giriş yapmalısın.');
   }
 
   function kaynakGorunurlukDegistir(ad) {
