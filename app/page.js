@@ -1581,7 +1581,7 @@ export default function PerspektifGazete() {
             headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
             body: JSON.stringify({ metin }),
           }),
-          cache: ortakBrifing ? 'force-cache' : 'no-store',
+          cache: 'no-store',
         });
         if (!response.ok) {
           const hata = await response.json().catch(() => ({}));
@@ -1612,7 +1612,7 @@ export default function PerspektifGazete() {
         ...prev,
         hazirlaniyor: false,
         durumMetni: ortakBrifing
-          ? 'GÜNLÜK ORTAK GEMINI SESİ AKTİF'
+          ? 'GÜNLÜK TÜRKÇE SESLENDİRME AKTİF'
           : 'EDGE TÜRKÇE HABER SESİ AKTİF',
       }));
     } catch (error) {
