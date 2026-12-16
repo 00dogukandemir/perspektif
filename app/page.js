@@ -5385,7 +5385,9 @@ export default function PerspektifGazete() {
                     ) : gosterilenTakipOngoruleri.map((h) => {
                       const ongoru = h.ongoruler || {};
                       const durum = ongoru.durum || 'bekliyor';
-                      const olasilik = Number.isFinite(Number(ongoru.olasilik)) ? Math.max(0, Math.min(100, Number(ongoru.olasilik))) : null;
+                      const olasilik = ongoru.olasilik != null && Number.isFinite(Number(ongoru.olasilik)) ? Math.max(0, Math.min(100, Number(ongoru.olasilik))) : null;
+                      const hedefTarih = ongoru.hedef_tarih ? new Date(ongoru.hedef_tarih) : null;
+                      const hedefTarihGecerli = hedefTarih && !Number.isNaN(hedefTarih.getTime());
                       const durumMetni = durum === 'tuttu' ? 'Gerçekleşti' : durum === 'kismen' ? 'Kısmen gerçekleşti' : durum === 'degisti' ? 'Senaryo değişti' : durum === 'belirsiz' ? 'Belirsiz kaldı' : 'Aktif takip';
                       const durumStili = durum === 'tuttu' ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-500' : durum === 'bekliyor' ? 'border-amber-500/25 bg-amber-500/10 text-amber-500' : 'border-[var(--p-line)] bg-[var(--p-surface-2)] text-[var(--p-ink-soft)]';
                       return (
@@ -5393,7 +5395,7 @@ export default function PerspektifGazete() {
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-2xs font-bold ${durumStili}`}>{durumMetni}</span>
                             <span className="text-2xs font-medium text-[var(--p-ink-soft)]">
-                              {ongoru.hedef_tarih ? 'Hedef tarih · ' + new Date(ongoru.hedef_tarih + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '30 günlük değerlendirme penceresi'}
+                              {hedefTarihGecerli ? 'Hedef tarih · ' + hedefTarih.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '30 günlük değerlendirme penceresi'}
                             </span>
                           </div>
                           <h3 className="mt-3 text-sm font-bold leading-relaxed sm:text-base">{ongoru.tahmin || 'Bu haber için yapılandırılmış bir öngörü bulunmuyor.'}</h3>
