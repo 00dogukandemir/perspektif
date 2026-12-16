@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { hizSiniriAsildiMi, sinirMesaji, istemciAnahtari } from '../../../lib/hizSiniri';
 
 // Makale araması tarayıcıdan dış servise gitmiyordu (CORS + 429): sonuç
 // "Failed to fetch" oluyordu. Arama sunucudan yapılır.
@@ -71,6 +72,17 @@ async function semanticScholarAra(sorgu) {
 export async function GET(request) {
   const sorgu = (new URL(request.url).searchParams.get('q') || '').trim();
   if (!sorgu) return NextResponse.json({ makaleler: [] });
+  if (sorgu.length > 300) {
+    return NextResponse.json({ error: 'Arama sorgusu en fazla 300 karakter olabilir.' }, { status: 400 });
+  }
+
+  const sinir = await hizSiniriAsildiMi(`makale-ara:${istemciAnahtari(request)}`, {
+    sinir: 30,
+    pencereMs: 60 * 1000,
+  });
+  if (sinir.asildi) {
+    return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
+  }
 
   let makaleler = [];
   try {
