@@ -17,7 +17,12 @@ function olayTarihiBul(olay) {
   if (!ham) return null;
   const iso = new Date(ham);
   if (!Number.isNaN(iso.getTime())) return iso;
-  const eslesme = ham.toLocaleLowerCase('tr-TR').match(/^(\d{1,2})\s+([\p{L}]+)(?:\s+(\d{4}))?/u);
+  const sayisal = ham.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  if (sayisal) return new Date(Number(sayisal[3]), Number(sayisal[2]) - 1, Number(sayisal[1]), 12, 0, 0);
+  const bugun = new Date();
+  if (/^bug[uü]n$/i.test(ham)) return new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate(), 12);
+  if (/^yar[iı]n$/i.test(ham)) return new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate() + 1, 12);
+  const eslesme = ham.toLocaleLowerCase('tr-TR').match(/(\d{1,2})\s+([\p{L}]+)(?:\s+(\d{4}))?/u);
   if (!eslesme) return null;
   const ay = AY_ADLARI[eslesme[2]];
   if (ay == null) return null;
