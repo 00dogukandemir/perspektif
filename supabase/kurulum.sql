@@ -107,11 +107,10 @@ create policy "Kullanici kendi yorumunu siler"
 -- ---------------------------------------------------------------
 grant usage on schema public to anon, authenticated, service_role;
 
--- Misafir okuma: Kişiler paneli, profil penceresi ve haber altındaki herkese
--- açık uzman şerhleri giriş yapmadan da görünmeli. RLS satırları zaten
--- sınırlıyor (profiller herkese açık, kayıtlar yalnızca herkese_acik = true).
+-- Misafir okuma: Kişiler paneli ve profil penceresi herkese açık profil
+-- görünümünü kullanır. Yayınlanmış uzman şerhleri /api/serhler üzerinden
+-- sunulur; temel kayıt tablosuna anonim doğrudan okuma izni verilmez.
 grant select on public.profiller to anon;
--- Herkese açık şerhler /api/serhler üzerinden güvenli görünümden sunulur.
 -- Tarayıcı rolleri kişisel_not kolonunu hiçbir zaman doğrudan okuyamaz.
 
 grant select, insert, delete on public.takip_iliskileri to authenticated, service_role;
