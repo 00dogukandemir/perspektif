@@ -12,47 +12,6 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-async function geminiSesOlustur(metin, apiKey) {
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: `Aşağıdaki Türkçe haber brifingini aynen oku. İstanbul Türkçesi kullan. Deneyimli bir radyo haber sunucusu gibi net, güven veren, doğal ve akıcı konuş. Tempo canlı ve orta-hızlı olsun; ağır, uyku veren veya robotik bir anlatım kullanma. Önemli gelişmelerde hafif vurgu yap, cümleler arasında kısa ve doğal nefes araları bırak. Metne yeni bilgi ekleme ve hiçbir cümleyi atlama.\n\n${metin}`,
-            speechMetadata: {
-              style: 'Natural, fluent Turkish news anchor. Clear Istanbul Turkish pronunciation, confident and warm, moderately brisk pace, crisp articulation, short natural pauses, engaging editorial delivery. Not slow or theatrical.',
-            },
-          }],
-        }],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: 'Charon' },
-            },
-          },
-        },
-      }),
-      signal: AbortSignal.timeout(25000),
-    }
-  );
-
-  const data = await response.json().catch(() => null);
-  const part = data?.candidates?.[0]?.content?.parts?.find((item) => item?.inlineData?.data);
-  if (!response.ok || !part?.inlineData?.data) {
-    throw new Error(data?.error?.message || `Gemini TTS HTTP ${response.status}`);
-  }
-
-  return {
-    ses: part.inlineData.data,
-    mimeType: part.inlineData.mimeType || 'audio/wav',
-    saglayici: 'Gemini 3.8 Flash-Lite TTS',
-  };
-}
-
 async function edgeSesOlustur(metin) {
   const tts = new EdgeTTS({
     voice: 'tr-TR-AhmetNeural',
@@ -94,26 +53,20 @@ export async function GET(request) {
       return NextResponse.json({ ok: true, atlandi: true, saglayici: kayit.sesSaglayici });
     }
     let sesSonucu;
-    let geminiHatasi = null;
+    let sesHatasi = null;
     try {
-      const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-      if (!apiKey) throw new Error('GEMINI_API_KEY tanımlı değil.');
-      sesSonucu = await geminiSesOlustur(kayit.metin, apiKey);
+      // Edge TTS'ye yalnızca yayınlanacak metin verilir; editör talimatları asla seslendirilmez.
+      sesSonucu = await edgeSesOlustur(kayit.metin);
     } catch (error) {
-      geminiHatasi = error?.message || 'Gemini TTS başarısız.';
-      console.error('Ortak brifing Gemini TTS hatası:', geminiHatasi);
-      try {
-        sesSonucu = await edgeSesOlustur(kayit.metin);
-      } catch (edgeError) {
-        console.error('Ortak brifing Edge TTS yedeği başarısız:', edgeError?.message || edgeError);
-      }
+      sesHatasi = error?.message || 'Türkçe ses üretimi başarısız.';
+      console.error('Ortak brifing Edge TTS hatası:', sesHatasi);
     }
 
     if (!sesSonucu) {
       await ortakBrifingYaz(supabase, {
         ...kayit,
         sesDurumu: 'basarisiz',
-        sesHatasi: geminiHatasi || 'Ses üretilemedi.',
+        sesHatasi: sesHatasi || 'Ses üretilemedi.',
       });
       return NextResponse.json({ error: 'Günlük brifing sesi üretilemedi.' }, { status: 502 });
     }
@@ -125,7 +78,7 @@ export async function GET(request) {
       sesSaglayici: sesSonucu.saglayici,
       sesDurumu: 'hazir',
       sesOlusturuldu: new Date().toISOString(),
-      ...(geminiHatasi ? { geminiYedekHatasi: geminiHatasi } : {}),
+      ...(sesHatasi ? { sesUretimHatasi: sesHatasi } : {}),
     });
 
     return NextResponse.json({
@@ -133,7 +86,7 @@ export async function GET(request) {
       tarih: kayit.tarih,
       saglayici: sesSonucu.saglayici,
       mimeType: sesSonucu.mimeType,
-      yedekKullanildi: Boolean(geminiHatasi),
+      yedekKullanildi: false,
     });
   } catch (error) {
     console.error('Ortak sabah brifingi ses cron hatası:', error?.message || error);
