@@ -16,16 +16,16 @@ test('8/10 önem puanı kritik sayılmaz', () => {
   assert.equal(sonuc.kritik, false);
 });
 
-test('9/10 ve üzeri, yeterli ölçüt/kaynak koşuluyla kritiktir', () => {
+test('9/10 ve üzeri tek kaynaklı olsa da kritiktir', () => {
   const sonuc = onemDegerlendir({
     onem_degerlendirmesi: {
       kuresel_etki: 4,
       kalici_sonuc: 4,
-      aciliyet: 4,
-      turkiye_etkisi: 2,
-      haber_degeri: 2,
+      aciliyet: 2.5,
+      turkiye_etkisi: 2.5,
+      haber_degeri: 2.5,
     },
-  }, 2);
+  }, 1);
   assert.equal(sonuc.puan, 9);
   assert.equal(sonuc.kritik, true);
 });
