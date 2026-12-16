@@ -8,9 +8,9 @@ export async function GET() {
   try {
     const supabase = getServiceSupabase();
     const brifing = await ortakBrifingOku(supabase);
-    if (!brifing?.metin) {
+    if (!brifing?.metin || brifing.surum !== 2) {
       return NextResponse.json({
-        error: 'Ortak sabah brifingi henüz hazırlanmadı. Her gün Türkiye saatiyle 09.00’da yayınlanır.',
+        error: 'Dünün brifingi yeni editoryal sürümle henüz oluşturulmadı. Günlük brifing görevi çalıştığında hazır olacak.',
       }, { status: 404 });
     }
 
