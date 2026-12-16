@@ -308,13 +308,9 @@ const HaberKarti = React.memo(function HaberKarti({
               onFilterTema(tema.id);
             }}
             title={`${tema.ad} alt başlığındaki tüm haberleri filtrele`}
-            className={`text-2xs font-semibold px-2 py-0.5 rounded-full border transition ${
-              karanlik
-                ? 'bg-[#0F1218] text-slate-300 border-slate-700/80 hover:border-amber-400/50'
-                : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:border-slate-400'
-            }`}
+            className="text-2xs font-semibold text-[var(--p-ink-soft)] transition hover:text-amber-500"
           >
-            {tema.ad}
+            <span className="mr-1 text-[var(--p-ink-soft)]">·</span>{tema.ad}
           </button>
         )}
         {(kritik || onemli) && <span className={`importance-indicator ${kritik ? 'importance-critical' : 'importance-high'}`} title={kritik ? 'Kritik önem' : 'Yüksek önem'} aria-label={kritik ? 'Kritik önem' : 'Yüksek önem'} />}
