@@ -1375,7 +1375,7 @@ export default function PerspektifGazete() {
       } catch {}
     }
     setBildirimPanelAcik(false);
-    const hedef = typeof bildirim.url === 'string' && bildirim.url.startsWith('/') ? bildirim.url : '/';
+    const hedef = typeof bildirim.url === 'string' && bildirim.url.startsWith('/') && !bildirim.url.startsWith('//') ? bildirim.url : '/';
     window.location.href = hedef;
   }
 
@@ -1404,7 +1404,7 @@ export default function PerspektifGazete() {
     if (kullanici?.id) {
       const islem = takipte
         ? supabase.from('ongoru_takipleri').delete().eq('user_id', kullanici.id).eq('haber_id', id)
-        : supabase.from('ongoru_takipleri').insert({ user_id: kullanici.id, haber_id: id });
+        : supabase.from('ongoru_takipleri').upsert({ user_id: kullanici.id, haber_id: id }, { onConflict: 'user_id,haber_id', ignoreDuplicates: true });
       const { error } = await islem;
       if (error) {
         setTakipEdilenOngoruler((onceki) =>
