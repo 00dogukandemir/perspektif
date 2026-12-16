@@ -16,38 +16,9 @@ export const maxDuration = 60;
 export async function GET() {
   try {
     const supabase = getServiceSupabase();
-    let brifing = await ortakBrifingOku(supabase);
-    if (!brifing?.metin || brifing.surum !== 2) {
-      return NextResponse.json({ error: 'Dünün brifingi yeni sürümle henüz oluşturulmadı.' }, { status: 404 });
-    }
-
-    // Eski promptu okuyan ses kayıtlarını kullanma. İlk dinleyici için güncel Türkçe sesi üretip sakla.
-    if (!brifing.ses || !brifing.sesMimeType || brifing.sesSurum !== 2) {
-      const tts = new EdgeTTS({
-        voice: 'tr-TR-AhmetNeural',
-        lang: 'tr-TR',
-        outputFormat: 'audio-24khz-96kbitrate-mono-mp3',
-        rate: '+3%',
-        pitch: '0Hz',
-        volume: '+0%',
-        timeout: 50000,
-      });
-      const chunks = [];
-      for await (const chunk of tts.streamAudio(brifing.metin)) {
-        if (Buffer.isBuffer(chunk)) chunks.push(chunk);
-      }
-      const audio = Buffer.concat(chunks);
-      if (!audio.length) throw new Error('Günlük brifing için Türkçe ses üretilemedi.');
-      brifing = {
-        ...brifing,
-        ses: audio.toString('base64'),
-        sesMimeType: 'audio/mpeg',
-        sesSaglayici: 'Microsoft Edge Türkçe TTS',
-        sesSurum: 2,
-        sesDurumu: 'hazir',
-        sesOlusturuldu: new Date().toISOString(),
-      };
-      await ortakBrifingYaz(supabase, brifing);
+    const brifing = await ortakBrifingOku(supabase);
+    if (!brifing?.metin || brifing.surum !== 2 || !brifing.ses || !brifing.sesMimeType || brifing.sesSurum !== 2) {
+      return NextResponse.json({ error: 'Dünün brifinginin güncel Türkçe ses kaydı henüz hazır değil.' }, { status: 404 });
     }
 
     const ses = Buffer.from(brifing.ses, 'base64');
