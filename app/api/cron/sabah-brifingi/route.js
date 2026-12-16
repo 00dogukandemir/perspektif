@@ -63,7 +63,7 @@ Kör nokta: ${h.karsit_tezler?.kor_nokta || 'Belirtilmemiş'}
 ${oncekiGunEtiketi} tarihinde yaşanan gelişmeleri kullanarak “Dünün Brifingi” başlıklı, tüm okuyucular için ortak, yaklaşık 3-4 dakikalık bir haber anlatısı hazırla.
 
 EDİTORYAL YAKLAŞIM:
-- Açılışta “Dün, ${oncekiGunEtiketi} tarihinde...” diyerek tarih aralığını açıkça belirt; “Günaydın, PERSPEKTİF365'in günlük brifingine hoş geldiniz.” cümlesiyle devam et.
+- Açılışta “Dün, ${oncekiGunEtiketi} tarihinde...” diyerek tarih aralığını açıkça belirt; “PERSPEKTİF365'in dünkü gelişmeleri ele alan brifingine hoş geldiniz.” cümlesiyle devam et.
 - Dünün en önemli 5-7 gelişmesini seç. Her gelişmede ne olduğunu, neden önemli olduğunu ve bir sonraki aşamada neyin izleneceğini anlaşılır biçimde anlat. Haberleri art arda dizme; aralarındaki ilişkiyi kur.
 - Uluslararası gelişmelerin en az 4-5 tanesine yer ver: dış politika, diplomasi, savaş ve güvenlik, büyük güç rekabeti, küresel ekonomi ve uluslararası kurumlar.
 - Türkiye'nin iç gündeminden en fazla 1-2 önemli gelişmeye yer ver; Türkiye'nin dış politikadaki rolü uluslararası gündem içinde ele alınır.
