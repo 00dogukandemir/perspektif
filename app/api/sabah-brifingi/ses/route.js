@@ -16,7 +16,7 @@ export async function GET() {
   try {
     const supabase = getServiceSupabase();
     const brifing = await ortakBrifingOku(supabase);
-    if (!brifing?.metin || brifing.surum !== 2 || !brifing.ses || !brifing.sesMimeType || brifing.sesSurum !== 2) {
+    if (!brifing?.metin || brifing.surum !== 2 || brifing.tarih !== istanbulTarihAnahtari() || !brifing.ses || !brifing.sesMimeType || brifing.sesSurum !== 2) {
       return NextResponse.json({ error: 'Dünün brifinginin güncel Türkçe ses kaydı henüz hazır değil.' }, { status: 404 });
     }
 
