@@ -196,8 +196,8 @@ create policy "Takip gizlilik kurali"
 
 -- ---------------------------------------------------------------
 -- 6) Yetkiler
---    Tablo okuma izni kalır; satırları RLS sınırlar. Yazma izinleri
---    kendi profiliyle sınırlıdır.
+--    Kişisel not kolonu hariç gerekli alanlar okunabilir; özel notlar
+--    doğrulanmış /api/kayitlarim rotasından sunulur.
 -- ---------------------------------------------------------------
 grant select on public.profiller to anon;
 grant select, insert, update on public.profiller to authenticated, service_role;
