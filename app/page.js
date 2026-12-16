@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   RefreshCw,
@@ -4231,7 +4232,7 @@ export default function PerspektifGazete() {
               {bildirimPanelAcik && (
                 <>
                   <button type="button" aria-label="Bildirim panelini kapat" className="fixed inset-0 z-40 cursor-default" onClick={() => setBildirimPanelAcik(false)} />
-                  <section className="p-notification-popover absolute right-0 top-full z-50 mt-2 w-[min(92vw,390px)] overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] shadow-2xl">
+                  {createPortal(<section className="p-notification-popover fixed right-3 top-[calc(env(safe-area-inset-top)+60px)] z-[70] w-[min(390px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] shadow-2xl">
                     <div className="flex items-center justify-between gap-3 border-b border-[var(--p-line)] px-4 py-3">
                       <div>
                         <h2 className="text-sm font-bold">Bildirimler</h2>
@@ -4258,7 +4259,7 @@ export default function PerspektifGazete() {
                         </button>
                       ))}
                     </div>
-                  </section>
+                  </section>, document.body)}
                 </>
               )}
             </div>
