@@ -987,15 +987,15 @@ html[data-tema='karanlik'] body {
     background: transparent !important;
   }
   .p-notification-popover {
-    position: absolute !important;
-    top: calc(100% + 6px) !important;
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top) + 60px) !important;
     left: auto !important;
-    right: 0 !important;
-    width: min(calc(100vw - 16px), 390px) !important;
-    max-width: calc(100vw - 16px);
+    right: 12px !important;
+    width: min(390px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px);
     max-height: calc(100dvh - 72px) !important;
     margin: 0 !important;
-    z-index: 60 !important;
+    z-index: 70 !important;
   }
   .p-header-actions > div:last-child > button > svg {
     display: block !important;
