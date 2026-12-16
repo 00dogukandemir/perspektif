@@ -4053,7 +4053,7 @@ export default function PerspektifGazete() {
           <div className="flex items-center justify-between gap-3">
             <div className={'flex items-center gap-2 text-[10px] ' + (karanlik ? 'text-slate-400' : 'text-slate-500')}>
               <Volume2 className="w-3.5 h-3.5" />
-              <span>{brifingYukleniyor ? 'Editoryal özet hazırlanıyor' : brifingCalisiyor ? (sesDurumu.durumMetni || 'Sesli anlatım sürüyor') : sesDurumu.aktif && sesDurumu.tur === 'brifing' && sesDurumu.duraklatildi ? 'Dinleme duraklatıldı' : 'Yaklaşık 2 dakikalık dinleme'}</span>
+              <span>{brifingYukleniyor ? 'Editoryal özet hazırlanıyor' : brifingCalisiyor ? (sesDurumu.durumMetni || 'Sesli anlatım sürüyor') : sesDurumu.aktif && sesDurumu.tur === 'brifing' && sesDurumu.duraklatildi ? 'Dinleme duraklatıldı' : 'Yaklaşık 3 dakikalık dinleme'}</span>
             </div>
             <div className="flex items-center gap-3 shrink-0">
               {brifingMetni && <button type="button" onClick={() => sabahBrifingiBaslat(false, true)} disabled={brifingYukleniyor} className={'text-[10px] font-semibold transition ' + (karanlik ? 'text-slate-400 hover:text-amber-300' : 'text-slate-500 hover:text-amber-600')} aria-label="Brifingi yenile"><RefreshCw className={'inline w-3 h-3 mr-1 ' + (brifingYukleniyor ? 'animate-spin' : '')} /> Yenile</button>}
