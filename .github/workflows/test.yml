@@ -26,6 +26,8 @@ jobs:
           node --check app/api/cron/guncelle/route.js
           node --check app/api/cron/sabah-brifingi/route.js
           node --check app/api/cron/sabah-brifingi-ses/route.js
+          node --check app/api/sabah-brifingi/route.js
+          node --check app/api/sabah-brifingi/ses/route.js
           node --check app/api/bildirim/uygulama/route.js
           node --check lib/webpush.js
           node --check lib/haberSecimi.js
