@@ -4017,7 +4017,7 @@ export default function PerspektifGazete() {
             </div>
             <span className={'briefing-live-label ' + (brifingCalisiyor ? 'is-live' : '')}>
               <span />
-              {brifingYukleniyor ? 'HAZIRLANIYOR' : brifingCalisiyor ? 'YAYINDA' : 'GÜNÜN DOSYASI'}
+              {brifingYukleniyor ? 'HAZIRLANIYOR' : brifingCalisiyor ? 'YAYINDA' : 'DÜNÜN BRİFİNGİ'}
             </span>
           </div>
           <div className="grid grid-cols-[1fr_auto] items-end gap-3">
@@ -6149,7 +6149,7 @@ export default function PerspektifGazete() {
                 </div>
               )}
             </div>
-          </div>>
+          </div>
         </aside>
       </div>
 
@@ -7138,6 +7138,15 @@ export default function PerspektifGazete() {
                     <p style={SERIF} className={`text-base2 font-bold leading-relaxed text-[var(--p-ink)]`}>
                       “{detay.ongoruler.tahmin}”
                     </p>
+                    {(detay.ongoruler.olasilik != null || detay.ongoruler.hedef_tarih) && (
+                      <div className="grid grid-cols-2 gap-2">
+                        {detay.ongoruler.olasilik != null && <div className={`rounded-xl p-3 ${karanlik ? 'bg-slate-800/70' : 'bg-amber-50'}`}><span className="block text-2xs font-bold uppercase tracking-wide text-[var(--p-ink-soft)]">Başlangıç olasılığı</span><strong className="mt-1 block text-lg">%{detay.ongoruler.olasilik}</strong></div>}
+                        {detay.ongoruler.hedef_tarih && <div className={`rounded-xl p-3 ${karanlik ? 'bg-slate-800/70' : 'bg-slate-100'}`}><span className="block text-2xs font-bold uppercase tracking-wide text-[var(--p-ink-soft)]">Hedef tarih</span><strong className="mt-1 block text-sm">{new Date(detay.ongoruler.hedef_tarih + 'T12:00:00').toLocaleDateString('tr-TR')}</strong></div>}
+                      </div>
+                    )}
+                    {detay.ongoruler.olculebilir_gosterge && <p className="rounded-xl bg-[var(--p-surface-2)] p-3 text-xs leading-relaxed"><strong>İzlenecek gösterge:</strong> {detay.ongoruler.olculebilir_gosterge}</p>}
+                    {detay.ongoruler.tetikleyici && <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]"><strong>Senaryoyu değiştirebilecek gelişme:</strong> {detay.ongoruler.tetikleyici}</p>}
+                    {detay.ongoruler.kanit && detay.ongoruler.durum !== 'bekliyor' && <p className="rounded-xl border border-[var(--p-line)] p-3 text-xs leading-relaxed"><strong>Sonuç değerlendirmesi:</strong> {detay.ongoruler.kanit}</p>}
 
                     <div className="space-y-1.5">
                       <div className={`flex items-center justify-between text-2xs font-semibold ${karanlik ? 'text-amber-200/80' : 'text-slate-800/80'}`}>
