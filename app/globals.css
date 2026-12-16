@@ -906,3 +906,56 @@ html[data-tema='karanlik'] body {
     white-space: nowrap;
   }
 }
+
+
+/* Compact mobile masthead: keep logo, search and account actions in one row. */
+@media (max-width: 639px) {
+  .p-header-inner {
+    flex-wrap: nowrap !important;
+    justify-content: space-between;
+    gap: 2px !important;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .p-header-inner > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 3px !important;
+  }
+  .p-header-inner > div:first-child > button:first-child {
+    flex: 0 0 auto;
+    font-size: 13px;
+    letter-spacing: -0.04em;
+  }
+  .p-header-inner > div:first-child > div {
+    flex: 0 0 32px;
+    width: 32px;
+    min-width: 32px;
+  }
+  .p-header-inner > div:last-child {
+    flex: 0 0 auto;
+    min-width: 0;
+    gap: 0 !important;
+  }
+  .p-header-actions > div {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+  .p-header-actions button {
+    white-space: nowrap;
+  }
+  .p-header-actions > div:last-child > button span {
+    display: none;
+  }
+  .p-header-actions > div:last-child > button {
+    gap: 2px;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .p-header-actions > div:last-child > button svg:last-child {
+    display: none;
+  }
+  .p-header-actions > button {
+    padding: 6px !important;
+  }
+}
