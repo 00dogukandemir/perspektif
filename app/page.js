@@ -497,7 +497,6 @@ export default function PerspektifGazete() {
   const [yukleniyor, setYukleniyor] = useState(true);
   const [dahaFazlaYukleniyor, setDahaFazlaYukleniyor] = useState(false);
   const [dahaFazlaVar, setDahaFazlaVar] = useState(true);
-  const [guncelleniyor, setGuncelleniyor] = useState(false);
   const [karanlik, setKaranlik] = useState(true);
 
   const [filtreliArsivHaberler, setFiltreliArsivHaberler] = useState(null);
@@ -670,6 +669,7 @@ export default function PerspektifGazete() {
   const [sonOkunanlar, setSonOkunanlar] = useState([]);
   const [takipEdilenOngoruler, setTakipEdilenOngoruler] = useState([]);
   const [sadeceTakiptekiOngoruler, setSadeceTakiptekiOngoruler] = useState(false);
+  const [ongoruGorunumFiltresi, setOngoruGorunumFiltresi] = useState('tumu');
 
   const [dosyamKlasorFiltre, setDosyamKlasorFiltre] = useState('Tümü');
   const [dosyamDurumFiltre, setDosyamDurumFiltre] = useState('tumu');
@@ -3818,46 +3818,6 @@ export default function PerspektifGazete() {
     }
   }
 
-  async function simdiTara() {
-    if (guncelleniyor) return;
-    const son = localStorage.getItem('perspektif_son_tarama');
-    if (son && Date.now() - Number(son) < 300000) {
-      const sn = Math.ceil((300000 - (Date.now() - Number(son))) / 1000);
-      uyari(`Akış güncel. Yeni tarama için ${Math.floor(sn / 60)} dk ${sn % 60} sn bekleyin.`);
-      return;
-    }
-    const basliklar = await yetkiBasligi();
-    if (!basliklar.Authorization) {
-      uyari('Akışı elle yenilemek için giriş yapmalısınız.');
-      return;
-    }
-    setGuncelleniyor(true);
-    try {
-      const res = await fetch('/api/cron/guncelle', { headers: basliklar });
-      const data = await res.json();
-      if (res.status === 401) {
-        uyari('Oturumunuz sona ermiş. Çıkış yapıp yeniden giriş yapın.');
-      } else if (!res.ok || data.ok === false) {
-        uyari(data.hata || data.error || 'Tarama tamamlanamadı, lütfen tekrar deneyin.');
-      } else if (data.bekleme) {
-        uyari(data.mesaj || 'Akış zaten güncel.');
-      } else {
-        localStorage.setItem('perspektif_son_tarama', String(Date.now()));
-        await verileriGetir();
-
-        if (data.eklenen > 0) {
-          const bildirimNotu = data.bildirim
-            ? ` Bildirim: ${data.bildirim.gonderilen}/${data.bildirim.abonelik} cihaz.`
-            : '';
-          uyari(`${data.eklenen} yeni önemli analiz eklendi.${bildirimNotu}`);
-        } else {
-          uyari(data.detay || 'Yeni kritik gelişme bulunamadı.');
-        }
-      }
-    } catch { uyari('Bağlantı kontrol ediliyor...'); }
-    setGuncelleniyor(false);
-  }
-
   const liste = useMemo(() => {
     if (sekme === 'dosyam') return filtrelenmisDosyam;
     if (aramaMetni.trim().length > 0) {
@@ -4022,7 +3982,14 @@ export default function PerspektifGazete() {
     onArchive: (...args) => kartIslemRef.current.arsivDurumuDegistir(...args),
   }), []);
 
-    const brifingKarti = (
+    const gosterilenTakipOngoruleri = takipOngoruleriHaberler.filter((h) => {
+    const durum = h.ongoruler?.durum || 'bekliyor';
+    if (ongoruGorunumFiltresi === 'aktif') return durum === 'bekliyor';
+    if (ongoruGorunumFiltresi === 'sonuclanan') return ['tuttu', 'kismen', 'degisti', 'belirsiz'].includes(durum);
+    return true;
+  });
+
+  const brifingKarti = (
       <section className={'briefing-editorial relative overflow-hidden rounded-[24px] ' + (karanlik ? 'briefing-editorial-dark' : 'briefing-editorial-light')}>
         <div className="briefing-editorial-glow" aria-hidden="true" />
         <div className="relative z-10 p-4 sm:p-5">
@@ -4946,7 +4913,7 @@ export default function PerspektifGazete() {
                   <div
                     role="group"
                     aria-label={`${seciliKategori.ad} alt başlıkları`}
-                    className="flex w-full flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-[var(--p-line)] px-2.5 py-2"
+                    className="flex w-full flex-wrap items-center gap-1.5 px-0 py-1"
                   >
                     <span className="shrink-0 pr-0.5 text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">
                       Alt başlıklar
@@ -5357,35 +5324,120 @@ export default function PerspektifGazete() {
             <div className="space-y-3.5">
               {sadeceTakiptekiOngoruler && (
                 <section className="overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)]">
-                  <div className="border-b border-[var(--p-line)] p-4 sm:p-5">
-                    <span className="text-2xs font-bold uppercase tracking-[.18em] text-amber-500">KİŞİSEL ÖNGÖRÜ TAKİBİ</span>
-                    <h2 className="mt-1 text-xl font-bold">Gelecek için izlediğin tahminler</h2>
-                    <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--p-ink-soft)]">Her öngörü; ölçülebilir bir sonuç, hedef tarih ve olasılık üzerinden izlenir. Yeni gelişmeler geldikçe sistem sonucu yeniden değerlendirir.</p>
-                    <div className="mt-4 grid grid-cols-3 gap-2 sm:max-w-md">
-                      <div className="rounded-xl bg-[var(--p-surface-2)] p-3"><strong className="block text-xl">{takipOngoruleriHaberler.filter((h) => h.ongoruler?.durum === 'tuttu').length}</strong><span className="text-2xs text-[var(--p-ink-soft)]">Gerçekleşti</span></div>
-                      <div className="rounded-xl bg-[var(--p-surface-2)] p-3"><strong className="block text-xl">{takipOngoruleriHaberler.filter((h) => h.ongoruler?.durum === 'bekliyor').length}</strong><span className="text-2xs text-[var(--p-ink-soft)]">Takipte</span></div>
-                      <div className="rounded-xl bg-[var(--p-surface-2)] p-3"><strong className="block text-xl">{takipOngoruleriHaberler.filter((h) => ['degisti','kismen','belirsiz'].includes(h.ongoruler?.durum)).length}</strong><span className="text-2xs text-[var(--p-ink-soft)]">Sonuçlandı</span></div>
+                  <header className="border-b border-[var(--p-line)] p-4 sm:p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="text-2xs font-bold uppercase tracking-[.2em] text-amber-500">PERSPEKTİF365 · ÖNGÖRÜ MERKEZİ</span>
+                        <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Gelecek için izlediğin tahminler</h2>
+                        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[var(--p-ink-soft)]">
+                          Burada yalnızca takip listene eklediğin öngörüler bulunur. Her tahminin olasılığını, hedef tarihini ve gerçekleşip gerçekleşmediğini somut göstergeler üzerinden izleyebilirsin.
+                        </p>
+                      </div>
+                      <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-500">
+                        {takipOngoruleriHaberler.length} öngörü takipte
+                      </span>
                     </div>
-                  </div>
-                  <div className="divide-y divide-[var(--p-line)]">
-                    {takipOngoruleriHaberler.length === 0 ? (
-                      <p className="p-5 text-sm text-[var(--p-ink-soft)]">Henüz takip ettiğin bir öngörü yok. Bir haberin analizini açıp “Öngörüyü takip et” seçeneğini kullanabilirsin.</p>
-                    ) : takipOngoruleriHaberler.map((h) => (
-                      <article key={h.id} className="p-4 sm:p-5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-2xs font-bold uppercase tracking-wide text-amber-500">{h.ongoruler?.durum === 'tuttu' ? 'Gerçekleşti' : h.ongoruler?.durum === 'kismen' ? 'Kısmen gerçekleşti' : h.ongoruler?.durum === 'degisti' ? 'Senaryo değişti' : h.ongoruler?.durum === 'belirsiz' ? 'Belirsiz' : 'Aktif takip'}</span>
-                          <span className="text-2xs text-[var(--p-ink-soft)]">{h.ongoruler?.hedef_tarih ? 'Hedef tarih: ' + new Date(h.ongoruler.hedef_tarih + 'T12:00:00').toLocaleDateString('tr-TR') : '30 günlük izleme'}</span>
-                        </div>
-                        <h3 className="mt-2 text-sm font-bold leading-snug">{h.ongoruler?.tahmin || 'Bu haber için yapılandırılmış bir öngörü bulunmuyor.'}</h3>
-                        {h.ongoruler?.olasilik != null && <p className="mt-2 text-xs font-semibold text-[var(--p-ink-soft)]">Başlangıç olasılığı: %{h.ongoruler.olasilik}</p>}
-                        {h.ongoruler?.olculebilir_gosterge && <p className="mt-1 text-xs leading-relaxed text-[var(--p-ink-soft)]">İzlenecek gösterge: {h.ongoruler.olculebilir_gosterge}</p>}
-                        {h.ongoruler?.kanit && <p className="mt-2 rounded-lg bg-[var(--p-surface-2)] p-2.5 text-xs leading-relaxed">Son değerlendirme: {h.ongoruler.kanit}</p>}
-                        <div className="mt-3 flex flex-wrap items-center gap-2">
-                          <button type="button" onClick={() => haberiAc(h, 'etki')} className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950">Analizi ve sonucu aç</button>
-                          <button type="button" onClick={() => ongoruTakipDegistir(h.id)} className="rounded-lg border border-[var(--p-line)] px-3 py-1.5 text-xs font-semibold text-[var(--p-ink-soft)]">Takipten çıkar</button>
-                        </div>
-                      </article>
-                    ))}
+                    <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <div className="rounded-xl bg-[var(--p-surface-2)] p-3">
+                        <strong className="block text-2xl tabular-nums">{takipOngoruleriHaberler.filter((h) => (h.ongoruler?.durum || 'bekliyor') === 'bekliyor').length}</strong>
+                        <span className="text-2xs font-medium text-[var(--p-ink-soft)]">Aktif takip</span>
+                      </div>
+                      <div className="rounded-xl bg-[var(--p-surface-2)] p-3">
+                        <strong className="block text-2xl tabular-nums text-emerald-500">{takipOngoruleriHaberler.filter((h) => h.ongoruler?.durum === 'tuttu').length}</strong>
+                        <span className="text-2xs font-medium text-[var(--p-ink-soft)]">Gerçekleşti</span>
+                      </div>
+                      <div className="rounded-xl bg-[var(--p-surface-2)] p-3">
+                        <strong className="block text-2xl tabular-nums text-amber-500">{takipOngoruleriHaberler.filter((h) => h.ongoruler?.durum === 'kismen').length}</strong>
+                        <span className="text-2xs font-medium text-[var(--p-ink-soft)]">Kısmen gerçekleşti</span>
+                      </div>
+                      <div className="rounded-xl bg-[var(--p-surface-2)] p-3">
+                        <strong className="block text-2xl tabular-nums">{takipOngoruleriHaberler.filter((h) => ['degisti', 'belirsiz'].includes(h.ongoruler?.durum)).length}</strong>
+                        <span className="text-2xs font-medium text-[var(--p-ink-soft)]">Senaryo / belirsiz</span>
+                      </div>
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Öngörü durumuna göre filtrele">
+                      {[
+                        { id: 'tumu', ad: 'Tümü', sayi: takipOngoruleriHaberler.length },
+                        { id: 'aktif', ad: 'Aktif', sayi: takipOngoruleriHaberler.filter((h) => (h.ongoruler?.durum || 'bekliyor') === 'bekliyor').length },
+                        { id: 'sonuclanan', ad: 'Sonuçlanan', sayi: takipOngoruleriHaberler.filter((h) => ['tuttu', 'kismen', 'degisti', 'belirsiz'].includes(h.ongoruler?.durum)).length },
+                      ].map((filtre) => (
+                        <button
+                          key={filtre.id}
+                          type="button"
+                          aria-pressed={ongoruGorunumFiltresi === filtre.id}
+                          onClick={() => setOngoruGorunumFiltresi(filtre.id)}
+                          className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${ongoruGorunumFiltresi === filtre.id ? 'border-amber-500 bg-amber-500 text-slate-950' : 'border-[var(--p-line)] text-[var(--p-ink-soft)] hover:border-amber-500/60'}`}
+                        >
+                          {filtre.ad} <span className="ml-1 opacity-75">{filtre.sayi}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </header>
+                  <div className="space-y-3 p-3 sm:p-4">
+                    {gosterilenTakipOngoruleri.length === 0 ? (
+                      <div className="rounded-xl bg-[var(--p-surface-2)] px-4 py-8 text-center">
+                        <TrendingUp className="mx-auto h-7 w-7 text-[var(--p-ink-soft)]" />
+                        <p className="mt-2 text-sm font-semibold">{takipOngoruleriHaberler.length === 0 ? 'Henüz takip ettiğin bir öngörü yok.' : 'Bu filtrede gösterilecek öngörü bulunmuyor.'}</p>
+                        <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[var(--p-ink-soft)]">
+                          Haber analizini açıp “Öngörüyü takip et” seçeneğini kullanarak bir tahmini buraya ekleyebilirsin.
+                        </p>
+                      </div>
+                    ) : gosterilenTakipOngoruleri.map((h) => {
+                      const ongoru = h.ongoruler || {};
+                      const durum = ongoru.durum || 'bekliyor';
+                      const olasilik = ongoru.olasilik != null && Number.isFinite(Number(ongoru.olasilik)) ? Math.max(0, Math.min(100, Number(ongoru.olasilik))) : null;
+                      const hedefTarih = ongoru.hedef_tarih ? new Date(ongoru.hedef_tarih) : null;
+                      const hedefTarihGecerli = hedefTarih && !Number.isNaN(hedefTarih.getTime());
+                      const durumMetni = durum === 'tuttu' ? 'Gerçekleşti' : durum === 'kismen' ? 'Kısmen gerçekleşti' : durum === 'degisti' ? 'Senaryo değişti' : durum === 'belirsiz' ? 'Belirsiz kaldı' : 'Aktif takip';
+                      const durumStili = durum === 'tuttu' ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-500' : durum === 'bekliyor' ? 'border-amber-500/25 bg-amber-500/10 text-amber-500' : 'border-[var(--p-line)] bg-[var(--p-surface-2)] text-[var(--p-ink-soft)]';
+                      return (
+                        <article key={h.id} className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4 transition hover:border-amber-500/40 sm:p-5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-2xs font-bold ${durumStili}`}>{durumMetni}</span>
+                            <span className="text-2xs font-medium text-[var(--p-ink-soft)]">
+                              {hedefTarihGecerli ? 'Hedef tarih · ' + hedefTarih.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '30 günlük değerlendirme penceresi'}
+                            </span>
+                          </div>
+                          <h3 className="mt-3 text-sm font-bold leading-relaxed sm:text-base">{ongoru.tahmin || 'Bu haber için yapılandırılmış bir öngörü bulunmuyor.'}</h3>
+                          <p className="mt-2 text-xs leading-relaxed text-[var(--p-ink-soft)]">Dayanak haber: <span className="font-semibold text-[var(--p-ink)]">{h.baslik}</span></p>
+                          {olasilik !== null && (
+                            <div className="mt-4">
+                              <div className="mb-1.5 flex items-center justify-between gap-2">
+                                <span className="text-2xs font-semibold text-[var(--p-ink-soft)]">Başlangıç olasılığı</span>
+                                <strong className="text-sm tabular-nums">%{olasilik}</strong>
+                              </div>
+                              <div className="h-2 overflow-hidden rounded-full bg-[var(--p-line)]">
+                                <div className="h-full rounded-full bg-amber-500 transition-all" style={{ width: String(olasilik) + '%' }} />
+                              </div>
+                            </div>
+                          )}
+                          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                            {ongoru.olculebilir_gosterge && (
+                              <div className="rounded-xl bg-[var(--p-surface-2)] p-3">
+                                <span className="text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">Nasıl doğrulanacak?</span>
+                                <p className="mt-1 text-xs leading-relaxed">{ongoru.olculebilir_gosterge}</p>
+                              </div>
+                            )}
+                            {ongoru.tetikleyici && (
+                              <div className="rounded-xl bg-[var(--p-surface-2)] p-3">
+                                <span className="text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">Hangi gelişme değiştirebilir?</span>
+                                <p className="mt-1 text-xs leading-relaxed">{ongoru.tetikleyici}</p>
+                              </div>
+                            )}
+                          </div>
+                          {ongoru.kanit && (
+                            <div className="mt-3 border-l-2 border-amber-500/70 pl-3">
+                              <span className="text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">Son değerlendirme</span>
+                              <p className="mt-1 text-xs leading-relaxed text-[var(--p-ink-soft)]">{ongoru.kanit}</p>
+                            </div>
+                          )}
+                          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--p-line)] pt-3">
+                            <button type="button" onClick={() => haberiAc(h, 'etki')} className="rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300">Analizi ve sonucu aç</button>
+                            <button type="button" onClick={() => ongoruTakipDegistir(h.id)} className="rounded-lg border border-[var(--p-line)] px-3.5 py-2 text-xs font-semibold text-[var(--p-ink-soft)] transition hover:border-rose-400/60 hover:text-rose-500">Takipten çıkar</button>
+                          </div>
+                        </article>
+                      );
+                    })}
                   </div>
                 </section>
               )}
