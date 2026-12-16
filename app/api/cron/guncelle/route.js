@@ -443,7 +443,7 @@ Serbest bir "1-10" hissi puanı verme. Her haber için aşağıdaki beş ölçü
 - "aciliyet" (0-4): Şu anda karar/eylem gerektiriyor mu? 0 = geçmişe dönük özet, 4 = saatler içinde sonuç doğuracak karar veya askeri hareket.
 - "turkiye_etkisi" (0-3): Türkiye haberlerinde vatandaşları, kamu kurumlarını, hukuku veya ekonomiyi doğrudan etkileyen sonuç; küresel haberlerde Türkiye'nin dış politikası, güvenliği, ticareti veya piyasalarına etkisi.
 - "haber_degeri" (0-3): Olayın kendisi doğrulanmış ve somut mu? 0 = yorum/söylenti veya tek cümlelik rutin temas, 3 = doğrulanmış somut karar/gelişme.
-Kritik eşiği: Bir haber ancak yukarıdaki ölçütlerden en az ikisinde 3+ puan alıyorsa gerçekten kritiktir. Rutin bakan görüşmesi, tekrarlanan tehdit söylemi, anket/tahmin ve zaten bilinen bir pozisyonun yeniden açıklanması düşük puan alır. Kaynak sayısı haber_degeri veya stratejik önem puanını yükseltmez; kaynak sayısı ayrı bir bağımsız doğrulama göstergesidir. haber_degeri yalnızca olayın somut ve doğrulanabilir olmasına göre puanlanır.
+Kritik eşiği: Ölçütlü değerlendirmede 10 üzerinden 9 veya daha yüksek puan alan haber kritiktir. Bu puanı yalnızca etkisi gerçekten güçlü ve somut gelişmelere ver. Rutin bakan görüşmesi, tekrarlanan tehdit söylemi, anket/tahmin ve zaten bilinen bir pozisyonun yeniden açıklanması düşük puan alır. Kaynak sayısı haber_degeri veya stratejik önem puanını yükseltmez; kaynak sayısı ayrı bir bağımsız doğrulama göstergesidir. haber_degeri yalnızca olayın somut ve doğrulanabilir olmasına göre puanlanır.
 
 SİTEMİZDE ZATEN VAR OLAN SON HABERLER:
 ${sonBasliklarOzet || '(Henüz kayıt yok)'}
@@ -778,8 +778,7 @@ ${hamHaberAkisiMetni}
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // Kritik: yalnızca yüksek puanlı VE en az iki bağımsız kaynakta çıkan
-    // haberler; tarama başına en fazla 2 bildirim.
+    // Kritik: 9/10 ve üzeri puan alan haberler; tarama başına en fazla 1 bildirim.
     const eklenenAnahtar = new Map();
     (eklenenler || []).forEach((h) => {
       if (h.kaynak_url) eklenenAnahtar.set(urlAnahtari(h.kaynak_url), h);
