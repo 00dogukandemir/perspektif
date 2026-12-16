@@ -17,7 +17,7 @@ async function edgeSesOlustur(metin) {
     voice: 'tr-TR-AhmetNeural',
     lang: 'tr-TR',
     outputFormat: 'audio-24khz-96kbitrate-mono-mp3',
-    rate: '+12%',
+    rate: '+3%',
     pitch: '0Hz',
     volume: '+0%',
     timeout: 30000,
