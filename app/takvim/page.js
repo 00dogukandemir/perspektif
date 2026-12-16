@@ -22,6 +22,7 @@ function olayTarihiBul(olay) {
   const bugun = new Date();
   if (/^bug[uü]n$/i.test(ham)) return new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate(), 12);
   if (/^yar[iı]n$/i.test(ham)) return new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate() + 1, 12);
+  if (/^d[uü]n$/i.test(ham)) return new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate() - 1, 12);
   const eslesme = ham.toLocaleLowerCase('tr-TR').match(/(\d{1,2})\s+([\p{L}]+)(?:\s+(\d{4}))?/u);
   if (!eslesme) return null;
   const ay = AY_ADLARI[eslesme[2]];
@@ -31,6 +32,7 @@ function olayTarihiBul(olay) {
 }
 
 function olayGerceklesmisMi(olay) {
+  if (olay?.gerceklesti === true || ['gerceklesti', 'gerçekleşti', 'tamamlandi', 'tamamlandı', 'completed'].includes(String(olay?.durum || '').toLocaleLowerCase('tr-TR'))) return true;
   const tarih = olayTarihiBul(olay);
   if (!tarih) return false;
   const bugun = new Date();
