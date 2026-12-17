@@ -171,6 +171,15 @@ function seciliKategoriBul(eksenId) {
   return KATEGORILER.find((k) => k.id === ustId) || null;
 }
 
+// Birleşik filtre grupları birden fazla ana kategori içerir; alt başlıkların
+// tamamı kategori bazında gösterilir. Tekil alt başlık seçiminde üst kategori açılır.
+function seciliKategorileriBul(eksenId) {
+  const grup = KONU_GRUPLARI.find((g) => g.id === eksenId);
+  if (grup) return KATEGORILER.filter((kategori) => grup.ids.includes(kategori.id));
+  const kategori = seciliKategoriBul(eksenId);
+  return kategori ? [kategori] : [];
+}
+
 // Ana kategori seçilirse tüm alt başlıkları, alt başlık seçilirse yalnız onu eşler.
 function haberEksenEslesiyor(haber, eksenId) {
   if (eksenId === 'Tümü') return true;
@@ -790,6 +799,7 @@ export default function PerspektifGazete() {
 
   const kategoriler = TEMATIK_EKSENLER.map((k) => k.ad);
   const seciliKategori = seciliKategoriBul(tematikEksen);
+  const seciliKategoriler = seciliKategorileriBul(tematikEksen);
 
   useEffect(() => {
     const durumGuncelle = () => setCevrimdisi(!navigator.onLine);
@@ -5030,45 +5040,49 @@ export default function PerspektifGazete() {
                   );
                 })}
 
-                {seciliKategori && seciliKategori.altKonular.length > 0 && (
-                  <div
-                    role="group"
-                    aria-label={`${seciliKategori.ad} alt başlıkları`}
-                    className="flex w-full flex-wrap items-center gap-1.5 px-0 py-1"
-                  >
-                    <span className="shrink-0 pr-0.5 text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">
-                      Alt başlıklar
-                    </span>
-                    <button
-                      type="button"
-                      aria-pressed={tematikEksen === seciliKategori.id}
-                      onClick={() => { setTematikEksen(seciliKategori.id); setAramaMetni(''); }}
-                      className={`shrink-0 rounded-full border px-2.5 py-1 text-2xs font-semibold transition ${
-                        tematikEksen === seciliKategori.id
-                          ? 'border-amber-400 bg-amber-400 text-slate-950 shadow-sm'
-                          : 'border-[var(--p-line)] text-[var(--p-ink-soft)] hover:border-[var(--p-ink-soft)]'
-                      }`}
-                    >
-                      Tümü
-                    </button>
-                    {seciliKategori.altKonular.map((alt) => {
-                      const altAktif = tematikEksen === alt.id;
-                      return (
+                {seciliKategoriler.some((kategori) => kategori.altKonular?.length > 0) && (
+                  <div className="flex w-full flex-col gap-2 py-1">
+                    {seciliKategoriler.filter((kategori) => kategori.altKonular?.length > 0).map((kategori) => (
+                      <div
+                        key={kategori.id}
+                        role="group"
+                        aria-label={`${kategori.ad} alt başlıkları`}
+                        className="flex w-full flex-wrap items-center gap-1.5"
+                      >
+                        {seciliKategoriler.length > 1 && (
+                          <span className="w-full pt-1 text-[10px] font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">{kategori.ad}</span>
+                        )}
+                        {seciliKategoriler.length === 1 && (
+                          <span className="shrink-0 pr-0.5 text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">Alt başlıklar</span>
+                        )}
                         <button
-                          key={alt.id}
                           type="button"
-                          aria-pressed={altAktif}
-                          onClick={() => { setTematikEksen(alt.id); setAramaMetni(''); }}
+                          aria-pressed={tematikEksen === kategori.id}
+                          onClick={() => { setTematikEksen(kategori.id); setAramaMetni(''); }}
                           className={`shrink-0 rounded-full border px-2.5 py-1 text-2xs font-semibold transition ${
-                            altAktif
-                              ? 'border-[var(--p-secili-bg)] bg-[var(--p-secili-bg)] text-[var(--p-secili-ink)]'
+                            tematikEksen === kategori.id
+                              ? 'border-amber-400 bg-amber-400 text-slate-950 shadow-sm'
                               : 'border-[var(--p-line)] text-[var(--p-ink-soft)] hover:border-[var(--p-ink-soft)]'
                           }`}
-                        >
-                          {alt.ad}
-                        </button>
-                      );
-                    })}
+                        >Tümü</button>
+                        {kategori.altKonular.map((alt) => {
+                          const altAktif = tematikEksen === alt.id;
+                          return (
+                            <button
+                              key={alt.id}
+                              type="button"
+                              aria-pressed={altAktif}
+                              onClick={() => { setTematikEksen(alt.id); setAramaMetni(''); }}
+                              className={`shrink-0 rounded-full border px-2.5 py-1 text-2xs font-semibold transition ${
+                                altAktif
+                                  ? 'border-[var(--p-secili-bg)] bg-[var(--p-secili-bg)] text-[var(--p-secili-ink)]'
+                                  : 'border-[var(--p-line)] text-[var(--p-ink-soft)] hover:border-[var(--p-ink-soft)]'
+                              }`}
+                            >{alt.ad}</button>
+                          );
+                        })}
+                      </div>
+                    ))}
                   </div>
                 )}
 
