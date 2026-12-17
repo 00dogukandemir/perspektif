@@ -6420,13 +6420,13 @@ export default function PerspektifGazete() {
                 </div>
                 <span className="pb-0.5 text-[10px] text-[var(--p-ink-soft)]">Öne çıkan 4 haber</span>
               </div>
-              <div className="grid grid-cols-2 gap-2 max-lg:flex max-lg:overflow-x-auto max-lg:snap-x max-lg:snap-mandatory max-lg:pb-1">
+              <div className="grid grid-cols-2 gap-2">
                 {haberler.slice(4, 8).map((h, index) => (
                   <button
                     key={h.id}
                     type="button"
                     onClick={() => haberiAc(h, 'analiz')}
-                    className="group min-w-0 min-h-[126px] snap-start rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-3 text-left transition hover:border-amber-400/60 hover:bg-[var(--p-surface-2)] max-lg:w-[min(72vw,230px)] max-lg:shrink-0"
+                    className="group min-w-0 min-h-[126px] rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-3 text-left transition hover:border-amber-400/60 hover:bg-[var(--p-surface-2)]"
                   >
                     <span className="mb-2 flex items-center justify-between gap-1">
                       <span className="truncate text-[9px] font-bold uppercase tracking-wide text-amber-500">{h.kategori || 'Gündem'}</span>
