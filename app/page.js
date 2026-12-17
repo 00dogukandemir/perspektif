@@ -5062,26 +5062,6 @@ export default function PerspektifGazete() {
 
           {sekme === 'gunluk' && (
             <div className="space-y-1.5">
-              <button
-                type="button"
-                onClick={() => setFiltrePanelAcik((onceki) => !onceki)}
-                aria-expanded={filtrePanelAcik}
-                aria-label={filtrePanelAcik ? 'Filtreleri kapat' : 'Filtreleri aç'}
-                title={filtrePanelAcik ? 'Filtreleri kapat' : 'Filtreleri aç'}
-                className={`p-filter-icon-trigger relative inline-flex h-10 w-10 items-center justify-center rounded-xl border transition ${
-                  filtrePanelAcik || aktifFiltreSayisi > 0
-                    ? 'border-amber-400/70 bg-amber-400/12 text-[var(--p-ink)]'
-                    : 'border-[var(--p-line)] bg-[var(--p-surface)] text-[var(--p-ink-soft)] hover:border-[var(--p-ink-soft)]'
-                }`}
-              >
-                <Filter className="h-[17px] w-[17px]" />
-                {aktifFiltreSayisi > 0 && (
-                  <span className="absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-slate-950">
-                    {aktifFiltreSayisi}
-                  </span>
-                )}
-              </button>
-
               {!filtrePanelAcik && aktifFiltreSayisi > 0 && (
                 <div className="flex justify-end">
                   <button
@@ -5338,8 +5318,7 @@ export default function PerspektifGazete() {
           {sekme === 'gunluk' && !aramaMetni && (
             <div className="flex items-center justify-between gap-2 px-0.5 text-xs">
               <span className="min-w-0 truncate text-[var(--p-ink-soft)]">
-                {filtreYukleniyor ? 'Hazırlanıyor...' : `${liste.length} analiz`}
-                {aktifFiltreSayisi > 0 ? ` • ${aktifFiltreSayisi} filtre etkin` : ''}
+                {aktifFiltreSayisi > 0 ? `${aktifFiltreSayisi} filtre etkin` : ''}
               </span>
               {kullanici && (
                 <button
@@ -5711,8 +5690,9 @@ export default function PerspektifGazete() {
                 </div>
               )}
               {sekme === 'gunluk' && !aramaMetni.trim() && (
-                <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-2">
-                  <span className="w-full px-1 pb-0.5 text-[10px] font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">Gündem başlıkları</span>
+                <div className="p-headline-toolbar flex flex-wrap items-center gap-1.5 py-1">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                    <span className="w-full px-1 pb-0.5 text-[10px] font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">Gündem başlıkları</span>
                   {[
                     ['tumu', 'Tümü'],
                     ['uluslararasi', 'Uluslararası Gelişmeler'],
@@ -5737,6 +5717,11 @@ export default function PerspektifGazete() {
                       </button>
                     );
                   })}
+                  </div>
+                  <button type="button" onClick={() => setFiltrePanelAcik((onceki) => !onceki)} aria-expanded={filtrePanelAcik} aria-label={filtrePanelAcik ? 'Filtreleri kapat' : 'Filtreleri aç'} title={filtrePanelAcik ? 'Filtreleri kapat' : 'Filtreleri aç'} className={`p-filter-icon-trigger relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${filtrePanelAcik || aktifFiltreSayisi > 0 ? 'border-amber-400/70 bg-amber-400/12 text-[var(--p-ink)]' : 'border-[var(--p-line)] bg-[var(--p-surface)] text-[var(--p-ink-soft)] hover:border-[var(--p-ink-soft)]'}`}>
+                    <Filter className="h-4 w-4" />
+                    {aktifFiltreSayisi > 0 && <span className="absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-slate-950">{aktifFiltreSayisi}</span>}
+                  </button>
                 </div>
               )}
               {araniyor ? (
@@ -5780,13 +5765,13 @@ export default function PerspektifGazete() {
                     const oncuHaber = sekme === "gunluk" && !aramaMetni && h.id === ilkHaberId;
                     const okundu = sekme === 'gunluk' && okunanlar.includes(h.id);
                     const kritik = (h.onem_puani || 0)  >= 9;
-                    const onemli = !kritik && (h.onem_puani || 0) >= 5;
+                    const onemli = !kritik && (h.onem_puani || 0) > 7;
                     const secili = detay?.id === h.id;
                     const kayitliMi = kayitlarMap[h.id]?.kayitli;
                     const kayitKlasoru = kayitlarMap[h.id]?.klasor || 'Genel';
                     const notVarMi = Boolean(kayitlarMap[h.id]?.kisisel_not?.trim());
                     const onerilenMi = sekme === 'gunluk' && !aramaMetni && ilginiziCekebilirMi(h);
-                    const ongoruDurum = h.ongoruler?.durum;
+                    const ongoruDurum = h.ongoruler?.durum === 'belirsiz' && Number.isFinite(Date.parse(h.ongoruler?.hedef_tarih || '')) && saat < (() => { const d = new Date(h.ongoruler.hedef_tarih); d.setUTCHours(23, 59, 59, 999); return d.getTime(); })() ? 'bekliyor' : h.ongoruler?.durum;
                     const begenildi = kullaniciBegenileri.has(h.id);
                     const bSayi = begeniSayilari[h.id] || 0;
                     const ySayi = yorumSayilari[h.id] || 0;
