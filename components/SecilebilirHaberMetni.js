@@ -178,8 +178,8 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
       aria-label="Alıntı işlemi"
       onPointerDown={(event) => {
         toolbarEtkilesimi.current = true;
-        // Seçim metninin butona basılırken kaybolmasını önle; metin zaten state/ref içinde saklı.
-        if (event.pointerType !== 'touch') event.preventDefault();
+        // Metin seçimi state/ref içinde saklı; varsayılan pointer davranışını engelleme.
+        // Aksi halde native select açılır menüsü masaüstünde tıklanamaz.
       }}
       onTouchStart={() => { toolbarEtkilesimi.current = true; }}
       className="fixed z-[2147483647] rounded-2xl border border-white/10 bg-slate-950/95 p-3 text-white shadow-[0_12px_40px_rgba(0,0,0,0.24)] backdrop-blur-xl"
@@ -206,9 +206,10 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
         <div className="flex items-center gap-2">
           <label className="min-w-0 flex-1 text-xs text-slate-400">
             <span className="sr-only">Alıntı klasörü</span>
-            <select value={klasor} onChange={(e) => setKlasor(e.target.value)} className="w-full appearance-none border-0 border-b border-white/15 bg-transparent px-0 py-2 text-xs text-slate-200 outline-none focus:border-amber-400" aria-label="Alıntı klasörü">
-              <option value="">Klasörsüz</option>
-              {klasorler.map((item) => <option key={item.id} value={item.ad}>{item.ad}</option>)}
+            <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Klasör seçimi</span>
+            <select value={klasor} onChange={(e) => setKlasor(e.target.value)} className="w-full cursor-pointer rounded-lg border border-white/20 bg-slate-900 px-3 py-2.5 text-sm font-semibold text-white outline-none transition hover:border-white/30 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20" aria-label="Alıntı klasörü">
+              <option className="bg-slate-900 text-white" value="">Klasörsüz</option>
+              {klasorler.map((item) => <option className="bg-slate-900 text-white" key={item.id} value={item.ad}>{item.ad}</option>)}
             </select>
           </label>
           <button type="button" aria-label="Yeni klasör oluştur" title="Yeni klasör oluştur" onClick={() => { setYeniKlasorAcik((v) => !v); setKlasorHatasi(""); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base text-slate-300 transition hover:bg-white/10 hover:text-amber-300">+</button>
