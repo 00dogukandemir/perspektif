@@ -37,7 +37,7 @@ export async function GET(req) {
       alintiHaritasi.set(alinti.haber_id, liste);
     });
     const kayitlar = (data || []).map((kayit) => ({ ...kayit, alintilar: alintiHaritasi.get(kayit.haber_id) || [] }));
-    return NextResponse.json({ ok: true, kayitlar });
+    return NextResponse.json({ ok: true, kayitlar, alintilar: alintilar || [] });
   } catch (err) {
     return NextResponse.json(
       { error: err.message || 'Kayıtlar okunamadı.' },
@@ -99,14 +99,42 @@ export async function POST(req) {
       }
       const { data: haber, error: haberError } = await supabase.from('haberler').select('id').eq('id', haberId).maybeSingle();
       if (haberError || !haber) return NextResponse.json({ error: 'Haber bulunamadı.' }, { status: 404 });
-      const { error: kayitError } = await supabase.from('kullanici_kayitlari')
-        .upsert({ user_id: kullanici.id, haber_id: haberId, kayitli: true, updated_at: new Date().toISOString() }, { onConflict: 'user_id,haber_id' });
-      if (kayitError) throw new Error(kayitError.message);
       const { data: alinti, error: ekleError } = await supabase.from('kullanici_alintilari')
-        .insert({ user_id: kullanici.id, haber_id: haberId, alinti_metni: metin, haber_basligi: haberBasligi.slice(0, 500), kaynak_url: guvenliUrl.toString(), yayin_tarihi: body?.quote?.yayin_tarihi || null })
+        .insert({
+          user_id: kullanici.id,
+          haber_id: haberId,
+          alinti_metni: metin,
+          haber_basligi: haberBasligi.slice(0, 500),
+          kaynak_url: guvenliUrl.toString(),
+          yayin_tarihi: body?.quote?.yayin_tarihi || null,
+          klasor: String(body?.quote?.klasor || '').trim().slice(0, 48) || null,
+          profilde_goster: body?.quote?.profilde_goster === true,
+        })
         .select().single();
       if (ekleError) throw new Error(ekleError.message);
       return NextResponse.json({ ok: true, alinti });
+    }
+
+    if (islem === 'update_quote') {
+      const alintiId = String(body?.quoteId || '').trim();
+      if (!UUID.test(alintiId)) return NextResponse.json({ error: 'Geçersiz alıntı kimliği.' }, { status: 400 });
+      const updates = {};
+      if (Object.prototype.hasOwnProperty.call(body, 'klasor')) updates.klasor = String(body.klasor || '').trim().slice(0, 48) || null;
+      if (Object.prototype.hasOwnProperty.call(body, 'profilde_goster')) updates.profilde_goster = body.profilde_goster === true;
+      if (!Object.keys(updates).length) return NextResponse.json({ error: 'Güncellenecek alıntı alanı bulunamadı.' }, { status: 400 });
+      const { data: alinti, error } = await supabase.from('kullanici_alintilari')
+        .update(updates).eq('id', alintiId).eq('user_id', kullanici.id).select().maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!alinti) return NextResponse.json({ error: 'Alıntı bulunamadı.' }, { status: 404 });
+      return NextResponse.json({ ok: true, alinti });
+    }
+
+    if (islem === 'delete_quote') {
+      const alintiId = String(body?.quoteId || '').trim();
+      if (!UUID.test(alintiId)) return NextResponse.json({ error: 'Geçersiz alıntı kimliği.' }, { status: 400 });
+      const { error } = await supabase.from('kullanici_alintilari').delete().eq('id', alintiId).eq('user_id', kullanici.id);
+      if (error) throw new Error(error.message);
+      return NextResponse.json({ ok: true });
     }
 
     if (islem === 'update') {
