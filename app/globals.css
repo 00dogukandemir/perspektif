@@ -1040,3 +1040,229 @@ html[data-tema='karanlik'] body {
 @keyframes quote-panel-exit { from { opacity: 1; transform: translate3d(0,0,0) scale(1); } to { opacity: 0; transform: translate3d(0,8px,0) scale(.98); } }
 .quote-save-panel-exit { transform-origin: top center; animation: quote-panel-exit .19s cubic-bezier(.4,0,.8,.2) both; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .quote-save-panel-exit { animation: none !important; } }
+
+
+/* =========================================================
+   PERSPEKTİF365 — Desktop Reading Workspace
+   Yeni masaüstü yerleşimi: gezinme / yayın akışı / okuma alanı.
+   Mobil ve tablet görünümü bu medya sorgusunun dışında kalır.
+   ========================================================= */
+@media (min-width: 1100px) {
+  :root {
+    --desk-nav: 226px;
+    --desk-list: 374px;
+    --desk-top: 66px;
+    --desk-border: color-mix(in srgb, var(--p-line) 82%, transparent);
+    --desk-hover: color-mix(in srgb, var(--p-ink) 5%, transparent);
+  }
+
+  html, body { min-height: 100%; }
+  body { background: var(--p-bg); }
+  body, button, input, textarea, select { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+
+  /* Tek ve ince uygulama başlığı */
+  header:has(.p-header-inner) {
+    height: var(--desk-top);
+    min-height: var(--desk-top);
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    border-bottom: 1px solid var(--desk-border);
+    background: color-mix(in srgb, var(--p-header) 90%, transparent);
+    backdrop-filter: blur(24px) saturate(145%);
+    -webkit-backdrop-filter: blur(24px) saturate(145%);
+  }
+  .p-header-inner {
+    height: var(--desk-top) !important;
+    min-height: var(--desk-top) !important;
+    max-width: none !important;
+    width: 100% !important;
+    padding-inline: 28px !important;
+    display: grid !important;
+    grid-template-columns: minmax(220px, 1fr) minmax(260px, 520px) minmax(220px, 1fr) !important;
+    gap: 22px !important;
+  }
+  .p-header-inner > div:first-child { gap: 12px !important; }
+  .p-header-inner > div:first-child > a { transform: scale(.94); transform-origin: left center; }
+  .p-header-inner button { border-radius: 10px !important; }
+
+  /* Ana sayfa artık kart ızgarası değil, üç panelli bir yayın masası. */
+  .p-editorial-masthead { display: none !important; }
+  .p-editorial-masthead + div {
+    width: 100% !important;
+    max-width: none !important;
+    height: calc(100vh - var(--desk-top));
+    min-height: 620px;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: grid !important;
+    grid-template-columns: var(--desk-nav) var(--desk-list) minmax(0, 1fr) !important;
+    gap: 0 !important;
+    align-items: stretch !important;
+    overflow: hidden;
+  }
+  .p-editorial-masthead + div > aside:first-child {
+    position: relative !important;
+    top: auto !important;
+    height: 100%;
+    max-height: none !important;
+    overflow-y: auto;
+    padding: 26px 16px 28px 22px !important;
+    border-right: 1px solid var(--desk-border);
+    background: var(--p-bg);
+    scrollbar-width: thin;
+  }
+  .p-editorial-masthead + div > aside:first-child > div:first-child {
+    padding: 0 0 22px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .p-editorial-masthead + div > aside:first-child > div:first-child > div:first-child {
+    padding: 0 8px 14px !important;
+    font-size: 9px !important;
+    letter-spacing: .18em !important;
+  }
+  .p-editorial-masthead + div > aside:first-child .p-bulletin-link {
+    min-height: 42px;
+    padding: 9px 10px !important;
+    gap: 11px !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 12px;
+  }
+  .p-editorial-masthead + div > aside:first-child .p-bulletin-link > span:first-child {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+  }
+  .p-editorial-masthead + div > aside:first-child .p-bulletin-link > span:nth-child(2) > span:nth-child(2) { display: none; }
+  .p-editorial-masthead + div > aside:first-child .p-bulletin-link.is-active {
+    background: var(--p-surface-2) !important;
+    color: var(--p-ink) !important;
+    outline: 1px solid var(--desk-border);
+  }
+  .p-editorial-masthead + div > aside:first-child .p-bulletin-link:hover { background: var(--desk-hover) !important; }
+  .p-editorial-masthead + div > aside:first-child > div:nth-child(2) {
+    padding-top: 18px !important;
+    border-top: 1px solid var(--desk-border) !important;
+  }
+
+  /* Orta sütun: okunabilir, yoğun ama ferah içerik listesi. */
+  .p-editorial-masthead + div > .p-feed-main {
+    grid-column: auto !important;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 26px 17px 42px !important;
+    border-right: 1px solid var(--desk-border);
+    background: color-mix(in srgb, var(--p-surface) 42%, var(--p-bg));
+    scrollbar-width: thin;
+  }
+  .p-feed-main > * { min-width: 0; }
+  .p-feed-main .p-story,
+  .p-feed-main .p-story-card,
+  .p-feed-main article {
+    box-shadow: none !important;
+  }
+  .p-feed-main .p-story-card {
+    border-radius: 10px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--desk-border) !important;
+    padding: 15px 10px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    transition: background .16s ease;
+  }
+  .p-feed-main .p-story-card:hover { background: var(--desk-hover) !important; transform: none !important; }
+  .p-feed-main .p-story-title { font-size: 14px !important; line-height: 1.38 !important; letter-spacing: -.018em; }
+  .p-feed-main .p-filter-reveal,
+  .p-feed-main button[aria-label*="Filtre"] { border-radius: 9px !important; }
+  .p-feed-main input { font-size: 12px; }
+
+  /* Sağ sütun: haber seçilmediğinde sakin bir bağlam alanı. */
+  .p-editorial-masthead + div > aside:last-child {
+    grid-column: auto !important;
+    position: relative !important;
+    top: auto !important;
+    height: 100%;
+    max-height: none !important;
+    overflow-y: auto;
+    padding: 28px clamp(24px, 3vw, 52px) !important;
+    background: var(--p-bg);
+    scrollbar-width: thin;
+  }
+
+  /* Haber detayı sağdaki bağımsız okuma paneli olur; akış görünür kalır. */
+  body > div > div.fixed.inset-0.z-50,
+  #__next .fixed.inset-0.z-50:has(> div.w-full) {
+    background: transparent !important;
+    backdrop-filter: none !important;
+  }
+  .fixed.inset-0.z-50:has(> div.sm\\:max-w-3xl) {
+    left: calc(var(--desk-nav) + var(--desk-list)) !important;
+    top: var(--desk-top) !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: flex-end !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    pointer-events: none;
+  }
+  .fixed.inset-0.z-50:has(> div.sm\\:max-w-3xl) > div {
+    pointer-events: auto;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    border-top: 0 !important;
+    border-left: 1px solid var(--desk-border) !important;
+    box-shadow: -18px 0 48px rgba(0,0,0,.08) !important;
+    transform: none !important;
+  }
+  .fixed.inset-0.z-50:has(> div.sm\\:max-w-3xl) > div > div:nth-child(2) {
+    height: 58px !important;
+  }
+  .fixed.inset-0.z-50:has(> div.sm\\:max-w-3xl) > div > div[data-kaydirici] {
+    padding: 30px clamp(34px, 5vw, 84px) 72px !important;
+  }
+  .fixed.inset-0.z-50:has(> div.sm\\:max-w-3xl) .max-w-\\[68ch\\] {
+    max-width: 74ch !important;
+  }
+
+  /* Diğer sayfalar aynı editoryal dilde geniş bir çalışma alanına geçer. */
+  body main:not(.p-feed-main) {
+    width: min(100% - 96px, 1440px) !important;
+    max-width: 1440px !important;
+    margin-inline: auto !important;
+    padding: 48px 0 80px !important;
+  }
+  body main:not(.p-feed-main) > h1 {
+    font-size: clamp(30px, 3vw, 46px) !important;
+    letter-spacing: -.045em !important;
+    line-height: 1.08 !important;
+  }
+  body main:not(.p-feed-main) > div { margin-top: 28px !important; }
+  body main:not(.p-feed-main) article,
+  body main:not(.p-feed-main) section[class*="rounded-"][class*="border"] {
+    border-radius: 12px !important;
+  }
+  body main:not(.p-feed-main) input,
+  body main:not(.p-feed-main) select,
+  body main:not(.p-feed-main) textarea { border-radius: 9px !important; }
+  nav[aria-label="Ana gezinme"] { display: none !important; }
+  body > footer { padding-block: 20px !important; }
+}
+
+@media (min-width: 1500px) {
+  :root { --desk-nav: 246px; --desk-list: 410px; }
+}
