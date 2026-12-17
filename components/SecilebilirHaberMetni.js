@@ -144,7 +144,7 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
       onPointerDown={(event) => {
         toolbarEtkilesimi.current = true;
         // Seçim metninin butona basılırken kaybolmasını önle; metin zaten state/ref içinde saklı.
-        event.preventDefault();
+        if (event.pointerType !== 'touch') event.preventDefault();
       }}
       onTouchStart={() => { toolbarEtkilesimi.current = true; }}
       className="fixed z-[2147483647] flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-950 px-2 py-2 text-white shadow-lg"
