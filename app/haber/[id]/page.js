@@ -171,6 +171,7 @@ export default async function HaberSayfasi({ params, searchParams, modal = false
   
       )}
 
+      <SecilebilirHaberMetni haberId={haber.id} haberBasligi={haber.baslik} kaynakUrl={haber.kaynak_url} yayinTarihi={haber.created_at}>
       <main className="mx-auto max-w-3xl px-4 py-8">
         <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-[var(--p-ink-soft)]">
           {haber.kategori && (
@@ -188,7 +189,7 @@ export default async function HaberSayfasi({ params, searchParams, modal = false
         </h1>
 
         {(haber.net_bilgi || paragraflar.length > 0) && (
-          <SecilebilirHaberMetni haberId={haber.id} haberBasligi={haber.baslik} kaynakUrl={haber.kaynak_url} yayinTarihi={haber.created_at}>
+          <div>
             {haber.net_bilgi && <p style={SERIF} className="mb-6 border-l-2 border-[var(--p-line)] pl-4 text-[15px] italic leading-relaxed">{haber.net_bilgi}</p>}
             {paragraflar.length > 0 && (
               <section className="space-y-4">
@@ -196,7 +197,7 @@ export default async function HaberSayfasi({ params, searchParams, modal = false
                 {paragraflar.map((p, i) => <p key={i} className="text-[15px] leading-[1.8]">{p}</p>)}
               </section>
             )}
-          </SecilebilirHaberMetni>
+          </div>
         )}
 
         {uzmanGorusleri.length > 0 && (
@@ -460,6 +461,7 @@ export default async function HaberSayfasi({ params, searchParams, modal = false
           Bu dosya PERSPEKTİF bülteninde yayınlandı.
         </p>
       </main>
+      </SecilebilirHaberMetni>
     </div>
   );
 }
