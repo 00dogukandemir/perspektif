@@ -11,8 +11,13 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 // Ortak sabah brifinginin sesi cron tarafından günde bir kez üretilir.
-// Her ziyaretçi aynı kayıtlı ses dosyasını alır; yeni TTS kotası harcanmaz.
-export async function GET() {
+// Oturum açmış kullanıcılar aynı kayıtlı ses dosyasını alır; yeni TTS kotası harcanmaz.
+export async function GET(request) {
+  const kullanici = await oturumKullanicisi(request);
+  if (!kullanici) {
+    return NextResponse.json({ error: 'Günlük brifingi dinlemek için giriş yapın.' }, { status: 401 });
+  }
+
   try {
     const supabase = getServiceSupabase();
     const brifing = await ortakBrifingOku(supabase);

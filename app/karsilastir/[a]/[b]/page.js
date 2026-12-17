@@ -93,6 +93,7 @@ export default function UlkeKarsilastirmaSayfasi() {
       const { data } = await supabase
         .from('haberler')
         .select('id, kategori, baslik, net_bilgi, kilit_aktorler, onem_puani, created_at')
+        .gte('onem_puani', 7)
         .order('created_at', { ascending: false })
         .limit(400);
       if (!aktif) return;

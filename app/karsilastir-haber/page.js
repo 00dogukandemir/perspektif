@@ -26,6 +26,7 @@ export default function HaberSecimSayfasi() {
       const { data } = await supabase
         .from('haberler')
         .select('id, baslik, kategori, created_at, onem_puani')
+        .gte('onem_puani', 7)
         .order('created_at', { ascending: false })
         .limit(200);
       if (!aktif) return;
