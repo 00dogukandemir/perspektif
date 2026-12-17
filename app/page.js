@@ -2875,7 +2875,7 @@ export default function PerspektifGazete() {
     }
     setAktifNot(kayitlarMap[h.id]?.kisisel_not || '');
     setAktifKlasor(kayitlarMap[h.id]?.klasor || 'Genel');
-    setAcikPanel(null);
+    setAcikPanel(hedefBolum === 'notlar' ? 'yorum' : null);
     setKopyalandi(false);
     setYeniKlasorInputAcik(false);
     setYeniKlasorAdi('');
@@ -3280,8 +3280,8 @@ export default function PerspektifGazete() {
       } else if (data) {
         setHaberKlasorleri((prev) => [...prev.filter((k) => k.id !== data.id), data].sort((a, b) => a.ad.localeCompare(b.ad, 'tr')));
         setDosyamKlasorFiltre(data.ad);
-        setSekme('dosyam');
-        uyari(`"${data.ad}" klasörü oluşturuldu.`);
+        setProfilMerkeziAcik(true);
+        uyari(`"${data.ad}" klasörü Araştırma Dosyam bölümüne eklendi.`);
       }
       setYeniHaberKlasoru('');
     } catch (e) {
@@ -5595,7 +5595,7 @@ export default function PerspektifGazete() {
                         <TrendingUp className="mx-auto h-7 w-7 text-[var(--p-ink-soft)]" />
                         <p className="mt-2 text-sm font-semibold">{takipOngoruleriHaberler.length === 0 ? 'Henüz takip ettiğin bir öngörü yok.' : 'Bu filtrede gösterilecek öngörü bulunmuyor.'}</p>
                         <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[var(--p-ink-soft)]">
-                          Haber analizini açıp “Öngörüyü takip et” seçeneğini kullanarak bir tahmini buraya ekleyebilirsin.
+                          Bir öngörüye oy verdiğinde takip otomatik başlar; sonuçları profilindeki Öngörü Karnem bölümünde görebilirsin.
                         </p>
                       </div>
                     ) : gosterilenTakipOngoruleri.map((h) => {
