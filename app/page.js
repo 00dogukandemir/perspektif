@@ -56,6 +56,7 @@ import {
   ShieldCheck,
   Lock,
   Loader2,
+  Send,
 } from 'lucide-react';
 import { supabase, supabaseYapilandirildi } from '../lib/supabase';
 import { aramaFiltresiOlustur } from '../lib/metin';
@@ -101,6 +102,33 @@ const ANALIZ_ARACLARI = [
   { ad: 'Gündem Takvimi', aciklama: 'Resmî ve tahmini tarihler', href: '/takvim', ikon: Calendar },
 ];
 const GUN_SAAT_DILIMI = 'Europe/Istanbul';
+const ONGORU_GUN_MS = 24 * 60 * 60 * 1000;
+
+
+function ongoruSonGunMs(ongoru, haberTarihi) {
+  const ham = ongoru?.hedef_tarih || ongoru?.gecerlilik_tarihi || ongoru?.son_degerlendirme_tarihi;
+  const hedef = Date.parse(String(ham || ''));
+  if (Number.isFinite(hedef)) {
+    const gunSonu = new Date(hedef);
+    gunSonu.setUTCHours(23, 59, 59, 999);
+    return gunSonu.getTime();
+  }
+  const baslangic = Date.parse(ongoru?.olusturma_tarihi || haberTarihi || '');
+  return Number.isFinite(baslangic) ? baslangic + ONGORU_GUN_MS - 1 : NaN;
+}
+
+function ongoruDurumGorunumu(ongoru, haberTarihi, simdi = Date.now()) {
+  const durum = ongoru?.durum || 'bekliyor';
+  const sonGun = ongoruSonGunMs(ongoru, haberTarihi);
+  return durum === 'belirsiz' && Number.isFinite(sonGun) && simdi < sonGun ? 'bekliyor' : durum;
+}
+
+function ongoruTarihGorunumu(ongoru, haberTarihi) {
+  const ham = ongoru?.hedef_tarih || ongoru?.gecerlilik_tarihi;
+  const tarih = Date.parse(String(ham || ''));
+  const ms = Number.isFinite(tarih) ? tarih : ongoruSonGunMs(ongoru, haberTarihi);
+  return Number.isFinite(ms) ? new Date(ms).toLocaleDateString('tr-TR') : 'Belirlenmedi';
+}
 
 function gunAnahtari(tarih) {
   const d = new Date(tarih);
@@ -4152,12 +4180,11 @@ export default function PerspektifGazete() {
   // kendisi için belirlenen son tarihe göre hesaplanır.
   const ongoruTakipEdiliyor = Boolean(detay?.id && takipEdilenOngoruler.includes(detay.id));
   const ongoruBaslangicMs = Date.parse(detay?.ongoruler?.olusturma_tarihi || detay?.created_at || '');
-  const ongoruHedefMsHam = Date.parse(detay?.ongoruler?.hedef_tarih || '');
-  const ongoruBitisMs = Number.isFinite(ongoruHedefMsHam) ? (() => { const d = new Date(ongoruHedefMsHam); d.setUTCHours(23, 59, 59, 999); return d.getTime(); })() : (Number.isFinite(ongoruBaslangicMs) ? ongoruBaslangicMs + 30 * 86400000 - 1 : NaN);
+  const ongoruBitisMs = ongoruSonGunMs(detay?.ongoruler, detay?.created_at);
   const toplamOngoruGun = Number.isFinite(ongoruBaslangicMs) && Number.isFinite(ongoruBitisMs) ? Math.max(1, Math.ceil((ongoruBitisMs - ongoruBaslangicMs) / 86400000)) : 30;
   const gecenGunSayisi = Number.isFinite(ongoruBaslangicMs) ? Math.min(toplamOngoruGun, Math.max(0, Math.floor((saat - ongoruBaslangicMs) / 86400000))) : 0;
   const kalanGunSayisi = Number.isFinite(ongoruBitisMs) ? Math.max(0, Math.ceil((ongoruBitisMs - saat) / 86400000)) : 0;
-  const ongoruDurumGoster = detay?.ongoruler?.durum === 'belirsiz' && Number.isFinite(ongoruBitisMs) && saat < ongoruBitisMs ? 'bekliyor' : (detay?.ongoruler?.durum || 'bekliyor');
+  const ongoruDurumGoster = ongoruDurumGorunumu(detay?.ongoruler, detay?.created_at, saat);
 
   useEffect(() => { const timer = setInterval(() => setSaat(Date.now()), 60000); return () => clearInterval(timer); }, []);
 
@@ -5314,11 +5341,8 @@ export default function PerspektifGazete() {
             </div>
           )}
 
-          {sekme === 'gunluk' && !aramaMetni && (
-            <div className="flex items-center justify-between gap-2 px-0.5 text-xs">
-              <span className="min-w-0 truncate text-[var(--p-ink-soft)]">
-                {aktifFiltreSayisi > 0 ? `${aktifFiltreSayisi} filtre etkin` : ''}
-              </span>
+          {sekme === 'gunluk' && !aramaMetni && kullanici && (
+            <div className="flex items-center justify-end gap-2 px-0.5 text-xs">
               {kullanici && (
                 <button
                   type="button"
@@ -5770,7 +5794,7 @@ export default function PerspektifGazete() {
                     const kayitKlasoru = kayitlarMap[h.id]?.klasor || 'Genel';
                     const notVarMi = Boolean(kayitlarMap[h.id]?.kisisel_not?.trim());
                     const onerilenMi = sekme === 'gunluk' && !aramaMetni && ilginiziCekebilirMi(h);
-                    const ongoruDurum = h.ongoruler?.durum === 'belirsiz' && Number.isFinite(Date.parse(h.ongoruler?.hedef_tarih || '')) && saat < (() => { const d = new Date(h.ongoruler.hedef_tarih); d.setUTCHours(23, 59, 59, 999); return d.getTime(); })() ? 'bekliyor' : h.ongoruler?.durum;
+                    const ongoruDurum = ongoruDurumGorunumu(h.ongoruler, h.created_at, saat);
                     const begenildi = kullaniciBegenileri.has(h.id);
                     const bSayi = begeniSayilari[h.id] || 0;
                     const ySayi = yorumSayilari[h.id] || 0;
@@ -6881,7 +6905,7 @@ export default function PerspektifGazete() {
               <label className="mb-2 block text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">Yeni klasör oluştur</label>
               <div className="flex gap-2">
                 <input value={kaydetmeYeniKlasor} onChange={(e) => setKaydetmeYeniKlasor(e.target.value)} placeholder="Örn. Dış politika, Tez notları…" maxLength={40} className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-xs outline-none focus:border-amber-400 ${karanlik ? 'border-slate-700 bg-slate-900 text-white' : 'border-slate-200 bg-slate-50 text-slate-900'}`} />
-                <button type="button" onClick={() => haberiKlasoreKaydet(kaydetmeHedefi, kaydetmeYeniKlasor.trim() || kaydetmeKlasoru)} disabled={kaydetmeIsleniyor || (!kaydetmeYeniKlasor.trim() && !kaydetmeKlasoru)} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-45">
+                <button type="button" onClick={() => haberiKlasoreKaydet(kaydetmeHedefi, kaydetmeYeniKlasor.trim() || kaydetmeKlasoru)} disabled={kaydetmeIsleniyor || !kaydetmeYeniKlasor.trim()} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-45">
                   {kaydetmeIsleniyor ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Bookmark className="h-3.5 w-3.5" />}
                   Kaydet
                 </button>
@@ -7521,7 +7545,7 @@ export default function PerspektifGazete() {
                     {(detay.ongoruler.olasilik != null || detay.ongoruler.hedef_tarih) && (
                       <div className="grid grid-cols-2 gap-2">
                         {detay.ongoruler.olasilik != null && <div className={`rounded-xl p-3 ${karanlik ? 'bg-slate-800/70' : 'bg-amber-50'}`}><span className="block text-2xs font-bold uppercase tracking-wide text-[var(--p-ink-soft)]">Başlangıç olasılığı</span><strong className="mt-1 block text-lg">%{detay.ongoruler.olasilik}</strong></div>}
-                        {detay.ongoruler.hedef_tarih && <div className={`rounded-xl p-3 ${karanlik ? 'bg-slate-800/70' : 'bg-slate-100'}`}><span className="block text-2xs font-bold uppercase tracking-wide text-[var(--p-ink-soft)]">Hedef tarih</span><strong className="mt-1 block text-sm">{new Date(detay.ongoruler.hedef_tarih).toLocaleDateString('tr-TR')}</strong></div>}
+                        {detay.ongoruler.hedef_tarih && <div className={`rounded-xl p-3 ${karanlik ? 'bg-slate-800/70' : 'bg-slate-100'}`}><span className="block text-2xs font-bold uppercase tracking-wide text-[var(--p-ink-soft)]">Hedef tarih</span><strong className="mt-1 block text-sm">{ongoruTarihGorunumu(detay.ongoruler, detay.created_at)}</strong></div>}
                       </div>
                     )}
                     {detay.ongoruler.basari_kosulu && <p className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs leading-relaxed"><strong>Başarı koşulu:</strong> {detay.ongoruler.basari_kosulu}</p>}
