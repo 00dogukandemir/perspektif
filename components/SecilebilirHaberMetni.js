@@ -179,7 +179,7 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
       aria-label="Alıntıyı kaydet"
       onPointerDown={() => { toolbarEtkilesimi.current = true; }}
       onTouchStart={() => { toolbarEtkilesimi.current = true; }}
-      className={`quote-save-panel fixed z-[2147483647] rounded-2xl border p-3.5 sm:p-4 shadow-2xl backdrop-blur-2xl`}
+      className={`quote-save-panel quote-save-panel-enter fixed z-[2147483647] rounded-2xl border p-3.5 sm:p-4 shadow-2xl backdrop-blur-2xl`}
       style={{
         top: secim.mobil ? 'max(12px, env(safe-area-inset-top))' : secim.top,
         left: secim.mobil ? 12 : secim.left,
