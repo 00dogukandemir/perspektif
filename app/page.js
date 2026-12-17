@@ -2063,7 +2063,9 @@ export default function PerspektifGazete() {
       }
     });
 
-    const sonuclanan = tuttu + degisti + kismen + belirsiz;
+    // Belirsiz sonuçlar isabet oranına dahil edilmez: doğrulanamamak,
+    // tahminin yanlış çıkmasıyla aynı şey değildir.
+    const sonuclanan = tuttu + degisti + kismen;
     const oran = sonuclanan > 0 ? Math.round((tuttu / sonuclanan) * 100) : null;
     return { tuttu, degisti, kismen, belirsiz, bekliyor, oran, sonDogrulananHaber };
   }, [takipOngoruleriHaberler]);
@@ -4044,15 +4046,21 @@ export default function PerspektifGazete() {
   const katiliyorumYuzde = toplamOy > 0 ? Math.round((ongoruOylari.katiliyorum / toplamOy) * 100) : 50;
   const gerceklesmezYuzde = 100 - katiliyorumYuzde;
 
-  // Öngörü penceresi: haberin yayınlandığı günden 30 gün sonrası.
+  // Öngörü penceresi, haber tarihinden sabit 30 gün değil, tahminin
+  // kendisi için belirlenen son tarihe göre hesaplanır.
   const ongoruTakipEdiliyor = Boolean(detay?.id && takipEdilenOngoruler.includes(detay.id));
-  const gecenGunSayisi = detay?.created_at
-    ? Math.min(
-        30,
-        Math.max(0, Math.floor((Date.now() - new Date(detay.created_at).getTime()) / 86400000))
-      )
+  const ongoruBaslangicMs = Date.parse(detay?.ongoruler?.olusturma_tarihi || detay?.created_at || '');
+  const ongoruHedefMsHam = Date.parse(detay?.ongoruler?.hedef_tarih || '');
+  const ongoruBitisMs = Number.isFinite(ongoruHedefMsHam)
+    ? ongoruHedefMsHam + 86400000 - 1
+    : (Number.isFinite(ongoruBaslangicMs) ? ongoruBaslangicMs + 30 * 86400000 : Date.now());
+  const toplamOngoruGun = Number.isFinite(ongoruBaslangicMs)
+    ? Math.max(1, Math.ceil((ongoruBitisMs - ongoruBaslangicMs) / 86400000))
+    : 30;
+  const gecenGunSayisi = Number.isFinite(ongoruBaslangicMs)
+    ? Math.min(toplamOngoruGun, Math.max(0, Math.floor((Date.now() - ongoruBaslangicMs) / 86400000)))
     : 0;
-  const kalanGunSayisi = Math.max(0, 30 - gecenGunSayisi);
+  const kalanGunSayisi = Math.max(0, Math.ceil((ongoruBitisMs - Date.now()) / 86400000));
 
   const brifingCalisiyor = sesDurumu.aktif && sesDurumu.tur === 'brifing' && !sesDurumu.duraklatildi;
   const haberCalisiyor = sesDurumu.aktif && sesDurumu.tur === 'haber' && !sesDurumu.duraklatildi;
@@ -5502,6 +5510,17 @@ export default function PerspektifGazete() {
                           </div>
                           <h3 className="mt-3 text-sm font-bold leading-relaxed sm:text-base">{ongoru.tahmin || 'Bu haber için yapılandırılmış bir öngörü bulunmuyor.'}</h3>
                           <p className="mt-2 text-xs leading-relaxed text-[var(--p-ink-soft)]">Dayanak haber: <span className="font-semibold text-[var(--p-ink)]">{h.baslik}</span></p>
+                          {ongoru.basari_kosulu ? (
+                            <div className="mt-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
+                              <span className="text-2xs font-bold uppercase tracking-wider text-amber-500">Başarı koşulu</span>
+                              <p className="mt-1 text-xs leading-relaxed">{ongoru.basari_kosulu}</p>
+                            </div>
+                          ) : (
+                            <p className="mt-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs leading-relaxed text-[var(--p-ink-soft)]">
+                              Bu eski öngörüde açık bir başarı koşulu bulunmuyor; yanlış sonuç üretmemek için otomatik başarı değerlendirmesine alınmaz.
+                            </p>
+                          )}
+                          {ongoru.baslangic_durumu && <p className="mt-2 text-xs leading-relaxed text-[var(--p-ink-soft)]"><strong>Başlangıç durumu:</strong> {ongoru.baslangic_durumu}</p>}
                           {olasilik !== null && (
                             <div className="mt-4">
                               <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -5529,8 +5548,9 @@ export default function PerspektifGazete() {
                           </div>
                           {ongoru.kanit && (
                             <div className="mt-3 border-l-2 border-amber-500/70 pl-3">
-                              <span className="text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">Son değerlendirme</span>
+                              <span className="text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">Son değerlendirme / kanıt</span>
                               <p className="mt-1 text-xs leading-relaxed text-[var(--p-ink-soft)]">{ongoru.kanit}</p>
+                              {ongoru.kanit_url && <a href={ongoru.kanit_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="mt-1 inline-flex text-2xs font-semibold text-amber-500 hover:underline">Kanıt haberini aç ↗</a>}
                             </div>
                           )}
                           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--p-line)] pt-3">
@@ -7337,7 +7357,7 @@ export default function PerspektifGazete() {
                             : karanlik ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-slate-800'
                         }`}
                       >
-                        {detay.ongoruler.durum === 'tuttu' ? 'Öngörü Tuttu' : detay.ongoruler.durum === 'degisti' ? 'Senaryo Değişti' : 'Takipte'}
+                        {detay.ongoruler.durum === 'tuttu' ? 'Öngörü Tuttu' : detay.ongoruler.durum === 'kismen' ? 'Kısmen Gerçekleşti' : detay.ongoruler.durum === 'degisti' ? 'Senaryo Değişti' : detay.ongoruler.durum === 'belirsiz' ? 'Belirsiz Kaldı' : 'Takipte'}
                       </span>
                     </div>
 
@@ -7350,21 +7370,28 @@ export default function PerspektifGazete() {
                         {detay.ongoruler.hedef_tarih && <div className={`rounded-xl p-3 ${karanlik ? 'bg-slate-800/70' : 'bg-slate-100'}`}><span className="block text-2xs font-bold uppercase tracking-wide text-[var(--p-ink-soft)]">Hedef tarih</span><strong className="mt-1 block text-sm">{new Date(detay.ongoruler.hedef_tarih + 'T12:00:00').toLocaleDateString('tr-TR')}</strong></div>}
                       </div>
                     )}
+                    {detay.ongoruler.basari_kosulu && <p className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs leading-relaxed"><strong>Başarı koşulu:</strong> {detay.ongoruler.basari_kosulu}</p>}
+                    {detay.ongoruler.baslangic_durumu && <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]"><strong>Başlangıç durumu:</strong> {detay.ongoruler.baslangic_durumu}</p>}
                     {detay.ongoruler.olculebilir_gosterge && <p className="rounded-xl bg-[var(--p-surface-2)] p-3 text-xs leading-relaxed"><strong>İzlenecek gösterge:</strong> {detay.ongoruler.olculebilir_gosterge}</p>}
                     {detay.ongoruler.tetikleyici && <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]"><strong>Senaryoyu değiştirebilecek gelişme:</strong> {detay.ongoruler.tetikleyici}</p>}
-                    {detay.ongoruler.kanit && detay.ongoruler.durum !== 'bekliyor' && <p className="rounded-xl border border-[var(--p-line)] p-3 text-xs leading-relaxed"><strong>Sonuç değerlendirmesi:</strong> {detay.ongoruler.kanit}</p>}
+                    {detay.ongoruler.kanit && detay.ongoruler.durum !== 'bekliyor' && (
+                      <p className="rounded-xl border border-[var(--p-line)] p-3 text-xs leading-relaxed">
+                        <strong>Sonuç değerlendirmesi:</strong> {detay.ongoruler.kanit}
+                        {detay.ongoruler.kanit_url && <a href={detay.ongoruler.kanit_url} target="_blank" rel="noopener noreferrer" className="mt-1 block text-2xs font-semibold text-amber-500 hover:underline">Kanıt haberini aç ↗</a>}
+                      </p>
+                    )}
 
                     <div className="space-y-1.5">
                       <div className={`flex items-center justify-between text-2xs font-semibold ${karanlik ? 'text-amber-200/80' : 'text-slate-800/80'}`}>
-                        <span>30 GÜNLÜK PENCERE</span>
+                        <span>SON TARİH PENCERESİ</span>
                         <span>
-                          {gecenGunSayisi}/30 gün · {kalanGunSayisi > 0 ? `${kalanGunSayisi} gün kaldı` : 'süre doldu'}
+                          {gecenGunSayisi}/{toplamOngoruGun} gün · {kalanGunSayisi > 0 ? `${kalanGunSayisi} gün kaldı` : 'son tarih geçti'}
                         </span>
                       </div>
                       <div className={`h-1.5 w-full overflow-hidden rounded-full ${karanlik ? 'bg-slate-700/60' : 'bg-amber-200/70'}`}>
                         <div
                           className={`h-full rounded-full transition-all ${kalanGunSayisi === 0 ? 'bg-slate-500' : 'bg-amber-500'}`}
-                          style={{ width: `${Math.round((gecenGunSayisi / 30) * 100)}%` }}
+                          style={{ width: `${Math.round((gecenGunSayisi / toplamOngoruGun) * 100)}%` }}
                         />
                       </div>
                       <div className="flex flex-wrap items-center gap-2 pt-1">

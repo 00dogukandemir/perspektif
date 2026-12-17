@@ -24,6 +24,7 @@ export const maxDuration = 60;
 import { RSS_KAYNAKLARI } from '../../../../lib/rssKaynaklari';
 import { rssXmlGuvenliCek, rssIzinliHostlariOlustur } from '../../../../lib/rssGuvenliCek';
 import { gdeltKesifAra } from '../../../../lib/gdeltKesif';
+import { ongoruNormalize, ongoruDegerlendirmeGecerliMi } from '../../../../lib/ongoru';
 
 // RSS metinlerindeki HTML varlıkları: Bing başlıkları "&#231;" gibi sayısal
 // varlıklar, bağlantıları "&amp;" ile geliyor. Çözülmezse T24 bağlantısı
@@ -91,28 +92,6 @@ function olayAilesiMi(aday, mevcut, konuEkseni) {
  * Karşıt tezleri temizler. Boş veya çok kısa alanlar atılır; böylece
  * dayanağı olmayan bir haber için zorlama "kör nokta" kaydı oluşmaz.
  */
-function ongoruNormalize(ongoru) {
-  if (!ongoru || typeof ongoru !== 'object') return {};
-  const tahmin = typeof ongoru.tahmin === 'string' ? ongoru.tahmin.trim() : '';
-  if (!tahmin) return {};
-  const simdi = new Date();
-  const gecerlilik = new Date(simdi.getTime() + 30 * 24 * 60 * 60 * 1000);
-  const olasilikHam = typeof ongoru.olasilik === 'string' ? ongoru.olasilik.replace('%', '').trim() : ongoru.olasilik;
-  const olasilik = Number(olasilikHam);
-  const hedefZaman = typeof ongoru.hedef_tarih === 'string' ? Date.parse(ongoru.hedef_tarih) : NaN;
-  const hedefGecerli = Number.isFinite(hedefZaman) && hedefZaman > simdi.getTime() && hedefZaman <= gecerlilik.getTime();
-  return {
-    tahmin,
-    durum: 'bekliyor',
-    kanit: typeof ongoru.kanit === 'string' ? ongoru.kanit.trim() : '',
-    olasilik: Number.isFinite(olasilik) ? Math.max(5, Math.min(95, Math.round(olasilik))) : null,
-    hedef_tarih: hedefGecerli ? new Date(hedefZaman).toISOString() : '',
-    olculebilir_gosterge: typeof ongoru.olculebilir_gosterge === 'string' ? ongoru.olculebilir_gosterge.trim() : '',
-    tetikleyici: typeof ongoru.tetikleyici === 'string' ? ongoru.tetikleyici.trim() : '',
-    olusturma_tarihi: simdi.toISOString(),
-    gecerlilik_tarihi: hedefGecerli ? new Date(hedefZaman).toISOString() : gecerlilik.toISOString(),
-  };
-}
 
 function temizTezler(tezler) {
   if (!tezler || typeof tezler !== 'object') return {};
@@ -270,8 +249,14 @@ export async function GET(request) {
       .join('\n');
 
     const bekleyenOngoruler = tumMevcutListe
-      .filter((h) => h.ongoruler?.tahmin && h.ongoruler?.durum === 'bekliyor')
-      .slice(0, 5);
+      .filter((h) =>
+        h.ongoruler?.tahmin &&
+        h.ongoruler?.durum === 'bekliyor' &&
+        h.ongoruler?.basari_kosulu &&
+        h.ongoruler?.olculebilir_gosterge &&
+        h.ongoruler?.hedef_tarih
+      )
+      .slice(0, 10);
 
     const ongoruSonTarih = (ongoru) => {
       const tarih = ongoru?.gecerlilik_tarihi || ongoru?.son_degerlendirme_tarihi;
@@ -372,8 +357,18 @@ export async function GET(request) {
     }
 
     const ongorulerMetni = bekleyenOngoruler.length > 0
-      ? bekleyenOngoruler.map((h) => `[ID: ${h.id}] Haber: "${h.baslik}" -> Öngörü: "${h.ongoruler.tahmin}" (geçerlilik: ${ongoruSonTarih(h.ongoruler)})`).join('\n')
-      : '(Bekleyen öngörü yok)';
+      ? bekleyenOngoruler.map((h) => {
+          const o = h.ongoruler || {};
+          return [
+            `[ID: ${h.id}] Haber: "${h.baslik}"`,
+            `Öngörü: "${o.tahmin}"`,
+            `Başlangıç durumu: "${o.baslangic_durumu || 'Belirtilmemiş'}"`,
+            `Başarı koşulu: "${o.basari_kosulu}"`,
+            `Doğrulama göstergesi: "${o.olculebilir_gosterge}"`,
+            `Son tarih: ${ongoruSonTarih(o)}`,
+          ].join(' | ');
+        }).join('\n')
+      : '(Ölçülebilir kriterleri bulunan bekleyen öngörü yok)';
 
     // Modele tüm yayıncı kayıtları verilir; başlık/link-only kayıtlar içerik kanıtı sayılmaz.
     const hamHaberAkisiMetni = hamHaberler.map((h, i) => {
@@ -451,8 +446,25 @@ ${sonBasliklarOzet || '(Henüz kayıt yok)'}
 DOĞRULANMAYI BEKLEYEN GEÇMİŞ ÖNGÖRÜLER:
 ${ongorulerMetni}
 
-ÖNGÖRÜ KALİTESİ (ZORUNLU): Bugünün tarihi ${promptTarihi}; hedef tarih bugünden sonraki 1-30 gün içinde gerçek bir takvim tarihi olmalı. Olasılığı 5-95 arasında tam sayı olarak ver. Her habere öngörü yazmak zorunda değilsin; anlamlı bir gelecek sonucu çıkarılamıyorsa ongoruler alanını boş bırak. Öngörü, haberin zaten gerçekleşmiş sonucunu tekrar etmemeli ve "gelişmeler izlenecek", "gerilim sürebilir", "taraflar görüşebilir" gibi muğlak/neredeyse kesin cümlelerden oluşmamalı. Tek, somut, gözlenebilir ve yanlışlanabilir bir sonuç üret. Uygun olduğunda yüzde/oran, fiyat bandı, miktar, kurum kararı veya net tarih ver; örneğin ekonomik haberde beklenen artış oranı ve bunun karşılık geldiği aralık, seçimde oy/katılım bandı, diplomatik süreçte beklenen karar veya toplantı adımı. Kaynakta güncel bir baz değer varsa, beklenen yüzde değişimi ve bunun hesaplanan karşılığını birlikte yaz (örneğin mevcut tutar + öngörülen zam oranı = beklenen yeni tutar). Baz değer kaynakta yoksa tutar uydurma; bunun yerine ölçülebilir kurumsal adım ve net son tarih kullan. Olasılık yüzde olarak ifade edilsin, kesinlik gibi sunulmasın. Hedef tarih en fazla 30 gün sonrası olsun. Öngörü yalnızca haberin dayanaklarıyla makul biçimde kurulabiliyorsa yazılsın.
-Öngörü değerlendirme kuralı: geçerlilik tarihi geçmiş ve kanıt yoksa "belirsiz"; gerçekleşmişse "tuttu"; kısmen gerçekleşmişse "kismen"; senaryo değişmişse "degisti". Her değerlendirme için somut kanıt cümlesi zorunludur.
+ÖNGÖRÜ KALİTESİ — KATI EDİTORYAL STANDART:
+Bugünün tarihi ${promptTarihi}. Her habere öngörü üretmek zorunda değilsin; ölçülebilir ve haberin dayanaklarından çıkarılabilir bir sonuç yoksa ongoruler alanını boş bırak.
+1. Öngörü tek bir somut, dışarıdan gözlenebilir ve yanlışlanabilir sonuç olmalı. "Gerilim artabilir", "baskı sürebilir", "görüşmeler devam edebilir", "yeni adımlar atılabilir", "süreç ilerleyebilir", "muhtemelen gerçekleşir" gibi ihtimal, eğilim, niyet veya genel yorumları öngörü diye yazma.
+2. Bir aktörün ne yapacağı veya hangi sonucun ortaya çıkacağı açıkça belirtilmeli. Kurum/ülke/kişi + somut eylem/karar + mümkünse sayı/oran/tutar/eşik + son tarih formatını kullan. Örnek: "2027 yılı net asgari ücretinin 30.000 TL veya üzerinde açıklanması." / "ABD Hazine Bakanlığının İran bağlantılı en az üç kuruluşa yeni yaptırım açıklaması."
+3. Her tahmin için "baslangic_durumu", "basari_kosulu" ve "olculebilir_gosterge" alanlarını doldur. Başarı koşulu ikili ve açık olmalı: hangi somut olay olursa tuttu, olmazsa tutmadı sayılacak? Kısmi gerçekleşme hangi ölçülebilir bölümün karşılandığıyla açıklanmalı. Başlangıç verisi bilinmiyorsa sayı uydurma; "başlangıç verisi: kaynakta belirtilmiyor" yaz.
+4. "olculebilir_gosterge" yalnızca izlenecek kanıt türünü/kurum kaydını belirtmeli (resmî karar, yayımlanmış tarife, açıklanan net tutar, imzalanmış anlaşma, yayımlanan yaptırım listesi vb.). "Haberlerde yer alması" tek başına yeterli değil.
+5. Hedef tarihi bugünden sonraki 1-30 gün içinde gerçek YYYY-MM-DD tarihi olarak ver. Bu tarih tahminin gerçekleşmesi için son tarihtir. Olasılığı 5-95 arasında tam sayı olarak ver; olasılık hiçbir koşulda gerçekleşme kanıtı değildir.
+6. Tahmin zaten olmuş bir olayı tekrar etmemeli. Mevcut haberin kesinleşmiş bilgisini gelecek tahmini gibi sunma. Bir tahmin ancak açık bir başarı koşulu ve son tarih ile anlamlıysa yaz.
+7. Tahmin dilinde "olabilir", "muhtemel", "bekleniyor", "sürebilir", "artabilir", "gündeme gelebilir" gibi kaçamak ifadeler kullanma. Tahmini olasılık alanı taşır; cümle somut sonucu tarif eder.
+
+ÖNGÖRÜ SONUÇ DENETİMİ — YANLIŞ POZİTİFİ ENGELLE:
+Aşağıdaki bekleyen öngörüler yalnızca tahmin, başarı koşulu, gösterge ve son tarih birlikte verilmişse değerlendirilebilir.
+1. Bir olayın muhtemel görünmesi, analistlerin beklemesi, aktörün niyet açıklaması, hazırlık yapması, görüşme/tehdit/teklif veya sürecin devam etmesi "tuttu" değildir. Sonucun gerçekten meydana geldiğini gösteren yayımlanmış somut kanıt gerekir.
+2. "tuttu", yalnızca başarı koşulunun tamamı gerçekleştiyse seçilebilir. "kismen", yalnızca ölçülebilir bir bölümü gerçekleştiyse seçilebilir. "degisti", yalnızca öngörünün dayandığı senaryoyu değiştiren somut yeni olay varsa seçilebilir.
+3. Gerçekleşme kanıtı olarak yalnızca aşağıdaki yeni haber akışında açıklaması bulunan, sendikasyon/kopya olmayan bir kaynak kaydının URL'sini "kanit_url" alanında aynen ver. Yalnızca başlık/link kaydı kanıt değildir. Kanıt cümlesi, hangi somut sonucun hangi başarı koşulunu karşıladığını açıkça yazmalı.
+4. Kaynak yalnızca olasılık, beklenti, kulis, yorum, niyet veya tahmin bildiriyorsa hiçbir gerçekleşme durumu verme; öngörüyü bekliyor bırak.
+5. Son tarih henüz geçmediyse "belirsiz" deme. Son tarih geçtikten sonra da yeterli kanıt bulunamazsa "belirsiz" seçilebilir. Son tarihten önce somut sonuç gerçekten gerçekleşmiş ve kaynakla doğrulanmışsa değerlendirme yapılabilir.
+6. Öngörüyü değerlendirmek için yeterli kanıt yoksa JSON listesine hiç ekleme. Kanıt URL'si uydurma veya yeni haber akışında bulunmayan bir bağlantıyı kullanma.
+7. Önceki öngörüler için değerlendirme kanıtı, yeni haber akışındaki kaynak açıklamalarından gelmeli; eski haber başlığı, öngörü olasılığı veya kendi yorumun kanıt değildir.
 
 YENİ HAM HABER AKIŞI (her yayıncının bağlantısı ve varsa kısa RSS açıklaması ayrı gösterilir):
 ${hamHaberAkisiMetni}
@@ -479,13 +491,16 @@ ${hamHaberAkisiMetni}
         "kaybedenler": ["Kaybeden aktör/sektör 1", "Kaybeden aktör/sektör 2"]
       },
       "ongoruler": {
-        "tahmin": "Haberdeki gelişmeden sonra gerçekleşmesini beklediğin, dışarıdan gözlenebilir ve yanlışlanabilir tek bir somut sonuç. Mümkünse sayı, oran, fiyat bandı, tarih, karar veya kurum adı içersin; olayın zaten gerçekleşmiş kısmını tekrar etme.",
+        "tahmin": "Tek ve somut sonuç; aktör + eylem/karar + mümkünse ölçülebilir eşik",
+        "baslangic_durumu": "Tahmin anındaki ölçülebilir mevcut durum veya kaynakta belirtilmediği bilgisi",
+        "basari_kosulu": "Hangi tek somut sonuç gerçekleşirse tam başarılı sayılacağı; açık ve yanlışlanabilir kriter",
         "olasilik": 65,
-        "hedef_tarih": "Gerçek bir YYYY-MM-DD tarihi",
-        "olculebilir_gosterge": "Tahminin tuttuğunu gösterecek somut veri, karar veya olay",
-        "tetikleyici": "Tahmini değiştirebilecek en önemli gelişme",
+        "hedef_tarih": "Gerçek bir YYYY-MM-DD son tarihi",
+        "olculebilir_gosterge": "Başarı koşulunu doğrulayacak resmî veri, karar veya yayımlanmış kayıt",
+        "tetikleyici": "Tahmini değiştirebilecek somut gelişme",
         "durum": "bekliyor",
-        "kanit": ""
+        "kanit": "",
+        "kanit_url": ""
       },
       "olasi_etkiler": ["Stratejik sonuç 1", "Stratejik sonuç 2"],
       "kilit_aktorler": ["İsim/Kurum (Görevi/Rolü)"],
@@ -512,7 +527,8 @@ ${hamHaberAkisiMetni}
     {
       "id": "Bekleyen öngörünün ID'si",
       "durum": "tuttu" | "kismen" | "degisti" | "belirsiz",
-      "kanit": "Öngörünün neden tuttuğunu, kısmen gerçekleştiğini, değiştiğini veya doğrulanamadığını açıklayan 1 net cümle"
+      "kanit": "Gerçekleşen somut olguyu ve başarı koşuluyla ilişkisini açıklayan kanıt cümlesi",
+      "kanit_url": "Yeni haber akışında açıklaması bulunan, sendikasyon olmayan kaydın URL'si; belirsiz için boş olabilir"
     }
   ]
 }`;
@@ -557,13 +573,31 @@ ${hamHaberAkisiMetni}
       sonucObj = { yeni_haberler: kurtarilanHaberler, dogrulanan_ongoruler: [] };
     }
 
+    // Yalnızca açıklaması bulunan, sendikasyon olmayan güncel RSS kayıtları
+    // gerçekleşme kanıtı olabilir. Başlık/link-only kayıtları kanıt sayma.
+    const kanitKaynaklari = hamHaberler.flatMap((h) => [
+      { url: h.link, ad: h.kaynak, aciklama: h.desc, metadataOnly: h.metadataOnly, sendikasyon: false },
+      ...(Array.isArray(h.kaynakKayitlari) ? h.kaynakKayitlari : []),
+    ]).filter((k) =>
+      k.url &&
+      !k.metadataOnly &&
+      !k.sendikasyon &&
+      typeof k.aciklama === 'string' &&
+      k.aciklama.trim().length >= 30
+    );
+
     const guncellenenOngoruler = (Array.isArray(sonucObj.dogrulanan_ongoruler) ? sonucObj.dogrulanan_ongoruler : [])
       .filter((dog) => dog.id && ['tuttu', 'kismen', 'degisti', 'belirsiz'].includes(dog.durum))
       .map((dog) => ({
         dog,
         haber: bekleyenOngoruler.find((x) => String(x.id) === String(dog.id)),
       }))
-      .filter((x) => x.haber);
+      .filter(({ dog, haber }) => haber && ongoruDegerlendirmeGecerliMi({
+        dog,
+        haber,
+        kanitKaynaklari,
+        now: new Date(),
+      }));
 
     if (guncellenenOngoruler.length > 0) {
       await Promise.all(guncellenenOngoruler.map(({ dog, haber }) =>
@@ -574,6 +608,7 @@ ${hamHaberAkisiMetni}
               ...haber.ongoruler,
               durum: dog.durum,
               kanit: dog.kanit || '',
+              kanit_url: dog.kanit_url || '',
               degerlendirme_tarihi: new Date().toISOString(),
             },
           })
