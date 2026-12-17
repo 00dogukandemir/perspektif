@@ -8,6 +8,9 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
   const [secim, setSecim] = useState(null);
   const [kaydediliyor, setKaydediliyor] = useState(false);
   const [mesaj, setMesaj] = useState('');
+  const [klasorler, setKlasorler] = useState([]);
+  const [klasor, setKlasor] = useState('');
+  const [profildeGoster, setProfildeGoster] = useState(false);
   const zamanlayici = useRef(null);
   const sonucZamanlayici = useRef(null);
   const toolbarEtkilesimi = useRef(false);
@@ -96,6 +99,19 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
     };
   }, [secim]);
 
+  useEffect(() => {
+    let iptal = false;
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getUser();
+        if (!data?.user) return;
+        const { data: liste } = await supabase.from('haber_klasorleri').select('id, ad').eq('user_id', data.user.id).order('ad');
+        if (!iptal) setKlasorler(liste || []);
+      } catch {}
+    })();
+    return () => { iptal = true; };
+  }, []);
+
   const alintiyiKaydet = useCallback(async () => {
     const metin = secim?.metin || seciliMetin.current;
     if (!metin || kaydediliyor) return;
@@ -117,12 +133,15 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
             haber_basligi: haberBasligi,
             kaynak_url: kaynakUrl || window.location.href,
             yayin_tarihi: yayinTarihi || null,
+            klasor,
+            profilde_goster: profildeGoster,
           },
         }),
       });
       const sonuc = await response.json().catch(() => ({}));
       if (!response.ok || !sonuc.ok) throw new Error(sonuc.error || 'Alıntı kaydedilemedi.');
 
+      window.dispatchEvent(new CustomEvent('perspektif:alinti-kaydedildi', { detail: sonuc.alinti }));
       setMesaj('Kaydedildi');
       sonucZamanlayici.current = window.setTimeout(() => {
         setSecim(null);
@@ -135,7 +154,7 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
       setKaydediliyor(false);
       toolbarEtkilesimi.current = false;
     }
-  }, [secim, kaydediliyor, haberId, haberBasligi, kaynakUrl, yayinTarihi]);
+  }, [secim, kaydediliyor, haberId, haberBasligi, kaynakUrl, yayinTarihi, klasor, profildeGoster]);
 
   const toolbar = secim && typeof document !== 'undefined' ? createPortal(
     <div
@@ -147,37 +166,50 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
         if (event.pointerType !== 'touch') event.preventDefault();
       }}
       onTouchStart={() => { toolbarEtkilesimi.current = true; }}
-      className="fixed z-[2147483647] flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-950 px-2 py-2 text-white shadow-lg"
+      className="fixed z-[2147483647] rounded-xl border border-slate-700 bg-slate-950 p-3 text-white shadow-xl"
       style={{
         top: secim.top,
         left: secim.left,
-        width: secim.width,
+        width: Math.max(secim.width, 280),
         paddingBottom: secim.mobil ? 'calc(8px + env(safe-area-inset-bottom))' : undefined,
       }}
     >
-      <button
-        type="button"
-        onClick={alintiyiKaydet}
-        disabled={kaydediliyor || mesaj === 'Kaydedildi'}
-        className="min-h-9 flex-1 rounded-lg bg-amber-400 px-3 py-2 text-center text-xs font-semibold text-slate-950 transition hover:bg-amber-300 disabled:opacity-70"
-      >
-        {kaydediliyor ? 'Kaydediliyor…' : mesaj === 'Kaydedildi' ? 'Kaydedildi ✓' : 'Alıntıyı kaydet'}
-      </button>
-      <button
-        type="button"
-        aria-label="Kapat"
-        onClick={() => {
-          toolbarEtkilesimi.current = false;
-          setSecim(null);
-          setMesaj('');
-        }}
-        className="flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-base text-slate-300 hover:bg-slate-800"
-      >×</button>
-      {mesaj && mesaj !== 'Kaydedildi' && (
-        <p role="status" className="absolute bottom-full left-0 mb-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-[11px] leading-snug text-slate-100 shadow-lg">
-          {mesaj}
-        </p>
-      )}
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Seçtiğin alıntı</p>
+        <button
+          type="button"
+          aria-label="Kapat"
+          onClick={() => { toolbarEtkilesimi.current = false; setSecim(null); setMesaj(''); }}
+          className="text-sm leading-none text-slate-400 hover:text-white"
+        >×</button>
+      </div>
+      <blockquote className="mb-3 max-h-20 overflow-hidden border-l-2 border-amber-400 pl-2.5 text-xs leading-relaxed text-slate-100">
+        “{secim.metin}”
+      </blockquote>
+      <div className="space-y-2">
+        <select
+          value={klasor}
+          onChange={(e) => setKlasor(e.target.value)}
+          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-slate-200 outline-none focus:border-amber-400"
+          aria-label="Alıntı klasörü"
+        >
+          <option value="">Klasörsüz</option>
+          {klasorler.map((item) => <option key={item.id} value={item.ad}>{item.ad}</option>)}
+        </select>
+        <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-300">
+          <input type="checkbox" checked={profildeGoster} onChange={(e) => setProfildeGoster(e.target.checked)} className="accent-amber-400" />
+          Profilimde sergile
+        </label>
+        <button
+          type="button"
+          onClick={alintiyiKaydet}
+          disabled={kaydediliyor || mesaj === 'Kaydedildi'}
+          className="w-full rounded-lg bg-amber-400 px-3 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-300 disabled:opacity-70"
+        >
+          {kaydediliyor ? 'Kaydediliyor…' : mesaj === 'Kaydedildi' ? 'Kaydedildi' : 'Alıntıyı kaydet'}
+        </button>
+      </div>
+      {mesaj && mesaj !== 'Kaydedildi' && <p role="status" className="mt-2 text-[11px] text-rose-300">{mesaj}</p>}
     </div>,
     document.body
   ) : null;
