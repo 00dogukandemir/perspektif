@@ -75,13 +75,15 @@ export async function POST(req) {
     }
 
     const body = await req.json().catch(() => ({}));
+    const islem = body?.action || 'upsert';
+    const supabase = getServiceSupabase();
+
+    // Alıntı güncelleme/silme işlemleri bir haber kimliğine ihtiyaç duymaz;
+    // bunlar alıntının kendi UUID'si üzerinden yürütülür.
     const haberId = String(body?.haberId || body?.record?.haber_id || '').trim();
     if (!UUID.test(haberId)) {
       return NextResponse.json({ error: 'Geçersiz haber kimliği.' }, { status: 400 });
     }
-
-    const supabase = getServiceSupabase();
-    const islem = body?.action || 'upsert';
 
     if (islem === 'quote') {
       const metin = String(body?.quote?.metin || '').trim();
