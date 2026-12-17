@@ -27,17 +27,17 @@ export async function POST(request) {
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
     if (!apiKey) return NextResponse.json({ error: 'Öngörü servisi şu anda kullanılamıyor.' }, { status: 503 });
     const bugun = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
-    const prompt = 'Sen kanıta dayalı stratejik öngörü uzmanısın. Aşağıdaki doğrulanmış haberden hareketle önümüzdeki 30 gün içinde gözlenebilecek TEK bir somut sonuç için ölçülebilir öngörü oluştur.\\n\\n' +
-      'Bugünün tarihi (Türkiye): ' + bugun + '\\nHaber: ' + haber.baslik + '\\nKategori: ' + haber.kategori +
-      '\\nÖzet: ' + (haber.net_bilgi || '') + '\\nArka plan: ' + (haber.arka_plan || '') +
-      '\\nOlası etkiler: ' + JSON.stringify(haber.olasi_etkiler || []) + '\\nAktörler: ' + JSON.stringify(haber.kilit_aktorler || []) +
-      '\\nKaynak bilgisi: ' + JSON.stringify((haber.kaynaklar || []).slice(0, 4)) + '\\n\\n' +
-      'ŞARTLAR:\\n- Tahmin 35-360 karakter olmalı; bir aktör + tek somut eylem/sonuç + mümkünse ölçülebilir eşik içermeli.\\n' +
-      '- Muğlak olasılık cümlesi kurma; niyet veya genel eğilim yazma.\\n' +
-      '- Başarı koşulu ikili ve yanlışlanabilir olmalı. Başlangıç verisi bilinmiyorsa açıkça belirt; rakam uydurma.\\n' +
-      '- Olasılık 5-95 arası tam sayı.\\n- Hedef tarih bugünden sonraki 1-30 gün içinde gerçek YYYY-MM-DD olmalı.\\n' +
-      '- Doğrulama göstergesi resmî kayıt, açıklanmış karar, yayımlanmış veri veya bağımsız biçimde gözlenebilir kanıt olmalı.\\n' +
-      '- Makul ve ölçülebilir sonuç çıkarılamıyorsa "uygun_degil": true döndür.\\n' +
+    const prompt = 'Sen kanıta dayalı stratejik öngörü uzmanısın. Aşağıdaki doğrulanmış haberden hareketle önümüzdeki 30 gün içinde gözlenebilecek TEK bir somut sonuç için ölçülebilir öngörü oluştur.\n\n' +
+      'Bugünün tarihi (Türkiye): ' + bugun + '\nHaber: ' + haber.baslik + '\nKategori: ' + haber.kategori +
+      '\nÖzet: ' + (haber.net_bilgi || '') + '\nArka plan: ' + (haber.arka_plan || '') +
+      '\nOlası etkiler: ' + JSON.stringify(haber.olasi_etkiler || []) + '\nAktörler: ' + JSON.stringify(haber.kilit_aktorler || []) +
+      '\nKaynak bilgisi: ' + JSON.stringify((haber.kaynaklar || []).slice(0, 4)) + '\n\n' +
+      'ŞARTLAR:\n- Tahmin 35-360 karakter olmalı; bir aktör + tek somut eylem/sonuç + mümkünse ölçülebilir eşik içermeli.\n' +
+      '- Muğlak olasılık cümlesi kurma; niyet veya genel eğilim yazma.\n' +
+      '- Başarı koşulu ikili ve yanlışlanabilir olmalı. Başlangıç verisi bilinmiyorsa açıkça belirt; rakam uydurma.\n' +
+      '- Olasılık 5-95 arası tam sayı.\n- Hedef tarih bugünden sonraki 1-30 gün içinde gerçek YYYY-MM-DD olmalı.\n' +
+      '- Doğrulama göstergesi resmî kayıt, açıklanmış karar, yayımlanmış veri veya bağımsız biçimde gözlenebilir kanıt olmalı.\n' +
+      '- Makul ve ölçülebilir sonuç çıkarılamıyorsa "uygun_degil": true döndür.\n' +
       'Yalnızca şu JSON şemasını döndür: {"uygun_degil":false,"tahmin":"Somut tek sonuç","baslangic_durumu":"Mevcut durum","basari_kosulu":"Yanlışlanabilir koşul","olasilik":55,"hedef_tarih":"YYYY-MM-DD","olculebilir_gosterge":"Doğrulama kaydı","tetikleyici":"Senaryoyu değiştirecek gelişme"}';
 
     const sonuc = await geminiCagir({ apiKey, prompt, json: true, temperature: 0.2, maxOutputTokens: 900, butceMs: 22000 });
