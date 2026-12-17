@@ -22,7 +22,7 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
     zamanlayici.current = window.setTimeout(() => {
       if (toolbarEtkilesimi.current) return;
       const selection = window.getSelection?.();
-      const metin = selection?.toString()?.replace(/\\s+/g, ' ').trim() || '';
+      const metin = selection?.toString()?.replace(/\s+/g, ' ').trim() || '';
       if (!metin || metin.length < 12 || metin.length > 1200 || !selection?.rangeCount) {
         if (!metin) {
           window.setTimeout(() => {
