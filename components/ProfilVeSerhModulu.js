@@ -388,6 +388,7 @@ export function KullaniciProfilModal({
   const [makaleKayitlari, setMakaleKayitlari] = useState([]);
   const [paylasilanAlintilar, setPaylasilanAlintilar] = useState([]);
   const [haberKlasorleri, setHaberKlasorleri] = useState([]);
+  const [klasorAlintilari, setKlasorAlintilari] = useState([]);
   const [yeniHaberKlasoru, setYeniHaberKlasoru] = useState('');
   const [klasorHatasi, setKlasorHatasi] = useState('');
   const [klasorOlusturuluyor, setKlasorOlusturuluyor] = useState(false);
@@ -460,6 +461,7 @@ export function KullaniciProfilModal({
     setMakaleKayitlari([]);
     setPaylasilanAlintilar([]);
     setHaberKlasorleri([]);
+    setKlasorAlintilari([]);
 
     async function profilDetayYukle() {
       try {
@@ -554,7 +556,22 @@ export function KullaniciProfilModal({
               .select('id, ad')
               .eq('user_id', hedefUserId)
               .order('ad');
-            if (!iptal) setHaberKlasorleri(kData || []);
+            // Alıntı klasörleri haber_klasorleri tablosunda değil,
+            // kullanici_alintilari.klasor alanında tutulur.
+            const { data: aData } = await supabase
+              .from('kullanici_alintilari')
+              .select('id, alinti_metni, haber_basligi, haber_id, klasor')
+              .eq('user_id', hedefUserId)
+              .order('created_at', { ascending: false });
+            const birlesik = new Map((kData || []).map((k) => [k.ad, k]));
+            (aData || []).forEach((a) => {
+              const ad = String(a.klasor || '').trim();
+              if (ad && !birlesik.has(ad)) birlesik.set(ad, { id: `alinti-klasoru-${ad}`, ad, alintiKlasoru: true });
+            });
+            if (!iptal) {
+              setHaberKlasorleri(Array.from(birlesik.values()).sort((x, y) => x.ad.localeCompare(y.ad, 'tr')));
+              setKlasorAlintilari(aData || []);
+            }
           } catch {
             // Klasörler yüklenemezse sekme boş kalır.
           }
@@ -1338,15 +1355,20 @@ export function KullaniciProfilModal({
                       const kayit = kayitlarMap[haber.id];
                       return kayit?.kayitli && (kayit.klasor || 'Genel') === k.ad;
                     });
+                    const alintilar = klasorAlintilari.filter((a) => (a.klasor || '').trim() === k.ad);
                     return (
                       <div key={k.id} className={"p-4 rounded-xl border space-y-2 " + kart}>
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0"><Folder className="w-4 h-4 text-amber-500 shrink-0"/><span className="text-sm font-bold truncate">{k.ad}</span></div>
-                          <span className={"text-2xs shrink-0 " + ikincilMetin}>{klasorHaberleri.length} haber</span>
+                          <span className={"text-2xs shrink-0 " + ikincilMetin}>{klasorHaberleri.length} haber · {alintilar.length} alıntı</span>
                         </div>
-                        {klasorHaberleri.length ? klasorHaberleri.slice(0,8).map((haber) => (
+                        {klasorHaberleri.slice(0,8).map((haber) => (
                           <button key={haber.id} type="button" onClick={() => habereGit(haber)} className={"block w-full text-left rounded-lg px-2 py-1.5 text-xs " + (koyuTema ? "hover:bg-slate-800/60" : "hover:bg-slate-100")}>{haber.baslik}</button>
-                        )) : <p className={"text-2xs " + ikincilMetin}>Bu klasöre henüz haber kaydetmedin.</p>}
+                        ))}
+                        {alintilar.slice(0,8).map((alinti) => (
+                          <div key={alinti.id} className={"rounded-lg px-2 py-2 text-xs leading-relaxed " + (koyuTema ? "bg-slate-800/50 text-slate-200" : "bg-slate-50 text-slate-700")}>“{alinti.alinti_metni}”</div>
+                        ))}
+                        {!klasorHaberleri.length && !alintilar.length && <p className={"text-2xs " + ikincilMetin}>Bu klasöre henüz içerik eklemedin.</p>}
                       </div>
                     );
                   })}
@@ -1358,7 +1380,14 @@ export function KullaniciProfilModal({
                       <blockquote className="text-sm leading-7 whitespace-pre-wrap text-[var(--p-ink)]">“{alinti.alinti_metni}”</blockquote>
                       <div className={`mt-3 flex flex-wrap items-center gap-2 border-t pt-3 text-xs ${koyuTema ? 'border-slate-700/70 text-slate-300' : 'border-slate-200 text-slate-600'}`}>
                         {alinti.haber_id ? (
-                          <a href={`/?haber=${encodeURIComponent(alinti.haber_id)}`} className="text-left font-semibold hover:text-amber-500 transition-colors">{alinti.haber_basligi}</a>
+                          <button type="button" onClick={async () => {
+                            try {
+                              const { data, error } = await supabase.from('haberler').select('*').eq('id', alinti.haber_id).maybeSingle();
+                              if (!error && data) habereGit(data);
+                            } catch (error) {
+                              console.error('Alıntı haberi açılamadı:', error);
+                            }
+                          }} className="text-left font-semibold hover:text-amber-500 transition-colors">{alinti.haber_basligi}</button>
                         ) : <span className="font-semibold">{alinti.haber_basligi}</span>}
                         <span aria-hidden="true" className="opacity-60">·</span>
                         <time dateTime={alinti.created_at} className="opacity-80">{uzunTarih(alinti.created_at)}</time>
