@@ -4224,6 +4224,26 @@ export default function PerspektifGazete() {
             >
               Perspektif365
             </button>
+            <nav aria-label="Ana gezinme" className="p-desktop-icon-nav hidden lg:flex items-center gap-1">
+              <button type="button" onClick={() => { setSekme('gunluk'); setKategori('Tümü'); setTematikEksen('Tümü'); setSadeceKritik(false); setSadeceTakipEdilenUzmanlar(false); setAramaMetni(''); }} aria-label="Günlük Akış" title="Günlük Akış" className={`p-desktop-nav-icon ${sekme === 'gunluk' ? 'is-active' : ''}`}>
+                <LayoutList className="h-[17px] w-[17px]" /><span className="p-desktop-nav-tooltip">Günlük Akış</span>
+              </button>
+              <Link href="/takip-akis" aria-label="Kişisel Akış" title="Kişisel Akış" className={`p-desktop-nav-icon ${sekme === 'kisisel-akis' ? 'is-active' : ''}`}>
+                <Users className="h-[17px] w-[17px]" /><span className="p-desktop-nav-tooltip">Kişisel Akış</span>
+              </Link>
+              <button type="button" onClick={() => krizZamanTuneliAc('', null)} aria-label="Aktör ve Tünel" title="Aktör & Tünel" className="p-desktop-nav-icon">
+                <GitCommit className="h-[17px] w-[17px]" /><span className="p-desktop-nav-tooltip">Aktör & Tünel</span>
+              </button>
+              <button type="button" onClick={() => setSekme('haftalik')} aria-label="Pazar Dosyası" title="Pazar Dosyası" className={`p-desktop-nav-icon ${sekme === 'haftalik' ? 'is-active' : ''}`}>
+                <Calendar className="h-[17px] w-[17px]" /><span className="p-desktop-nav-tooltip">Pazar Dosyası</span>
+              </button>
+              <button type="button" onClick={() => setSekme('kisiler')} aria-label="Kişiler ve Uzmanlar" title="Kişiler & Uzmanlar" className={`p-desktop-nav-icon ${sekme === 'kisiler' ? 'is-active' : ''}`}>
+                <Users className="h-[17px] w-[17px]" /><span className="p-desktop-nav-tooltip">Kişiler & Uzmanlar</span>
+              </button>
+              <button type="button" onClick={() => (kullanici ? setProfilMerkeziAcik(true) : setAuthModal(true))} aria-label="Profil ve Dosyam" title="Profil & Dosyam" className="p-desktop-nav-icon">
+                <Folder className="h-[17px] w-[17px]" /><span className="p-desktop-nav-tooltip">Profil & Dosyam</span>
+              </button>
+            </nav>
             <div className={`p-header-search-wrapper transition-all duration-200 ease-out sm:absolute sm:left-1/2 sm:top-1/2 sm:z-10 sm:-translate-x-1/2 sm:-translate-y-1/2 ${aramaGenis ? 'absolute left-3 right-3 top-[calc(100%+6px)] z-50 sm:static sm:left-1/2 sm:right-auto sm:top-1/2 sm:w-[340px]' : 'relative w-[62px] sm:w-[150px]'}`}>
               <div
                 onClick={() => {
