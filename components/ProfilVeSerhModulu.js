@@ -92,6 +92,7 @@ export const GIZLILIK_ALANLARI = [
   { id: 'takipciler', ad: 'Takipçiler' },
   { id: 'takip', ad: 'Takip listesi' },
   { id: 'makaleler', ad: 'Okuma makaleleri' },
+  { id: 'alintilar', ad: 'Paylaşılan alıntılar' },
 ];
 
 /** Bir bölümün başka kullanıcılara gizli olup olmadığını söyler. */
@@ -385,6 +386,7 @@ export function KullaniciProfilModal({
   const [yukleniyor, setYukleniyor] = useState(false);
   const [begenilenHaberler, setBegenilenHaberler] = useState([]);
   const [makaleKayitlari, setMakaleKayitlari] = useState([]);
+  const [paylasilanAlintilar, setPaylasilanAlintilar] = useState([]);
   const [haberKlasorleri, setHaberKlasorleri] = useState([]);
   const [yeniHaberKlasoru, setYeniHaberKlasoru] = useState('');
   const [klasorHatasi, setKlasorHatasi] = useState('');
@@ -431,6 +433,21 @@ export function KullaniciProfilModal({
   useEffect(() => {
     if (!acik || !hedefUserId) return;
     let iptal = false;
+    (async () => {
+      try {
+        const response = await fetch(`/api/profil-alintilari?userId=${encodeURIComponent(hedefUserId)}`, { cache: 'no-store' });
+        const result = await response.json().catch(() => ({}));
+        if (!iptal && response.ok) setPaylasilanAlintilar(result.alintilar || []);
+      } catch {
+        if (!iptal) setPaylasilanAlintilar([]);
+      }
+    })();
+    return () => { iptal = true; };
+  }, [acik, hedefUserId]);
+
+  useEffect(() => {
+    if (!acik || !hedefUserId) return;
+    let iptal = false;
     setSekme('gonderiler');
     setIcerikFiltresi('gonderiler');
     setYukleniyor(true);
@@ -441,6 +458,7 @@ export function KullaniciProfilModal({
     setTakipListesi([]);
     setBegenilenHaberler([]);
     setMakaleKayitlari([]);
+    setPaylasilanAlintilar([]);
     setHaberKlasorleri([]);
 
     async function profilDetayYukle() {
@@ -635,6 +653,7 @@ export function KullaniciProfilModal({
     ...(kendisiMi && !gizli('makaleler')
       ? [{ id: 'makaleler', ad: 'Okuma Makaleleri', sayi: makaleKayitlari.length }]
       : []),
+    ...(paylasilanAlintilar.length > 0 && !gizli('alintilar') ? [{ id: 'alintilar', ad: 'Alıntılar', sayi: paylasilanAlintilar.length }] : []),
     ...(kendisiMi ? [{ id: 'takipAkisi', ad: 'Takip Akışı', sayi: takipAkisi.length }] : []),
     ...(onayliUzmanMi(profilBilgi) && !gizli('serhler')
       ? [{ id: 'serhler', ad: 'Uzman Şerhleri', sayi: sayilar.serh }]
@@ -968,6 +987,8 @@ export function KullaniciProfilModal({
       ? serhler
       : sekme === 'makaleler'
       ? makaleKayitlari
+      : sekme === 'alintilar'
+      ? paylasilanAlintilar
       : sekme === 'gonderiler'
       ? (icerikFiltresi === 'begeniler' ? (gizli('begeniler') ? [] : begenilenHaberler) : etkinlik.filter((oge) => oge.tip === 'serh' ? !gizli('serhler') : !gizli('yorumlar')))
       : [];
@@ -1329,6 +1350,19 @@ export function KullaniciProfilModal({
                       </div>
                     );
                   })}
+                </div>
+              ) : sekme === 'alintilar' ? (
+                <div className="space-y-3">
+                  {paylasilanAlintilar.map((alinti) => (
+                    <article key={alinti.id} className={`rounded-xl border p-4 ${kart}`}>
+                      <blockquote className="border-l-2 border-amber-400 pl-3 text-sm leading-relaxed whitespace-pre-wrap">“{alinti.alinti_metni}”</blockquote>
+                      <div className={`mt-3 flex flex-wrap items-center gap-2 text-[10px] ${ikincilMetin}`}>
+                        <span>{alinti.haber_basligi}</span><span>·</span>
+                        <span>{uzunTarih(alinti.created_at)}</span>
+                        {alinti.kaynak_url && <a href={alinti.kaynak_url} target="_blank" rel="noopener noreferrer" className="text-amber-500 hover:underline">Kaynağı aç</a>}
+                      </div>
+                    </article>
+                  ))}
                 </div>
               ) : gosterilecekler.length === 0 ? (
                 <div className="space-y-3">
