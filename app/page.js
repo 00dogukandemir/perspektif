@@ -2765,7 +2765,7 @@ export default function PerspektifGazete() {
     setSurecAnaliziYukleniyor(true);
     setSurecAnalizi({ haberId, metin: '', hata: '' });
     try {
-      const res = await fetch('/api/haber-surec-analizi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ haberId }) });
+      const res = await fetch('/api/haber-surec-analizi?haberId=' + encodeURIComponent(haberId));
       const data = await res.json();
       if (!res.ok || !data.analiz) throw new Error(data.error || 'Süreç analizi alınamadı.');
       setSurecAnalizi({ haberId, metin: data.analiz, hata: '' });
@@ -4192,7 +4192,7 @@ export default function PerspektifGazete() {
     let iptal = false;
     setSurecAnalizi({ haberId: detay.id, metin: '', hata: '' });
     setSurecAnaliziYukleniyor(true);
-    fetch('/api/haber-surec-analizi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ haberId: detay.id }) })
+    fetch('/api/haber-surec-analizi?haberId=' + encodeURIComponent(detay.id))
       .then(async (res) => { const data = await res.json(); if (!res.ok || !data.analiz) throw new Error(data.error || 'Süreç analizi alınamadı.'); if (!iptal) setSurecAnalizi({ haberId: detay.id, metin: data.analiz, hata: '' }); })
       .catch((error) => { if (!iptal) setSurecAnalizi({ haberId: detay.id, metin: '', hata: error?.message || 'Süreç analizi üretilemedi.' }); })
       .finally(() => { if (!iptal) setSurecAnaliziYukleniyor(false); });
