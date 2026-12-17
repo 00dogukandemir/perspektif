@@ -1036,3 +1036,7 @@ html[data-tema='karanlik'] body {
 @keyframes quote-panel-enter { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.975); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
 .quote-save-panel-enter { transform-origin: top center; animation: quote-panel-enter .26s cubic-bezier(.2,.8,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .quote-save-panel-enter { animation: none !important; } }
+
+@keyframes quote-panel-exit { from { opacity: 1; transform: translate3d(0,0,0) scale(1); } to { opacity: 0; transform: translate3d(0,8px,0) scale(.98); } }
+.quote-save-panel-exit { transform-origin: top center; animation: quote-panel-exit .19s cubic-bezier(.4,0,.8,.2) both; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .quote-save-panel-exit { animation: none !important; } }
