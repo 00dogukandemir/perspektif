@@ -1203,7 +1203,7 @@ html[data-tema='karanlik'] body {
     background: transparent !important;
     backdrop-filter: none !important;
   }
-  .fixed.inset-0.z-50:has(> div.sm\\:max-w-3xl) {
+  .p-desktop-article-backdrop {
     left: calc(var(--desk-nav) + var(--desk-list)) !important;
     top: var(--desk-top) !important;
     right: 0 !important;
@@ -1217,7 +1217,7 @@ html[data-tema='karanlik'] body {
     backdrop-filter: none !important;
     pointer-events: none;
   }
-  .fixed.inset-0.z-50:has(> div.sm\\:max-w-3xl) > div {
+  .p-desktop-article-backdrop > div {
     pointer-events: auto;
     width: 100% !important;
     max-width: none !important;
@@ -1229,13 +1229,13 @@ html[data-tema='karanlik'] body {
     box-shadow: -18px 0 48px rgba(0,0,0,.08) !important;
     transform: none !important;
   }
-  .fixed.inset-0.z-50:has(> div.sm\\:max-w-3xl) > div > div:nth-child(2) {
+  .p-desktop-article-backdrop > div > div:nth-child(2) {
     height: 58px !important;
   }
-  .fixed.inset-0.z-50:has(> div.sm\\:max-w-3xl) > div > div[data-kaydirici] {
+  .p-desktop-article-backdrop > div > div[data-kaydirici] {
     padding: 30px clamp(34px, 5vw, 84px) 72px !important;
   }
-  .fixed.inset-0.z-50:has(> div.sm\\:max-w-3xl) .max-w-\\[68ch\\] {
+  .p-desktop-article-backdrop .max-w-\\[68ch\\] {
     max-width: 74ch !important;
   }
 
