@@ -1842,3 +1842,89 @@ html[data-tema='karanlik'] body {
   .p-story-layout { display: block; }
   .p-related-stories { display: none; }
 }
+
+
+/* PERSPEKTIF365 — calmer daily feed cards */
+.p-daily-grid { column-gap: 14px; row-gap: 14px; }
+.p-daily-grid .p-story-layout { display: block !important; min-width: 0; margin: 0 !important; }
+.p-daily-grid .p-story-card {
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 17px 17px 13px !important;
+  border: 1px solid var(--p-line) !important;
+  border-radius: 14px !important;
+  border-bottom: 1px solid var(--p-line) !important;
+  background: var(--p-surface) !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.025) !important;
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease !important;
+}
+.p-daily-grid .p-story-card:hover {
+  background: var(--p-surface-2) !important;
+  border-color: color-mix(in srgb, var(--p-accent) 38%, var(--p-line)) !important;
+  box-shadow: 0 5px 16px rgba(0,0,0,.055) !important;
+}
+.p-daily-grid .p-story-card.p-importance-high,
+.p-daily-grid .p-story-card.p-importance-critical { background: var(--p-surface) !important; }
+.p-daily-grid .p-story-card .p-story-title {
+  max-width: none !important;
+  min-height: 0;
+  margin: 3px 0 9px !important;
+  font-size: clamp(16px, 1.15vw, 18px) !important;
+  line-height: 1.28 !important;
+  letter-spacing: -.018em !important;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.p-daily-grid .p-story-card .p-story-summary {
+  max-width: none !important;
+  margin-bottom: 13px !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.p-daily-grid .p-story-card > div:first-child {
+  align-items: flex-start !important;
+  margin-bottom: 7px !important;
+}
+.p-daily-grid .p-story-card > div:first-child > span:last-child {
+  white-space: nowrap;
+  font-size: 9px !important;
+}
+.p-daily-grid .p-story-card .importance-indicator {
+  width: 6px;
+  height: 6px;
+  margin-top: 4px;
+}
+.p-daily-grid .p-story-card .p-importance-high .importance-indicator { background: #b89a52; }
+.p-daily-grid .p-story-card .p-story-title:hover { color: var(--p-ink); }
+.p-daily-grid .p-story-card .border-t {
+  margin-top: auto;
+  padding-top: 10px !important;
+}
+.p-daily-grid .p-story-card .border-t > div:first-child { gap: 6px; flex-wrap: wrap; }
+.p-daily-grid .p-story-card .border-t > div:last-child { gap: 10px; }
+.p-daily-grid .p-featured-story {
+  padding-top: 17px !important;
+  padding-bottom: 13px !important;
+}
+.p-daily-grid .p-featured-story .p-story-title {
+  max-width: none !important;
+  font-size: clamp(16px, 1.15vw, 18px) !important;
+  line-height: 1.28 !important;
+  letter-spacing: -.018em !important;
+}
+.p-daily-grid .p-story-read { opacity: .78; }
+.p-daily-grid .p-related-stories { display: none !important; }
+@media (max-width: 767px) {
+  .p-daily-grid { row-gap: 10px; }
+  .p-daily-grid .p-story-card { padding: 14px 13px 11px !important; border-radius: 12px !important; }
+  .p-daily-grid .p-story-card .p-story-title { font-size: 16px !important; }
+  .p-daily-grid .p-story-card .p-story-summary { -webkit-line-clamp: 2; font-size: 11.5px !important; }
+}
