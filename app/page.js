@@ -2116,7 +2116,7 @@ export default function PerspektifGazete() {
     let sonDogrulananHaber = null;
 
     takipOngoruleriHaberler.forEach((h) => {
-      const durum = h.ongoruler?.durum;
+      const durum = ongoruDurumGorunumu(h.ongoruler, h.created_at, saat);
       if (durum === 'tuttu') {
         tuttu++;
         if (!sonDogrulananHaber) sonDogrulananHaber = h;
@@ -2136,7 +2136,7 @@ export default function PerspektifGazete() {
     const sonuclanan = tuttu + degisti + kismen;
     const oran = sonuclanan > 0 ? Math.round((tuttu / sonuclanan) * 100) : null;
     return { tuttu, degisti, kismen, belirsiz, bekliyor, oran, sonDogrulananHaber };
-  }, [takipOngoruleriHaberler]);
+  }, [takipOngoruleriHaberler, saat]);
 
   const dosyamKlasorleri = useMemo(() => {
     const set = new Set(['Genel']);
@@ -4235,7 +4235,7 @@ export default function PerspektifGazete() {
   }), []);
 
     const gosterilenTakipOngoruleri = takipOngoruleriHaberler.filter((h) => {
-    const durum = h.ongoruler?.durum || 'bekliyor';
+    const durum = ongoruDurumGorunumu(h.ongoruler, h.created_at, saat);
     if (ongoruGorunumFiltresi === 'aktif') return durum === 'bekliyor';
     if (ongoruGorunumFiltresi === 'sonuclanan') return ['tuttu', 'kismen', 'degisti', 'belirsiz'].includes(durum);
     return true;
@@ -5621,10 +5621,9 @@ export default function PerspektifGazete() {
                       </div>
                     ) : gosterilenTakipOngoruleri.map((h) => {
                       const ongoru = h.ongoruler || {};
-                      const durum = ongoru.durum || 'bekliyor';
+                      const durum = ongoruDurumGorunumu(ongoru, h.created_at, saat);
                       const olasilik = ongoru.olasilik != null && Number.isFinite(Number(ongoru.olasilik)) ? Math.max(0, Math.min(100, Number(ongoru.olasilik))) : null;
-                      const hedefTarih = ongoru.hedef_tarih ? new Date(ongoru.hedef_tarih) : null;
-                      const hedefTarihGecerli = hedefTarih && !Number.isNaN(hedefTarih.getTime());
+                      const hedefTarihMetni = ongoruTarihGorunumu(ongoru, h.created_at);
                       const durumMetni = durum === 'tuttu' ? 'Gerçekleşti' : durum === 'kismen' ? 'Kısmen gerçekleşti' : durum === 'degisti' ? 'Senaryo değişti' : durum === 'belirsiz' ? 'Belirsiz kaldı' : 'Aktif takip';
                       const durumStili = durum === 'tuttu' ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-500' : durum === 'bekliyor' ? 'border-amber-500/25 bg-amber-500/10 text-amber-500' : 'border-[var(--p-line)] bg-[var(--p-surface-2)] text-[var(--p-ink-soft)]';
                       return (
@@ -5632,7 +5631,7 @@ export default function PerspektifGazete() {
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-2xs font-bold ${durumStili}`}>{durumMetni}</span>
                             <span className="text-2xs font-medium text-[var(--p-ink-soft)]">
-                              {hedefTarihGecerli ? 'Hedef tarih · ' + hedefTarih.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '30 günlük değerlendirme penceresi'}
+                              {'Hedef tarih · ' + hedefTarihMetni}
                             </span>
                           </div>
                           <h3 className="mt-3 text-sm font-bold leading-relaxed sm:text-base">{ongoru.tahmin || 'Bu haber için yapılandırılmış bir öngörü bulunmuyor.'}</h3>
@@ -6505,7 +6504,7 @@ export default function PerspektifGazete() {
                         {h.ongoruler?.olasilik != null && <span className="text-2xs font-semibold text-[var(--p-ink-soft)]">%{h.ongoruler.olasilik}</span>}
                       </span>
                       <span className="block text-xs font-semibold leading-snug">{h.ongoruler?.tahmin || h.baslik}</span>
-                      <span className="mt-1 block text-2xs text-[var(--p-ink-soft)]">{h.ongoruler?.hedef_tarih ? 'Hedef: ' + new Date(h.ongoruler.hedef_tarih + 'T12:00:00').toLocaleDateString('tr-TR') : '30 günlük değerlendirme'}</span>
+                      <span className="mt-1 block text-2xs text-[var(--p-ink-soft)]">{'Hedef: ' + ongoruTarihGorunumu(h.ongoruler, h.created_at)}</span>
                     </button>
                   ))}
                 </div>
