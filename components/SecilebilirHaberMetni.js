@@ -42,13 +42,13 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
 
       seciliMetin.current = metin;
       const mobil = window.matchMedia('(max-width: 640px)').matches;
-      const width = Math.min(248, window.innerWidth - 24);
+      const width = Math.min(320, window.innerWidth - 24);
       const left = mobil
         ? Math.max(12, (window.innerWidth - width) / 2)
         : Math.max(8, Math.min(window.innerWidth - width - 8, rect.left + rect.width / 2 - width / 2));
       const top = mobil
-        ? Math.max(8, window.innerHeight - 66 - (window.visualViewport?.offsetTop || 0))
-        : (rect.bottom + 58 < window.innerHeight ? rect.bottom + 8 : Math.max(8, rect.top - 50));
+        ? Math.max(8, window.innerHeight - 220 - (window.visualViewport?.offsetTop || 0))
+        : (rect.bottom + 210 < window.innerHeight ? rect.bottom + 8 : Math.max(8, rect.top - 190));
       setSecim({ metin, top, left, width, mobil });
       setMesaj('');
     }, 120);
