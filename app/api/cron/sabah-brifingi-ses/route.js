@@ -14,10 +14,10 @@ export const maxDuration = 60;
 
 async function edgeSesOlustur(metin) {
   const tts = new EdgeTTS({
-    voice: 'tr-TR-AhmetNeural',
+    voice: 'tr-TR-EmelNeural',
     lang: 'tr-TR',
     outputFormat: 'audio-24khz-96kbitrate-mono-mp3',
-    rate: '+3%',
+    rate: '+0%',
     pitch: '0Hz',
     volume: '+0%',
     timeout: 30000,
@@ -49,7 +49,7 @@ export async function GET(request) {
     if (!kayit?.metin || kayit.tarih !== bugun || kayit.surum !== 2) {
       return NextResponse.json({ error: 'Günün yeni sürüm brifingi henüz oluşturulmamış; önce metin üretim görevi çalışmalı.' }, { status: 404 });
     }
-    if (kayit.ses && kayit.sesMimeType && kayit.sesSurum === 2) {
+    if (kayit.ses && kayit.sesMimeType && kayit.sesSurum === 3) {
       return NextResponse.json({ ok: true, atlandi: true, saglayici: kayit.sesSaglayici });
     }
     let sesSonucu;
@@ -77,7 +77,7 @@ export async function GET(request) {
       sesMimeType: sesSonucu.mimeType,
       sesSaglayici: sesSonucu.saglayici,
       sesDurumu: 'hazir',
-      sesSurum: 2,
+      sesSurum: 3,
       sesOlusturuldu: new Date().toISOString(),
       ...(sesHatasi ? { sesUretimHatasi: sesHatasi } : {}),
     });

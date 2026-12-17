@@ -26,8 +26,18 @@ export async function GET(req) {
       .order('updated_at', { ascending: false });
 
     if (error) throw new Error(error.message);
-
-    return NextResponse.json({ ok: true, kayitlar: data || [] });
+    const { data: alintilar, error: alintiError } = await supabase
+      .from('kullanici_alintilari').select('*').eq('user_id', kullanici.id)
+      .order('created_at', { ascending: false });
+    if (alintiError) throw new Error(alintiError.message);
+    const alintiHaritasi = new Map();
+    (alintilar || []).forEach((alinti) => {
+      const liste = alintiHaritasi.get(alinti.haber_id) || [];
+      liste.push(alinti);
+      alintiHaritasi.set(alinti.haber_id, liste);
+    });
+    const kayitlar = (data || []).map((kayit) => ({ ...kayit, alintilar: alintiHaritasi.get(kayit.haber_id) || [] }));
+    return NextResponse.json({ ok: true, kayitlar });
   } catch (err) {
     return NextResponse.json(
       { error: err.message || 'Kayıtlar okunamadı.' },
@@ -72,6 +82,32 @@ export async function POST(req) {
 
     const supabase = getServiceSupabase();
     const islem = body?.action || 'upsert';
+
+    if (islem === 'quote') {
+      const metin = String(body?.quote?.metin || '').trim();
+      const kaynakUrl = String(body?.quote?.kaynak_url || '').trim();
+      const haberBasligi = String(body?.quote?.haber_basligi || '').trim();
+      if (metin.length < 12 || metin.length > 1200 || !haberBasligi) {
+        return NextResponse.json({ error: 'Alıntı metni veya haber bilgisi geçersiz.' }, { status: 400 });
+      }
+      let guvenliUrl;
+      try {
+        guvenliUrl = new URL(kaynakUrl);
+        if (!['http:', 'https:'].includes(guvenliUrl.protocol)) throw new Error('protocol');
+      } catch {
+        return NextResponse.json({ error: 'Alıntı kaynağı geçerli bir bağlantı değil.' }, { status: 400 });
+      }
+      const { data: haber, error: haberError } = await supabase.from('haberler').select('id').eq('id', haberId).maybeSingle();
+      if (haberError || !haber) return NextResponse.json({ error: 'Haber bulunamadı.' }, { status: 404 });
+      const { error: kayitError } = await supabase.from('kullanici_kayitlari')
+        .upsert({ user_id: kullanici.id, haber_id: haberId, kayitli: true, updated_at: new Date().toISOString() }, { onConflict: 'user_id,haber_id' });
+      if (kayitError) throw new Error(kayitError.message);
+      const { data: alinti, error: ekleError } = await supabase.from('kullanici_alintilari')
+        .insert({ user_id: kullanici.id, haber_id: haberId, alinti_metni: metin, haber_basligi: haberBasligi.slice(0, 500), kaynak_url: guvenliUrl.toString(), yayin_tarihi: body?.quote?.yayin_tarihi || null })
+        .select().single();
+      if (ekleError) throw new Error(ekleError.message);
+      return NextResponse.json({ ok: true, alinti });
+    }
 
     if (islem === 'update') {
       const updates = guvenliKayitAlanlari(body?.updates);

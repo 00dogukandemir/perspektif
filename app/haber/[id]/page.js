@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { konuEtiketi } from '../../../lib/konular';
 import { KAVRAM_SOZLUGU } from '../../../lib/kavramSozlugu';
 import { ULKE_ADLARI } from '../../../lib/ulkeVerisi';
+import SecilebilirHaberMetni from '../../../components/SecilebilirHaberMetni';
 
 export const dynamic = 'force-dynamic';
 
@@ -117,7 +118,7 @@ export default async function HaberSayfasi({ params, searchParams, modal = false
   const haber = await haberiGetir(id);
   if (!haber) notFound();
 
-  const etkiler = Array.isArray(haber.olasi_etkiler) ? haber.olasi_etkiler : [];
+  const etkiler = Array.isArray(haber.olasi_etkiler) ? haber.olasi_etkiler.filter((x) => x && String(x).trim().length >= 25 && !/^(yok|belirtilmemiş|etkisi olabilir)$/i.test(String(x).trim())) : [];
   const aktorler = Array.isArray(haber.kilit_aktorler) ? haber.kilit_aktorler : [];
   const ulkeler = ULKE_ADLARI.filter((ad) =>
     `${haber.baslik || ''} ${haber.net_bilgi || ''} ${haber.arka_plan || ''} ${aktorlerMetni(haber)}`
@@ -134,10 +135,18 @@ export default async function HaberSayfasi({ params, searchParams, modal = false
     { ad: 'Bölgesel Okuma', metin: tezler.bolgesel_okuma },
     { ad: 'Kör Nokta', metin: tezler.kor_nokta },
   ].filter((t) => t.metin);
-  const etki = haber.somut_etki || {};
-  const kazananlar = Array.isArray(etki.kazananlar) ? etki.kazananlar : [];
-  const kaybedenler = Array.isArray(etki.kaybedenler) ? etki.kaybedenler : [];
+  const bosEtkiMi = (v) => !v || /^(yok|belirtilmemiş|belirtilmedi|somut etki bulunmuyor|doğrudan etki yok)$/i.test(String(v).trim());
+  const etki = {
+    ...(bosEtkiMi(haber.somut_etki?.turkiye_etkisi) ? {} : { turkiye_etkisi: haber.somut_etki.turkiye_etkisi }),
+    ...(bosEtkiMi(haber.somut_etki?.cuzdan_etkisi) ? {} : { cuzdan_etkisi: haber.somut_etki.cuzdan_etkisi }),
+    kazananlar: Array.isArray(haber.somut_etki?.kazananlar) ? haber.somut_etki.kazananlar.filter((x) => !bosEtkiMi(x)) : [],
+    kaybedenler: Array.isArray(haber.somut_etki?.kaybedenler) ? haber.somut_etki.kaybedenler.filter((x) => !bosEtkiMi(x)) : [],
+  };
+  const kazananlar = etki.kazananlar;
+  const kaybedenler = etki.kaybedenler;
   const ongoru = haber.ongoruler || {};
+  const uzmanGorusleri = Array.isArray(haber.uzman_gorusleri) ? haber.uzman_gorusleri : [];
+  const cokluPerspektif = Array.isArray(haber.coklu_perspektif) ? haber.coklu_perspektif : [];
   const paragraflar = String(haber.arka_plan || '')
     .split('\n\n')
     .map((p) => p.trim())
@@ -170,33 +179,52 @@ export default async function HaberSayfasi({ params, searchParams, modal = false
             </span>
           )}
           {tarihYaz(haber.created_at) && <span>{tarihYaz(haber.created_at)}</span>}
-          {(haber.onem_puani || 0) >= 9 && (
-            <span className="rounded-md bg-amber-400 px-2 py-0.5 font-bold text-slate-950">Kritik</span>
-          )}
+          {(haber.onem_puani || 0) >= 9 && <span className="rounded-md bg-amber-400 px-2 py-0.5 font-bold text-slate-950">Kritik</span>}
+          {cokluPerspektif.length > 1 && <span className="rounded-md border border-[var(--p-line)] px-2 py-0.5">Çoklu Perspektif</span>}
         </div>
 
         <h1 style={SERIF} className="mb-4 text-2xl font-bold leading-snug sm:text-3xl">
           {haber.baslik}
         </h1>
 
-        {haber.net_bilgi && (
-          <p
-            style={SERIF}
-            className="mb-6 border-l-2 border-[var(--p-line)] pl-4 text-[15px] italic leading-relaxed"
-          >
-            {haber.net_bilgi}
-          </p>
+        {(haber.net_bilgi || paragraflar.length > 0) && (
+          <SecilebilirHaberMetni haberId={haber.id} haberBasligi={haber.baslik} kaynakUrl={haber.kaynak_url} yayinTarihi={haber.created_at}>
+            {haber.net_bilgi && <p style={SERIF} className="mb-6 border-l-2 border-[var(--p-line)] pl-4 text-[15px] italic leading-relaxed">{haber.net_bilgi}</p>}
+            {paragraflar.length > 0 && (
+              <section className="space-y-4">
+                <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">Analiz & Jeopolitik Arka Plan</h2>
+                {paragraflar.map((p, i) => <p key={i} className="text-[15px] leading-[1.8]">{p}</p>)}
+              </section>
+            )}
+          </SecilebilirHaberMetni>
         )}
 
-        {paragraflar.length > 0 && (
-          <section className="space-y-4">
-            <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
-              Analiz & Jeopolitik Arka Plan
-            </h2>
-            {paragraflar.map((p, i) => (
-              <p key={i} className="text-[15px] leading-[1.8]">
-                {p}
-              </p>
+        {uzmanGorusleri.length > 0 && (
+          <section className="mt-8 space-y-3">
+            <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">Uzman Görüşleri</h2>
+            {uzmanGorusleri.map((g, i) => (
+              <article key={g.kaynak_url || i} className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4">
+                <div className="flex flex-wrap items-center gap-2"><strong className="text-sm">{g.uzman_adi}</strong>{g.unvan && <span className="text-xs text-[var(--p-ink-soft)]">{g.unvan}</span>}</div>
+                {(g.kurum || g.uzmanlik_alani) && <p className="mt-1 text-xs text-[var(--p-ink-soft)]">{[g.kurum, g.uzmanlik_alani].filter(Boolean).join(' · ')}</p>}
+                <p className="mt-3 text-sm2 leading-relaxed">{g.degerlendirme}</p>
+                {g.dogrudan_alinti && <blockquote className="mt-3 border-l-2 border-amber-400 pl-3 text-sm italic leading-relaxed">“{g.dogrudan_alinti}”</blockquote>}
+                <a href={g.kaynak_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-xs font-semibold text-amber-600 hover:underline">{g.kaynak_adi || 'Uzman açıklamasının kaynağı'} ↗</a>
+              </article>
+            ))}
+          </section>
+        )}
+
+        {cokluPerspektif.length > 1 && (
+          <section className="mt-8 space-y-3">
+            <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">Çoklu Perspektif</h2>
+            <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]">Aynı gelişmeyi farklı bağımsız yayın organlarının nasıl çerçevelediği.</p>
+            {cokluPerspektif.map((p, i) => (
+              <article key={p.kaynak_url || i} className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4">
+                <strong className="text-xs">{p.kaynak_adi}</strong>
+                <p className="mt-2 text-sm2 leading-relaxed">{p.yaklasim}</p>
+                {p.öne_cikardigi_nokta && <p className="mt-2 text-xs leading-relaxed text-[var(--p-ink-soft)]"><strong>Öne çıkardığı nokta:</strong> {p.öne_cikardigi_nokta}</p>}
+                <a href={p.kaynak_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex text-xs font-semibold text-amber-600 hover:underline">Haberi incele ↗</a>
+              </article>
             ))}
           </section>
         )}
@@ -204,7 +232,7 @@ export default async function HaberSayfasi({ params, searchParams, modal = false
         {tezListesi.length > 0 && (
           <section className="mt-8 space-y-3">
             <h2 className="text-2xs font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">
-              Çoklu Perspektif
+              Analitik Okumalar
             </h2>
             {tezListesi.map((t) => (
               <div

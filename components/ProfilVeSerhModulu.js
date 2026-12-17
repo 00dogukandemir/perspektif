@@ -2041,11 +2041,18 @@ export function ProfilMerkeziModal({
                           <h4 style={{ fontFamily: 'Georgia, serif' }} className="text-sm font-bold">
                             {h.baslik}
                           </h4>
-                          {k.kisisel_not && (
-                            <p className="text-xs italic text-slate-400 line-clamp-2">
-                              Not: {k.kisisel_not}
-                            </p>
+                          {Array.isArray(k.alintilar) && k.alintilar.length > 0 && (
+                            <div className="mt-2 space-y-2">
+                              {k.alintilar.map((alinti) => (
+                                <blockquote key={alinti.id} className="border-l-2 border-amber-400 pl-3 text-xs italic leading-relaxed text-slate-300">
+                                  “{alinti.alinti_metni}”
+                                  <span className="mt-1 block not-italic text-[10px] text-slate-500">{alinti.haber_basligi || h.baslik} · {new Date(alinti.created_at).toLocaleDateString('tr-TR')}</span>
+                                  {alinti.kaynak_url && <a href={alinti.kaynak_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="mt-1 inline-flex text-[10px] font-semibold text-amber-400 hover:underline">Orijinal haberi aç ↗</a>}
+                                </blockquote>
+                              ))}
+                            </div>
                           )}
+                          {k.kisisel_not && <p className="text-xs italic text-slate-400 line-clamp-2">Not: {k.kisisel_not}</p>}
                         </div>
                         <div className="flex items-center gap-0.5 shrink-0">
                           {k.herkese_acik && serhYayindanKaldir && (

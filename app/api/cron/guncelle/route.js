@@ -25,6 +25,7 @@ import { RSS_KAYNAKLARI } from '../../../../lib/rssKaynaklari';
 import { rssXmlGuvenliCek, rssIzinliHostlariOlustur } from '../../../../lib/rssGuvenliCek';
 import { gdeltKesifAra } from '../../../../lib/gdeltKesif';
 import { ongoruNormalize, ongoruDegerlendirmeGecerliMi } from '../../../../lib/ongoru';
+import { somutEtkiTemizle, olasiEtkilerTemizle } from '../../../../lib/somutEtki';
 
 // RSS metinlerindeki HTML varlıkları: Bing başlıkları "&#231;" gibi sayısal
 // varlıklar, bağlantıları "&amp;" ile geliyor. Çözülmezse T24 bağlantısı
@@ -423,6 +424,17 @@ MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI:
 6. Listeden yeterli sayıda farklı olay bulabiliyorsan 10'a kadar doldur; aynı olayı bölerek yapay sayı üretme.
 7. Önemli bir siyasi figürün ölümü/istifası, büyük zirve veya karar gelişmesi, savaş/saldırı/patlama gibi yüksek etkili olaylar ham akışta varsa bunları mutlaka seç; düşük etkili rutin açıklamaları bunların yerine koyma.
 
+ÇOKLU PERSPEKTİF, UZMAN GÖRÜŞÜ VE ETKİ EDİTORYAL KURALLARI:
+1. Uzman görüşü yalnızca RSS kaynak açıklamasında adı ve görüşü açıkça bulunan, haberle doğrudan ilgili gerçek kişi için eklenebilir. Ad, unvan, kurum, söz veya URL uydurulamaz.
+2. Siyasetçi, sözcü, taraf temsilcisi veya olaya dahil aktörü bağımsız uzman gibi sunma. Uzmanlık alanı haberle ilgili olmalı ve kaynakta doğrulanabilmeli.
+3. Uzman görüşünde "X, ... değerlendirmesinde bulundu" biçiminde tarafsız aktarım yap. Doğrudan alıntı yalnızca kaynakta kelimesi kelimesine bulunuyorsa yaz.
+4. Aynı olay en az iki bağımsız yayın organında yer almış ve açıklamaları gerçekten farklı vurgu/çerçeve taşıyorsa çoklu_perspektif oluştur. Her perspektif kendi URL'sine bağlanmalı.
+5. Aynı ajans metninin kopyaları, sendikasyon veya farklı başlıklar perspektif farkı değildir. Anlamlı fark yoksa alan boş dizi olmalı.
+6. Türkiye etkisi, cüzdan etkisi, kazananlar ve kaybedenler zorunlu değildir. Yalnızca doğrulanmış gelişmeyle doğrudan kurulabilen nedensel bağ varsa yaz.
+7. "Türkiye yakından izliyor", "piyasalar etkilenebilir", "vatandaşları ilgilendiriyor" gibi genel/varsayımsal cümleler somut etki değildir. Etkinin kimleri, hangi mekanizmayla etkilediği açık değilse boş bırak.
+8. "olasi_etkiler" yalnızca doğrulanmış gelişmenin doğrudan stratejik sonuçlarını içermeli; olasılık, senaryo veya genel temenniyi etki diye yazma.
+9. "karsit_tezler" zorunlu değildir; belgelenmiş farklı pozisyon yoksa boş bırak. Dolu görünen analiz yerine editoryal dürüstlüğü tercih et.
+
 ÇOKLU PERSPEKTİF VE KÖR NOKTA KURALI (ÖNEMLİ):
 1. "karsit_tezler" alanını her haber için doldurmak zorunlu değildir. Elinde yeterli dayanak yoksa alanı boş string ("") olarak bırak. Boş alan normaldir.
 2. Bir alanı yalnızca ham haberde açıkça geçen somut bir bilgi, belge, resmi açıklama, karar veya doğrulanmış zamanlama varsa doldur. Kendi çıkarımını gerçekmiş gibi yazma.
@@ -485,11 +497,31 @@ ${hamHaberAkisiMetni}
         "guven": "yuksek" | "orta"
       },
       "somut_etki": {
-        "turkiye_etkisi": "Türkiye iç gündeminde vatandaşlara, kamu hizmetlerine, kurumlara veya ekonomiye doğrudan yansıma; uluslararası gelişmelerde Türkiye'ye somut yansıma (1-2 cümle)",
-        "cuzdan_etkisi": "Sıradan vatandaşın alım gücüne, akaryakıta, dövize veya gündelik hayata olası etkisi (1 cümle)",
-        "kazananlar": ["Kazanan aktör/sektör 1", "Kazanan aktör/sektör 2"],
-        "kaybedenler": ["Kaybeden aktör/sektör 1", "Kaybeden aktör/sektör 2"]
+        "turkiye_etkisi": "Yalnızca doğrulanmış, doğrudan ve somut etki varsa yaz; yoksa boş string",
+        "cuzdan_etkisi": "Yalnızca fiyat, ücret, vergi, istihdam veya gündelik yaşama doğrudan etki varsa yaz; yoksa boş string",
+        "kazananlar": [],
+        "kaybedenler": []
       },
+      "uzman_gorusleri": [
+        {
+          "uzman_adi": "Kaynak açıklamasında açıkça adı geçen uzman",
+          "unvan": "Kaynakta doğrulanan unvan",
+          "kurum": "Kaynakta doğrulanan kurum",
+          "uzmanlik_alani": "Haberle ilgili uzmanlık alanı",
+          "degerlendirme": "Kaynağa sadık kısa özet",
+          "dogrudan_alinti": "Kaynakta birebir bulunan kısa ifade; yoksa boş string",
+          "kaynak_adi": "Yayın organı",
+          "kaynak_url": "Uzman açıklamasının tam URL'si"
+        }
+      ],
+      "coklu_perspektif": [
+        {
+          "kaynak_adi": "Bağımsız yayın organı",
+          "kaynak_url": "Bu olayla ilgili tam URL",
+          "yaklasim": "Kaynak açıklamasındaki farklı vurgu",
+          "öne_cikardigi_nokta": "Açıklamada somut olarak öne çıkarılan husus"
+        }
+      ],
       "ongoruler": {
         "tahmin": "Tek ve somut sonuç; aktör + eylem/karar + mümkünse ölçülebilir eşik",
         "baslangic_durumu": "Tahmin anındaki ölçülebilir mevcut durum veya kaynakta belirtilmediği bilgisi",
@@ -765,9 +797,33 @@ ${hamHaberAkisiMetni}
         net_bilgi: aday.net_bilgi,
         arka_plan: aday.arka_plan || '',
         karsit_tezler: temizTezler(aday.karsit_tezler),
-        somut_etki: aday.somut_etki || {},
+        somut_etki: somutEtkiTemizle(aday.somut_etki),
+        uzman_gorusleri: Array.isArray(aday.uzman_gorusleri) ? aday.uzman_gorusleri.filter((g) => {
+          const kaynak = (kaynakBilgisi?.kayitlar || []).find((k) =>
+            !k.metadataOnly && !k.sendikasyon && k.url === g?.kaynak_url &&
+            typeof k.aciklama === 'string' &&
+            g?.uzman_adi && k.aciklama.toLocaleLowerCase('tr-TR').includes(String(g.uzman_adi).toLocaleLowerCase('tr-TR')) &&
+            g?.degerlendirme && String(g.degerlendirme).length >= 25
+          );
+          return Boolean(kaynak && g?.kaynak_adi && g?.unvan && g?.kurum);
+        }).slice(0, 4) : [],
+        coklu_perspektif: (() => {
+          const adaylar = Array.isArray(aday.coklu_perspektif) ? aday.coklu_perspektif : [];
+          const dogrulanan = adaylar.map((p) => {
+            const kaynak = (kaynakBilgisi?.kayitlar || []).find((k) =>
+              !k.metadataOnly && !k.sendikasyon && k.url === p?.kaynak_url &&
+              typeof k.aciklama === 'string' && k.aciklama.trim().length >= 50
+            );
+            if (!kaynak || !p?.kaynak_adi || !p?.yaklasim || !p?.öne_cikardigi_nokta) return null;
+            let yayinci = kaynak.yayinci || '';
+            try { yayinci = yayinci || new URL(kaynak.url).hostname; } catch {}
+            return { veri: p, yayinci };
+          }).filter(Boolean);
+          const bagimsizYayincilar = new Set(dogrulanan.map((x) => x.yayinci));
+          return bagimsizYayincilar.size >= 2 ? dogrulanan.map((x) => x.veri).slice(0, 5) : [];
+        })(),
         ongoruler: ongoruNormalize(aday.ongoruler),
-        olasi_etkiler: Array.isArray(aday.olasi_etkiler) ? aday.olasi_etkiler : [],
+        olasi_etkiler: olasiEtkilerTemizle(aday.olasi_etkiler),
         kilit_aktorler: Array.isArray(aday.kilit_aktorler) ? aday.kilit_aktorler : [],
         aktor_iliskileri: Array.isArray(aday.aktor_iliskileri) ? aday.aktor_iliskileri : [],
         onem_puani: onem.puan,

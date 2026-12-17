@@ -23,7 +23,7 @@ export async function GET(request) {
     const mevcut = await ortakBrifingOku(supabase);
 
     // Prompt sürümü değiştiğinde aynı günün metnini bir kez yeniden üret; ardından tekrar çağrıları atla.
-    const BRIFING_SURUMU = 2;
+    const BRIFING_SURUMU = 3;
     if (mevcut?.tarih === aralik.bugun && mevcut?.metin && mevcut?.surum === BRIFING_SURUMU) {
       return NextResponse.json({ ok: true, atlandi: true, tarih: mevcut.tarih });
     }

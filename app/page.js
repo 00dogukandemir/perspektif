@@ -121,10 +121,19 @@ function gunBasligi(anahtar) {
 
 // Ana kategoriler tek tek durur; "Siyaset & Diplomasi" gibi birleşik ad yoktur.
 // Her ana kategorinin alt başlıkları vardır ve yalnızca kategori seçilince açılır.
-const TEMATIK_EKSENLER = [
-  { id: 'Tümü', ad: 'Tüm Konular' },
-  ...KATEGORILER.map((k) => ({ id: k.id, ad: k.ad })),
+const KONU_GRUPLARI = [
+  { id: 'Tümü', ad: 'Tüm Konular', ids: [] },
+  { id: 'turkiye', ad: 'Türkiye Gündemi', ids: ['turkiye'] },
+  { id: 'siyaset-diplomasi', ad: 'Siyaset & Diplomasi', ids: ['siyaset', 'diplomasi'] },
+  { id: 'ekonomi-finans', ad: 'Ekonomi & Finans', ids: ['ekonomi', 'finans', 'ticaret', 'sanayi'] },
+  { id: 'guvenlik-savunma', ad: 'Güvenlik & Savunma', ids: ['guvenlik', 'savunma'] },
+  { id: 'enerji-cevre', ad: 'Enerji & Çevre', ids: ['enerji', 'cevre'] },
+  { id: 'teknoloji-dijital', ad: 'Teknoloji & Dijital', ids: ['teknoloji', 'dijital'] },
+  { id: 'hukuk-yonetisim', ad: 'Hukuk & Yönetişim', ids: ['hukuk', 'yonetim', 'kamu'] },
+  { id: 'toplum-politikalari', ad: 'Toplum Politikaları', ids: ['toplum', 'saglik', 'goc'] },
+  { id: 'bolgesel-kuresel', ad: 'Bölgesel & Küresel Düzen', ids: ['bolge', 'kuresel'] },
 ];
+const TEMATIK_EKSENLER = KONU_GRUPLARI;
 
 function konuBulKimlik(id) {
   for (const kategori of KATEGORILER) {
@@ -156,6 +165,7 @@ function eksenAdi(id) {
 
 // Seçili eksen bir alt başlık ise ana kategorisini döndürür.
 function seciliKategoriBul(eksenId) {
+  if (KONU_GRUPLARI.some((g) => g.id === eksenId)) return null;
   const ustId = ustKonuId(eksenId);
   if (!ustId) return null;
   return KATEGORILER.find((k) => k.id === ustId) || null;
@@ -164,6 +174,8 @@ function seciliKategoriBul(eksenId) {
 // Ana kategori seçilirse tüm alt başlıkları, alt başlık seçilirse yalnız onu eşler.
 function haberEksenEslesiyor(haber, eksenId) {
   if (eksenId === 'Tümü') return true;
+  const grup = KONU_GRUPLARI.find((g) => g.id === eksenId);
+  if (grup) return grup.ids.includes(konuBul(haber).id);
   const ustId = ustKonuId(eksenId);
   if (!ustId) return false;
   if (konuBul(haber).id !== ustId) return false;
@@ -776,7 +788,7 @@ export default function PerspektifGazete() {
     return () => { iptal = true; };
   }, [gorunumYuklendi, authHazir, kullanici?.id]);
 
-  const kategoriler = ['Tümü', ...KONULAR.map((k) => k.ad)];
+  const kategoriler = TEMATIK_EKSENLER.map((k) => k.ad);
   const seciliKategori = seciliKategoriBul(tematikEksen);
 
   useEffect(() => {
@@ -6860,7 +6872,7 @@ export default function PerspektifGazete() {
                   ) : null}
                   {detay.konu_ekseni && (
                     <span className="rounded-md border border-[var(--p-line)] px-2 py-0.5 text-[var(--p-ink-soft)]">
-                      {TEMATIK_EKSENLER.find((x) => x.id === detay.konu_ekseni)?.ad}
+                      {eksenAdi(detay.konu_ekseni)}
                     </span>
                   )}
                   {(detay.okunma_sayisi || 0) > 0 && (
