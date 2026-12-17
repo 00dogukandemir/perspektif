@@ -1117,22 +1117,23 @@ html[data-tema='karanlik'] body {
   .p-desktop-briefing > * {
     width: 100% !important;
     max-width: none !important;
-    min-height: 112px;
-    display: grid !important;
-    grid-template-columns: minmax(180px, .75fr) minmax(0, 2fr) auto !important;
-    align-items: center !important;
-    gap: 28px !important;
-    padding: 22px 28px !important;
-    overflow: hidden !important;
+    min-height: 0;
     border: 1px solid var(--desk-line) !important;
     border-radius: 18px !important;
     background: var(--desk-wash) !important;
     box-shadow: none !important;
   }
-  .p-desktop-briefing > * > * { min-width: 0; }
-  .p-desktop-briefing h1,
-  .p-desktop-briefing h2,
-  .p-desktop-briefing h3 { max-width: none !important; }
+  .p-desktop-briefing > * > .relative.z-10 {
+    padding: 20px 26px !important;
+  }
+  .p-desktop-briefing .briefing-editorial-title {
+    font-size: clamp(25px, 2.4vw, 38px) !important;
+    line-height: 1.05 !important;
+    letter-spacing: -.045em !important;
+  }
+  .p-desktop-briefing .briefing-editorial-glow {
+    opacity: .45;
+  }
 
   .p-editorial-masthead + div > main.p-feed-main {
     display: block !important;
