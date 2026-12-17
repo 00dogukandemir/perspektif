@@ -1266,3 +1266,50 @@ html[data-tema='karanlik'] body {
 @media (min-width: 1500px) {
   :root { --desk-nav: 246px; --desk-list: 410px; }
 }
+
+
+/* Desktop grid correction: Tailwind column spans must not leak into the
+   three fixed workspace tracks. Each direct child owns exactly one track. */
+@media (min-width: 1100px) {
+  .p-editorial-masthead + div {
+    display: grid !important;
+    grid-template-columns: 248px minmax(340px, 410px) minmax(420px, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    height: calc(100dvh - var(--desk-top)) !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  .p-editorial-masthead + div > aside:first-child {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+  }
+  .p-editorial-masthead + div > main.p-feed-main {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+  }
+  .p-editorial-masthead + div > aside:last-child {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+  }
+  .p-editorial-masthead + div > aside:last-child > div:first-child {
+    width: min(100%, 310px) !important;
+    margin-inline: auto !important;
+  }
+}
+@media (min-width: 1500px) {
+  .p-editorial-masthead + div {
+    grid-template-columns: 264px 430px minmax(460px, 1fr) !important;
+  }
+}
