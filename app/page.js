@@ -2977,7 +2977,7 @@ export default function PerspektifGazete() {
 
     let yayin = String(detay.kaynak_adi || '').trim();
     if (!yayin) {
-      try { yayin = new URL(kaynakUrl).hostname.replace(/^www\\./i, '').replace(/^m\\./i, ''); }
+      try { yayin = new URL(kaynakUrl).hostname.replace(/^www\./i, '').replace(/^m\./i, ''); }
       catch { yayin = 'Perspektif365'; }
     }
 
@@ -6948,8 +6948,8 @@ export default function PerspektifGazete() {
                     <button
                       type="button"
                       onClick={kaynakcaKopyala}
-                      title="Kaynakça / atıf kopyala"
-                      aria-label="Kaynakça kopyala"
+                      title="APA 7 kaynakça kopyala"
+                      aria-label="APA 7 kaynakça kopyala"
                       className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
                         kaynakcaKopyalandi
                           ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500'
@@ -6957,7 +6957,7 @@ export default function PerspektifGazete() {
                       }`}
                     >
                       {kaynakcaKopyalandi ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                      <span className="hidden sm:inline">{kaynakcaKopyalandi ? 'Kopyalandı' : 'Kaynakça'}</span>
+                      <span className="hidden sm:inline">{kaynakcaKopyalandi ? 'Kopyalandı' : 'APA 7'}</span>
                     </button>
                   </div>
                 </div>
