@@ -1030,3 +1030,9 @@ html[data-tema='karanlik'] body {
 @media (max-width: 640px) {
   .quote-save-panel { border-radius: 20px; }
 }
+
+
+/* Alıntı seçimi paneli için kısa ve yumuşak giriş animasyonu. */
+@keyframes quote-panel-enter { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.975); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+.quote-save-panel-enter { transform-origin: top center; animation: quote-panel-enter .26s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .quote-save-panel-enter { animation: none !important; } }
