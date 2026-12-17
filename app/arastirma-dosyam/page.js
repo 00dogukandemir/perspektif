@@ -52,6 +52,7 @@ export default function ArastirmaDosyamPage() {
   }, [router]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { const initialFolder = new URLSearchParams(window.location.search).get('klasor'); if (initialFolder) setFolder(initialFolder); }, []);
 
   const filteredRecords = useMemo(() => records.filter((r) => {
     const h = r.haberler || {};
