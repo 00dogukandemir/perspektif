@@ -308,10 +308,11 @@ const HaberKarti = React.memo(function HaberKarti({
   h, karanlik, kritik, onemli, oncuHaber, okundu, secili,
   kayitliMi, kayitKlasoru, notVarMi, kisiselNot, onerilenMi,
   ongoruDurum, begenildi, bSayi, ySayi, hKonu, tema, stil, kaynak,
-  uzmanSerhiVar, takipte, dosyamSekmesi,
+  uzmanSerhiVar, takipte, dosyamSekmesi, baglantiliHaberler = [],
   onOpen, onFilterTema, onLike, onArchive,
 }) {
   return (
+<div className={`p-story-layout ${baglantiliHaberler.length ? 'has-related-stories' : ''}`}>
 <article
     onClick={() => onOpen(h, 'analiz')}
     className={`group p-story p-story-card cv-auto transition-all cursor-pointer ${kritik ? "p-importance-critical" : onemli ? "p-importance-high" : "p-importance-standard"} ${oncuHaber ? "p-featured-story" : "p-story-row"} ${secili ? "p-story-selected" : ""} ${okundu ? "p-story-read" : ""}`}
@@ -407,9 +408,7 @@ const HaberKarti = React.memo(function HaberKarti({
         {` • ~${Math.max(1, Math.round(((h.baslik || '').split(/\s+/).length + (h.net_bilgi || '').split(/\s+/).length) / 200))} dk okuma`}
       </span>
     </div>
-    <div className={`p-story-body-grid ${(h.somut_etki?.turkiye_etkisi || h.arka_plan || h.ongoruler?.tahmin || (Array.isArray(h.kilit_aktorler) && h.kilit_aktorler.length)) ? 'has-perspective-note' : ''}`}>
-      <div className="p-story-main">
-     <h2
+    <h2
       style={SERIF}
       className={`p-story-title font-bold leading-[1.12] tracking-[-0.025em] mb-3 transition ${
         karanlik ? 'text-white group-hover:text-amber-200' : 'text-slate-950 group-hover:text-amber-950'
@@ -440,40 +439,6 @@ const HaberKarti = React.memo(function HaberKarti({
         Not: {kisiselNot}
       </div>
     )}
-      </div>
-      {(h.somut_etki?.turkiye_etkisi || h.arka_plan || h.ongoruler?.tahmin || (Array.isArray(h.kilit_aktorler) && h.kilit_aktorler.length > 0)) && (
-        <aside className="p-perspective-note" aria-label="Perspektif Notu">
-          <div className="p-perspective-note-heading">
-            <span className="p-perspective-note-mark"><Sparkles className="w-3.5 h-3.5" /></span>
-            <span>Perspektif Notu</span>
-          </div>
-          {h.somut_etki?.turkiye_etkisi && (
-            <div className="p-perspective-note-item">
-              <span className="p-perspective-note-label">Türkiye açısından</span>
-              <p>{h.somut_etki.turkiye_etkisi}</p>
-            </div>
-          )}
-          {h.ongoruler?.tahmin && (
-            <div className="p-perspective-note-item">
-              <span className="p-perspective-note-label">Takip edilmesi gereken</span>
-              <p>{h.ongoruler.tahmin}</p>
-            </div>
-          )}
-          {h.arka_plan && (
-            <div className="p-perspective-note-item">
-              <span className="p-perspective-note-label">Kısa arka plan</span>
-              <p>{h.arka_plan}</p>
-            </div>
-          )}
-          {Array.isArray(h.kilit_aktorler) && h.kilit_aktorler.length > 0 && (
-            <div className="p-perspective-note-actors">
-              <span className="p-perspective-note-label">Öne çıkan aktörler</span>
-              <p>{h.kilit_aktorler.slice(0, 3).map((aktor) => String(aktor).split('(')[0].trim()).join(' · ')}</p>
-            </div>
-          )}
-        </aside>
-      )}
-    </div>
      <div
       className={`flex items-center justify-between pt-3 border-t text-xs ${
         karanlik ? 'border-slate-800/80' : 'border-slate-100'
@@ -532,6 +497,32 @@ const HaberKarti = React.memo(function HaberKarti({
       </div>
     </div>
   </article>
+  {baglantiliHaberler.length > 0 && (
+    <aside className="p-related-stories" aria-label="Aynı konudaki önceki gelişmeler">
+      <div className="p-related-heading">
+        <span className="p-related-kicker">DOSYA BAĞLANTISI</span>
+        <h3>Bu hikâyenin önceki adımları</h3>
+        <p>Bu haberden önce aynı olayla ilgili yayımlanan gelişmeler.</p>
+      </div>
+      <div className="p-related-list">
+        {baglantiliHaberler.slice(0, 3).map((ilgili) => (
+          <button
+            key={ilgili.id}
+            type="button"
+            className="p-related-item"
+            onClick={(e) => { e.stopPropagation(); onOpen(ilgili, 'analiz'); }}
+          >
+            <span className="p-related-date">
+              {new Date(ilgili.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}
+            </span>
+            <span className="p-related-title">{ilgili.baslik}</span>
+            <ChevronRight className="p-related-arrow w-3.5 h-3.5" />
+          </button>
+        ))}
+      </div>
+    </aside>
+  )}
+</div>
   );
 }, (onceki, sonraki) =>
   Object.keys(sonraki).every((anahtar) => {
@@ -5788,6 +5779,15 @@ export default function PerspektifGazete() {
                     const kaynak = kaynakAdiBul(h.kaynak_url);
                     // Alt başlık varsa kart onu gösterir ve filtreyi ona daraltır.
                     const tema = hAltKonu ? { id: hAltKonu.id, ad: hAltKonu.ad } : haberTemasiBul(h);
+                    const haberAktorleri = new Set((Array.isArray(h.kilit_aktorler) ? h.kilit_aktorler : []).map((a) => String(a).split('(')[0].trim().toLocaleLowerCase('tr-TR')));
+                    const baglantiliHaberler = h.olay_id
+                      ? liste.filter((aday) => aday.id !== h.id && aday.olay_id && String(aday.olay_id) === String(h.olay_id) && new Date(aday.created_at) < new Date(h.created_at))
+                          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 3)
+                      : liste.filter((aday) => {
+                          if (aday.id === h.id) return false;
+                          const adayAktorleri = (Array.isArray(aday.kilit_aktorler) ? aday.kilit_aktorler : []).map((a) => String(a).split('(')[0].trim().toLocaleLowerCase('tr-TR'));
+                          return adayAktorleri.filter((aktor) => haberAktorleri.has(aktor)).length >= 2;
+                        }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 2);
 
                     return (
                       <HaberKarti
@@ -5799,6 +5799,7 @@ export default function PerspektifGazete() {
                         bSayi={bSayi} ySayi={ySayi} hKonu={hKonu} tema={tema} stil={stil}
                         kaynak={kaynak} uzmanSerhiVar={uzmanSerhliHaberIdler.has(h.id)}
                         takipte={takipEdilenOngoruler.includes(h.id)} dosyamSekmesi={sekme === 'dosyam'}
+                        baglantiliHaberler={baglantiliHaberler}
                         {...kartIslemleri}
                       />
                     );
