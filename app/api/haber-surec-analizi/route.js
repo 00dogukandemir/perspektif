@@ -1,16 +1,16 @@
 import { NextResponse } from 'next/server';
-import { getServiceSupabase } from '../../../../lib/supabase';
-import { geminiCagir } from '../../../../lib/gemini';
-import { onbellektenOku, onbellegeYaz } from '../../../../lib/analizOnbellegi';
-import { hizSiniriAsildiMi, sinirMesaji, istemciAnahtari } from '../../../../lib/hizSiniri';
+import { getServiceSupabase } from '../../../lib/supabase';
+import { geminiCagir } from '../../../lib/gemini';
+import { onbellektenOku, onbellegeYaz } from '../../../lib/analizOnbellegi';
+import { hizSiniriAsildiMi, sinirMesaji, istemciAnahtari } from '../../../lib/hizSiniri';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
 function kelimeler(metin) {
   return String(metin || '').toLocaleLowerCase('tr-TR')
-    .replace(/[^\\p{L}\\p{N}\\s]/gu, ' ')
-    .split(/\\s+/)
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
     .filter((x) => x.length > 3 && !['olan', 'olarak', 'daha', 'sonra', 'önce', 'üzerine', 'arasında', 'karşı'].includes(x));
 }
 
@@ -56,20 +56,20 @@ export async function POST(request) {
       .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 
     const oncekiMetni = onceki.length
-      ? onceki.map((x, i) => (i + 1) + '. [' + new Date(x.created_at).toLocaleDateString('tr-TR') + '] ' + x.baslik + '\\nÖzet: ' + (x.net_bilgi || '') + '\\nArka plan: ' + (x.arka_plan || '')).join('\\n\\n')
+      ? onceki.map((x, i) => (i + 1) + '. [' + new Date(x.created_at).toLocaleDateString('tr-TR') + '] ' + x.baslik + '\nÖzet: ' + (x.net_bilgi || '') + '\nArka plan: ' + (x.arka_plan || '')).join('\n\n')
       : 'Veritabanında aynı olayla güvenilir biçimde ilişkilendirilebilen daha eski haber bulunamadı. Yalnızca mevcut haberin arka planını kullan.';
 
-    const prompt = 'Sen PERSPEKTİF365 için çalışan kıdemli bir siyaset bilimi ve uluslararası ilişkiler editörüsün. Aşağıdaki mevcut haber ve önceki gelişmeleri okuyarak "Bu noktaya nasıl gelindi?" sorusunu yanıtlayan kısa, akıcı bir Türkçe düz yazı yaz.\\n\\n' +
-      'KURALLAR:\\n- 2 kısa paragraf, toplam 100-160 kelime. Madde işareti, başlık, JSON veya yapay zekâ açıklaması yazma.\\n' +
-      '- Önceki gelişmeleri kronolojik bir nedensellik zinciri gibi değil, yalnızca kaynakların desteklediği ölçüde ilişkilendir. Birlikte yaşanma tek başına neden-sonuç kanıtı değildir.\\n' +
-      '- Sürecin başlangıç koşullarını, tarafların doğrulanmış adımlarını ve bugünkü gelişmenin neden önemli olduğunu açıkla.\\n' +
-      '- Bilinmeyen aktör niyeti, gizli pazarlık, tarih, sayı veya olay uydurma.\\n' +
-      '- Olgusal bilgi ile analitik yorumu dil içinde ayır. "Bu tablo ... düşündürüyor" gibi temkinli ifadeler kullan.\\n' +
-      '- Haber metinlerini kopyalama; sentezle ve sade bir editoryal anlatı kur.\\n\\n' +
-      'BUGÜNKÜ HABER:\\nBaşlık: ' + haber.baslik + '\\nKategori: ' + haber.kategori + '\\nTarih: ' + haber.created_at +
-      '\\nÖzet: ' + (haber.net_bilgi || '') + '\\nArka plan: ' + (haber.arka_plan || '') +
-      '\\nAktörler: ' + JSON.stringify(haber.kilit_aktorler || []) +
-      '\\n\\nÖNCEKİ GELİŞMELER (eskiden yeniye):\\n' + oncekiMetni + '\\n\\nYalnızca analiz metnini döndür.';
+    const prompt = 'Sen PERSPEKTİF365 için çalışan kıdemli bir siyaset bilimi ve uluslararası ilişkiler editörüsün. Aşağıdaki mevcut haber ve önceki gelişmeleri okuyarak "Bu noktaya nasıl gelindi?" sorusunu yanıtlayan kısa, akıcı bir Türkçe düz yazı yaz.\n\n' +
+      'KURALLAR:\n- 2 kısa paragraf, toplam 100-160 kelime. Madde işareti, başlık, JSON veya yapay zekâ açıklaması yazma.\n' +
+      '- Önceki gelişmeleri kronolojik bir nedensellik zinciri gibi değil, yalnızca kaynakların desteklediği ölçüde ilişkilendir. Birlikte yaşanma tek başına neden-sonuç kanıtı değildir.\n' +
+      '- Sürecin başlangıç koşullarını, tarafların doğrulanmış adımlarını ve bugünkü gelişmenin neden önemli olduğunu açıkla.\n' +
+      '- Bilinmeyen aktör niyeti, gizli pazarlık, tarih, sayı veya olay uydurma.\n' +
+      '- Olgusal bilgi ile analitik yorumu dil içinde ayır. "Bu tablo ... düşündürüyor" gibi temkinli ifadeler kullan.\n' +
+      '- Haber metinlerini kopyalama; sentezle ve sade bir editoryal anlatı kur.\n\n' +
+      'BUGÜNKÜ HABER:\nBaşlık: ' + haber.baslik + '\nKategori: ' + haber.kategori + '\nTarih: ' + haber.created_at +
+      '\nÖzet: ' + (haber.net_bilgi || '') + '\nArka plan: ' + (haber.arka_plan || '') +
+      '\nAktörler: ' + JSON.stringify(haber.kilit_aktorler || []) +
+      '\n\nÖNCEKİ GELİŞMELER (eskiden yeniye):\n' + oncekiMetni + '\n\nYalnızca analiz metnini döndür.';
 
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
     if (!apiKey) return NextResponse.json({ error: 'Analiz servisi şu anda kullanılamıyor.' }, { status: 503 });
