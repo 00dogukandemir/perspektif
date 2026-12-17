@@ -5745,7 +5745,7 @@ export default function PerspektifGazete() {
                 </div>
               ) : (
                 <>
-                  <div className={sekme === 'gunluk' && !aramaMetni.trim() ? 'grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start' : 'space-y-3.5'}>
+                  <div className={sekme === 'gunluk' && !aramaMetni.trim() ? 'p-daily-grid grid grid-cols-1 md:grid-cols-2 gap-3 items-start' : 'space-y-3.5'}>
                   {gunlukGorunum.map((oge) => {
                     if (oge.tip === 'gun') {
                       return (
