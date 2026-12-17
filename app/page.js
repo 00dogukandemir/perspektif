@@ -6807,7 +6807,7 @@ export default function PerspektifGazete() {
       {detay && (
         <div
           onClick={haberiKapat}
-          className={`fixed inset-0 z-50 flex items-end justify-end overscroll-none transition-all duration-300 sm:items-stretch ${
+          className={`p-desktop-article-backdrop fixed inset-0 z-50 flex items-end justify-end overscroll-none transition-all duration-300 sm:items-stretch ${
             modalAcik
               ? 'bg-slate-950/70 backdrop-blur-sm opacity-100'
               : 'bg-slate-950/0 backdrop-blur-none opacity-0 pointer-events-none'
@@ -6824,7 +6824,7 @@ export default function PerspektifGazete() {
               transform: cekmeY ? `translateY(${cekmeY}px)` : undefined,
               transition: cekmeY ? 'none' : undefined,
             }}
-            className={`flex h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-[var(--p-line)] bg-[var(--p-surface)] text-[var(--p-ink)] shadow-2xl transition-transform duration-300 will-change-transform sm:h-full sm:max-w-3xl sm:rounded-none sm:border-l sm:border-t-0 ${
+            className={`p-desktop-article-panel flex h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-[var(--p-line)] bg-[var(--p-surface)] text-[var(--p-ink)] shadow-2xl transition-transform duration-300 will-change-transform sm:h-full sm:max-w-3xl sm:rounded-none sm:border-l sm:border-t-0 ${
               modalAcik
                 ? 'translate-y-0 sm:translate-x-0'
                 : 'translate-y-full sm:translate-y-0 sm:translate-x-full'
