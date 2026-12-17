@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 
@@ -9,71 +9,97 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
   const [kaydediliyor, setKaydediliyor] = useState(false);
   const [mesaj, setMesaj] = useState('');
   const zamanlayici = useRef(null);
+  const sonMetin = useRef('');
 
-  const secimiOku = useCallback(() => {
+  const secimiKontrolEt = useCallback(() => {
     if (zamanlayici.current) window.clearTimeout(zamanlayici.current);
-    // Tarayıcının native seçim menüsünün konumlanmasına fırsat ver; kendi
-    // kontrolümüzü body portalında ve seçim menüsünün kapladığı alanın dışında çiz.
+    // selectionchange, masaüstü fare seçimi ve mobil uzun-basılı seçim için ortak tetikleyicidir.
     zamanlayici.current = window.setTimeout(() => {
       const selection = window.getSelection?.();
-      const metin = selection?.toString()?.trim() || '';
+      const metin = selection?.toString()?.replace(/\s+/g, ' ').trim() || '';
       if (!metin || metin.length < 12 || metin.length > 1200 || !selection?.rangeCount) {
-        setSecim(null);
+        // Tarayıcı menüsü açılırken seçim kısa süreli boşalabiliyor; mevcut araç çubuğunu hemen kapatma.
+        if (!metin) {
+          window.setTimeout(() => {
+            const current = window.getSelection?.()?.toString()?.trim() || '';
+            if (!current) setSecim(null);
+          }, 500);
+        }
         return;
       }
+
       const root = document.getElementById('haber-metin-' + haberId);
       const range = selection.getRangeAt(0);
-      if (!root || !root.contains(range.commonAncestorContainer)) {
-        setSecim(null);
-        return;
-      }
+      if (!root || !root.contains(range.commonAncestorContainer)) return;
+
       const rect = range.getBoundingClientRect();
       if (!rect || (!rect.width && !rect.height)) return;
-      const toolbarWidth = 224;
-      const left = Math.max(8, Math.min(window.innerWidth - toolbarWidth - 8, rect.left + rect.width / 2 - toolbarWidth / 2));
-      const top = rect.bottom + 12 + 52 < window.innerHeight
-        ? rect.bottom + 12
-        : Math.max(8, rect.top - 64);
-      setSecim({ metin, top, left });
+      sonMetin.current = metin;
+
+      const mobil = window.matchMedia('(max-width: 640px)').matches;
+      const width = Math.min(300, window.innerWidth - 24);
+      const left = mobil
+        ? Math.max(12, (window.innerWidth - width) / 2)
+        : Math.max(8, Math.min(window.innerWidth - width - 8, rect.left + rect.width / 2 - width / 2));
+      const top = mobil
+        ? Math.max(8, window.innerHeight - 76 - (window.visualViewport?.offsetTop || 0))
+        : (rect.bottom + 70 < window.innerHeight ? rect.bottom + 10 : Math.max(8, rect.top - 62));
+      setSecim({ metin, top, left, width, mobil });
       setMesaj('');
-    }, 90);
+    }, 140);
   }, [haberId]);
 
   useEffect(() => {
-    const reposition = () => {
-      if (!secim) return;
-      const selection = window.getSelection?.();
-      if (!selection?.rangeCount || !selection.toString().trim()) {
-        setSecim(null);
+    document.addEventListener('selectionchange', secimiKontrolEt);
+    document.addEventListener('pointerup', secimiKontrolEt, true);
+    document.addEventListener('touchend', secimiKontrolEt, { capture: true, passive: true });
+    document.addEventListener('mouseup', secimiKontrolEt, true);
+    return () => {
+      document.removeEventListener('selectionchange', secimiKontrolEt);
+      document.removeEventListener('pointerup', secimiKontrolEt, true);
+      document.removeEventListener('touchend', secimiKontrolEt, true);
+      document.removeEventListener('mouseup', secimiKontrolEt, true);
+      if (zamanlayici.current) window.clearTimeout(zamanlayici.current);
+    };
+  }, [secimiKontrolEt]);
+
+  useEffect(() => {
+    if (!secim) return;
+    const konumGuncelle = () => {
+      if (secim.mobil) {
+        setSecim((onceki) => onceki ? { ...onceki, top: Math.max(8, window.innerHeight - 76 - (window.visualViewport?.offsetTop || 0)) } : onceki);
         return;
       }
+      const selection = window.getSelection?.();
+      if (!selection?.rangeCount || !selection.toString().trim()) return;
       const rect = selection.getRangeAt(0).getBoundingClientRect();
       if (!rect || (!rect.width && !rect.height)) return;
-      const width = 224;
       setSecim((onceki) => onceki ? {
         ...onceki,
-        left: Math.max(8, Math.min(window.innerWidth - width - 8, rect.left + rect.width / 2 - width / 2)),
-        top: rect.bottom + 64 < window.innerHeight ? rect.bottom + 12 : Math.max(8, rect.top - 64),
+        left: Math.max(8, Math.min(window.innerWidth - onceki.width - 8, rect.left + rect.width / 2 - onceki.width / 2)),
+        top: rect.bottom + 70 < window.innerHeight ? rect.bottom + 10 : Math.max(8, rect.top - 62),
       } : onceki);
     };
-    window.addEventListener('resize', reposition);
-    window.addEventListener('scroll', reposition, true);
+    window.addEventListener('resize', konumGuncelle);
+    window.addEventListener('scroll', konumGuncelle, true);
+    window.visualViewport?.addEventListener('resize', konumGuncelle);
     return () => {
-      window.removeEventListener('resize', reposition);
-      window.removeEventListener('scroll', reposition, true);
-      if (zamanlayici.current) window.clearTimeout(zamanlayici.current);
+      window.removeEventListener('resize', konumGuncelle);
+      window.removeEventListener('scroll', konumGuncelle, true);
+      window.visualViewport?.removeEventListener('resize', konumGuncelle);
     };
   }, [secim]);
 
   const alintiyiKaydet = useCallback(async () => {
-    if (!secim?.metin || kaydediliyor) return;
+    const metin = secim?.metin || sonMetin.current;
+    if (!metin || kaydediliyor) return;
     setKaydediliyor(true);
     setMesaj('');
     try {
       const { data, error } = await supabase.auth.getSession();
       const token = data?.session?.access_token;
       if (error || !token) {
-        setMesaj('Alıntıyı profiline eklemek için giriş yapmalısın.');
+        setMesaj('Alıntıyı kaydetmek için önce giriş yapmalısın.');
         return;
       }
       const response = await fetch('/api/kayitlarim', {
@@ -83,18 +109,18 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
           haberId,
           action: 'quote',
           quote: {
-            metin: secim.metin,
+            metin,
             haber_basligi: haberBasligi,
             kaynak_url: kaynakUrl || window.location.href,
-            yayin_tarihi: yayinTarihi || new Date().toISOString(),
+            yayin_tarihi: yayinTarihi || null,
           },
         }),
       });
       const sonuc = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(sonuc.error || 'Alıntı kaydedilemedi.');
       setMesaj('Alıntı profilindeki Araştırma Dosyam bölümüne eklendi.');
-      window.getSelection?.()?.removeAllRanges();
       setSecim(null);
+      window.getSelection?.()?.removeAllRanges();
     } catch (error) {
       setMesaj(error?.message || 'Alıntı kaydedilemedi.');
     } finally {
@@ -106,25 +132,38 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
     <div
       role="toolbar"
       aria-label="Seçili metin alıntı işlemleri"
-      className="fixed flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-950 px-2 py-2 text-white shadow-2xl"
-      style={{ top: secim.top, left: secim.left, zIndex: 2147483647, maxWidth: 'calc(100vw - 16px)' }}
-      onPointerDown={(event) => event.preventDefault()}
-      onMouseDown={(event) => event.preventDefault()}
+      className="fixed flex items-center gap-2 rounded-2xl border border-slate-700 bg-slate-950 px-2.5 py-2.5 text-white shadow-2xl"
+      style={{
+        top: secim.top,
+        left: secim.left,
+        width: secim.width,
+        zIndex: 2147483647,
+        paddingBottom: secim.mobil ? 'calc(10px + env(safe-area-inset-bottom))' : undefined,
+      }}
     >
-      <button type="button" onClick={alintiyiKaydet} disabled={kaydediliyor} className="whitespace-nowrap rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-60">
+      <button
+        type="button"
+        onClick={alintiyiKaydet}
+        disabled={kaydediliyor}
+        className="flex-1 rounded-xl bg-amber-400 px-3 py-2.5 text-center text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-60"
+      >
         {kaydediliyor ? 'Kaydediliyor…' : 'Alıntıyı profile ekle'}
       </button>
-      <button type="button" aria-label="Alıntı araçlarını kapat" onClick={() => setSecim(null)} className="rounded-lg px-2 py-2 text-sm text-slate-300 hover:bg-slate-800">×</button>
+      <button
+        type="button"
+        aria-label="Alıntı araçlarını kapat"
+        onClick={() => setSecim(null)}
+        className="rounded-lg px-2.5 py-2 text-lg leading-none text-slate-300 hover:bg-slate-800"
+      >×</button>
     </div>,
     document.body
   ) : null;
 
   return (
-    <div id={'haber-metin-' + haberId} className="relative min-w-0" onMouseUp={secimiOku} onTouchEnd={secimiOku} onKeyUp={secimiOku}>
+    <div id={'haber-metin-' + haberId} className="relative min-w-0">
       {children}
       {aracCubugu}
       {mesaj && <p role="status" className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs text-[var(--p-ink-soft)]">{mesaj}</p>}
-      <p className="mt-4 text-[10px] text-[var(--p-ink-soft)]">Metinden bir bölümü seçerek kaynak gösterimli alıntı olarak profilindeki Araştırma Dosyam’a ekleyebilirsin.</p>
     </div>
   );
 }
