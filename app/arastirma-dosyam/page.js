@@ -112,7 +112,7 @@ export default function ArastirmaDosyamPage() {
   }
 
   const total = records.length + quotes.length;
-  const folderNames = ['Tümü', 'Genel', ...folders.map((f) => f.ad).filter((x) => x !== 'Genel')];
+  const folderNames = ['Tümü', 'Genel', ...new Set([...folders.map((f) => f.ad), ...quotes.map((q) => q.klasor).filter(Boolean)]).values()].filter((x) => x !== 'Genel' || x === 'Genel');
 
   return (
     <main className="min-h-screen bg-[var(--p-bg)] text-[var(--p-ink)]">
@@ -186,7 +186,7 @@ export default function ArastirmaDosyamPage() {
                   <blockquote className="border-l-2 border-amber-400 pl-4 text-sm leading-7 text-[var(--p-ink)]">{q.alinti_metni}</blockquote>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--p-line)] pt-3"><span className="text-xs text-[var(--p-ink-soft)]">Kaynak: {q.haber_basligi}</span><a href={q.kaynak_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-500 hover:underline">Kaynağı aç <ExternalLink size={12}/></a></div>
                 </article>)}
-                {!filteredRecords.length && !filteredQuotes.length && <div className={`${panel} flex min-h-64 flex-col items-center justify-center px-6 text-center`}><Folder size={28} className="mb-3 text-[var(--p-ink-soft)] opacity-50"/><h3 className="font-semibold">Bu görünümde henüz içerik yok</h3><p className="mt-1 max-w-sm text-sm leading-6 text-[var(--p-ink-soft)]">Haberleri kaydederek veya haber metinlerinden alıntı seçerek kişisel araştırma arşivini oluşturabilirsin.</p><Link href="/" className="mt-4 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950">Gündeme dön</Link></div>}
+                {!((kind === 'hepsi' || kind === 'haberler' || kind === 'notlu') && filteredRecords.length) && !((kind === 'hepsi' || kind === 'alintilar') && filteredQuotes.length) && <div className={`${panel} flex min-h-64 flex-col items-center justify-center px-6 text-center`}><Folder size={28} className="mb-3 text-[var(--p-ink-soft)] opacity-50"/><h3 className="font-semibold">Bu görünümde henüz içerik yok</h3><p className="mt-1 max-w-sm text-sm leading-6 text-[var(--p-ink-soft)]">Haberleri kaydederek veya haber metinlerinden alıntı seçerek kişisel araştırma arşivini oluşturabilirsin.</p><Link href="/" className="mt-4 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950">Gündeme dön</Link></div>}
               </div>
             )}
           </section>
