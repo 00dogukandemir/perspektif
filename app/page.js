@@ -407,6 +407,8 @@ const HaberKarti = React.memo(function HaberKarti({
         {` • ~${Math.max(1, Math.round(((h.baslik || '').split(/\s+/).length + (h.net_bilgi || '').split(/\s+/).length) / 200))} dk okuma`}
       </span>
     </div>
+    <div className={`p-story-body-grid ${(h.somut_etki?.turkiye_etkisi || h.arka_plan || h.ongoruler?.tahmin || (Array.isArray(h.kilit_aktorler) && h.kilit_aktorler.length)) ? 'has-perspective-note' : ''}`}>
+      <div className="p-story-main">
      <h2
       style={SERIF}
       className={`p-story-title font-bold leading-[1.12] tracking-[-0.025em] mb-3 transition ${
@@ -418,29 +420,6 @@ const HaberKarti = React.memo(function HaberKarti({
     <p className={`p-story-summary leading-relaxed mb-4 text-[var(--p-ink-soft)]`}>
       {h.net_bilgi}
     </p>
-    {(h.arka_plan || (Array.isArray(h.kilit_aktorler) && h.kilit_aktorler.length > 0) || h.somut_etki?.turkiye_etkisi) && (
-      <div className="p-story-extra">
-        {h.arka_plan && (
-          <p className="p-story-context">
-            <span>Arka plan</span>{h.arka_plan}
-          </p>
-        )}
-        {Array.isArray(h.kilit_aktorler) && h.kilit_aktorler.length > 0 && (
-          <div className="p-story-actors">
-            <span>Aktörler</span>
-            {h.kilit_aktorler.slice(0, 4).map((aktor, index) => (
-              <span key={`${h.id}-aktor-${index}`}>{String(aktor).split('(')[0].trim()}</span>
-            ))}
-            {h.kilit_aktorler.length > 4 && <span>+{h.kilit_aktorler.length - 4}</span>}
-          </div>
-        )}
-        {h.somut_etki?.turkiye_etkisi && (
-          <p className="p-story-impact">
-            <span>Türkiye etkisi</span>{h.somut_etki.turkiye_etkisi}
-          </p>
-        )}
-      </div>
-    )}
      {h.karsit_tezler?.kor_nokta && (
       <div
         className={`mb-3.5 px-3 py-2 rounded-xl border flex items-start gap-2 bg-[var(--p-surface-2)] border-[var(--p-line)]`}
@@ -461,6 +440,40 @@ const HaberKarti = React.memo(function HaberKarti({
         Not: {kisiselNot}
       </div>
     )}
+      </div>
+      {(h.somut_etki?.turkiye_etkisi || h.arka_plan || h.ongoruler?.tahmin || (Array.isArray(h.kilit_aktorler) && h.kilit_aktorler.length > 0)) && (
+        <aside className="p-perspective-note" aria-label="Perspektif Notu">
+          <div className="p-perspective-note-heading">
+            <span className="p-perspective-note-mark"><Sparkles className="w-3.5 h-3.5" /></span>
+            <span>Perspektif Notu</span>
+          </div>
+          {h.somut_etki?.turkiye_etkisi && (
+            <div className="p-perspective-note-item">
+              <span className="p-perspective-note-label">Türkiye açısından</span>
+              <p>{h.somut_etki.turkiye_etkisi}</p>
+            </div>
+          )}
+          {h.ongoruler?.tahmin && (
+            <div className="p-perspective-note-item">
+              <span className="p-perspective-note-label">Takip edilmesi gereken</span>
+              <p>{h.ongoruler.tahmin}</p>
+            </div>
+          )}
+          {h.arka_plan && (
+            <div className="p-perspective-note-item">
+              <span className="p-perspective-note-label">Kısa arka plan</span>
+              <p>{h.arka_plan}</p>
+            </div>
+          )}
+          {Array.isArray(h.kilit_aktorler) && h.kilit_aktorler.length > 0 && (
+            <div className="p-perspective-note-actors">
+              <span className="p-perspective-note-label">Öne çıkan aktörler</span>
+              <p>{h.kilit_aktorler.slice(0, 3).map((aktor) => String(aktor).split('(')[0].trim()).join(' · ')}</p>
+            </div>
+          )}
+        </aside>
+      )}
+    </div>
      <div
       className={`flex items-center justify-between pt-3 border-t text-xs ${
         karanlik ? 'border-slate-800/80' : 'border-slate-100'
