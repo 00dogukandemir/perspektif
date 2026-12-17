@@ -12,7 +12,7 @@ export async function GET(req) {
     const supabase = getServiceSupabase();
     const { data, error } = await supabase
       .from('kullanici_alintilari')
-      .select('id, alinti_metni, haber_basligi, kaynak_url, yayin_tarihi, created_at')
+      .select('id, haber_id, alinti_metni, haber_basligi, kaynak_url, yayin_tarihi, created_at')
       .eq('user_id', userId)
       .eq('profilde_goster', true)
       .order('created_at', { ascending: false })
