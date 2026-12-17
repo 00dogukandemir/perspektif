@@ -2151,6 +2151,7 @@ export function ProfilMerkeziModal({
             <div className="p-research-library space-y-5">
               <header className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4 sm:p-5">
                 <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">Kişisel çalışma alanı</p>
+                <a href="/arastirma-dosyam" className="mt-3 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-3.5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-300">Ayrı çalışma alanını aç <ExternalLink className="h-3.5 w-3.5"/></a>
                 <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
                   <div><h2 className="text-xl font-bold tracking-tight">Araştırma Dosyam</h2><p className="mt-1 text-xs text-[var(--p-ink-soft)]">Kaydettiğin haberler, kişisel notların ve seçtiğin alıntılar tek bir çalışma alanında.</p></div>
                   <span className="rounded-full bg-[var(--p-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--p-ink-soft)]">{kayitlar.length} kayıt</span>
