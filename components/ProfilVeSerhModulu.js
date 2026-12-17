@@ -1468,6 +1468,9 @@ export function ProfilMerkeziModal({
   haberler = [],
   haberiAc,
   haberUstte = false,
+  ilkKlasor = 'Tümü',
+  ongoruKarnesi = {},
+  takipOngoruleri = [],
   dosyaSentezCalistir,
   sentezYukleniyor,
   sentezSonucu,
@@ -1481,6 +1484,7 @@ export function ProfilMerkeziModal({
 }) {
   const [sekme, setSekme] = useState('dosyam');
   const [seciliKlasor, setSeciliKlasor] = useState('Tümü');
+  useEffect(() => { if (acik && ilkKlasor) setSeciliKlasor(ilkKlasor); }, [acik, ilkKlasor]);
   const [adSoyad, setAdSoyad] = useState('');
   const [meslek, setMeslek] = useState('');
   const [unvan, setUnvan] = useState('');
@@ -1997,6 +2001,19 @@ export function ProfilMerkeziModal({
             </button>
             <button
               type="button"
+              onClick={() => setSekme('ongoruler')}
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                sekme === 'ongoruler'
+                  ? 'bg-amber-400 text-slate-950'
+                  : koyuTema
+                  ? 'text-slate-400 hover:text-white'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              Öngörü Karnem
+            </button>
+            <button
+              type="button"
               onClick={() => setSekme('kimlik')}
               className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                 sekme === 'kimlik'
@@ -2095,8 +2112,50 @@ export function ProfilMerkeziModal({
                 </div>
               ))}
             </div>
+          ) : sekme === 'ongoruler' ? (
+            <div className="p-forecast-profile space-y-5">
+              <header className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4 sm:p-5">
+                <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">Okuyucu tahmin performansı</p>
+                <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
+                  <div><h2 className="text-xl font-bold tracking-tight">Öngörü karnem</h2><p className="mt-1 text-xs text-[var(--p-ink-soft)]">Oy verdiğin öngörüler ve gerçekleşme sonuçları.</p></div>
+                  <span className="text-xs text-[var(--p-ink-soft)]">{takipOngoruleri.length} takip edilen</span>
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-2">
+                  <div className="rounded-xl bg-[var(--p-surface-2)] p-3"><strong className="block text-xl tabular-nums">{ongoruKarnesi.tuttu || 0}</strong><span className="text-[11px] text-[var(--p-ink-soft)]">Tuttu</span></div>
+                  <div className="rounded-xl bg-[var(--p-surface-2)] p-3"><strong className="block text-xl tabular-nums">{(ongoruKarnesi.degisti || 0) + (ongoruKarnesi.kismen || 0) + (ongoruKarnesi.belirsiz || 0)}</strong><span className="text-[11px] text-[var(--p-ink-soft)]">Sonuçlandı</span></div>
+                  <div className="rounded-xl bg-[var(--p-surface-2)] p-3"><strong className="block text-xl tabular-nums">{ongoruKarnesi.bekliyor || 0}</strong><span className="text-[11px] text-[var(--p-ink-soft)]">Bekliyor</span></div>
+                </div>
+                {ongoruKarnesi.oran !== null && ongoruKarnesi.oran !== undefined && <p className="mt-3 text-xs font-semibold text-emerald-500">Sonuçlanan öngörülerde isabet oranı: %{ongoruKarnesi.oran}</p>}
+              </header>
+              <section className="space-y-2">
+                <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-bold">Oyladığım öngörüler</h3><span className="text-xs text-[var(--p-ink-soft)]">{takipOngoruleri.length} kayıt</span></div>
+                {takipOngoruleri.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-[var(--p-line)] px-4 py-10 text-center text-xs text-[var(--p-ink-soft)]">Henüz oy verdiğin bir öngörü yok. Bir haberde tahmine oy verdiğinde burada otomatik görünür.</div>
+                ) : (
+                  <div className="space-y-2">
+                    {takipOngoruleri.map((haber) => {
+                      const durum = haber.ongoruler?.durum || 'bekliyor';
+                      const durumEtiketi = durum === 'tuttu' ? 'Gerçekleşti' : durum === 'kismen' ? 'Kısmen gerçekleşti' : durum === 'degisti' ? 'Senaryo değişti' : durum === 'belirsiz' ? 'Belirsiz' : 'Takipte';
+                      return (
+                        <button key={haber.id} type="button" onClick={() => haberiAc?.(haber)} className="p-research-item flex w-full items-start justify-between gap-3 rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] p-3.5 text-left transition hover:border-amber-400/60">
+                          <span className="min-w-0"><span className="block text-[10px] font-bold uppercase tracking-wide text-amber-500">{durumEtiketi}</span><strong className="mt-1 block text-xs leading-relaxed">{haber.ongoruler?.tahmin || haber.baslik}</strong><span className="mt-1 block text-[11px] text-[var(--p-ink-soft)]">{haber.baslik}</span></span>
+                          <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[var(--p-ink-soft)]" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </div>
           ) : sekme === 'dosyam' ? (
-            <div className="space-y-5">
+            <div className="p-research-library space-y-5">
+              <header className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4 sm:p-5">
+                <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">Kişisel çalışma alanı</p>
+                <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
+                  <div><h2 className="text-xl font-bold tracking-tight">Araştırma Dosyam</h2><p className="mt-1 text-xs text-[var(--p-ink-soft)]">Kaydettiğin haberler, kişisel notların ve seçtiğin alıntılar tek bir çalışma alanında.</p></div>
+                  <span className="rounded-full bg-[var(--p-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--p-ink-soft)]">{kayitlar.length} kayıt</span>
+                </div>
+              </header>
               <section className="space-y-2.5">
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="text-sm font-semibold">Alıntılarım <span className="ml-1 text-xs font-normal text-[var(--p-ink-soft)]">({alintilar.length})</span></h3>
@@ -2197,11 +2256,7 @@ export function ProfilMerkeziModal({
                     return (
                       <div
                         key={k.haber_id}
-                        className={`p-4 rounded-xl border flex items-start justify-between gap-3 ${
-                          koyuTema
-                            ? 'bg-[#181C25] border-slate-800'
-                            : 'bg-slate-50 border-slate-200'
-                        }`}
+                        className={`p-research-item p-4 rounded-xl border flex items-start justify-between gap-3 bg-[var(--p-surface)] border-[var(--p-line)]`}
                       >
                         <div
                           onClick={() => habereGit(h)}
