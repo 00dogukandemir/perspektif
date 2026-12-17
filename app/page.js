@@ -668,8 +668,18 @@ export default function PerspektifGazete() {
   }, []);
 
   const [kayitlarMap, setKayitlarMap] = useState({});
+  const [alintilar, setAlintilar] = useState([]);
   // Kayıtlar sunucudan okunmadan yazma yapılmaz: boş harita, kişisel notu siler.
   const [kayitlarYuklendi, setKayitlarYuklendi] = useState(false);
+
+  useEffect(() => {
+    const alintiKaydedildi = (event) => {
+      const yeni = event?.detail;
+      if (yeni?.id) setAlintilar((onceki) => [yeni, ...onceki.filter((x) => x.id !== yeni.id)]);
+    };
+    window.addEventListener('perspektif:alinti-kaydedildi', alintiKaydedildi);
+    return () => window.removeEventListener('perspektif:alinti-kaydedildi', alintiKaydedildi);
+  }, []);
   const [arsivHaberler, setArsivHaberler] = useState([]);
   const [ilgiHaberleri, setIlgiHaberleri] = useState([]);
   const [aktifNot, setAktifNot] = useState('');
