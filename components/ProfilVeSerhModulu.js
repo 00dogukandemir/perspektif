@@ -1980,9 +1980,9 @@ export function ProfilMerkeziModal({
 
   return (
     <div
-      className={`fixed inset-0 ${haberUstte ? 'z-[40]' : 'z-50'} flex justify-center p-0 sm:p-4 ${koyuTema ? 'bg-[#0B0E14]/95 text-slate-100' : 'bg-slate-900/20 text-slate-900'}`}
+      className={`fixed inset-0 ${haberUstte ? 'z-[40]' : 'z-50'} flex justify-center ${sadeceProfilDuzenle ? 'p-0' : 'p-0 sm:p-4'} ${koyuTema ? 'bg-[#0B0E14]/95 text-slate-100' : 'bg-slate-900/20 text-slate-900'}`}
     >
-      <div className={`w-full max-w-5xl h-full sm:max-h-[94vh] flex flex-col overflow-hidden border sm:rounded-[28px] shadow-2xl ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-white/70 bg-[#F7F8FA]'}`}>
+      <div className={`w-full ${sadeceProfilDuzenle ? 'max-w-none h-full max-h-full border-0 rounded-none' : 'max-w-5xl h-full sm:max-h-[94vh] border sm:rounded-[28px]'} flex flex-col overflow-hidden shadow-2xl ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-white/70 bg-[#F7F8FA]'}`}>
         {!sadeceProfilDuzenle && (
         <div
           className={`px-3 sm:px-4 py-2 border-b flex items-center justify-between gap-3 shrink-0 backdrop-blur ${
