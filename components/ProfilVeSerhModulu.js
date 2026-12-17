@@ -1481,8 +1481,11 @@ export function ProfilMerkeziModal({
   uzmanTakipDegistir,
   serhYayindanKaldir,
   koyuTema = true,
+  ilkSekme = 'ongoruler',
+  sadeceProfilDuzenle = false,
 }) {
-  const [sekme, setSekme] = useState('dosyam');
+  const [sekme, setSekme] = useState(ilkSekme);
+  useEffect(() => { if (acik) setSekme(ilkSekme); }, [acik, ilkSekme]);
   const [seciliKlasor, setSeciliKlasor] = useState('Tümü');
   useEffect(() => { if (acik && ilkKlasor) setSeciliKlasor(ilkKlasor); }, [acik, ilkKlasor]);
   const [adSoyad, setAdSoyad] = useState('');
@@ -1980,25 +1983,13 @@ export function ProfilMerkeziModal({
       className={`fixed inset-0 ${haberUstte ? 'z-[40]' : 'z-50'} flex justify-center p-0 sm:p-4 ${koyuTema ? 'bg-[#0B0E14]/95 text-slate-100' : 'bg-slate-900/20 text-slate-900'}`}
     >
       <div className={`w-full max-w-5xl h-full sm:max-h-[94vh] flex flex-col overflow-hidden border sm:rounded-[28px] shadow-2xl ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-white/70 bg-[#F7F8FA]'}`}>
+        {!sadeceProfilDuzenle && (
         <div
           className={`px-3 sm:px-4 py-2 border-b flex items-center justify-between gap-3 shrink-0 backdrop-blur ${
             koyuTema ? 'bg-[#0B0E14]/95 border-slate-800' : 'bg-white/95 border-slate-200'
           }`}
         >
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1">
-            <button
-              type="button"
-              onClick={() => setSekme('dosyam')}
-              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                sekme === 'dosyam'
-                  ? 'bg-amber-400 text-slate-950'
-                  : koyuTema
-                  ? 'text-slate-400 hover:text-white'
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Araştırma Dosyam ({kayitlar.length})
-            </button>
             <button
               type="button"
               onClick={() => setSekme('ongoruler')}
@@ -2090,6 +2081,7 @@ export function ProfilMerkeziModal({
             <X className="w-4 h-4" />
           </button>
         </div>
+        )}
 
         <div className="flex-1 overflow-y-auto p-3 sm:p-5 w-full max-w-5xl mx-auto">
           {sekme === 'takipIstekleri' ? (
@@ -2146,173 +2138,6 @@ export function ProfilMerkeziModal({
                   </div>
                 )}
               </section>
-            </div>
-          ) : sekme === 'dosyam' ? (
-            <div className="p-research-library space-y-5">
-              <header className="rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-4 sm:p-5">
-                <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">Kişisel çalışma alanı</p>
-                <a href="/arastirma-dosyam" className="mt-3 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-3.5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-300">Ayrı çalışma alanını aç <ExternalLink className="h-3.5 w-3.5"/></a>
-                <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-                  <div><h2 className="text-xl font-bold tracking-tight">Araştırma Dosyam</h2><p className="mt-1 text-xs text-[var(--p-ink-soft)]">Kaydettiğin haberler, kişisel notların ve seçtiğin alıntılar tek bir çalışma alanında.</p></div>
-                  <span className="rounded-full bg-[var(--p-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--p-ink-soft)]">{kayitlar.length} kayıt</span>
-                </div>
-              </header>
-              <section className="space-y-2.5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="text-sm font-semibold">Alıntılarım <span className="ml-1 text-xs font-normal text-[var(--p-ink-soft)]">({alintilar.length})</span></h3>
-                </div>
-                {alintilar.length === 0 ? (
-                  <p className="py-5 text-sm text-[var(--p-ink-soft)]">Henüz alıntı kaydetmedin.</p>
-                ) : (
-                  <div className="space-y-2">
-                    {alintilar.map((alinti) => {
-                      const ilgiliHaber = (haberler || []).find((haber) => haber.id === alinti.haber_id);
-                      return (
-                        <article key={alinti.id} className="py-4 first:pt-1 border-b last:border-b-0 border-[var(--p-line)]">
-                          <blockquote className="text-sm leading-7 whitespace-pre-wrap text-[var(--p-ink)]">“{alinti.alinti_metni}”</blockquote>
-                          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--p-ink-soft)]">
-                            {ilgiliHaber ? (
-                              <button type="button" onClick={() => haberiAc?.(ilgiliHaber)} className="text-left font-medium hover:text-amber-500 transition-colors">{alinti.haber_basligi || ilgiliHaber.baslik}</button>
-                            ) : (
-                              <a href={alinti.kaynak_url || '#'} target="_blank" rel="noopener noreferrer" className="text-left font-medium hover:text-amber-500">{alinti.haber_basligi}</a>
-                            )}
-                            <span aria-hidden="true">·</span>
-                            <time dateTime={alinti.created_at}>{new Date(alinti.created_at).toLocaleDateString('tr-TR')}</time>
-                          </div>
-                          <div className="mt-3 flex flex-wrap items-center gap-4">
-                            <label className="flex items-center gap-2 text-xs text-[var(--p-ink-soft)]">
-                              <span>Klasör</span>
-                              <select aria-label="Alıntı klasörü" value={alinti.klasor || ''} disabled={alintiIslemde === alinti.id} onChange={(e) => alintiDegistir(alinti, { klasor: e.target.value })} className="max-w-36 border-0 border-b border-[var(--p-line)] bg-transparent py-1.5 text-xs text-[var(--p-ink)] outline-none focus:border-amber-400 disabled:opacity-50">
-                                <option value="">Klasörsüz</option>
-                                {haberKlasorleri.map((k) => <option key={k.id} value={k.ad}>{k.ad}</option>)}
-                              </select>
-                            </label>
-                            <button type="button" role="switch" aria-checked={Boolean(alinti.profilde_goster)} disabled={alintiIslemde === alinti.id} onClick={() => alintiDegistir(alinti, { profilde_goster: !alinti.profilde_goster })} className="inline-flex items-center gap-2 text-xs text-[var(--p-ink-soft)] disabled:opacity-50">
-                              <span className={`relative h-5 w-9 shrink-0 overflow-hidden rounded-full transition-colors ${alinti.profilde_goster ? 'bg-amber-400' : koyuTema ? 'bg-slate-700' : 'bg-slate-300'}`}>
-                                <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${alinti.profilde_goster ? 'translate-x-4' : 'translate-x-0'}`} />
-                              </span>
-                              Profilimde sergile
-                            </button>
-                            <button type="button" disabled={alintiIslemde === alinti.id} onClick={() => alintiSil(alinti)} className="ml-auto text-xs text-[var(--p-ink-soft)] hover:text-rose-500 disabled:opacity-50">Sil</button>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-              <div className="border-t border-slate-800/70 pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {klasorler.map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => setSeciliKlasor(k)}
-                      className={`text-xs px-2.5 py-1 rounded-lg font-semibold transition ${
-                        seciliKlasor === k
-                          ? 'bg-amber-400 text-slate-950'
-                          : koyuTema
-                          ? 'bg-slate-800 text-slate-300'
-                          : 'bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {k}
-                    </button>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => dosyaSentezCalistir(seciliKlasor)}
-                  disabled={sentezYukleniyor || filtrelenmisKayitlar.length === 0}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 disabled:opacity-50 transition"
-                >
-                  <Sparkles className={`w-3.5 h-3.5 ${sentezYukleniyor ? 'animate-spin' : ''}`} />
-                  <span>{sentezYukleniyor ? 'Sentezleniyor...' : 'AI Dosya Sentezi'}</span>
-                </button>
-              </div>
-
-              {sentezSonucu && (
-                <div
-                  className={`p-4 rounded-xl border text-xs leading-relaxed whitespace-pre-line ${
-                    koyuTema
-                      ? 'bg-amber-500/10 border-amber-500/30 text-slate-200'
-                      : 'bg-amber-50 border-amber-200 text-slate-800'
-                  }`}
-                >
-                  {sentezSonucu}
-                </div>
-              )}
-
-              {filtrelenmisKayitlar.length === 0 ? (
-                <div className="py-12 text-center text-xs text-slate-400">
-                  Bu klasörde henüz kayıtlı analiz bulunmuyor.
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  {filtrelenmisKayitlar.map((k) => {
-                    const h = haberler.find((x) => x.id === k.haber_id);
-                    if (!h) return null;
-                    return (
-                      <div
-                        key={k.haber_id}
-                        className={`p-research-item p-4 rounded-xl border flex items-start justify-between gap-3 bg-[var(--p-surface)] border-[var(--p-line)]`}
-                      >
-                        <div
-                          onClick={() => habereGit(h)}
-                          className="cursor-pointer space-y-1 flex-1"
-                        >
-                          <div className="flex items-center gap-2 text-2xs text-slate-400">
-                            <span className="font-bold text-amber-400">{k.klasor || 'Genel'}</span>
-                            <span>•</span>
-                            <span>{h.kategori}</span>
-                            {k.herkese_acik && (
-                              <span className="text-amber-400 font-bold">• 🎓 Yayınlanmış Şerh</span>
-                            )}
-                          </div>
-                          <h4 style={{ fontFamily: 'Georgia, serif' }} className="text-sm font-bold">
-                            {h.baslik}
-                          </h4>
-                          {Array.isArray(k.alintilar) && k.alintilar.length > 0 && (
-                            <div className="mt-2 space-y-2">
-                              {k.alintilar.map((alinti) => (
-                                <blockquote key={alinti.id} className="border-l-2 border-amber-400 pl-3 text-xs italic leading-relaxed text-slate-300">
-                                  “{alinti.alinti_metni}”
-                                  <span className="mt-1 block not-italic text-[10px] text-slate-500">{alinti.haber_basligi || h.baslik} · {new Date(alinti.created_at).toLocaleDateString('tr-TR')}</span>
-                                  {alinti.kaynak_url && <a href={alinti.kaynak_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="mt-1 inline-flex text-[10px] font-semibold text-amber-400 hover:underline">Orijinal haberi aç ↗</a>}
-                                </blockquote>
-                              ))}
-                            </div>
-                          )}
-                          {k.kisisel_not && <p className="text-xs italic text-slate-400 line-clamp-2">Not: {k.kisisel_not}</p>}
-                        </div>
-                        <div className="flex items-center gap-0.5 shrink-0">
-                          {k.herkese_acik && serhYayindanKaldir && (
-                            <button
-                              type="button"
-                              onClick={() => serhYayindanKaldir(k)}
-                              title="Uzman şerhini yayından kaldır"
-                              className="p-1.5 text-amber-400 hover:text-amber-300 transition"
-                            >
-                              <EyeOff className="w-4 h-4" />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => kayitSil(k.haber_id)}
-                            title="Dosyadan Çıkar"
-                            className="p-1.5 text-slate-400 hover:text-rose-500 transition"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              </div>
             </div>
           ) : sekme === 'kimlik' ? (
             <div className="space-y-4">
