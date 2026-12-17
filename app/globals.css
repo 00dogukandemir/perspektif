@@ -1001,3 +1001,32 @@ html[data-tema='karanlik'] body {
     display: block !important;
   }
 }
+
+
+/* Alıntı kaydetme paneli — tema duyarlı, mobilde üst bölgede sabit */
+.quote-save-panel { background: rgba(18,25,35,.97); border-color: rgba(255,255,255,.12); color: #f1f5f9; box-shadow: 0 20px 70px rgba(0,0,0,.38); }
+.quote-panel-title { color: #f1f5f9; }
+.quote-panel-muted { color: #a8b3c2; }
+.quote-panel-close { background: rgba(255,255,255,.08); color: #e2e8f0; }
+.quote-panel-quote { background: rgba(255,255,255,.055); color: #e2e8f0; }
+.quote-folder-trigger, .quote-folder-list, .quote-folder-input { background: rgba(255,255,255,.055); border-color: rgba(255,255,255,.16); color: #f8fafc; }
+.quote-folder-add { border-color: rgba(245,190,55,.4); background: rgba(245,190,55,.10); color: #f5c44b; font-size: 22px; }
+.quote-folder-option { color: #dbe3ec; }
+.quote-folder-option:hover { background: rgba(255,255,255,.08); }
+.quote-folder-selected { background: rgba(245,190,55,.18); color: #ffda70; font-weight: 700; }
+.quote-switch-off { background: #475569; }
+[data-tema='aydinlik'] .quote-save-panel { background: rgba(255,255,255,.98); border-color: rgba(30,41,59,.12); color: #17212b; box-shadow: 0 20px 65px rgba(31,41,55,.22); }
+[data-tema='aydinlik'] .quote-panel-title { color: #17212b; }
+[data-tema='aydinlik'] .quote-panel-muted { color: #64748b; }
+[data-tema='aydinlik'] .quote-panel-close { background: #f1f5f9; color: #475569; }
+[data-tema='aydinlik'] .quote-panel-quote { background: #f8fafc; color: #334155; }
+[data-tema='aydinlik'] .quote-folder-trigger,
+[data-tema='aydinlik'] .quote-folder-list,
+[data-tema='aydinlik'] .quote-folder-input { background: #f8fafc; border-color: #dbe2ea; color: #17212b; }
+[data-tema='aydinlik'] .quote-folder-option { color: #475569; }
+[data-tema='aydinlik'] .quote-folder-option:hover { background: #eef2f7; }
+[data-tema='aydinlik'] .quote-folder-selected { background: #fff1c2; color: #805500; }
+[data-tema='aydinlik'] .quote-switch-off { background: #cbd5e1; }
+@media (max-width: 640px) {
+  .quote-save-panel { border-radius: 20px; }
+}
