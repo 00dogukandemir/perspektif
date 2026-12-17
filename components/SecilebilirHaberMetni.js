@@ -10,6 +10,9 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
   const [mesaj, setMesaj] = useState('');
   const [klasorler, setKlasorler] = useState([]);
   const [klasor, setKlasor] = useState('');
+  const [yeniKlasorAcik, setYeniKlasorAcik] = useState(false);
+  const [yeniKlasorAdi, setYeniKlasorAdi] = useState('');
+  const [klasorHatasi, setKlasorHatasi] = useState('');
   const [profildeGoster, setProfildeGoster] = useState(false);
   const zamanlayici = useRef(null);
   const sonucZamanlayici = useRef(null);
@@ -112,6 +115,19 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
     return () => { iptal = true; };
   }, []);
 
+  const klasorOlustur = useCallback(async () => {
+    const ad = yeniKlasorAdi.trim().slice(0, 48);
+    if (!ad) return;
+    try {
+      const { data: oturum } = await supabase.auth.getUser();
+      const userId = oturum?.user?.id;
+      if (!userId) throw new Error('Oturum doğrulanamadı.');
+      const { data: yeni, error } = await supabase.from('haber_klasorleri').insert({ user_id: userId, ad }).select('id, ad').single();
+      if (error) throw error;
+      setKlasorler((onceki) => [...onceki.filter((x) => x.id !== yeni.id), yeni].sort((x, y) => x.ad.localeCompare(y.ad, 'tr')));
+      setKlasor(yeni.ad); setYeniKlasorAdi(''); setYeniKlasorAcik(false); setKlasorHatasi('');
+    } catch (error) { setKlasorHatasi(error?.message || 'Klasör oluşturulamadı.'); }
+  }, [yeniKlasorAdi]);
   const alintiyiKaydet = useCallback(async () => {
     const metin = secim?.metin || seciliMetin.current;
     if (!metin || kaydediliyor) return;
@@ -187,21 +203,23 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
         “{secim.metin}”
       </blockquote>
       <div className="space-y-2">
-        <label className="flex items-center justify-between gap-3 text-xs text-slate-400">
-          <span>Klasör</span>
-          <span className="relative">
-            <select
-              value={klasor}
-              onChange={(e) => setKlasor(e.target.value)}
-              className="appearance-none rounded-lg border border-white/10 bg-white/5 py-2 pl-3 pr-8 text-xs text-slate-100 outline-none transition focus:border-amber-400/70"
-              aria-label="Alıntı klasörü"
-            >
+        <div className="flex items-center gap-2">
+          <label className="min-w-0 flex-1 text-xs text-slate-400">
+            <span className="sr-only">Alıntı klasörü</span>
+            <select value={klasor} onChange={(e) => setKlasor(e.target.value)} className="w-full appearance-none border-0 border-b border-white/15 bg-transparent px-0 py-2 text-xs text-slate-200 outline-none focus:border-amber-400" aria-label="Alıntı klasörü">
               <option value="">Klasörsüz</option>
               {klasorler.map((item) => <option key={item.id} value={item.ad}>{item.ad}</option>)}
             </select>
-            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500">⌄</span>
-          </span>
-        </label>
+          </label>
+          <button type="button" aria-label="Yeni klasör oluştur" title="Yeni klasör oluştur" onClick={() => { setYeniKlasorAcik((v) => !v); setKlasorHatasi(""); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base text-slate-300 transition hover:bg-white/10 hover:text-amber-300">+</button>
+        </div>
+        {yeniKlasorAcik && (
+          <form onSubmit={(e) => { e.preventDefault(); klasorOlustur(); }} className="flex items-center gap-2">
+            <input autoFocus value={yeniKlasorAdi} onChange={(e) => setYeniKlasorAdi(e.target.value)} maxLength={48} placeholder="Klasör adı" className="min-w-0 flex-1 border-b border-white/20 bg-transparent py-2 text-xs text-white outline-none focus:border-amber-400" />
+            <button type="submit" disabled={!yeniKlasorAdi.trim()} className="text-xs font-medium text-amber-300 disabled:opacity-40">Oluştur</button>
+          </form>
+        )}
+        {klasorHatasi && <p className="text-[10px] text-rose-400">{klasorHatasi}</p>}
         <button
           type="button"
           role="switch"
@@ -210,8 +228,8 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
           className="flex w-full items-center justify-between gap-3 py-1 text-xs text-slate-300"
         >
           <span>Profilimde sergile</span>
-          <span className={`relative h-5 w-9 rounded-full transition-colors ${profildeGoster ? 'bg-amber-400' : 'bg-slate-700'}`}>
-            <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${profildeGoster ? 'translate-x-4' : 'translate-x-0.5'}`} />
+          <span className={`relative h-5 w-9 shrink-0 overflow-hidden rounded-full transition-colors ${profildeGoster ? 'bg-amber-400' : 'bg-slate-700'}`}>
+            <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${profildeGoster ? 'translate-x-4' : 'translate-x-0'}`} />
           </span>
         </button>
         <button
