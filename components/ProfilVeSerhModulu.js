@@ -2092,7 +2092,6 @@ export function ProfilMerkeziModal({
               </section>
               <div className="border-t border-slate-800/70 pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {klasorler.map((k) => (
                     <button
