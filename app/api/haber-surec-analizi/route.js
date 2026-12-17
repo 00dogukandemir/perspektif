@@ -24,7 +24,7 @@ export async function POST(request) {
     const haberId = String(govde?.haberId || '').trim();
     if (!haberId) return NextResponse.json({ error: 'Haber kimliği gerekli.' }, { status: 400 });
 
-    const onbellek = await onbellektenOku('haber-surec-analizi', haberId);
+    const onbellek = await onbellektenOku('haber-surec-analizi', haberId, { ttlMs: 24 * 60 * 60 * 1000 });
     if (onbellek?.metin) return NextResponse.json({ ok: true, analiz: onbellek.metin, onbellek: true });
 
     const sinir = await hizSiniriAsildiMi('haber-surec-analizi:' + istemciAnahtari(request), { sinir: 5, pencereMs: 10 * 60 * 1000 });
