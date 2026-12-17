@@ -5745,10 +5745,11 @@ export default function PerspektifGazete() {
                 </div>
               ) : (
                 <>
+                  <div className={sekme === 'gunluk' && !aramaMetni.trim() ? 'grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start' : 'space-y-3.5'}>
                   {gunlukGorunum.map((oge) => {
                     if (oge.tip === 'gun') {
                       return (
-                        <div key={oge.anahtar} className="flex items-center gap-3 pt-2 pb-0.5">
+                        <div key={oge.anahtar} className="col-span-full flex items-center gap-3 pt-2 pb-0.5">
                           <span
                             style={SERIF}
                             className={`text-base2 sm:text-base font-bold tracking-tight ${karanlik ? 'text-amber-300' : 'text-slate-900'}`}
@@ -5799,6 +5800,7 @@ export default function PerspektifGazete() {
                       />
                     );
                   })}
+                  </div>
 
                   {sekme === 'gunluk' && !aramaMetni && kritikHaberlerTamamlandi && (
                     <div className={`mb-3 rounded-xl border px-4 py-3 text-xs font-semibold ${karanlik ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-emerald-300 bg-emerald-50 text-emerald-800'}`}>
