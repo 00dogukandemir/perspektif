@@ -1387,6 +1387,8 @@ export function ProfilMerkeziModal({
   profil,
   setProfil,
   kayitlar = [],
+  alintilar = [],
+  setAlintilar,
   setKayitlar,
   haberler = [],
   haberiAc,
@@ -1422,6 +1424,8 @@ export function ProfilMerkeziModal({
   const [makaleYukleniyor, setMakaleYukleniyor] = useState(false);
   // Kullanıcının kendi makale klasörleri.
   const [makaleKlasorleri, setMakaleKlasorleri] = useState([]);
+  const [haberKlasorleri, setHaberKlasorleri] = useState([]);
+  const [alintiIslemde, setAlintiIslemde] = useState(null);
   const [makaleKlasorFiltre, setMakaleKlasorFiltre] = useState(0);
   const [yeniKlasorAd, setYeniKlasorAd] = useState('');
   const [klasorHatasi, setKlasorHatasi] = useState('');
@@ -1446,6 +1450,59 @@ export function ProfilMerkeziModal({
       if (Array.isArray(liste)) setTakipAktorler(liste);
     } catch {}
   }, []);
+
+  useEffect(() => {
+    if (!acik || !kullanici?.id) return;
+    let iptal = false;
+    (async () => {
+      const { data } = await supabase.from('haber_klasorleri').select('id, ad').eq('user_id', kullanici.id).order('ad');
+      if (!iptal) setHaberKlasorleri(data || []);
+    })();
+    return () => { iptal = true; };
+  }, [acik, kullanici?.id, supabase]);
+
+  async function alintiDegistir(alinti, degisiklik) {
+    setAlintiIslemde(alinti.id);
+    try {
+      const { data: oturum } = await supabase.auth.getSession();
+      const token = oturum?.session?.access_token;
+      if (!token) throw new Error('Oturum doğrulanamadı.');
+      const response = await fetch('/api/kayitlarim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: 'update_quote', quoteId: alinti.id, ...degisiklik }),
+      });
+      const sonuc = await response.json().catch(() => ({}));
+      if (!response.ok || !sonuc.ok) throw new Error(sonuc.error || 'Alıntı güncellenemedi.');
+      setAlintilar?.((onceki) => onceki.map((x) => x.id === alinti.id ? sonuc.alinti : x));
+    } catch (error) {
+      window.alert(error?.message || 'Alıntı güncellenemedi.');
+    } finally {
+      setAlintiIslemde(null);
+    }
+  }
+
+  async function alintiSil(alinti) {
+    if (!window.confirm('Bu alıntıyı silmek istiyor musun?')) return;
+    setAlintiIslemde(alinti.id);
+    try {
+      const { data: oturum } = await supabase.auth.getSession();
+      const token = oturum?.session?.access_token;
+      if (!token) throw new Error('Oturum doğrulanamadı.');
+      const response = await fetch('/api/kayitlarim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: 'delete_quote', quoteId: alinti.id }),
+      });
+      const sonuc = await response.json().catch(() => ({}));
+      if (!response.ok || !sonuc.ok) throw new Error(sonuc.error || 'Alıntı silinemedi.');
+      setAlintilar?.((onceki) => onceki.filter((x) => x.id !== alinti.id));
+    } catch (error) {
+      window.alert(error?.message || 'Alıntı silinemedi.');
+    } finally {
+      setAlintiIslemde(null);
+    }
+  }
 
   // Okuma Zamanı'ndan profile eklenen makaleler.
   useEffect(() => {
@@ -1964,7 +2021,43 @@ export function ProfilMerkeziModal({
               ))}
             </div>
           ) : sekme === 'dosyam' ? (
-            <div className="space-y-4">
+            <div className="space-y-5">
+              <section className="space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-sm font-semibold">Alıntılarım <span className="ml-1 text-xs font-normal text-slate-500">({alintilar.length})</span></h3>
+                  <p className="text-[10px] text-slate-500">Seçtiğin metinler burada saklanır.</p>
+                </div>
+                {alintilar.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-slate-700 px-3 py-5 text-center text-xs text-slate-500">Henüz alıntı kaydetmedin.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {alintilar.map((alinti) => (
+                      <article key={alinti.id} className={`rounded-lg border p-3 ${koyuTema ? 'border-slate-800 bg-[#11151D]' : 'border-slate-200 bg-white'}`}>
+                        <blockquote className="border-l-2 border-amber-400 pl-3 text-sm leading-relaxed whitespace-pre-wrap">“{alinti.alinti_metni}”</blockquote>
+                        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-slate-500">
+                          <span className="font-medium">{alinti.haber_basligi}</span>
+                          <span>·</span>
+                          <span>{new Date(alinti.created_at).toLocaleDateString('tr-TR')}</span>
+                          {alinti.kaynak_url && <a href={alinti.kaynak_url} target="_blank" rel="noopener noreferrer" className="text-amber-500 hover:underline">Kaynağı aç</a>}
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <select aria-label="Alıntı klasörü" value={alinti.klasor || ''} disabled={alintiIslemde === alinti.id} onChange={(e) => alintiDegistir(alinti, { klasor: e.target.value })} className={`min-w-0 rounded-md border px-2 py-1.5 text-[11px] outline-none ${koyuTema ? 'border-slate-700 bg-[#0B0E14] text-slate-200' : 'border-slate-200 bg-white text-slate-800'}`}>
+                            <option value="">Klasörsüz</option>
+                            {haberKlasorleri.map((k) => <option key={k.id} value={k.ad}>{k.ad}</option>)}
+                          </select>
+                          <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+                            <input type="checkbox" checked={Boolean(alinti.profilde_goster)} disabled={alintiIslemde === alinti.id} onChange={(e) => alintiDegistir(alinti, { profilde_goster: e.target.checked })} className="accent-amber-400" />
+                            Profilimde sergile
+                          </label>
+                          <button type="button" disabled={alintiIslemde === alinti.id} onClick={() => alintiSil(alinti)} className="ml-auto text-[11px] text-slate-500 hover:text-rose-400 disabled:opacity-50">Sil</button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+              <div className="border-t border-slate-800/70 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {klasorler.map((k) => (
@@ -2079,6 +2172,7 @@ export function ProfilMerkeziModal({
                   })}
                 </div>
               )}
+              </div>
             </div>
           ) : sekme === 'kimlik' ? (
             <div className="space-y-4">
