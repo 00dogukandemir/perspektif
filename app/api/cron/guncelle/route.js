@@ -798,15 +798,24 @@ ${hamHaberAkisiMetni}
         arka_plan: aday.arka_plan || '',
         karsit_tezler: temizTezler(aday.karsit_tezler),
         somut_etki: somutEtkiTemizle(aday.somut_etki),
-        uzman_gorusleri: Array.isArray(aday.uzman_gorusleri) ? aday.uzman_gorusleri.filter((g) => {
+        uzman_gorusleri: Array.isArray(aday.uzman_gorusleri) ? aday.uzman_gorusleri.map((g) => {
           const kaynak = (kaynakBilgisi?.kayitlar || []).find((k) =>
             !k.metadataOnly && !k.sendikasyon && k.url === g?.kaynak_url &&
             typeof k.aciklama === 'string' &&
             g?.uzman_adi && k.aciklama.toLocaleLowerCase('tr-TR').includes(String(g.uzman_adi).toLocaleLowerCase('tr-TR')) &&
+            g?.unvan && k.aciklama.toLocaleLowerCase('tr-TR').includes(String(g.unvan).toLocaleLowerCase('tr-TR')) &&
+            g?.kurum && k.aciklama.toLocaleLowerCase('tr-TR').includes(String(g.kurum).toLocaleLowerCase('tr-TR')) &&
             g?.degerlendirme && String(g.degerlendirme).length >= 25
           );
-          return Boolean(kaynak && g?.kaynak_adi && g?.unvan && g?.kurum);
-        }).slice(0, 4) : [],
+          if (!kaynak) return null;
+          const dogrudanAlinti = String(g.dogrudan_alinti || '').trim();
+          return {
+            ...g,
+            kaynak_adi: kaynak.ad || g.kaynak_adi || '',
+            kaynak_url: kaynak.url,
+            dogrudan_alinti: dogrudanAlinti && kaynak.aciklama.includes(dogrudanAlinti) ? dogrudanAlinti : '',
+          };
+        }).filter(Boolean).slice(0, 4) : [],
         coklu_perspektif: (() => {
           const adaylar = Array.isArray(aday.coklu_perspektif) ? aday.coklu_perspektif : [];
           const dogrulanan = adaylar.map((p) => {
@@ -814,10 +823,10 @@ ${hamHaberAkisiMetni}
               !k.metadataOnly && !k.sendikasyon && k.url === p?.kaynak_url &&
               typeof k.aciklama === 'string' && k.aciklama.trim().length >= 50
             );
-            if (!kaynak || !p?.kaynak_adi || !p?.yaklasim || !p?.öne_cikardigi_nokta) return null;
+            if (!kaynak || !p?.yaklasim || !p?.öne_cikardigi_nokta) return null;
             let yayinci = kaynak.yayinci || '';
             try { yayinci = yayinci || new URL(kaynak.url).hostname; } catch {}
-            return { veri: p, yayinci };
+            return { veri: { ...p, kaynak_adi: kaynak.ad || p.kaynak_adi || '', kaynak_url: kaynak.url }, yayinci };
           }).filter(Boolean);
           const bagimsizYayincilar = new Set(dogrulanan.map((x) => x.yayinci));
           return bagimsizYayincilar.size >= 2 ? dogrulanan.map((x) => x.veri).slice(0, 5) : [];
