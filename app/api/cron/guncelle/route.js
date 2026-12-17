@@ -414,6 +414,7 @@ KANIT, KAYNAK VE ÖZGÜN ANALİZ STANDARDI (ZORUNLU):
 7. Birincil bağlantıyı aynen koru. Diğer kaynakların bağlantılarını da kaynak kayıtlarında muhafaza et; kaynak sayısı tek başına doğruluk kanıtı değildir.
 8. Haber metnini yeniden üretme veya RSS açıklamasını uzun biçimde kopyalama. Kısa olgusal özet ve özgün PERSPEKTİF365 sentezi yaz.
 9. Tek açıklamalı kaynak varsa olgusal iddiaları o açıklamanın sınırında tut, çıkarımları değerlendirme olarak işaretle ve güven düzeyini düşür. İkinci bir başlık kaydı tek başına çok kaynaklı teyit değildir.
+10. "surec_analizi" alanı haber oluşturulurken bir kez yazılacak kalıcı editoryal sentezdir. Haberin arka planını, önceki gelişmeler listesindeki ilgili haber başlıklarını ve mevcut haberin doğrulanmış ayrıntılarını kullanarak "Bu noktaya nasıl gelindi?" sorusunu 2 kısa paragrafta (100-150 kelime) yanıtla. Yalnızca başlıklardan kesin neden-sonuç çıkarma; desteklenmeyen bağlantıları ihtiyatlı ifade et. Bilgi uydurma. Başka bir haberin bağlamı yoksa bunu dürüstçe belirt ve mevcut arka planı sentezle. Bu metin haberin yayımlandığı andaki sabit bağlamıdır.
 
 MÜKERRER & ÇAPRAZ KAYNAK ÖNLEME KURALI:
 1. Aşağıdaki "SİTEMİZDE ZATEN VAR OLAN SON HABERLER" listesini (TÜM KATEGORİLER DAHİL) dikkatle tara.
@@ -490,6 +491,7 @@ ${hamHaberAkisiMetni}
       "baslik": "Çarpıcı, ciddi gazete manşeti",
       "net_bilgi": "Olayın ne olduğunu özetleyen 2 net cümle",
       "arka_plan": "Olayın tarihsel, diplomatik ve jeopolitik arka planını açıklayan 2 paragraf (paragraflar arası \\n\\n kullan)",
+      "surec_analizi": "Bu noktaya nasıl gelindiğini anlatan, önceki ilgili haber başlıkları ve mevcut haberin doğrulanmış bilgileriyle sınırlı, 2 kısa paragraf ve 100-150 kelimelik kalıcı sentez",
       "karsit_tezler": {
         "bati_okumasi": "Washington/Brüksel ve küresel piyasaların bu olayı nasıl okuduğu (1-2 net cümle)",
         "bolgesel_okuma": "Ankara, Moskova, Pekin veya ilgili bölgesel aktörlerin karşı perspektifi (1-2 net cümle)",
@@ -796,6 +798,7 @@ ${hamHaberAkisiMetni}
         baslik: aday.baslik,
         net_bilgi: aday.net_bilgi,
         arka_plan: aday.arka_plan || '',
+        surec_analizi: typeof aday.surec_analizi === 'string' && aday.surec_analizi.trim().length >= 100 && aday.surec_analizi.trim().length <= 1800 ? aday.surec_analizi.trim() : '',
         karsit_tezler: temizTezler(aday.karsit_tezler),
         somut_etki: somutEtkiTemizle(aday.somut_etki),
         uzman_gorusleri: Array.isArray(aday.uzman_gorusleri) ? aday.uzman_gorusleri.map((g) => {
