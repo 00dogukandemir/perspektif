@@ -122,7 +122,7 @@ export default function ArastirmaDosyamPage() {
           <span className="text-[11px] font-bold tracking-[.2em] text-amber-500">PERSPEKTİF365</span>
         </div>
 
-        <header className="mb-8 border-b border-[var(--p-line)] pb-7">
+        <header className={`${panel} mb-8 w-full px-5 py-6 sm:px-7 sm:py-8 lg:px-9`}>
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div>
               <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-amber-500"><BookOpen size={14}/> Kişisel araştırma alanı</div>
@@ -183,7 +183,7 @@ export default function ArastirmaDosyamPage() {
                 })}
                 {(kind === 'hepsi' || kind === 'alintilar') && filteredQuotes.map((q) => <article key={q.id} className={`${panel} p-4 sm:p-5`}>
                   <div className="mb-3 flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-amber-500"><Quote size={13}/> Bağımsız araştırma alıntısı</span><div className="flex items-center gap-2"><span className="text-xs text-[var(--p-ink-soft)]">{q.klasor || 'Genel'}</span><button onClick={() => deleteQuote(q)} disabled={busyId === q.id} aria-label="Alıntıyı sil" className="rounded-lg p-2 text-[var(--p-ink-soft)] hover:bg-rose-500/10 hover:text-rose-400"><Trash2 size={15}/></button></div></div>
-                  <blockquote className="border-l-2 border-amber-400 pl-4 text-sm leading-7 text-[var(--p-ink)]">{q.alinti_metni}</blockquote>
+                  {q.haber_id ? <Link href={`/haber/${q.haber_id}`} className="group block"><blockquote className="border-l-2 border-amber-400 pl-4 text-sm leading-7 text-[var(--p-ink)] transition group-hover:text-amber-500">{q.alinti_metni}</blockquote><span className="mt-2 inline-flex items-center gap-1 pl-4 text-[11px] font-semibold text-amber-500">İlgili haberi aç <ExternalLink size={11}/></span></Link> : <a href={q.kaynak_url || "#"} target="_blank" rel="noreferrer" className="group block"><blockquote className="border-l-2 border-amber-400 pl-4 text-sm leading-7 text-[var(--p-ink)] transition group-hover:text-amber-500">{q.alinti_metni}</blockquote></a>}
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--p-line)] pt-3"><span className="text-xs text-[var(--p-ink-soft)]">Kaynak: {q.haber_basligi}</span><a href={q.kaynak_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-500 hover:underline">Kaynağı aç <ExternalLink size={12}/></a></div>
                 </article>)}
                 {!((kind === 'hepsi' || kind === 'haberler' || kind === 'notlu') && filteredRecords.length) && !((kind === 'hepsi' || kind === 'alintilar') && filteredQuotes.length) && <div className={`${panel} flex min-h-64 flex-col items-center justify-center px-6 text-center`}><Folder size={28} className="mb-3 text-[var(--p-ink-soft)] opacity-50"/><h3 className="font-semibold">Bu görünümde henüz içerik yok</h3><p className="mt-1 max-w-sm text-sm leading-6 text-[var(--p-ink-soft)]">Haberleri kaydederek veya haber metinlerinden alıntı seçerek kişisel araştırma arşivini oluşturabilirsin.</p><Link href="/" className="mt-4 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950">Gündeme dön</Link></div>}
