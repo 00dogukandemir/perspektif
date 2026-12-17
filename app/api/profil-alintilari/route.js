@@ -14,7 +14,7 @@ export async function GET(req) {
       .from('kullanici_alintilari')
       .select('id, alinti_metni, haber_basligi, kaynak_url, yayin_tarihi, created_at')
       .eq('user_id', userId)
-      .eq('profillde_goster', true)
+      .eq('profilde_goster', true)
       .order('created_at', { ascending: false })
       .limit(50);
     if (error) throw error;
