@@ -6411,6 +6411,36 @@ export default function PerspektifGazete() {
         <aside className="lg:col-span-3 lg:sticky lg:top-20 space-y-5">
           <div className="hidden lg:block">{brifingKarti}</div>
 
+          {sekme === 'gunluk' && haberler.length > 4 && (
+            <section className="space-y-3" aria-label="Gündem panosu">
+              <div className="flex items-end justify-between gap-2 px-0.5">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">PERSPEKTİF365 · KEŞİF</span>
+                  <h2 className="mt-1 text-base font-bold tracking-tight">Gündem panosu</h2>
+                </div>
+                <span className="pb-0.5 text-[10px] text-[var(--p-ink-soft)]">Öne çıkan 4 haber</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 max-lg:flex max-lg:overflow-x-auto max-lg:snap-x max-lg:snap-mandatory max-lg:pb-1">
+                {haberler.slice(4, 8).map((h, index) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => haberiAc(h, 'analiz')}
+                    className="group min-w-0 min-h-[126px] snap-start rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-3 text-left transition hover:border-amber-400/60 hover:bg-[var(--p-surface-2)] max-lg:w-[min(72vw,230px)] max-lg:shrink-0"
+                  >
+                    <span className="mb-2 flex items-center justify-between gap-1">
+                      <span className="truncate text-[9px] font-bold uppercase tracking-wide text-amber-500">{h.kategori || 'Gündem'}</span>
+                      <span className="shrink-0 text-[9px] tabular-nums text-[var(--p-ink-soft)]">0{index + 1}</span>
+                    </span>
+                    <span className="line-clamp-4 text-xs font-semibold leading-relaxed text-[var(--p-ink)] transition group-hover:text-amber-500">{h.baslik}</span>
+                    <span className="mt-2 inline-flex items-center gap-1 text-[9px] font-semibold text-[var(--p-ink-soft)]">Haberi incele <ArrowUpRight className="h-3 w-3" /></span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+
           {gununNabzi && gununNabzi.topAktorler.length > 0 && (
             <div
               className={`border rounded-2xl p-5 space-y-3.5 bg-[var(--p-surface)] border-[var(--p-line)]`}
