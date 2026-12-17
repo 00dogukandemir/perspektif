@@ -1167,7 +1167,7 @@ export default function PerspektifGazete() {
         setMakaleler([]);
         setMakaleYorum('');
         setMakaleAnalizleri({});
-        setModalAcik(false);
+        requestAnimationFrame(() => setModalAcik(false));
         setCekmeY(0);
         // Geri tuşuyla kapanınca URL ve kayıtlı görünüm temizlenir;
         // aksi halde yenilemede aynı haber tekrar açılıyordu.
@@ -1189,7 +1189,7 @@ export default function PerspektifGazete() {
           yeni ? `${url.pathname}?${yeni}` : url.pathname
         );
         } catch {}
-        setTimeout(() => setDetay(null), 320);
+        setTimeout(() => setDetay(null), 430);
       }
       if (profilModalIdRef.current && !profildenHabereDonus) setProfilModalId(null);
       if (profilMerkeziAcikRef.current && !profildenHabereDonus) setProfilMerkeziAcik(false);
@@ -3130,7 +3130,7 @@ export default function PerspektifGazete() {
         window.history.replaceState(window.history.state, '', yeni ? `${url.pathname}?${yeni}` : url.pathname);
       } catch {}
     }
-    setTimeout(() => setDetay(null), 320);
+    setTimeout(() => setDetay(null), 430);
   }
 
   async function makaleleriGetir() {
@@ -4263,13 +4263,12 @@ export default function PerspektifGazete() {
       } bg-[var(--p-bg)] text-[var(--p-ink)]`}
     >
       {mesaj && (
-        <div
-          className={`fixed right-6 z-50 bg-slate-950 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl border border-slate-800 flex items-center gap-2 ${
-            sesDurumu.aktif ? 'bottom-32 lg:bottom-20' : 'bottom-16 lg:bottom-6'
-          }`}
-        >
-          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <span>{mesaj}</span>
+        <div role="status" aria-live="polite" className={`p-toast fixed left-1/2 z-[90] flex max-w-[min(92vw,440px)] -translate-x-1/2 items-center gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold shadow-2xl backdrop-blur-xl ${
+          sesDurumu.aktif ? 'bottom-32 lg:bottom-20' : 'bottom-16 lg:bottom-6'
+        } ${karanlik ? 'border-slate-700 bg-slate-900/95 text-slate-100' : 'border-slate-200 bg-white/95 text-slate-800'}`}>
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-400/15 text-amber-500"><Check className="h-3.5 w-3.5" /></span>
+          <span className="min-w-0 flex-1 leading-relaxed">{mesaj}</span>
+          <button type="button" onClick={() => setMesaj('')} aria-label="Bildirimi kapat" className="rounded-lg p-1 text-[var(--p-ink-soft)] hover:bg-[var(--p-surface-2)]"><X className="h-3.5 w-3.5" /></button>
         </div>
       )}
 
@@ -7471,14 +7470,14 @@ export default function PerspektifGazete() {
                       </span>
                       <span
                         className={`text-2xs font-bold px-2.5 py-0.5 rounded-full ${
-                          detay.ongoruler.durum === 'tuttu'
+                          ongoruDurumGoster === 'tuttu'
                             ? 'bg-emerald-600 text-white'
-                            : detay.ongoruler.durum === 'degisti'
+                            : ongoruDurumGoster === 'degisti'
                             ? 'bg-slate-700 text-white'
                             : karanlik ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-slate-800'
                         }`}
                       >
-                        {detay.ongoruler.durum === 'tuttu' ? 'Öngörü Tuttu' : detay.ongoruler.durum === 'kismen' ? 'Kısmen Gerçekleşti' : detay.ongoruler.durum === 'degisti' ? 'Senaryo Değişti' : detay.ongoruler.durum === 'belirsiz' ? 'Belirsiz Kaldı' : 'Takipte'}
+                        {ongoruDurumGoster === 'tuttu' ? 'Öngörü Tuttu' : ongoruDurumGoster === 'kismen' ? 'Kısmen Gerçekleşti' : ongoruDurumGoster === 'degisti' ? 'Senaryo Değişti' : ongoruDurumGoster === 'belirsiz' ? 'Belirsiz Kaldı' : 'Takipte'}
                       </span>
                     </div>
 
@@ -7488,20 +7487,13 @@ export default function PerspektifGazete() {
                     {(detay.ongoruler.olasilik != null || detay.ongoruler.hedef_tarih) && (
                       <div className="grid grid-cols-2 gap-2">
                         {detay.ongoruler.olasilik != null && <div className={`rounded-xl p-3 ${karanlik ? 'bg-slate-800/70' : 'bg-amber-50'}`}><span className="block text-2xs font-bold uppercase tracking-wide text-[var(--p-ink-soft)]">Başlangıç olasılığı</span><strong className="mt-1 block text-lg">%{detay.ongoruler.olasilik}</strong></div>}
-                        {detay.ongoruler.hedef_tarih && <div className={`rounded-xl p-3 ${karanlik ? 'bg-slate-800/70' : 'bg-slate-100'}`}><span className="block text-2xs font-bold uppercase tracking-wide text-[var(--p-ink-soft)]">Hedef tarih</span><strong className="mt-1 block text-sm">{new Date(detay.ongoruler.hedef_tarih + 'T12:00:00').toLocaleDateString('tr-TR')}</strong></div>}
+                        {detay.ongoruler.hedef_tarih && <div className={`rounded-xl p-3 ${karanlik ? 'bg-slate-800/70' : 'bg-slate-100'}`}><span className="block text-2xs font-bold uppercase tracking-wide text-[var(--p-ink-soft)]">Hedef tarih</span><strong className="mt-1 block text-sm">{new Date(detay.ongoruler.hedef_tarih).toLocaleDateString('tr-TR')}</strong></div>}
                       </div>
                     )}
                     {detay.ongoruler.basari_kosulu && <p className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs leading-relaxed"><strong>Başarı koşulu:</strong> {detay.ongoruler.basari_kosulu}</p>}
                     {detay.ongoruler.baslangic_durumu && <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]"><strong>Başlangıç durumu:</strong> {detay.ongoruler.baslangic_durumu}</p>}
                     {detay.ongoruler.olculebilir_gosterge && <p className="rounded-xl bg-[var(--p-surface-2)] p-3 text-xs leading-relaxed"><strong>İzlenecek gösterge:</strong> {detay.ongoruler.olculebilir_gosterge}</p>}
                     {detay.ongoruler.tetikleyici && <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]"><strong>Senaryoyu değiştirebilecek gelişme:</strong> {detay.ongoruler.tetikleyici}</p>}
-                    {detay.ongoruler.kanit && detay.ongoruler.durum !== 'bekliyor' && (
-                      <p className="rounded-xl border border-[var(--p-line)] p-3 text-xs leading-relaxed">
-                        <strong>Sonuç değerlendirmesi:</strong> {detay.ongoruler.kanit}
-                        {detay.ongoruler.kanit_url && <a href={detay.ongoruler.kanit_url} target="_blank" rel="noopener noreferrer" className="mt-1 block text-2xs font-semibold text-amber-500 hover:underline">Kanıt haberini aç ↗</a>}
-                      </p>
-                    )}
-
                     <div className="space-y-1.5">
                       <div className={`flex items-center justify-between text-2xs font-semibold ${karanlik ? 'text-amber-200/80' : 'text-slate-800/80'}`}>
                         <span>SON TARİH PENCERESİ</span>
@@ -7591,6 +7583,7 @@ export default function PerspektifGazete() {
                     {detay.ongoruler.kanit && (
                       <p className={`text-xs pt-2 border-t italic ${karanlik ? 'border-slate-800 text-slate-300' : 'border-amber-200/70 text-slate-700'}`}>
                         Doğrulama Notu: {detay.ongoruler.kanit}
+                        {detay.ongoruler.kanit_url && <a href={detay.ongoruler.kanit_url} target="_blank" rel="noopener noreferrer" className="ml-1 font-semibold text-amber-500 hover:underline">Kanıtı aç ↗</a>}
                       </p>
                     )}
                   </div>
@@ -7727,7 +7720,7 @@ export default function PerspektifGazete() {
 
                   <button
                     type="button"
-                    onClick={() => setAcikPanel(acikPanel === 'yorum' ? null : 'yorum')}
+                    onClick={() => { setAcikPanel('yorum'); bolumeGit('notlar'); }}
                     aria-expanded={acikPanel === 'yorum'}
                     className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-left transition ${
                       acikPanel === 'yorum'
@@ -7738,7 +7731,7 @@ export default function PerspektifGazete() {
                     <span className="flex min-w-0 items-center gap-2">
                       <MessageSquare className="h-4 w-4 shrink-0 text-[var(--p-ink-soft)]" />
                       <span className="min-w-0">
-                        <span className="block truncate text-xs font-bold">Değerlendirmeler</span>
+                        <span className="block truncate text-xs font-bold">Yorum yap</span>
                         <span className="block truncate text-2xs text-[var(--p-ink-soft)]">
                           {aktifYorumlar.length > 0
                             ? `${aktifYorumlar.length} okuyucu yorumu`
@@ -8046,29 +8039,14 @@ export default function PerspektifGazete() {
                     )}
 
                     {kullanici ? (
-                      <form onSubmit={yorumEkle} className="flex gap-2 pt-1">
-                        <input
-                          type="text"
-                          value={yeniYorum}
-                          onChange={(e) => setYeniYorum(e.target.value)}
-                          placeholder="Analiz hakkında görüşünüzü yazın..."
-                          className={`flex-1 rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none ${
-                            karanlik
-                              ? 'bg-[#181C25] border-slate-700 text-slate-100 focus:border-amber-400'
-                              : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
-                          }`}
-                        />
-                        <button
-                          type="submit"
-                          disabled={yorumGonderiliyor || !yeniYorum.trim()}
-                          className={`rounded-xl px-4 py-2.5 text-xs font-bold transition disabled:opacity-40 ${
-                            karanlik
-                              ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
-                              : 'bg-slate-900 text-white hover:bg-slate-800'
-                          }`}
-                        >
-                          Gönder
-                        </button>
+                      <form onSubmit={yorumEkle} className={`comment-composer rounded-2xl border p-3.5 ${karanlik ? 'border-slate-700 bg-[#11151d]' : 'border-slate-200 bg-white'}`}>
+                        <textarea ref={yorumInputRef} id="yorum-yazma-alani" rows={3} value={yeniYorum} onChange={(e) => setYeniYorum(e.target.value)} placeholder="Bu gelişme hakkında ne düşünüyorsunuz?" className="comment-composer-input w-full resize-y bg-transparent text-sm leading-relaxed outline-none placeholder:text-[var(--p-ink-soft)]" />
+                        <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--p-line)] pt-2.5">
+                          <span className="text-2xs text-[var(--p-ink-soft)]">Görüşünüzü saygılı ve konuya bağlı biçimde paylaşın.</span>
+                          <button type="submit" disabled={yorumGonderiliyor || !yeniYorum.trim()} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-40">
+                            {yorumGonderiliyor ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} Gönder
+                          </button>
+                        </div>
                       </form>
                     ) : (
                       <button
