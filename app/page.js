@@ -7459,7 +7459,7 @@ export default function PerspektifGazete() {
                   </>
                 )}
 
-                {detay.ongoruler?.tahmin && (
+                {detay.ongoruler?.tahmin ? (
                   <div
                     className={`arka-blur space-y-4 rounded-2xl border p-5 ${
                       karanlik ? 'bg-[#1A1916] border-amber-500/35' : 'bg-[#FFFDF9] border-amber-300/90'
@@ -7594,37 +7594,24 @@ export default function PerspektifGazete() {
                       </p>
                     )}
                   </div>
-                )}
-
-                {iliskiliGecmisHaberler.length > 0 && (
-                  <div className={`rounded-xl border p-4 ${karanlik ? 'border-slate-800 bg-slate-900/45' : 'border-slate-200 bg-slate-50/70'}`}>
-                    <span className="mb-2 inline-flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-amber-500">
-                      <Activity className="h-3.5 w-3.5" />
-                      BU NOKTAYA NASIL GELİNDİ?
-                    </span>
-                    <p className="text-xs leading-[1.75] text-[var(--p-ink)]">
-                      {(() => {
-                        const oncekiAdimlar = [...iliskiliGecmisHaberler].reverse();
-                        const basliklar = oncekiAdimlar.map((h) => h.baslik).filter(Boolean);
-                        const ortakAktorler = (detay.kilit_aktorler || [])
-                          .map((a) => String(a).split('(')[0].trim())
-                          .filter(Boolean)
-                          .slice(0, 3);
-                        const arkaPlan = String(detay.arka_plan || '').replace(/\s+/g, ' ').trim();
-                        const arkaPlanCumlesi = arkaPlan ? arkaPlan.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ') : '';
-                        return [
-                          basliklar.length ? `Önceki aşamalarda ${basliklar.join('; ')} gündeme geldi.` : '',
-                          ortakAktorler.length ? `Gelişmeler ${ortakAktorler.join(', ')} gibi ortak aktörler etrafında kesişiyor.` : '',
-                          arkaPlanCumlesi,
-                          `Bugünkü gelişme: ${detay.net_bilgi || detay.baslik}`
-                        ].filter(Boolean).join(' ');
-                      })()}
-                    </p>
-                    <p className="mt-2 text-[10px] leading-relaxed text-[var(--p-ink-soft)]">
-                      Bu özet, bağlantılı haberlerdeki ortak aktör ve konu izlerini bir araya getirir; tek başına kesin bir neden-sonuç ilişkisi iddiası değildir.
-                    </p>
+                ) : (
+                  <div className={`rounded-2xl border p-5 ${karanlik ? 'border-slate-800 bg-slate-900/45' : 'border-slate-200 bg-slate-50/70'}`}>
+                    <div className="flex items-center gap-2 text-amber-500"><Sparkles className="h-4 w-4" /><span className="text-xs font-bold">Bu haber için henüz öngörü yok</span></div>
+                    <p className="mt-2 text-xs leading-relaxed text-[var(--p-ink-soft)]">Haberin dayanaklarından ölçülebilir bir 30 günlük sonuç üretmeyi deneyebilirsin. Yeterli kanıt yoksa sistem tahmin uydurmaz.</p>
+                    <button type="button" onClick={ongoruUret} disabled={ongoruUretiliyor} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-3.5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-50">
+                      {ongoruUretiliyor ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                      {ongoruUretiliyor ? 'Öngörü hazırlanıyor…' : 'Bu haber için öngörü oluştur'}
+                    </button>
                   </div>
                 )}
+                <div className={`rounded-xl border p-4 ${karanlik ? 'border-slate-800 bg-slate-900/45' : 'border-slate-200 bg-slate-50/70'}`}>
+                  <span className="mb-2 inline-flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-amber-500">
+                    <Activity className="h-3.5 w-3.5" /> SÜRECİN ARKA PLANI
+                  </span>
+                  {surecAnaliziYukleniyor && <p className="flex items-center gap-2 text-xs text-[var(--p-ink-soft)]"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Gelişmeler arasındaki bağlantı analiz ediliyor…</p>}
+                  {!surecAnaliziYukleniyor && surecAnalizi.haberId === detay.id && surecAnalizi.metin && <p className="whitespace-pre-line text-xs leading-[1.8] text-[var(--p-ink)]">{surecAnalizi.metin}</p>}
+                  {!surecAnaliziYukleniyor && surecAnalizi.haberId === detay.id && surecAnalizi.hata && <div><p className="text-xs text-[var(--p-ink-soft)]">{surecAnalizi.hata}</p><button type="button" onClick={() => surecAnaliziniGetir(detay.id)} className="mt-2 text-xs font-semibold text-amber-500 hover:underline">Yeniden dene</button></div>}
+                </div>
 
                 {iliskiliGecmisHaberler.length > 0 && (
                   <div className="pt-2">
