@@ -4972,6 +4972,8 @@ export default function PerspektifGazete() {
           )}
         </aside>
 
+        <div className="p-desktop-briefing">{brifingKarti}</div>
+
         <main className="p-feed-main lg:col-span-7 space-y-3">
           {sekme === 'gunluk' && (
             <div className="lg:hidden">{brifingKarti}</div>
