@@ -56,6 +56,7 @@ export default function BenimGundemimSayfasi() {
       const { data } = await supabase
         .from('haberler')
         .select('id, kategori, konu_ekseni, baslik, net_bilgi, kilit_aktorler, onem_puani, created_at')
+        .gte('onem_puani', 7)
         .order('created_at', { ascending: false })
         .limit(300);
 

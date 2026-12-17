@@ -23,6 +23,7 @@ export default function AramaSayfasi() {
     let sorgu = supabase
       .from('haberler')
       .select('id, kategori, baslik, net_bilgi, created_at, onem_puani')
+      .gte('onem_puani', 7)
       .order('created_at', { ascending: siralama === 'eski' })
       .limit(60);
 

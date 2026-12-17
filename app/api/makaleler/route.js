@@ -19,24 +19,60 @@ function s2Basliklari() {
 async function s2Ara(sorgu, limit = 8, deneme = 0) {
   const url = `${S2_BASE}?query=${encodeURIComponent(sorgu)}&limit=${limit}&fields=paperId,title,abstract,url,authors,year,citationCount,openAccessPdf,externalIds`;
   try {
-    const res = await fetch(url, { headers: s2Basliklari(), signal: AbortSignal.timeout(15000) });
-    if (res.status === 429 && deneme < 5) {
+    const res = await fetch(url, { headers: s2Basliklari(), signal: AbortSignal.timeout(20000) });
+    if (res.status === 429 && deneme < 2) {
       await new Promise((r) => setTimeout(r, 1500 * (deneme + 1)));
       return s2Ara(sorgu, limit, deneme + 1);
     }
-    if (res.status >= 500 && deneme < 3) {
+    if (res.status >= 500 && deneme < 2) {
       await new Promise((r) => setTimeout(r, 1000 * (deneme + 1)));
       return s2Ara(sorgu, limit, deneme + 1);
     }
-    if (!res.ok) return [];
+    if (!res.ok) return { data: [], hata: `Semantic Scholar HTTP ${res.status}` };
     const data = await res.json();
-    return Array.isArray(data?.data) ? data.data : [];
-  } catch {
-    if (deneme < 3) {
+    return { data: (Array.isArray(data?.data) ? data.data : []).map((item) => ({ ...item, sourceProvider: 'Semantic Scholar' })), hata: null };
+  } catch (error) {
+    if (deneme < 2) {
       await new Promise((r) => setTimeout(r, 1000 * (deneme + 1)));
       return s2Ara(sorgu, limit, deneme + 1);
     }
-    return [];
+    return { data: [], hata: error?.name === 'TimeoutError' ? 'Semantic Scholar zaman aşımına uğradı.' : 'Semantic Scholar bağlantısı kurulamadı.' };
+  }
+}
+
+async function crossrefAra(sorgu, limit = 8) {
+  const url = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(sorgu)}&rows=${limit}&select=DOI,title,abstract,author,published,created,URL,is-referenced-by-count,link`;
+  try {
+    const res = await fetch(url, {
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'Perspektif365/1.0 (mailto:iletisim@perspektif365.com)',
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) return { data: [], hata: `Crossref HTTP ${res.status}` };
+    const json = await res.json();
+    const items = Array.isArray(json?.message?.items) ? json.message.items : [];
+    const data = items.filter((item) => item?.DOI && item?.title?.[0]).map((item) => {
+      const tarih = item.published?.['date-parts']?.[0]?.[0] || item.created?.['date-parts']?.[0]?.[0] || null;
+      const abstract = String(item.abstract || '').replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();
+      return {
+        paperId: 'crossref:' + item.DOI,
+        title: item.title[0],
+        abstract,
+        url: item.URL || 'https://doi.org/' + item.DOI,
+        authors: (item.author || []).map((author) => ({
+          name: [author.given, author.family].filter(Boolean).join(' '),
+        })).filter((author) => author.name),
+        year: tarih,
+        citationCount: item['is-referenced-by-count'] || 0,
+        openAccessPdf: null,
+        sourceProvider: 'Crossref',
+      };
+    });
+    return { data, hata: null };
+  } catch {
+    return { data: [], hata: 'Crossref akademik arama servisine erişilemedi.' };
   }
 }
 
@@ -50,6 +86,7 @@ function makaleNormalize(m) {
     year: m.year || null,
     citationCount: m.citationCount || 0,
     openAccessPdf: m.openAccessPdf?.url || null,
+    sourceProvider: m.sourceProvider || 'Semantic Scholar',
   };
 }
 
@@ -142,12 +179,10 @@ export async function POST(request) {
     }
 
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-    if (!apiKey) {
-      return NextResponse.json({ error: 'GEMINI_API_KEY eksik' }, { status: 500 });
-    }
 
     // Tek bir makalenin derinlemesine incelemesi
     if (islem === 'analiz' && body?.makale) {
+      if (!apiKey) return NextResponse.json({ error: 'Akademik analiz servisi şu anda yapılandırılamıyor.' }, { status: 503 });
       const m = body.makale;
       const haberId = String(haber?.id || '');
       const paperId = String(m.paperId || '');
@@ -217,7 +252,9 @@ ${haberMetni(haber)}
 
 Çıktı: {"sorgular":["...","...","..."]}`;
 
-    const sorguSonuc = await geminiCagir({ apiKey, prompt: sorguPrompt, json: true, temperature: 0.3, maxOutputTokens: 200, butceMs: 20000 });
+    const sorguSonuc = apiKey
+      ? await geminiCagir({ apiKey, prompt: sorguPrompt, json: true, temperature: 0.3, maxOutputTokens: 200, butceMs: 20000 })
+      : { ok: false };
     let sorgular = [];
     if (sorguSonuc.ok) {
       try {
@@ -232,11 +269,25 @@ ${haberMetni(haber)}
 
     // 2. Semantic Scholar'da ara
     const tumSonuclar = [];
+    const s2Hatalari = [];
     for (const s of sorgular) {
-      const sonuclar = await s2Ara(s, 6);
-      tumSonuclar.push(...sonuclar);
-      // Rate limit için bekleme
-      await new Promise((r) => setTimeout(r, 600));
+      const sonuc = await s2Ara(s, 6);
+      tumSonuclar.push(...(sonuc.data || []));
+      if (sonuc.hata) {
+        s2Hatalari.push(sonuc.hata);
+        if (sonuc.hata.includes('429')) break;
+      }
+      // Semantic Scholar'ın ücretsiz anahtarsız kotasını zorlamamak için kısa bekleme.
+      await new Promise((r) => setTimeout(r, 350));
+    }
+
+    // Semantic Scholar anahtarı yoksa veya servis 429 döndürürse Crossref
+    // üzerinden DOI ve bibliyografik metadata ile yedek arama yap.
+    let yedekKullanildi = false;
+    if (tumSonuclar.length < 4) {
+      const yedekSonuclar = await Promise.all(sorgular.slice(0, 2).map((s) => crossrefAra(s, 8)));
+      yedekSonuclar.forEach((sonuc) => tumSonuclar.push(...(sonuc.data || [])));
+      yedekKullanildi = yedekSonuclar.some((sonuc) => (sonuc.data || []).length > 0);
     }
 
     // Tekilleştir
@@ -253,6 +304,12 @@ ${haberMetni(haber)}
     }
 
     if (benzersiz.length === 0) {
+      if (s2Hatalari.length > 0) {
+        return NextResponse.json({
+          error: s2Hatalari[0] || 'Semantic Scholar servisine erişilemedi.',
+          servis: 'semantic-scholar',
+        }, { status: 502 });
+      }
       return NextResponse.json({ makaleler: [], yorum: 'Bu konuyla ilgili akademik makale bulunamadı.' });
     }
 
@@ -278,9 +335,13 @@ ${listeMetni}
 Çıktı:
 {"yorum":"...","secilen":[{"paperId":"...","ilgi":"..."}]}`;
 
-    const secimSonuc = await geminiCagir({ apiKey, prompt: secimPrompt, json: true, temperature: 0.35, maxOutputTokens: 1200, butceMs: 30000 });
+    const secimSonuc = apiKey
+      ? await geminiCagir({ apiKey, prompt: secimPrompt, json: true, temperature: 0.35, maxOutputTokens: 1200, butceMs: 30000 })
+      : { ok: false };
 
-    let yorum = '';
+    let yorum = yedekKullanildi
+      ? 'Semantic Scholar sonuçları sınırlı kaldığı için ek bibliyografik kayıtlar Crossref üzerinden tamamlandı. Kaynak sağlayıcı her makalenin yanında belirtilir.'
+      : '';
     let secilenMap = new Map();
     if (secimSonuc.ok) {
       try {
@@ -326,7 +387,14 @@ ${listeMetni}
       }
     }
 
-    return NextResponse.json({ makaleler, yorum, model: secimSonuc.model || sorguSonuc.model });
+    const saglayicilar = [...new Set(makaleler.map((m) => m.sourceProvider).filter(Boolean))];
+    return NextResponse.json({
+      makaleler,
+      yorum,
+      model: secimSonuc.model || sorguSonuc.model,
+      kaynakSaglayici: saglayicilar.join(' + ') || 'Semantic Scholar',
+      yedekKullanildi,
+    });
   } catch (err) {
     return NextResponse.json({ error: err.message || 'Sunucu hatası' }, { status: 500 });
   }

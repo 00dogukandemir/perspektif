@@ -47,7 +47,8 @@ export default function KavramlarSayfasi() {
       setYukleniyor(true);
       const { data } = await supabase
         .from('haberler')
-        .select('id, kategori, baslik, net_bilgi, created_at')
+        .select('id, kategori, baslik, net_bilgi, created_at, onem_puani')
+        .gte('onem_puani', 7)
         .order('created_at', { ascending: false })
         .limit(300);
       if (!aktif) return;

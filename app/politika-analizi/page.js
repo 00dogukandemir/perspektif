@@ -63,6 +63,7 @@ export default function PolitikaAnaliziSayfasi() {
         supabase
           .from('haberler')
           .select('id, kategori, baslik, net_bilgi, kilit_aktorler, onem_puani, created_at')
+          .gte('onem_puani', 7)
           .in('kategori', ['Siyaset', 'Diplomasi'])
           .order('created_at', { ascending: false })
           .limit(60),

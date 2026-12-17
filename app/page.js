@@ -488,6 +488,8 @@ export default function PerspektifGazete() {
   const [sekme, setSekme] = useState('gunluk');
   const [kategori, setKategori] = useState('Tümü');
   const [tematikEksen, setTematikEksen] = useState('Tümü');
+  // Hızlı gündem seçimi yalnızca açık sayfa oturumu boyunca tutulur.
+  const [hizliGundem, setHizliGundem] = useState('tumu');
   const [sadeceKritik, setSadeceKritik] = useState(false);
   const [dahaFazlaAcik, setDahaFazlaAcik] = useState(false);
   const [analizMenuAcik, setAnalizMenuAcik] = useState(false);
@@ -592,6 +594,7 @@ export default function PerspektifGazete() {
   const [onboardingKaydediliyor, setOnboardingKaydediliyor] = useState(false);
   const [authHazir, setAuthHazir] = useState(false);
   const [kullaniciIlgiKonulari, setKullaniciIlgiKonulari] = useState([]);
+  const [kullaniciTercihleriHazir, setKullaniciTercihleriHazir] = useState(false);
   const [kurulumYuklendi, setKurulumYuklendi] = useState(false);
   const [kurulumPlatform, setKurulumPlatform] = useState('masaustu');
 
@@ -695,6 +698,7 @@ export default function PerspektifGazete() {
     if (!kullanici?.id) {
       setTakipEdilenAktorler([]);
       setKullaniciIlgiKonulari([]);
+      setKullaniciTercihleriHazir(false);
       return;
     }
     let iptal = false;
@@ -708,6 +712,7 @@ export default function PerspektifGazete() {
         const liste = Array.isArray(data?.aktorler) ? data.aktorler : [];
         setTakipEdilenAktorler(liste);
         setKullaniciIlgiKonulari(Array.isArray(data?.konular) ? data.konular : []);
+        setKullaniciTercihleriHazir(Boolean(data));
         try { localStorage.setItem('perspektif_takip_aktorler', JSON.stringify(liste)); } catch {}
       }
     })();
@@ -715,19 +720,60 @@ export default function PerspektifGazete() {
   }, [kullanici?.id]);
 
   useEffect(() => {
+    if (!kullanici?.id || !kullaniciTercihleriHazir) return;
+    let iptal = false;
+    (async () => {
+      try {
+        const basliklar = await yetkiBasligi();
+        const res = await fetch('/api/haftalik-kisisel', { headers: basliklar, cache: 'no-store' });
+        const sonuc = await res.json().catch(() => ({}));
+        if (iptal) return;
+        if (res.ok && sonuc?.haftalik) {
+          setHaftalik(sonuc.haftalik);
+          setHaftaliklar([sonuc.haftalik]);
+        } else if (res.status === 404) {
+          setHaftalik(null);
+          setHaftaliklar([]);
+        } else if (!res.ok) {
+          console.warn('Kişisel haftalık analiz alınamadı:', sonuc?.error || res.status);
+        }
+      } catch (error) {
+        console.warn('Kişisel haftalık analiz alınamadı:', error?.message || error);
+      }
+    })();
+    return () => { iptal = true; };
+  }, [kullanici?.id, kullaniciTercihleriHazir, kullaniciIlgiKonulari, takipEdilenAktorler]);
+
+  useEffect(() => {
     if (!gorunumYuklendi || !authHazir) return;
-    try {
-      const ziyaretciTamam = localStorage.getItem('perspektif_karsilama_ziyaretci_v2') === '1';
-      const uyeTamam = localStorage.getItem('perspektif_karsilama_uye_v2') === '1';
-      if (kullanici?.id && !uyeTamam) {
+    let iptal = false;
+
+    if (kullanici?.id) {
+      // Yeni hesaplarda onboarding tamamlanma durumu tarayıcıya değil,
+      // kullanıcının kendi tercih kaydına bağlanır. Böylece aynı cihazdaki
+      // ikinci bir hesap da ilgi alanlarını seçebilir.
+      (async () => {
+        const { data, error } = await supabase
+          .from('bildirim_tercihleri')
+          .select('user_id')
+          .eq('user_id', kullanici.id)
+          .maybeSingle();
+        if (iptal || error || data) return;
         setOnboardingModu('uye');
         setOnboardingAdim(1);
         setOnboardingAcik(true);
-      } else if (!kullanici?.id && !ziyaretciTamam && !localStorage.getItem('perspektif_onboarding')) {
-        setOnboardingModu('ziyaretci');
-        setOnboardingAcik(true);
-      }
-    } catch {}
+      })();
+    } else {
+      try {
+        const ziyaretciTamam = localStorage.getItem('perspektif_karsilama_ziyaretci_v2') === '1';
+        if (!ziyaretciTamam && !localStorage.getItem('perspektif_onboarding')) {
+          setOnboardingModu('ziyaretci');
+          setOnboardingAcik(true);
+        }
+      } catch {}
+    }
+
+    return () => { iptal = true; };
   }, [gorunumYuklendi, authHazir, kullanici?.id]);
 
   const kategoriler = ['Tümü', ...KONULAR.map((k) => k.ad)];
@@ -911,6 +957,8 @@ export default function PerspektifGazete() {
         setHaberKlasorleri([]);
         setKullaniciBegenileri(new Set());
         setDosyaSentezRaporu(null);
+        setHaftalik(null);
+        setHaftaliklar([]);
       }
     });
 
@@ -1442,6 +1490,7 @@ export default function PerspektifGazete() {
               .from('haberler')
               .select('*')
               .or(aramaFiltresi)
+              .gte('onem_puani', 7)
               .order('created_at', { ascending: false })
               .limit(100)
           : { data: [] };
@@ -1482,6 +1531,7 @@ export default function PerspektifGazete() {
         let query = supabase
           .from('haberler')
           .select('*')
+          .gte('onem_puani', 7)
           .order('created_at', { ascending: false })
           .limit(300);
 
@@ -1570,6 +1620,14 @@ export default function PerspektifGazete() {
 
     try {
       const ortakBrifing = tur === 'brifing';
+      const yetki = await yetkiBasligi();
+      if (!kullanici || !yetki.Authorization) {
+        setSesDurumu((prev) => ({ ...prev, aktif: false, hazirlaniyor: false }));
+        setAuthMod('giris');
+        setAuthModal(true);
+        uyari('Günlük brifingi dinlemek için giriş yapın.');
+        return;
+      }
       const cacheAnahtari = `${tur}:${metin}`;
       let blob = brifingAudioCacheRef.current.metin === cacheAnahtari
         ? brifingAudioCacheRef.current.blob
@@ -1578,10 +1636,8 @@ export default function PerspektifGazete() {
       if (!blob) {
         const response = await fetch('/api/sabah-brifingi/ses', {
           method: ortakBrifing ? 'GET' : 'POST',
-          ...(ortakBrifing ? {} : {
-            headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
-            body: JSON.stringify({ metin }),
-          }),
+          headers: ortakBrifing ? yetki : { 'Content-Type': 'application/json', ...yetki },
+          ...(ortakBrifing ? {} : { body: JSON.stringify({ metin }) }),
           cache: 'no-store',
         });
         if (!response.ok) {
@@ -1777,6 +1833,7 @@ export default function PerspektifGazete() {
           .from('haberler')
           .select('*')
           .eq('olay_id', kaynakHaber.olay_id)
+          .gte('onem_puani', 7)
           .order('created_at', { ascending: true })
           .limit(45);
         if (ayniOlay?.length) sonuc = ayniOlay;
@@ -1787,6 +1844,7 @@ export default function PerspektifGazete() {
           .from('haberler')
           .select('*')
           .or(orSorgusu)
+          .gte('onem_puani', 7)
           .order('created_at', { ascending: true })
           .limit(45);
         sonuc = data || [];
@@ -1797,6 +1855,7 @@ export default function PerspektifGazete() {
       const { data: sonHaberler } = await supabase
         .from('haberler')
         .select('*')
+        .gte('onem_puani', 7)
         .order('created_at', { ascending: false })
         .limit(500);
       const aktorEslesenler = (sonHaberler || []).filter((h) =>
@@ -1805,7 +1864,7 @@ export default function PerspektifGazete() {
         )
       );
       const birlesik = new Map();
-      [...sonuc, ...aktorEslesenler, ...(kaynakHaber ? [kaynakHaber] : [])].forEach((h) => {
+      [...sonuc, ...aktorEslesenler, ...(kaynakHaber && (Number(kaynakHaber.onem_puani) || 0) >= 7 ? [kaynakHaber] : [])].forEach((h) => {
         if (h?.id != null) birlesik.set(String(h.id), h);
       });
       sonuc = Array.from(birlesik.values()).sort(
@@ -2250,16 +2309,19 @@ export default function PerspektifGazete() {
     if (!kullanici?.id || onboardingKaydediliyor) return;
     setOnboardingKaydediliyor(true);
     try {
-      if (bildirimIste && !bildirimAktif) await bildirimTiklandi();
+      const bildirimAcildi = bildirimIste
+        ? (bildirimAktif || await bildirimTiklandi())
+        : false;
       const aktorler = [...new Set(onboardingAktorler.split(',').map((x) => x.trim()).filter(Boolean))].slice(0, 30);
       const { error } = await supabase.from('bildirim_tercihleri').upsert({
         user_id: kullanici.id, konular: onboardingSecili, aktorler,
-        kritik: Boolean(bildirimIste), sabah: Boolean(bildirimIste),
+        kritik: Boolean(bildirimAcildi), sabah: Boolean(bildirimAcildi),
         guncellendi: new Date().toISOString(),
       });
       if (error) throw error;
       setKullaniciIlgiKonulari(onboardingSecili);
       setTakipEdilenAktorler(aktorler);
+      setKullaniciTercihleriHazir(true);
       try {
         localStorage.setItem('perspektif_onboarding', '1');
         localStorage.setItem('perspektif_onboarding_konular', JSON.stringify(onboardingSecili));
@@ -2274,15 +2336,15 @@ export default function PerspektifGazete() {
   }
 
   async function bildirimTiklandi() {
-    if (bildirimIslemde) return;
+    if (bildirimIslemde) return Boolean(bildirimAktif);
     if (bildirimAktif) {
       setBildirimOnayModal(true);
-      return;
+      return true;
     }
 
     if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) {
       uyari('Bu tarayıcı bildirimleri desteklemiyor. iPhone için Ana Ekrana Ekle kullanın.');
-      return;
+      return false;
     }
 
     setBildirimIslemde(true);
@@ -2290,15 +2352,13 @@ export default function PerspektifGazete() {
       const izin = await Notification.requestPermission();
       if (izin !== 'granted') {
         uyari('Bildirim izni verilmedi. Tarayıcı ayarlarından açabilirsiniz.');
-        setBildirimIslemde(false);
-        return;
+        return false;
       }
 
       const vapidPublicKey = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '').replace(/['"\s]/g, '');
       if (!vapidPublicKey) {
         uyari('VAPID anahtarı eksik.');
-        setBildirimIslemde(false);
-        return;
+        return false;
       }
 
       const reg = await navigator.serviceWorker.ready;
@@ -2320,13 +2380,16 @@ export default function PerspektifGazete() {
       if (res.ok) {
         setBildirimAktif(true);
         uyari('Kritik gelişme ve sabah 09:00 brifing bildirimleri açıldı.');
-      } else {
-        uyari('Hata: ' + (sonuc.error || 'Abonelik kaydedilemedi.'));
+        return true;
       }
+      uyari('Hata: ' + (sonuc.error || 'Abonelik kaydedilemedi.'));
+      return false;
     } catch (err) {
       uyari('Bildirim hatası: ' + (err.message || 'Desteklenmiyor'));
+      return false;
+    } finally {
+      setBildirimIslemde(false);
     }
-    setBildirimIslemde(false);
   }
 
   async function bildirimKapatOnaylandi() {
@@ -2512,6 +2575,7 @@ export default function PerspektifGazete() {
   }, [kullaniciBegenileri, kayitlarMap, haberler, arsivHaberler, ilgiHaberleri, kullaniciIlgiKonulari]);
 
   function ilginiziCekebilirMi(haber) {
+    if ((Number(haber?.onem_puani) || 0) < 7) return false;
     if (!kullanici || okunanlar.includes(haber.id) || ilgiProfili.ilgilenilenIdler.has(String(haber.id))) return false;
     return haberOneriSkoru(haber, ilgiProfili, kullaniciProfil?.uzmanlik_alanlari || []).oneriliyor;
   }
@@ -2524,6 +2588,7 @@ export default function PerspektifGazete() {
       const { data: hData } = await supabase
         .from('haberler')
         .select('*')
+        .gte('onem_puani', 7)
         .order('created_at', { ascending: false })
         .range(0, SAYFA_BOYUTU - 1);
 
@@ -2553,9 +2618,10 @@ export default function PerspektifGazete() {
         gorulenDosya.add(anahtar);
         return true;
       });
-      if (benzersizDosyalar.length > 0) {
-        setHaftalik(benzersizDosyalar.at(0));
-        setHaftaliklar(benzersizDosyalar);
+      const { data: haftalikOturum } = await supabase.auth.getSession();
+      if (benzersizDosyalar.length > 0 && !haftalikOturum?.session?.user?.id) {
+        setHaftalik(null);
+        setHaftaliklar([]);
       }
 
       // Site duyurusu: yönetim panelinden yazılır. Tablo yoksa sessizce atlanır.
@@ -2587,6 +2653,7 @@ export default function PerspektifGazete() {
       const { data: eskiData } = await supabase
         .from('haberler')
         .select('*')
+        .gte('onem_puani', 7)
         .order('created_at', { ascending: false })
         .range(baslangic, baslangic + SAYFA_BOYUTU - 1);
 
@@ -2800,9 +2867,7 @@ export default function PerspektifGazete() {
       if (kayitlarYuklendi && !kayitlarMap[h.id]) {
         Object.assign(okunduVerisi, { kayitli: false, kisisel_not: '', klasor: 'Genel' });
       }
-      await supabase
-        .from('kullanici_kayitlari')
-        .upsert(okunduVerisi, { onConflict: 'user_id,haber_id' });
+      await kayitApiIstek({ action: 'upsert', record: okunduVerisi });
     }
   }
 
@@ -2952,6 +3017,12 @@ export default function PerspektifGazete() {
   }
 
   async function makaleleriGetir() {
+    if (!kullanici) {
+      setAuthMod('giris');
+      setAuthModal(true);
+      uyari('Akademik makale taraması için giriş yapın.');
+      return;
+    }
     if (!detay || makalelerYukleniyor) return;
     setMakalelerYukleniyor(true);
     setMakaleler([]);
@@ -2980,6 +3051,12 @@ export default function PerspektifGazete() {
   }
 
   async function makaleAnalizEt(makale) {
+    if (!kullanici) {
+      setAuthMod('giris');
+      setAuthModal(true);
+      uyari('Akademik analiz için giriş yapın.');
+      return;
+    }
     if (!detay || !makale?.paperId) return;
     if (makaleAnalizleri[makale.paperId]) return;
     setMakaleAnalizYukleniyor(makale.paperId);
@@ -3146,7 +3223,7 @@ export default function PerspektifGazete() {
       authors: makale.authors || [],
       year: makale.year ? Number(makale.year) : null,
       citation_count: makale.citationCount || 0,
-      journal: 'Semantic Scholar',
+      journal: makale.sourceProvider || 'Semantic Scholar',
       kategori: profilMakaleKategori || konuEtiketi(detay),
       klasor_id: klasorId,
       not_metni: analiz || makale.ilgi || null,
@@ -3424,18 +3501,16 @@ export default function PerspektifGazete() {
     const yeniKayitli = !mevcut.kayitli;
     const hedefKlasor = mevcut.klasor || 'Genel';
 
-    const { error } = await supabase.from('kullanici_kayitlari').upsert(
-      {
-        user_id: kullanici.id,
+    const { error } = await kayitApiIstek({
+      action: 'upsert',
+      record: {
         haber_id: haber.id,
         kayitli: yeniKayitli,
         okundu: true,
         kisisel_not: mevcut.kisisel_not || '',
         klasor: hedefKlasor,
-        updated_at: new Date().toISOString(),
       },
-      { onConflict: 'user_id,haber_id' }
-    );
+    });
 
     if (error) {
       uyari('Kayıt hatası: ' + error.message);
@@ -3461,9 +3536,9 @@ export default function PerspektifGazete() {
     const temizKlasor = secilenKlasor.trim() || 'Genel';
     setAktifKlasor(temizKlasor);
     const mevcut = kayitlarMap[detay.id] || { kayitli: false, okundu: true, kisisel_not: '' };
-    const { error } = await supabase.from('kullanici_kayitlari').upsert(
-      {
-        user_id: kullanici.id,
+    const { error } = await kayitApiIstek({
+      action: 'upsert',
+      record: {
         haber_id: detay.id,
         kayitli: true,
         okundu: true,
@@ -3472,10 +3547,8 @@ export default function PerspektifGazete() {
         // Kayıt yoksa yayın durumu bilinmez: yayındaki şerhi sessizce kapatma.
         ...(kayitlarMap[detay.id] ? { herkese_acik: Boolean(mevcut.herkese_acik) } : {}),
         klasor: temizKlasor,
-        updated_at: new Date().toISOString(),
       },
-      { onConflict: 'user_id,haber_id' }
-    );
+    });
 
     if (error) {
       uyari('Klasör güncellenemedi: ' + error.message);
@@ -3547,9 +3620,10 @@ export default function PerspektifGazete() {
 
     // `.select()` kullanılmaz: kişisel not sütunu istemciye okuma izniyle
     // verilmez. Kayıt kimliği zaten haritada tutulur.
-    const { error } = await supabase
-      .from('kullanici_kayitlari')
-      .upsert(kayitVerisi, { onConflict: 'user_id,haber_id' });
+    const { error } = await kayitApiIstek({
+      action: 'upsert',
+      record: kayitVerisi,
+    });
 
     setNotKaydediliyor(false);
     if (error) {
@@ -3653,11 +3727,11 @@ export default function PerspektifGazete() {
 
     // Kayıt kimliği için tablo okunmaz; satır doğrudan sahibine ve habere
     // göre güncellenir.
-    const { error } = await supabase
-      .from('kullanici_kayitlari')
-      .update({ herkese_acik: false })
-      .eq('user_id', kullanici.id)
-      .eq('haber_id', hedefHaberId);
+    const { error } = await kayitApiIstek({
+      action: 'update',
+      haberId: hedefHaberId,
+      updates: { herkese_acik: false },
+    });
 
     if (error) {
       uyari('Şerh kaldırılamadı: ' + error.message);
@@ -3819,6 +3893,21 @@ export default function PerspektifGazete() {
     }
   }
 
+  async function kayitApiIstek(govde) {
+    try {
+      const basliklar = await yetkiBasligi();
+      const res = await fetch('/api/kayitlarim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...basliklar },
+        body: JSON.stringify(govde),
+      });
+      const data = await res.json().catch(() => ({}));
+      return { error: res.ok ? null : new Error(data.error || 'Kayıt işlemi başarısız.'), data };
+    } catch (error) {
+      return { error: error instanceof Error ? error : new Error('Kayıt servisine bağlanılamadı.') };
+    }
+  }
+
   const liste = useMemo(() => {
     if (sekme === 'dosyam') return filtrelenmisDosyam;
     if (aramaMetni.trim().length > 0) {
@@ -3838,6 +3927,16 @@ export default function PerspektifGazete() {
     const kaynakListe = filtreAktif && filtreliArsivHaberler !== null ? filtreliArsivHaberler : haberler;
 
     return kaynakListe.filter((h) => {
+      if ((Number(h.onem_puani) || 0) < 7) return false;
+      const anaKonuId = konuBul(h)?.id;
+      const altKonuId = altKonuBul(h)?.id || '';
+      const ulusalMi = anaKonuId === 'turkiye' || altKonuId.startsWith('tr-') || altKonuId.startsWith('turkiye-');
+      if (hizliGundem === 'ulusal' && !ulusalMi) return false;
+      if (hizliGundem === 'uluslararasi' && ulusalMi) return false;
+      if (hizliGundem === 'ekonomi' && !['ekonomi', 'finans', 'ticaret', 'sanayi', 'enerji'].includes(anaKonuId)) return false;
+      if (hizliGundem === 'guvenlik' && !['guvenlik', 'savunma', 'bolge'].includes(anaKonuId)) return false;
+      if (hizliGundem === 'diplomasi' && anaKonuId !== 'diplomasi') return false;
+      if (hizliGundem === 'teknoloji' && !['teknoloji', 'dijital'].includes(anaKonuId)) return false;
       if (sadeceTakipEdilenUzmanlar && !uzmanSerhliHaberIdler.has(h.id)) return false;
       if (kategori !== 'Tümü' && konuEtiketi(h) !== kategori) return false;
       if (!haberEksenEslesiyor(h, tematikEksen)) return false;
@@ -3846,7 +3945,7 @@ export default function PerspektifGazete() {
       if (sadeceTakiptekiOngoruler && !takipEdilenOngoruler.includes(h.id)) return false;
       return true;
     });
-  }, [sekme, filtrelenmisDosyam, aramaMetni, arsivAramaSonuclari, kategori, tematikEksen, sadeceKritik, haberler, filtreliArsivHaberler, sadeceTakipEdilenUzmanlar, uzmanSerhliHaberIdler, gizliKaynaklar, sadeceTakiptekiOngoruler, takipEdilenOngoruler, aramaKaynak, aramaTarih]);
+  }, [sekme, filtrelenmisDosyam, aramaMetni, arsivAramaSonuclari, kategori, tematikEksen, sadeceKritik, haberler, filtreliArsivHaberler, sadeceTakipEdilenUzmanlar, uzmanSerhliHaberIdler, gizliKaynaklar, sadeceTakiptekiOngoruler, takipEdilenOngoruler, aramaKaynak, aramaTarih, hizliGundem]);
 
   // Kişisel akış için kaynak listesi: akışta görünen kaynaklar ve haber sayıları.
   const kaynakSecenekleri = useMemo(() => {
@@ -4678,12 +4777,12 @@ export default function PerspektifGazete() {
                 <div className="relative mx-auto w-full max-w-md">
                   <div className="absolute inset-8 rounded-[36px] bg-amber-300/10 blur-3xl" />
                   <div className="relative space-y-3 rounded-[30px] border border-white/10 bg-white/[.045] p-5 shadow-2xl backdrop-blur-xl sm:p-7">
-                    <div className="flex items-center justify-between border-b border-white/10 pb-4"><span className="text-[10px] font-bold tracking-[.2em] text-amber-300">BUGÜNÜN DÜNYASI</span><span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_14px_rgba(52,211,153,.8)]" /></div>
+                    <div className="flex items-center justify-between border-b border-white/10 pb-4"><span className="text-[10px] font-bold tracking-[.2em] text-amber-300">PLATFORMU TANI</span><span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_14px_rgba(52,211,153,.8)]" /></div>
                     {[
-                      ['01', 'Diplomasi & güç dengeleri', 'Zirveler, ittifaklar ve müzakereler'],
-                      ['02', 'Savaş & güvenlik', 'Çatışmalar, caydırıcılık ve krizler'],
-                      ['03', 'Küresel ekonomi', 'Enerji, ticaret ve finans'],
-                      ['04', 'Türkiye & dünya', 'Ankara’nın dış politikadaki rolü'],
+                      ['01', 'Önemli haber akışı', 'Önem puanı 7+ gelişmeler ve kaynak çeşitliliği'],
+                      ['02', 'Yapay zekâ analizleri', 'Arka plan, aktörler ve olası etkiler'],
+                      ['03', 'Akademik araştırma', 'Haberlerle ilişkili bilimsel makaleler'],
+                      ['04', 'Kişisel gündem', 'Takip ettiğin konulara özel öneriler ve haftalık analiz'],
                     ].map(([sayi, baslik, aciklama]) => (
                       <div key={sayi} className="group flex items-center gap-4 rounded-2xl border border-white/[.07] bg-slate-950/30 p-4 transition duration-500 hover:translate-x-1 hover:border-amber-300/30">
                         <span className="font-mono text-sm text-amber-300/70">{sayi}</span><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-slate-100">{baslik}</p><p className="mt-1 text-[11px] text-slate-400">{aciklama}</p></div><ArrowUpRight className="h-4 w-4 text-slate-500 transition group-hover:text-amber-300" />
@@ -4823,7 +4922,7 @@ export default function PerspektifGazete() {
                 aria-label="Filtreleri aç veya kapat"
                 className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                   filtrePanelAcik || aktifFiltreSayisi > 0
-                    ? 'border-[var(--p-secili-bg)] bg-[var(--p-secili-bg)] text-[var(--p-secili-ink)]'
+                    ? 'border-amber-400 bg-amber-400/15 text-[var(--p-ink)] shadow-sm'
                     : 'border-[var(--p-line)] bg-[var(--p-surface)] text-[var(--p-ink-soft)] hover:border-[var(--p-ink-soft)]'
                 }`}
               >
@@ -4864,6 +4963,7 @@ export default function PerspektifGazete() {
                       setSadeceKritik(false);
                       setSadeceTakiptekiOngoruler(false);
                       setGizliKaynaklar([]);
+                      setHizliGundem('tumu');
                     }}
                     aria-label="Tüm filtreleri temizle"
                     className="text-xs font-semibold text-[var(--p-ink-soft)] hover:text-[var(--p-ink)] hover:underline px-2 py-1"
@@ -4899,7 +4999,7 @@ export default function PerspektifGazete() {
                       onClick={() => { setTematikEksen(eksen.id); setAramaMetni(''); }}
                       className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
                         aktif
-                          ? 'bg-[var(--p-secili-bg)] text-[var(--p-secili-ink)] border-[var(--p-secili-bg)]'
+                          ? 'bg-amber-400 text-slate-950 border-amber-400 shadow-sm'
                           : icinde
                           ? 'bg-[var(--p-surface)] text-[var(--p-ink)] border-[var(--p-ink-soft)]'
                           : 'bg-[var(--p-surface)] text-[var(--p-ink-soft)] border-[var(--p-line)] hover:border-[var(--p-ink-soft)]'
@@ -4925,7 +5025,7 @@ export default function PerspektifGazete() {
                       onClick={() => { setTematikEksen(seciliKategori.id); setAramaMetni(''); }}
                       className={`shrink-0 rounded-full border px-2.5 py-1 text-2xs font-semibold transition ${
                         tematikEksen === seciliKategori.id
-                          ? 'border-[var(--p-secili-bg)] bg-[var(--p-secili-bg)] text-[var(--p-secili-ink)]'
+                          ? 'border-amber-400 bg-amber-400 text-slate-950 shadow-sm'
                           : 'border-[var(--p-line)] text-[var(--p-ink-soft)] hover:border-[var(--p-ink-soft)]'
                       }`}
                     >
@@ -4992,6 +5092,7 @@ export default function PerspektifGazete() {
                       setKategori('Tümü');
                       setTematikEksen('Tümü');
                       setSadeceKritik(false);
+                      setHizliGundem('tumu');
                     }}
                     className="shrink-0 px-2 text-xs font-semibold text-[var(--p-ink-soft)] hover:underline"
                   >
@@ -5464,6 +5565,35 @@ export default function PerspektifGazete() {
                   </div>
                 </div>
               )}
+              {sekme === 'gunluk' && !aramaMetni.trim() && (
+                <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-2">
+                  <span className="w-full px-1 pb-0.5 text-[10px] font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">Gündem başlıkları</span>
+                  {[
+                    ['tumu', 'Tümü'],
+                    ['uluslararasi', 'Uluslararası Gelişmeler'],
+                    ['ulusal', 'Ulusal Gelişmeler'],
+                    ['ekonomi', 'Ekonomi'],
+                    ['guvenlik', 'Güvenlik'],
+                    ['diplomasi', 'Diplomasi'],
+                    ['teknoloji', 'Teknoloji & Bilim'],
+                  ].map(([id, ad]) => {
+                    const aktif = hizliGundem === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={aktif}
+                        onClick={() => setHizliGundem(id)}
+                        className={`rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all ${aktif
+                          ? 'border-amber-400 bg-amber-400 text-slate-950 shadow-sm shadow-amber-500/20'
+                          : 'border-[var(--p-line)] bg-[var(--p-surface-2)] text-[var(--p-ink-soft)] hover:border-amber-400/70 hover:text-[var(--p-ink)]'}`}
+                      >
+                        {ad}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {araniyor ? (
                 <div
                   className={`rounded-2xl p-8 text-center text-xs border ${
@@ -5921,7 +6051,7 @@ export default function PerspektifGazete() {
                       </button>
                     );
                   })}
-                  {haftalik.id && (
+                  {haftalik.id && !haftalik.kisisel && (
                     <Link
                       href={`/pazar/${haftalik.id}`}
                       className="ml-auto text-2xs font-bold text-[var(--p-ink-soft)] underline underline-offset-4 hover:text-[var(--p-ink)]"
@@ -6134,7 +6264,12 @@ export default function PerspektifGazete() {
                 karanlik ? 'bg-[#141820] border-slate-800 text-slate-400' : 'bg-white border-slate-200/60 text-slate-500'
               }`}
             >
-              Haftalık analiz henüz yayınlanmadı.
+              {kullanici ? 'Haftalık analiz henüz yayınlanmadı.' : 'Kişisel haftalık analizinizi görmek için giriş yapın.'}
+              {!kullanici && (
+                <button type="button" onClick={() => { setAuthMod('giris'); setAuthModal(true); }} className="mt-3 inline-flex rounded-full bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300">
+                  Giriş yap
+                </button>
+              )}
             </div>
           )}
         </main>
@@ -6365,8 +6500,8 @@ export default function PerspektifGazete() {
         })}
       </nav>
 
-      {authModal && (
-        <div onClick={() => setAuthModal(false)} className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+      {authModal && typeof document !== 'undefined' && createPortal(
+        <div onClick={() => setAuthModal(false)} className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 overflow-y-auto">
           <div
             onClick={(e) => e.stopPropagation()}
             className={`w-full max-w-md rounded-2xl p-6 shadow-2xl border my-auto max-h-[90vh] overflow-y-auto ${
@@ -6585,7 +6720,8 @@ export default function PerspektifGazete() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {detay && (
@@ -7041,6 +7177,7 @@ export default function PerspektifGazete() {
                         </div>
                         <div className={`text-2xs ${karanlik ? 'text-slate-400' : 'text-slate-500'}`}>
                           {(m.authors || []).join(', ')}
+                          {m.sourceProvider ? ` · ${m.sourceProvider}` : ''}
                           {m.year ? ` · ${m.year}` : ''}
                           {m.citationCount ? ` · ${m.citationCount} atıf` : ''}
                           {m.openAccessPdf ? (

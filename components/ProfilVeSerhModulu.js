@@ -1819,12 +1819,24 @@ export function ProfilMerkeziModal({
   }
 
   async function kayitSil(haberId) {
-    await supabase
-      .from('kullanici_kayitlari')
-      .update({ kayitli: false })
-      .eq('user_id', kullanici.id)
-      .eq('haber_id', haberId);
-    setKayitlar((prev) => prev.filter((x) => x.haber_id !== haberId));
+    try {
+      const { data: oturum } = await supabase.auth.getSession();
+      const token = oturum?.session?.access_token;
+      if (!token) {
+        setHataMesaji('Kaydı kaldırmak için yeniden giriş yapın.');
+        return;
+      }
+      const res = await fetch('/api/kayitlarim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: 'update', haberId, updates: { kayitli: false } }),
+      });
+      const veri = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(veri.error || 'Kayıt kaldırılamadı.');
+      setKayitlar((prev) => prev.filter((x) => x.haber_id !== haberId));
+    } catch (error) {
+      setHataMesaji(error?.message || 'Kayıt kaldırılamadı.');
+    }
   }
 
   return (

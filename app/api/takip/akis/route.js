@@ -89,7 +89,7 @@ export async function GET(req) {
       supabase.from('haber_begenileri').select('haber_id').eq('user_id', kullanici.id).limit(300),
       supabase.from('kullanici_kayitlari').select('haber_id, kayitli, okundu, kisisel_not').eq('user_id', kullanici.id).limit(500),
       supabase.from('profiller').select('uzmanlik_alanlari').eq('id', kullanici.id).maybeSingle(),
-      supabase.from('haberler').select(HABER_SECIMI).order('created_at', { ascending: false }).limit(120),
+      supabase.from('haberler').select(HABER_SECIMI).gte('onem_puani', 7).order('created_at', { ascending: false }).limit(120),
       supabase.from('bildirim_tercihleri').select('konular, aktorler').eq('user_id', kullanici.id).maybeSingle(),
     ]);
 
