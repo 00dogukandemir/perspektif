@@ -166,7 +166,7 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
         if (event.pointerType !== 'touch') event.preventDefault();
       }}
       onTouchStart={() => { toolbarEtkilesimi.current = true; }}
-      className="fixed z-[2147483647] rounded-xl border border-slate-700 bg-slate-950 p-3 text-white shadow-xl"
+      className="fixed z-[2147483647] rounded-2xl border border-white/10 bg-slate-950/95 p-3 text-white shadow-[0_12px_40px_rgba(0,0,0,0.24)] backdrop-blur-xl"
       style={{
         top: secim.top,
         left: secim.left,
@@ -183,28 +183,42 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
           className="text-sm leading-none text-slate-400 hover:text-white"
         >×</button>
       </div>
-      <blockquote className="mb-3 max-h-20 overflow-hidden border-l-2 border-amber-400 pl-2.5 text-xs leading-relaxed text-slate-100">
+      <blockquote className="mb-3 max-h-20 overflow-hidden border-l border-amber-400/70 pl-3 text-xs leading-relaxed text-slate-200">
         “{secim.metin}”
       </blockquote>
       <div className="space-y-2">
-        <select
-          value={klasor}
-          onChange={(e) => setKlasor(e.target.value)}
-          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-slate-200 outline-none focus:border-amber-400"
-          aria-label="Alıntı klasörü"
-        >
-          <option value="">Klasörsüz</option>
-          {klasorler.map((item) => <option key={item.id} value={item.ad}>{item.ad}</option>)}
-        </select>
-        <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-300">
-          <input type="checkbox" checked={profildeGoster} onChange={(e) => setProfildeGoster(e.target.checked)} className="accent-amber-400" />
-          Profilimde sergile
+        <label className="flex items-center justify-between gap-3 text-xs text-slate-400">
+          <span>Klasör</span>
+          <span className="relative">
+            <select
+              value={klasor}
+              onChange={(e) => setKlasor(e.target.value)}
+              className="appearance-none rounded-lg border border-white/10 bg-white/5 py-2 pl-3 pr-8 text-xs text-slate-100 outline-none transition focus:border-amber-400/70"
+              aria-label="Alıntı klasörü"
+            >
+              <option value="">Klasörsüz</option>
+              {klasorler.map((item) => <option key={item.id} value={item.ad}>{item.ad}</option>)}
+            </select>
+            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500">⌄</span>
+          </span>
         </label>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={profildeGoster}
+          onClick={() => setProfildeGoster((onceki) => !onceki)}
+          className="flex w-full items-center justify-between gap-3 py-1 text-xs text-slate-300"
+        >
+          <span>Profilimde sergile</span>
+          <span className={`relative h-5 w-9 rounded-full transition-colors ${profildeGoster ? 'bg-amber-400' : 'bg-slate-700'}`}>
+            <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${profildeGoster ? 'translate-x-4' : 'translate-x-0.5'}`} />
+          </span>
+        </button>
         <button
           type="button"
           onClick={alintiyiKaydet}
           disabled={kaydediliyor || mesaj === 'Kaydedildi'}
-          className="w-full rounded-lg bg-amber-400 px-3 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-300 disabled:opacity-70"
+          className="w-full rounded-xl bg-amber-400 px-3 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-300 disabled:opacity-70"
         >
           {kaydediliyor ? 'Kaydediliyor…' : mesaj === 'Kaydedildi' ? 'Kaydedildi' : 'Alıntıyı kaydet'}
         </button>
