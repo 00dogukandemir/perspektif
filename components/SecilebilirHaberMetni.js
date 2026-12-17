@@ -10,6 +10,7 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
   const [mesaj, setMesaj] = useState('');
   const [klasorler, setKlasorler] = useState([]);
   const [klasor, setKlasor] = useState('');
+  const [klasorListesiAcik, setKlasorListesiAcik] = useState(false);
   const [yeniKlasorAcik, setYeniKlasorAcik] = useState(false);
   const [yeniKlasorAdi, setYeniKlasorAdi] = useState('');
   const [klasorHatasi, setKlasorHatasi] = useState('');
@@ -78,7 +79,7 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
       if (secim.mobil) {
         setSecim((onceki) => onceki ? {
           ...onceki,
-          top: Math.max(8, window.innerHeight - 66 - (window.visualViewport?.offsetTop || 0)),
+          top: Math.max(12, Math.min(72, window.innerHeight * 0.12)),
         } : onceki);
         return;
       }
@@ -174,75 +175,70 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
 
   const toolbar = secim && typeof document !== 'undefined' ? createPortal(
     <div
-      role="toolbar"
-      aria-label="Alıntı işlemi"
-      onPointerDown={(event) => {
-        toolbarEtkilesimi.current = true;
-        // Metin seçimi state/ref içinde saklı; varsayılan pointer davranışını engelleme.
-        // Aksi halde native select açılır menüsü masaüstünde tıklanamaz.
-      }}
+      role="dialog"
+      aria-label="Alıntıyı kaydet"
+      onPointerDown={() => { toolbarEtkilesimi.current = true; }}
       onTouchStart={() => { toolbarEtkilesimi.current = true; }}
-      className="fixed z-[2147483647] rounded-2xl border border-white/10 bg-slate-950/95 p-3 text-white shadow-[0_12px_40px_rgba(0,0,0,0.24)] backdrop-blur-xl"
+      className={`quote-save-panel fixed z-[2147483647] rounded-2xl border p-3.5 sm:p-4 shadow-2xl backdrop-blur-2xl`}
       style={{
-        top: secim.top,
-        left: secim.left,
-        width: Math.max(secim.width, 280),
-        paddingBottom: secim.mobil ? 'calc(8px + env(safe-area-inset-bottom))' : undefined,
+        top: secim.mobil ? 'max(12px, env(safe-area-inset-top))' : secim.top,
+        left: secim.mobil ? 12 : secim.left,
+        width: secim.mobil ? 'calc(100vw - 24px)' : Math.max(secim.width, 300),
+        maxHeight: secim.mobil ? 'min(72dvh, 560px)' : 'min(78vh, 560px)',
+        overflowY: 'auto',
+        overscrollBehavior: 'contain',
+        WebkitOverflowScrolling: 'touch',
+        touchAction: 'pan-y',
       }}
     >
-      <div className="mb-2 flex items-start justify-between gap-2">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Seçtiğin alıntı</p>
-        <button
-          type="button"
-          aria-label="Kapat"
-          onClick={() => { toolbarEtkilesimi.current = false; setSecim(null); setMesaj(''); }}
-          className="text-sm leading-none text-slate-400 hover:text-white"
-        >×</button>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold quote-panel-title">Alıntını kaydet</p>
+          <p className="mt-0.5 text-[11px] quote-panel-muted">Metnini kişisel arşivine ekle</p>
+        </div>
+        <button type="button" aria-label="Kapat" onClick={() => { toolbarEtkilesimi.current = false; setSecim(null); setMesaj(''); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full quote-panel-close">×</button>
       </div>
-      <blockquote className="mb-3 max-h-20 overflow-hidden border-l border-amber-400/70 pl-3 text-xs leading-relaxed text-slate-200">
+      <blockquote className="mb-4 max-h-24 overflow-y-auto rounded-xl border-l-[3px] border-amber-400 px-3 py-2.5 text-xs leading-relaxed quote-panel-quote">
         “{secim.metin}”
       </blockquote>
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <label className="min-w-0 flex-1 text-xs text-slate-400">
-            <span className="sr-only">Alıntı klasörü</span>
-            <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Klasör seçimi</span>
-            <select value={klasor} onChange={(e) => setKlasor(e.target.value)} className="w-full cursor-pointer rounded-lg border border-white/20 bg-slate-900 px-3 py-2.5 text-sm font-semibold text-white outline-none transition hover:border-white/30 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20" aria-label="Alıntı klasörü">
-              <option className="bg-slate-900 text-white" value="">Klasörsüz</option>
-              {klasorler.map((item) => <option className="bg-slate-900 text-white" key={item.id} value={item.ad}>{item.ad}</option>)}
-            </select>
-          </label>
-          <button type="button" aria-label="Yeni klasör oluştur" title="Yeni klasör oluştur" onClick={() => { setYeniKlasorAcik((v) => !v); setKlasorHatasi(""); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base text-slate-300 transition hover:bg-white/10 hover:text-amber-300">+</button>
+      <div className="space-y-3">
+        <div>
+          <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider quote-panel-muted">Klasör</span>
+          <div className="flex items-center gap-2">
+            <button type="button" aria-expanded={klasorListesiAcik} onClick={() => setKlasorListesiAcik((v) => !v)} className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border px-3 text-left text-sm font-semibold quote-folder-trigger">
+              <span className="truncate">{klasor || 'Klasörsüz'}</span>
+              <span className="shrink-0 text-xs quote-panel-muted">{klasorListesiAcik ? 'Kapat' : 'Değiştir'}⌄</span>
+            </button>
+            <button type="button" aria-label="Yeni klasör oluştur" title="Yeni klasör oluştur" onClick={() => { setYeniKlasorAcik((v) => !v); setKlasorHatasi(''); setKlasorListesiAcik(false); }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border quote-folder-add">+</button>
+          </div>
+          {klasorListesiAcik && (
+            <div className="quote-folder-list mt-2 max-h-36 overflow-y-auto rounded-xl border p-1">
+              <button type="button" onClick={() => { setKlasor(''); setKlasorListesiAcik(false); }} className={`w-full rounded-lg px-3 py-2.5 text-left text-sm transition ${klasor === '' ? 'quote-folder-selected' : 'quote-folder-option'}`}>Klasörsüz</button>
+              {klasorler.map((item) => (
+                <button key={item.id} type="button" onClick={() => { setKlasor(item.ad); setKlasorListesiAcik(false); }} className={`w-full rounded-lg px-3 py-2.5 text-left text-sm transition ${klasor === item.ad ? 'quote-folder-selected' : 'quote-folder-option'}`}>{item.ad}</button>
+              ))}
+              {klasorler.length === 0 && <p className="px-3 py-2 text-xs quote-panel-muted">Henüz klasörün yok. + ile oluşturabilirsin.</p>}
+            </div>
+          )}
         </div>
         {yeniKlasorAcik && (
           <form onSubmit={(e) => { e.preventDefault(); klasorOlustur(); }} className="flex items-center gap-2">
-            <input autoFocus value={yeniKlasorAdi} onChange={(e) => setYeniKlasorAdi(e.target.value)} maxLength={48} placeholder="Klasör adı" className="min-w-0 flex-1 border-b border-white/20 bg-transparent py-2 text-xs text-white outline-none focus:border-amber-400" />
-            <button type="submit" disabled={!yeniKlasorAdi.trim()} className="text-xs font-medium text-amber-300 disabled:opacity-40">Oluştur</button>
+            <input autoFocus value={yeniKlasorAdi} onChange={(e) => setYeniKlasorAdi(e.target.value)} maxLength={48} placeholder="Yeni klasör adı" className="quote-folder-input min-h-10 min-w-0 flex-1 rounded-lg border px-3 text-sm outline-none focus:border-amber-400" />
+            <button type="submit" disabled={!yeniKlasorAdi.trim()} className="rounded-lg bg-amber-400 px-3 py-2.5 text-xs font-semibold text-slate-950 disabled:opacity-40">Oluştur</button>
           </form>
         )}
-        {klasorHatasi && <p className="text-[10px] text-rose-400">{klasorHatasi}</p>}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={profildeGoster}
-          onClick={() => setProfildeGoster((onceki) => !onceki)}
-          className="flex w-full items-center justify-between gap-3 py-1 text-xs text-slate-300"
-        >
+        {klasorHatasi && <p className="text-[11px] text-rose-500">{klasorHatasi}</p>}
+        <button type="button" role="switch" aria-checked={profildeGoster} onClick={() => setProfildeGoster((onceki) => !onceki)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-1 text-sm quote-panel-title">
           <span>Profilimde sergile</span>
-          <span className={`relative h-5 w-9 shrink-0 overflow-hidden rounded-full transition-colors ${profildeGoster ? 'bg-amber-400' : 'bg-slate-700'}`}>
-            <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${profildeGoster ? 'translate-x-4' : 'translate-x-0'}`} />
+          <span className={`relative h-6 w-11 shrink-0 overflow-hidden rounded-full transition-colors ${profildeGoster ? 'bg-amber-400' : 'quote-switch-off'}`}>
+            <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${profildeGoster ? 'translate-x-5' : 'translate-x-0'}`} />
           </span>
         </button>
-        <button
-          type="button"
-          onClick={alintiyiKaydet}
-          disabled={kaydediliyor || mesaj === 'Kaydedildi'}
-          className="w-full rounded-xl bg-amber-400 px-3 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-300 disabled:opacity-70"
-        >
+        <button type="button" onClick={alintiyiKaydet} disabled={kaydediliyor || mesaj === 'Kaydedildi'} className="w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-amber-300 disabled:opacity-70">
           {kaydediliyor ? 'Kaydediliyor…' : mesaj === 'Kaydedildi' ? 'Kaydedildi' : 'Alıntıyı kaydet'}
         </button>
       </div>
-      {mesaj && mesaj !== 'Kaydedildi' && <p role="status" className="mt-2 text-[11px] text-rose-300">{mesaj}</p>}
+      {mesaj && mesaj !== 'Kaydedildi' && <p role="status" className="mt-2 text-[11px] text-rose-500">{mesaj}</p>}
     </div>,
     document.body
   ) : null;
