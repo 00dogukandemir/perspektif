@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 
 export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl, yayinTarihi, children }) {
   const [secim, setSecim] = useState(null);
+  const [panelKapanis, setPanelKapanis] = useState(false);
   const [kaydediliyor, setKaydediliyor] = useState(false);
   const [mesaj, setMesaj] = useState('');
   const [klasorler, setKlasorler] = useState([]);
@@ -17,8 +18,22 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
   const [profildeGoster, setProfildeGoster] = useState(false);
   const zamanlayici = useRef(null);
   const sonucZamanlayici = useRef(null);
+  const kapanisZamanlayici = useRef(null);
   const toolbarEtkilesimi = useRef(false);
   const seciliMetin = useRef('');
+
+  const paneliKapat = useCallback(() => {
+    if (!secim) return;
+    setPanelKapanis(true);
+    if (kapanisZamanlayici.current) window.clearTimeout(kapanisZamanlayici.current);
+    kapanisZamanlayici.current = window.setTimeout(() => {
+      setSecim(null);
+      setPanelKapanis(false);
+      setMesaj('');
+      setKlasorListesiAcik(false);
+      setYeniKlasorAcik(false);
+    }, 190);
+  }, [secim]);
 
   const secimiKontrolEt = useCallback(() => {
     if (toolbarEtkilesimi.current) return;
@@ -56,7 +71,7 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
       setSecim({ metin, top, left, width, mobil });
       setMesaj('');
     }, 120);
-  }, [haberId]);
+  }, [haberId, paneliKapat]);
 
   useEffect(() => {
     document.addEventListener('selectionchange', secimiKontrolEt);
@@ -70,6 +85,7 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
       document.removeEventListener('mouseup', secimiKontrolEt, true);
       if (zamanlayici.current) window.clearTimeout(zamanlayici.current);
       if (sonucZamanlayici.current) window.clearTimeout(sonucZamanlayici.current);
+      if (kapanisZamanlayici.current) window.clearTimeout(kapanisZamanlayici.current);
     };
   }, [secimiKontrolEt]);
 
@@ -179,7 +195,7 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
       aria-label="Alıntıyı kaydet"
       onPointerDown={() => { toolbarEtkilesimi.current = true; }}
       onTouchStart={() => { toolbarEtkilesimi.current = true; }}
-      className={`quote-save-panel quote-save-panel-enter fixed z-[2147483647] rounded-2xl border p-3.5 sm:p-4 shadow-2xl backdrop-blur-2xl`}
+      className={`quote-save-panel ${panelKapanis ? 'quote-save-panel-exit' : 'quote-save-panel-enter'} fixed z-[2147483647] rounded-2xl border p-3.5 sm:p-4 shadow-2xl backdrop-blur-2xl`}
       style={{
         top: secim.mobil ? 'max(12px, env(safe-area-inset-top))' : secim.top,
         left: secim.mobil ? 12 : secim.left,
