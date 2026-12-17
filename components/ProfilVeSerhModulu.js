@@ -556,13 +556,23 @@ export function KullaniciProfilModal({
               .select('id, ad')
               .eq('user_id', hedefUserId)
               .order('ad');
-            // Alıntı klasörleri haber_klasorleri tablosunda değil,
-            // kullanici_alintilari.klasor alanında tutulur.
-            const { data: aData } = await supabase
-              .from('kullanici_alintilari')
-              .select('id, alinti_metni, haber_basligi, haber_id, klasor')
-              .eq('user_id', hedefUserId)
-              .order('created_at', { ascending: false });
+            // Alıntılar kişisel kayıt API'sinden alınır; tabloya tarayıcıdan
+            // doğrudan SELECT izni varsayılmaz.
+            let aData = [];
+            try {
+              const { data: oturum } = await supabase.auth.getSession();
+              const token = oturum?.session?.access_token;
+              if (token) {
+                const yanit = await fetch('/api/kayitlarim', {
+                  headers: { Authorization: `Bearer ${token}` },
+                  cache: 'no-store',
+                });
+                const sonuc = await yanit.json().catch(() => ({}));
+                if (yanit.ok) aData = sonuc.alintilar || [];
+              }
+            } catch (error) {
+              console.error('Kişisel alıntı klasörleri yüklenemedi:', error);
+            }
             const birlesik = new Map((kData || []).map((k) => [k.ad, k]));
             (aData || []).forEach((a) => {
               const ad = String(a.klasor || '').trim();
@@ -570,7 +580,7 @@ export function KullaniciProfilModal({
             });
             if (!iptal) {
               setHaberKlasorleri(Array.from(birlesik.values()).sort((x, y) => x.ad.localeCompare(y.ad, 'tr')));
-              setKlasorAlintilari(aData || []);
+              setKlasorAlintilari(aData);
             }
           } catch {
             // Klasörler yüklenemezse sekme boş kalır.
