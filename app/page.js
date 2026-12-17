@@ -652,6 +652,8 @@ export default function PerspektifGazete() {
   const [kullaniciAdSoyad, setKullaniciAdSoyad] = useState('');
   const [kullaniciProfil, setKullaniciProfil] = useState(null);
   const [profilMerkeziAcik, setProfilMerkeziAcik] = useState(false);
+  const [profilMerkeziIlkSekme, setProfilMerkeziIlkSekme] = useState('ongoruler');
+  const [profilDuzenlemeModu, setProfilDuzenlemeModu] = useState(false);
   const [takipEdilenIdler, setTakipEdilenIdler] = useState([]);
   const [takipSayilari, setTakipSayilari] = useState({});
   const [takipIstekIdler, setTakipIstekIdler] = useState([]);
@@ -3280,8 +3282,8 @@ export default function PerspektifGazete() {
       } else if (data) {
         setHaberKlasorleri((prev) => [...prev.filter((k) => k.id !== data.id), data].sort((a, b) => a.ad.localeCompare(b.ad, 'tr')));
         setDosyamKlasorFiltre(data.ad);
-        setProfilMerkeziAcik(true);
-        uyari(`"${data.ad}" klasörü Araştırma Dosyam bölümüne eklendi.`);
+        window.location.href = `/arastirma-dosyam?klasor=${encodeURIComponent(data.ad)}`;
+        uyari(`"${data.ad}" klasörü Kişisel Dosyam'a eklendi.`);
       }
       setYeniHaberKlasoru('');
     } catch (e) {
@@ -4326,9 +4328,9 @@ export default function PerspektifGazete() {
               <button type="button" onClick={() => setSekme('kisiler')} aria-label="Kişiler ve Uzmanlar" title="Kişiler & Uzmanlar" className={`p-desktop-nav-icon ${sekme === 'kisiler' ? 'is-active' : ''}`}>
                 <Users className="h-[17px] w-[17px]" /><span className="p-desktop-nav-tooltip">Kişiler & Uzmanlar</span>
               </button>
-              <button type="button" onClick={() => (kullanici ? setProfilMerkeziAcik(true) : setAuthModal(true))} aria-label="Profil ve Dosyam" title="Profil & Dosyam" className="p-desktop-nav-icon">
-                <Folder className="h-[17px] w-[17px]" /><span className="p-desktop-nav-tooltip">Profil & Dosyam</span>
-              </button>
+              <Link href="/arastirma-dosyam" aria-label="Kişisel Dosyam" title="Kişisel Dosyam" className="p-desktop-nav-icon">
+                <Folder className="h-[17px] w-[17px]" /><span className="p-desktop-nav-tooltip">Kişisel Dosyam</span>
+              </Link>
             </nav>
             <div className={`p-header-search-wrapper transition-all duration-200 ease-out sm:absolute sm:left-1/2 sm:top-1/2 sm:z-10 sm:-translate-x-1/2 sm:-translate-y-1/2 ${aramaGenis ? 'absolute left-3 right-3 top-[calc(100%+6px)] z-50 sm:static sm:left-1/2 sm:right-auto sm:top-1/2 sm:w-[340px]' : 'relative w-[62px] sm:w-[150px]'}`}>
               <div
@@ -4650,20 +4652,9 @@ export default function PerspektifGazete() {
                         <User className="w-3.5 h-3.5 shrink-0" />
                         Profilime Git
                       </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setHesapMenuAcik(false);
-                          setProfilMerkeziAcik(true);
-                        }}
-                        className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-semibold text-left transition ${
-                          karanlik ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'
-                        }`}
-                      >
-                        <Bookmark className="w-3.5 h-3.5 shrink-0" />
-                        Profil &amp; Dosya Yönetimi
-                      </button>
+                      <a href="/arastirma-dosyam" role="menuitem" onClick={() => setHesapMenuAcik(false)} className={`flex w-full items-center gap-2.5 px-3.5 py-2.5 text-xs font-semibold transition ${karanlik ? 'hover:bg-slate-800/60' : 'hover:bg-slate-50'}`}>
+                        <Bookmark className="w-3.5 h-3.5 shrink-0" /> Kişisel Dosyam
+                      </a>
                       {kullaniciProfil?.rol === 'admin' && (
                         <a
                           href="/yonetim"
@@ -5029,7 +5020,7 @@ export default function PerspektifGazete() {
               { id: 'tunel', ad: 'Aktör & Tünel', aciklama: 'Aktörler ve gelişmeler', ikon: GitCommit, onClick: () => krizZamanTuneliAc('', null) },
               { id: 'haftalik', ad: 'Pazar Dosyası', aciklama: 'Haftalık değerlendirmeler', ikon: Calendar },
               { id: 'kisiler', ad: 'Kişiler & Uzmanlar', aciklama: 'İsimler ve uzman görüşleri', ikon: Users },
-              { id: 'dosyam', ad: 'Profil & Dosyam', aciklama: 'Kaydettiklerin ve profilin', ikon: User, onClick: () => (kullanici ? setProfilMerkeziAcik(true) : setAuthModal(true)) },
+              { id: 'dosyam', ad: 'Kişisel Dosyam', aciklama: 'Araştırma arşivin ve alıntıların', ikon: User, href: '/arastirma-dosyam' },
             ].map((item) => {
               const Ikon = item.ikon; const aktif = sekme === item.id;
               const ortakSinif = `p-bulletin-link flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-all duration-300 ${aktif ? 'is-active' : ''}`;
@@ -5048,7 +5039,7 @@ export default function PerspektifGazete() {
               {dosyamKlasorleri.map((k) => (
                 <button
                   key={k}
-                  onClick={() => { setDosyamKlasorFiltre(k); setProfilMerkeziAcik(true); }}
+                  onClick={() => { window.location.href = `/arastirma-dosyam?klasor=${encodeURIComponent(k)}`; }}
                   className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition ${
                     dosyamKlasorFiltre === k
                       ? karanlik ? 'bg-amber-500/20 text-amber-300 font-bold' : 'bg-amber-50 text-slate-800 font-bold'
@@ -5534,7 +5525,7 @@ export default function PerspektifGazete() {
               takipIstekIdler={takipIstekIdler}
               uzmanTakipDegistir={uzmanTakipDegistir}
               kisiSec={(id) => setProfilModalId(id)}
-              kendiProfil={() => setProfilMerkeziAcik(true)}
+              kendiProfil={() => { setProfilMerkeziIlkSekme('kimlik'); setProfilDuzenlemeModu(true); setProfilMerkeziAcik(true); }}
             />
           ) : sekme === 'gunluk' || sekme === 'dosyam' ? (
             <div className="space-y-3.5">
@@ -6555,10 +6546,10 @@ export default function PerspektifGazete() {
                 { id: 'tunel', ad: 'Aktör & Tünel', ikon: GitCommit, onClick: () => krizZamanTuneliAc('', null) },
                 { id: 'haftalik', ad: 'Pazar Dosyası', ikon: Calendar },
                 { id: 'kisiler', ad: 'Kişiler & Uzmanlar', ikon: Users },
-                { id: 'dosyam', ad: 'Profil & Dosyam', ikon: User, onClick: () => (kullanici ? setProfilMerkeziAcik(true) : setAuthModal(true)) },
+                { id: 'dosyam', ad: 'Kişisel Dosyam', ikon: User, href: '/arastirma-dosyam' },
               ].map((item) => {
                 const Ikon = item.ikon; const aktif = sekme === item.id;
-                return <button key={item.id} type="button" onClick={() => { setMobileBultenAcik(false); item.onClick ? item.onClick() : setSekme(item.id); }} className={`flex items-center gap-3 border-b py-4 text-left text-sm transition ${aktif ? 'border-amber-400/60 font-semibold text-[var(--p-ink)]' : 'border-[var(--p-line)] text-[var(--p-ink-soft)]'}`}>
+                return <button key={item.id} type="button" onClick={() => { setMobileBultenAcik(false); if (item.href) { window.location.href = item.href; return; } item.onClick ? item.onClick() : setSekme(item.id); }} className={`flex items-center gap-3 border-b py-4 text-left text-sm transition ${aktif ? 'border-amber-400/60 font-semibold text-[var(--p-ink)]' : 'border-[var(--p-line)] text-[var(--p-ink-soft)]'}`}>
                   <Ikon className={`h-4 w-4 shrink-0 ${aktif ? 'text-amber-500' : 'opacity-60'}`} /><span>{item.ad}</span>{aktif && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-amber-400" />}
                 </button>;
               })}
@@ -8217,6 +8208,8 @@ export default function PerspektifGazete() {
         profilDuzenle={() => {
           profilDuzenlemeGecisiRef.current = true;
           setProfilModalId(null);
+          setProfilMerkeziIlkSekme('kimlik');
+          setProfilDuzenlemeModu(true);
           setProfilMerkeziAcik(true);
         }}
         koyuTema={karanlik}
@@ -8350,7 +8343,9 @@ export default function PerspektifGazete() {
 
       <ProfilMerkeziModal
         acik={profilMerkeziAcik}
-        kapat={() => setProfilMerkeziAcik(false)}
+        ilkSekme={profilMerkeziIlkSekme}
+        sadeceProfilDuzenle={profilDuzenlemeModu}
+        kapat={() => { setProfilMerkeziAcik(false); setProfilDuzenlemeModu(false); setProfilMerkeziIlkSekme('ongoruler'); }}
         supabase={supabase}
         kullanici={kullanici}
         profil={kullaniciProfil}
