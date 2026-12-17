@@ -73,6 +73,7 @@ import {
 import KisilerPaneli from '../components/KisilerPaneli';
 import GunlukOkumaModulu from '../components/GunlukOkumaModulu';
 import UlkeProfilLinkleri from '../components/UlkeProfilLinkleri';
+import SecilebilirHaberMetni from '../components/SecilebilirHaberMetni';
 
 
 const KATEGORI_STIL = {
@@ -2963,20 +2964,43 @@ export default function PerspektifGazete() {
 
   async function kaynakcaKopyala() {
     if (typeof window === 'undefined' || !detay?.id) return;
-    const tarih = new Date(detay.created_at || Date.now()).toLocaleDateString('tr-TR');
-    const metin = `Perspektif365. (${tarih}). ${detay.baslik}. Erişim: ${window.location.origin}/haber/${detay.id}`;
+
+    const kaynakUrl = detay.kaynak_url || `${window.location.origin}/haber/${detay.id}`;
+    const yayinTarihi = detay.yayin_tarihi || detay.published_at || detay.created_at;
+    const tarih = yayinTarihi && !Number.isNaN(new Date(yayinTarihi).getTime())
+      ? (() => {
+          const d = new Date(yayinTarihi);
+          const gunAy = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' }).format(d);
+          return `${d.toLocaleDateString('tr-TR', { year: 'numeric', timeZone: 'Europe/Istanbul' })}, ${gunAy}`;
+        })()
+      : 't.y.';
+
+    let yayin = String(detay.kaynak_adi || '').trim();
+    if (!yayin) {
+      try { yayin = new URL(kaynakUrl).hostname.replace(/^www\\./i, '').replace(/^m\\./i, ''); }
+      catch { yayin = 'Perspektif365'; }
+    }
+
+    // APA 7: kurumsal yazar (yayın), tarih, haber başlığı ve doğrudan kaynak URL'si.
+    const metin = `${yayin}. (${tarih}). ${String(detay.baslik || '').trim()}. ${kaynakUrl}`;
+
     try {
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(metin);
       else {
         const alan = document.createElement('textarea');
-        alan.value = metin; alan.setAttribute('readonly', '');
-        alan.style.position = 'fixed'; alan.style.opacity = '0';
-        document.body.appendChild(alan); alan.select(); document.execCommand('copy'); document.body.removeChild(alan);
+        alan.value = metin;
+        alan.setAttribute('readonly', '');
+        alan.style.position = 'fixed';
+        alan.style.left = '-9999px';
+        document.body.appendChild(alan);
+        alan.select();
+        document.execCommand('copy');
+        document.body.removeChild(alan);
       }
       setKaynakcaKopyalandi(true);
       setTimeout(() => setKaynakcaKopyalandi(false), 2200);
     } catch {
-      uyari('Kaynakça kopyalanamadı.');
+      uyari('APA 7 kaynakçası kopyalanamadı.');
     }
   }
 
@@ -6976,6 +7000,12 @@ export default function PerspektifGazete() {
               data-kaydirici
               className="flex-1 overflow-y-auto overscroll-contain scroll-smooth px-4 py-6 sm:px-8 sm:py-8"
             >
+              <SecilebilirHaberMetni
+                haberId={detay.id}
+                haberBasligi={detay.baslik}
+                kaynakUrl={detay.kaynak_url}
+                yayinTarihi={detay.yayin_tarihi || detay.created_at}
+              >
               <div className="mx-auto w-full max-w-[68ch] space-y-8">
               <section id="bolum-analiz" className="scroll-mt-4 space-y-5">
                 <div className="flex items-center gap-3">
@@ -8111,6 +8141,7 @@ export default function PerspektifGazete() {
                 )}
               </section>
               </div>
+              </SecilebilirHaberMetni>
             </div>
           </div>
         </div>
