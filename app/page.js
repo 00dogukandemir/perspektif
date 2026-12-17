@@ -4293,7 +4293,7 @@ export default function PerspektifGazete() {
         <div role="status" aria-live="polite" className={`p-toast fixed left-1/2 z-[90] flex max-w-[min(92vw,440px)] -translate-x-1/2 items-center gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold shadow-2xl backdrop-blur-xl ${
           sesDurumu.aktif ? 'bottom-32 lg:bottom-20' : 'bottom-16 lg:bottom-6'
         } ${karanlik ? 'border-slate-700 bg-slate-900/95 text-slate-100' : 'border-slate-200 bg-white/95 text-slate-800'}`}>
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-400/15 text-amber-500"><Check className="h-3.5 w-3.5" /></span>
+          <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${/(hata|başarısız|olamadı|üretilemedi|geçersiz)/i.test(mesaj) ? 'bg-rose-500/12 text-rose-500' : 'bg-amber-400/15 text-amber-500'}`}>{/(hata|başarısız|olamadı|üretilemedi|geçersiz)/i.test(mesaj) ? <AlertCircle className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}</span>
           <span className="min-w-0 flex-1 leading-relaxed">{mesaj}</span>
           <button type="button" onClick={() => setMesaj('')} aria-label="Bildirimi kapat" className="rounded-lg p-1 text-[var(--p-ink-soft)] hover:bg-[var(--p-surface-2)]"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -5576,7 +5576,7 @@ export default function PerspektifGazete() {
                     </div>
                     <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
                       <div className="rounded-xl bg-[var(--p-surface-2)] p-3">
-                        <strong className="block text-2xl tabular-nums">{takipOngoruleriHaberler.filter((h) => (h.ongoruler?.durum || 'bekliyor') === 'bekliyor').length}</strong>
+                        <strong className="block text-2xl tabular-nums">{takipOngoruleriHaberler.filter((h) => ongoruDurumGorunumu(h.ongoruler, h.created_at, saat) === 'bekliyor').length}</strong>
                         <span className="text-2xs font-medium text-[var(--p-ink-soft)]">Aktif takip</span>
                       </div>
                       <div className="rounded-xl bg-[var(--p-surface-2)] p-3">
@@ -5588,15 +5588,15 @@ export default function PerspektifGazete() {
                         <span className="text-2xs font-medium text-[var(--p-ink-soft)]">Kısmen gerçekleşti</span>
                       </div>
                       <div className="rounded-xl bg-[var(--p-surface-2)] p-3">
-                        <strong className="block text-2xl tabular-nums">{takipOngoruleriHaberler.filter((h) => ['degisti', 'belirsiz'].includes(h.ongoruler?.durum)).length}</strong>
+                        <strong className="block text-2xl tabular-nums">{takipOngoruleriHaberler.filter((h) => ['degisti', 'belirsiz'].includes(ongoruDurumGorunumu(h.ongoruler, h.created_at, saat))).length}</strong>
                         <span className="text-2xs font-medium text-[var(--p-ink-soft)]">Senaryo / belirsiz</span>
                       </div>
                     </div>
                     <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Öngörü durumuna göre filtrele">
                       {[
                         { id: 'tumu', ad: 'Tümü', sayi: takipOngoruleriHaberler.length },
-                        { id: 'aktif', ad: 'Aktif', sayi: takipOngoruleriHaberler.filter((h) => (h.ongoruler?.durum || 'bekliyor') === 'bekliyor').length },
-                        { id: 'sonuclanan', ad: 'Sonuçlanan', sayi: takipOngoruleriHaberler.filter((h) => ['tuttu', 'kismen', 'degisti', 'belirsiz'].includes(h.ongoruler?.durum)).length },
+                        { id: 'aktif', ad: 'Aktif', sayi: takipOngoruleriHaberler.filter((h) => ongoruDurumGorunumu(h.ongoruler, h.created_at, saat) === 'bekliyor').length },
+                        { id: 'sonuclanan', ad: 'Sonuçlanan', sayi: takipOngoruleriHaberler.filter((h) => ['tuttu', 'kismen', 'degisti', 'belirsiz'].includes(ongoruDurumGorunumu(h.ongoruler, h.created_at, saat))).length },
                       ].map((filtre) => (
                         <button
                           key={filtre.id}
