@@ -418,6 +418,29 @@ const HaberKarti = React.memo(function HaberKarti({
     <p className={`p-story-summary leading-relaxed mb-4 text-[var(--p-ink-soft)]`}>
       {h.net_bilgi}
     </p>
+    {(h.arka_plan || (Array.isArray(h.kilit_aktorler) && h.kilit_aktorler.length > 0) || h.somut_etki?.turkiye_etkisi) && (
+      <div className="p-story-extra">
+        {h.arka_plan && (
+          <p className="p-story-context">
+            <span>Arka plan</span>{h.arka_plan}
+          </p>
+        )}
+        {Array.isArray(h.kilit_aktorler) && h.kilit_aktorler.length > 0 && (
+          <div className="p-story-actors">
+            <span>Aktörler</span>
+            {h.kilit_aktorler.slice(0, 4).map((aktor, index) => (
+              <span key={`${h.id}-aktor-${index}`}>{String(aktor).split('(')[0].trim()}</span>
+            ))}
+            {h.kilit_aktorler.length > 4 && <span>+{h.kilit_aktorler.length - 4}</span>}
+          </div>
+        )}
+        {h.somut_etki?.turkiye_etkisi && (
+          <p className="p-story-impact">
+            <span>Türkiye etkisi</span>{h.somut_etki.turkiye_etkisi}
+          </p>
+        )}
+      </div>
+    )}
      {h.karsit_tezler?.kor_nokta && (
       <div
         className={`mb-3.5 px-3 py-2 rounded-xl border flex items-start gap-2 bg-[var(--p-surface-2)] border-[var(--p-line)]`}
