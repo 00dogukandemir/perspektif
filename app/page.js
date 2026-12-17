@@ -2539,7 +2539,7 @@ export default function PerspektifGazete() {
       const basliklar = await yetkiBasligi();
       const res = await fetch('/api/kayitlarim', { headers: basliklar, cache: 'no-store' });
       const sonuc = await res.json().catch(() => ({}));
-      if (res.ok) data = sonuc.kayitlar || [];
+      if (res.ok) { data = sonuc.kayitlar || []; setAlintilar(sonuc.alintilar || []); }
       else kayitHatasi = { message: sonuc.error || 'Kayıtlar okunamadı.' };
     } catch (err) {
       kayitHatasi = { message: err?.message || 'Kayıtlar okunamadı.' };
@@ -8319,6 +8319,8 @@ export default function PerspektifGazete() {
         profil={kullaniciProfil}
         setProfil={setKullaniciProfil}
         kayitlar={Object.values(kayitlarMap).filter((k) => k.kayitli)}
+        alintilar={alintilar}
+        setAlintilar={setAlintilar}
         setKayitlar={(updater) => {
           setKayitlarMap((prev) => {
             const mevcutListe = Object.values(prev).filter((k) => k.kayitli);
