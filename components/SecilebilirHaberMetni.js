@@ -47,7 +47,7 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
           window.setTimeout(() => {
             if (toolbarEtkilesimi.current) return;
             const current = window.getSelection?.()?.toString()?.trim() || '';
-            if (!current) setSecim(null);
+            if (!current) paneliKapat();
           }, 450);
         }
         return;
@@ -177,8 +177,7 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
       window.dispatchEvent(new CustomEvent('perspektif:alinti-kaydedildi', { detail: sonuc.alinti }));
       setMesaj('Kaydedildi');
       sonucZamanlayici.current = window.setTimeout(() => {
-        setSecim(null);
-        setMesaj('');
+        paneliKapat();
         window.getSelection?.()?.removeAllRanges();
       }, 1300);
     } catch (error) {
@@ -212,7 +211,7 @@ export default function SecilebilirHaberMetni({ haberId, haberBasligi, kaynakUrl
           <p className="text-sm font-semibold quote-panel-title">Alıntını kaydet</p>
           <p className="mt-0.5 text-[11px] quote-panel-muted">Metnini kişisel arşivine ekle</p>
         </div>
-        <button type="button" aria-label="Kapat" onClick={() => { toolbarEtkilesimi.current = false; setSecim(null); setMesaj(''); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full quote-panel-close">×</button>
+        <button type="button" aria-label="Kapat" onClick={() => { toolbarEtkilesimi.current = false; paneliKapat(); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full quote-panel-close">×</button>
       </div>
       <blockquote className="mb-4 max-h-24 overflow-y-auto rounded-xl border-l-[3px] border-amber-400 px-3 py-2.5 text-xs leading-relaxed quote-panel-quote">
         “{secim.metin}”
