@@ -3282,8 +3282,8 @@ export default function PerspektifGazete() {
       } else if (data) {
         setHaberKlasorleri((prev) => [...prev.filter((k) => k.id !== data.id), data].sort((a, b) => a.ad.localeCompare(b.ad, 'tr')));
         setDosyamKlasorFiltre(data.ad);
-        setProfilMerkeziAcik(true);
-        uyari(`"${data.ad}" klasörü Araştırma Dosyam bölümüne eklendi.`);
+        window.location.href = `/arastirma-dosyam?klasor=${encodeURIComponent(data.ad)}`;
+        uyari(`"${data.ad}" klasörü Kişisel Dosyam'a eklendi.`);
       }
       setYeniHaberKlasoru('');
     } catch (e) {
@@ -5039,7 +5039,7 @@ export default function PerspektifGazete() {
               {dosyamKlasorleri.map((k) => (
                 <button
                   key={k}
-                  onClick={() => { setDosyamKlasorFiltre(k); setProfilMerkeziAcik(true); }}
+                  onClick={() => { window.location.href = `/arastirma-dosyam?klasor=${encodeURIComponent(k)}`; }}
                   className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition ${
                     dosyamKlasorFiltre === k
                       ? karanlik ? 'bg-amber-500/20 text-amber-300 font-bold' : 'bg-amber-50 text-slate-800 font-bold'
@@ -5525,7 +5525,7 @@ export default function PerspektifGazete() {
               takipIstekIdler={takipIstekIdler}
               uzmanTakipDegistir={uzmanTakipDegistir}
               kisiSec={(id) => setProfilModalId(id)}
-              kendiProfil={() => setProfilMerkeziAcik(true)}
+              kendiProfil={() => { setProfilMerkeziIlkSekme('kimlik'); setProfilDuzenlemeModu(true); setProfilMerkeziAcik(true); }}
             />
           ) : sekme === 'gunluk' || sekme === 'dosyam' ? (
             <div className="space-y-3.5">
