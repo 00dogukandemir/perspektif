@@ -419,17 +419,7 @@ const HaberKarti = React.memo(function HaberKarti({
     <p className={`p-story-summary leading-relaxed mb-4 text-[var(--p-ink-soft)]`}>
       {h.net_bilgi}
     </p>
-     {h.karsit_tezler?.kor_nokta && (
-      <div
-        className={`mb-3.5 px-3 py-2 rounded-xl border flex items-start gap-2 bg-[var(--p-surface-2)] border-[var(--p-line)]`}
-      >
-        <EyeOff className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${karanlik ? 'text-amber-400' : 'text-amber-500'}`} />
-        <p className={`text-xs2 leading-snug line-clamp-2 text-[var(--p-ink-soft)]`}>
-          <span className={`font-bold mr-1 ${karanlik ? 'text-amber-300' : 'text-slate-900'}`}>Kör Nokta:</span>
-          {h.karsit_tezler.kor_nokta}
-        </p>
-      </div>
-    )}
+
      {notVarMi && (
       <div
         className={`mb-3.5 px-3 py-1.5 border-l-2 text-xs italic ${
