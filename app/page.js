@@ -451,26 +451,6 @@ const HaberKarti = React.memo(function HaberKarti({
           <span>Dosyayı Aç</span>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
         </span>
-        {h.karsit_tezler?.bati_okumasi && (
-          <button
-            onClick={(e) => { e.stopPropagation(); onOpen(h, 'perspektif'); }}
-            className={`text-xs2 font-semibold px-2 py-0.5 rounded transition ${
-              karanlik ? 'text-slate-300 bg-slate-800 hover:bg-slate-700' : 'text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200'
-            }`}
-          >
-            Karşıt Tezler
-          </button>
-        )}
-        {h.somut_etki?.turkiye_etkisi && (
-          <button
-            onClick={(e) => { e.stopPropagation(); onOpen(h, 'etki'); }}
-            className={`hidden sm:inline-block text-xs2 font-semibold px-2 py-0.5 rounded transition ${
-              karanlik ? 'text-slate-300 bg-slate-800 hover:bg-slate-700' : 'text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200'
-            }`}
-          >
-            Etki & Öngörü
-          </button>
-        )}
       </div>
        <div className="flex items-center gap-3 text-slate-400">
         <button
@@ -5032,38 +5012,20 @@ export default function PerspektifGazete() {
                 type="button"
                 onClick={() => setFiltrePanelAcik((onceki) => !onceki)}
                 aria-expanded={filtrePanelAcik}
-                aria-label="Filtreleri aç veya kapat"
-                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                aria-label={filtrePanelAcik ? 'Filtreleri kapat' : 'Filtreleri aç'}
+                title={filtrePanelAcik ? 'Filtreleri kapat' : 'Filtreleri aç'}
+                className={`p-filter-icon-trigger relative inline-flex h-10 w-10 items-center justify-center rounded-xl border transition ${
                   filtrePanelAcik || aktifFiltreSayisi > 0
-                    ? 'border-amber-400 bg-amber-400/15 text-[var(--p-ink)] shadow-sm'
+                    ? 'border-amber-400/70 bg-amber-400/12 text-[var(--p-ink)]'
                     : 'border-[var(--p-line)] bg-[var(--p-surface)] text-[var(--p-ink-soft)] hover:border-[var(--p-ink-soft)]'
                 }`}
               >
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <Filter className="h-3.5 w-3.5 shrink-0" />
-                  <span className="shrink-0">Filtreler</span>
-                  {aktifFiltreSayisi > 0 && (
-                    <span className="shrink-0 rounded-md bg-black/15 px-1.5 py-0.2 text-2xs font-bold">
-                      {aktifFiltreSayisi}
-                    </span>
-                  )}
-                  {!filtrePanelAcik && (
-                    <span className="truncate opacity-80">
-                      {[
-                        kategori !== 'Tümü' ? kategori : null,
-                        tematikEksen !== 'Tümü' ? eksenAdi(tematikEksen) : null,
-                        sadeceKritik ? 'Kritik (9+)' : null,
-                        sadeceTakiptekiOngoruler ? 'Takipteki öngörüler' : null,
-                        gizliKaynaklar.length > 0 ? `${gizliKaynaklar.length} kaynak gizli` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' • ') || 'Tümü'}
-                    </span>
-                  )}
-                </span>
-                <ChevronDown
-                  className={`h-4 w-4 shrink-0 transition-transform ${filtrePanelAcik ? 'rotate-180' : ''}`}
-                />
+                <Filter className="h-[17px] w-[17px]" />
+                {aktifFiltreSayisi > 0 && (
+                  <span className="absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-slate-950">
+                    {aktifFiltreSayisi}
+                  </span>
+                )}
               </button>
 
               {!filtrePanelAcik && aktifFiltreSayisi > 0 && (
@@ -6411,38 +6373,6 @@ export default function PerspektifGazete() {
         </main>
 
         <aside className="lg:col-span-3 lg:sticky lg:top-20 space-y-5">
-          <div className="hidden lg:block">{brifingKarti}</div>
-
-          {sekme === 'gunluk' && haberler.length > 4 && (
-            <section className="space-y-3" aria-label="Gündem panosu">
-              <div className="flex items-end justify-between gap-2 px-0.5">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">PERSPEKTİF365 · KEŞİF</span>
-                  <h2 className="mt-1 text-base font-bold tracking-tight">Gündem panosu</h2>
-                </div>
-                <span className="pb-0.5 text-[10px] text-[var(--p-ink-soft)]">Öne çıkan 4 haber</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {haberler.slice(4, 8).map((h, index) => (
-                  <button
-                    key={h.id}
-                    type="button"
-                    onClick={() => haberiAc(h, 'analiz')}
-                    className="group min-w-0 min-h-[126px] rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] p-3 text-left transition hover:border-amber-400/60 hover:bg-[var(--p-surface-2)]"
-                  >
-                    <span className="mb-2 flex items-center justify-between gap-1">
-                      <span className="truncate text-[9px] font-bold uppercase tracking-wide text-amber-500">{h.kategori || 'Gündem'}</span>
-                      <span className="shrink-0 text-[9px] tabular-nums text-[var(--p-ink-soft)]">0{index + 1}</span>
-                    </span>
-                    <span className="line-clamp-4 text-xs font-semibold leading-relaxed text-[var(--p-ink)] transition group-hover:text-amber-500">{h.baslik}</span>
-                    <span className="mt-2 inline-flex items-center gap-1 text-[9px] font-semibold text-[var(--p-ink-soft)]">Haberi incele <ArrowUpRight className="h-3 w-3" /></span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
-
           {gununNabzi && gununNabzi.topAktorler.length > 0 && (
             <div
               className={`border rounded-2xl p-5 space-y-3.5 bg-[var(--p-surface)] border-[var(--p-line)]`}
@@ -7624,6 +7554,36 @@ export default function PerspektifGazete() {
                         Doğrulama Notu: {detay.ongoruler.kanit}
                       </p>
                     )}
+                  </div>
+                )}
+
+                {iliskiliGecmisHaberler.length > 0 && (
+                  <div className={`rounded-xl border p-4 ${karanlik ? 'border-slate-800 bg-slate-900/45' : 'border-slate-200 bg-slate-50/70'}`}>
+                    <span className="mb-2 inline-flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-amber-500">
+                      <Activity className="h-3.5 w-3.5" />
+                      BU NOKTAYA NASIL GELİNDİ?
+                    </span>
+                    <p className="text-xs leading-[1.75] text-[var(--p-ink)]">
+                      {(() => {
+                        const oncekiAdimlar = [...iliskiliGecmisHaberler].reverse();
+                        const basliklar = oncekiAdimlar.map((h) => h.baslik).filter(Boolean);
+                        const ortakAktorler = (detay.kilit_aktorler || [])
+                          .map((a) => String(a).split('(')[0].trim())
+                          .filter(Boolean)
+                          .slice(0, 3);
+                        const arkaPlan = String(detay.arka_plan || '').replace(/\s+/g, ' ').trim();
+                        const arkaPlanCumlesi = arkaPlan ? arkaPlan.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ') : '';
+                        return [
+                          basliklar.length ? `Önceki aşamalarda ${basliklar.join('; ')} gündeme geldi.` : '',
+                          ortakAktorler.length ? `Gelişmeler ${ortakAktorler.join(', ')} gibi ortak aktörler etrafında kesişiyor.` : '',
+                          arkaPlanCumlesi,
+                          `Bugünkü gelişme: ${detay.net_bilgi || detay.baslik}`
+                        ].filter(Boolean).join(' ');
+                      })()}
+                    </p>
+                    <p className="mt-2 text-[10px] leading-relaxed text-[var(--p-ink-soft)]">
+                      Bu özet, bağlantılı haberlerdeki ortak aktör ve konu izlerini bir araya getirir; tek başına kesin bir neden-sonuç ilişkisi iddiası değildir.
+                    </p>
                   </div>
                 )}
 
