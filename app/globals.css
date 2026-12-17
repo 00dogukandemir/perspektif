@@ -1488,3 +1488,62 @@ html[data-tema='karanlik'] body {
     transform: translate(-50%, 0);
   }
 }
+
+
+/* Final desktop corrections: keep the logo-adjacent icon nav visible and
+   make feed cards information-dense instead of tall, empty panels. */
+@media (min-width: 1100px) {
+  nav[aria-label="Ana gezinme"]:not(.p-desktop-icon-nav) { display: none !important; }
+  .p-desktop-icon-nav { display: flex !important; visibility: visible !important; opacity: 1 !important; }
+  .p-header-inner { flex-wrap: nowrap !important; }
+  .p-header-inner > div:first-child { flex: 0 1 auto !important; min-width: max-content !important; }
+  .p-desktop-icon-nav { flex: 0 0 auto !important; }
+  .p-header-search-wrapper { max-width: 230px; }
+  .p-feed-main {
+    width: min(100%, 1240px) !important;
+    margin-inline: auto !important;
+  }
+  .p-feed-main .p-story-card {
+    display: block !important;
+    min-height: 0 !important;
+    padding: 20px 26px 16px !important;
+    margin: 0 0 12px !important;
+    border-radius: 15px !important;
+    background: var(--p-surface) !important;
+    border: 1px solid var(--desk-line) !important;
+    box-shadow: none !important;
+  }
+  .p-feed-main .p-story-card > div:first-child {
+    margin-bottom: 10px !important;
+    align-items: center !important;
+  }
+  .p-feed-main .p-story-card .p-story-title {
+    max-width: 68ch !important;
+    display: block !important;
+    overflow: visible !important;
+    margin: 0 0 10px !important;
+    font-size: clamp(19px, 1.35vw, 23px) !important;
+    line-height: 1.28 !important;
+    letter-spacing: -.028em !important;
+  }
+  .p-feed-main .p-story-card .p-story-summary {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 4 !important;
+    overflow: hidden !important;
+    max-width: 100ch !important;
+    margin: 0 0 12px !important;
+    font-size: 13px !important;
+    line-height: 1.68 !important;
+  }
+  .p-feed-main .p-story-card > div:has(> p) {
+    margin: 0 0 10px !important;
+    padding: 8px 11px !important;
+  }
+  .p-feed-main .p-story-card > div:last-child {
+    padding-top: 10px !important;
+  }
+}
+@media (min-width: 1500px) {
+  .p-feed-main { width: min(100%, 1240px) !important; }
+}
