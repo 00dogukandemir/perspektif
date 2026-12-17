@@ -1042,274 +1042,223 @@ html[data-tema='karanlik'] body {
 @media (prefers-reduced-motion: reduce) { .quote-save-panel-exit { animation: none !important; } }
 
 
+
 /* =========================================================
-   PERSPEKTİF365 — Desktop Reading Workspace
-   Yeni masaüstü yerleşimi: gezinme / yayın akışı / okuma alanı.
-   Mobil ve tablet görünümü bu medya sorgusunun dışında kalır.
+   PERSPEKTİF365 — Desktop editorial redesign
+   Sidebar-free, wide editorial feed. Mobile/tablet untouched.
    ========================================================= */
 @media (min-width: 1100px) {
   :root {
-    --desk-nav: 226px;
-    --desk-list: 374px;
-    --desk-top: 66px;
-    --desk-border: color-mix(in srgb, var(--p-line) 82%, transparent);
-    --desk-hover: color-mix(in srgb, var(--p-ink) 5%, transparent);
+    --desk-top: 64px;
+    --desk-line: color-mix(in srgb, var(--p-line) 76%, transparent);
+    --desk-wash: color-mix(in srgb, var(--p-surface) 62%, var(--p-bg));
   }
 
-  html, body { min-height: 100%; }
   body { background: var(--p-bg); }
-  body, button, input, textarea, select { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-
-  /* Tek ve ince uygulama başlığı */
   header:has(.p-header-inner) {
     height: var(--desk-top);
     min-height: var(--desk-top);
     position: sticky;
     top: 0;
     z-index: 60;
-    border-bottom: 1px solid var(--desk-border);
-    background: color-mix(in srgb, var(--p-header) 90%, transparent);
-    backdrop-filter: blur(24px) saturate(145%);
-    -webkit-backdrop-filter: blur(24px) saturate(145%);
+    background: color-mix(in srgb, var(--p-header) 92%, transparent);
+    border-bottom: 1px solid var(--desk-line);
+    backdrop-filter: blur(22px) saturate(145%);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
   }
   .p-header-inner {
-    height: var(--desk-top) !important;
+    width: min(calc(100% - 72px), 1600px) !important;
+    max-width: 1600px !important;
     min-height: var(--desk-top) !important;
-    max-width: none !important;
-    width: 100% !important;
-    padding-inline: 28px !important;
-    display: grid !important;
-    grid-template-columns: minmax(220px, 1fr) minmax(260px, 520px) minmax(220px, 1fr) !important;
-    gap: 22px !important;
-  }
-  .p-header-inner > div:first-child { gap: 12px !important; }
-  .p-header-inner > div:first-child > a { transform: scale(.94); transform-origin: left center; }
-  .p-header-inner button { border-radius: 10px !important; }
-
-  /* Ana sayfa artık kart ızgarası değil, üç panelli bir yayın masası. */
-  .p-editorial-masthead { display: none !important; }
-  .p-editorial-masthead + div {
-    width: 100% !important;
-    max-width: none !important;
-    height: calc(100vh - var(--desk-top));
-    min-height: 620px;
-    margin: 0 !important;
+    height: var(--desk-top) !important;
+    margin-inline: auto !important;
     padding: 0 !important;
-    display: grid !important;
-    grid-template-columns: var(--desk-nav) var(--desk-list) minmax(0, 1fr) !important;
-    gap: 0 !important;
-    align-items: stretch !important;
-    overflow: hidden;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 24px !important;
   }
-  .p-editorial-masthead + div > aside:first-child {
-    position: relative !important;
-    top: auto !important;
-    height: 100%;
-    max-height: none !important;
-    overflow-y: auto;
-    padding: 26px 16px 28px 22px !important;
-    border-right: 1px solid var(--desk-border);
-    background: var(--p-bg);
-    scrollbar-width: thin;
-  }
-  .p-editorial-masthead + div > aside:first-child > div:first-child {
-    padding: 0 0 22px !important;
-    background: transparent !important;
+  .p-header-inner > div:first-child { gap: 16px !important; }
+  .p-header-inner button { border-radius: 999px !important; }
+
+  .p-editorial-masthead {
+    display: block !important;
+    width: min(calc(100% - 72px), 1600px) !important;
+    max-width: 1600px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
     border: 0 !important;
-    box-shadow: none !important;
   }
-  .p-editorial-masthead + div > aside:first-child > div:first-child > div:first-child {
-    padding: 0 8px 14px !important;
-    font-size: 9px !important;
-    letter-spacing: .18em !important;
-  }
-  .p-editorial-masthead + div > aside:first-child .p-bulletin-link {
-    min-height: 42px;
-    padding: 9px 10px !important;
-    gap: 11px !important;
-    border-radius: 9px !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    font-size: 12px;
-  }
-  .p-editorial-masthead + div > aside:first-child .p-bulletin-link > span:first-child {
-    width: 28px !important;
-    height: 28px !important;
-    border-radius: 8px !important;
-    background: transparent !important;
-  }
-  .p-editorial-masthead + div > aside:first-child .p-bulletin-link > span:nth-child(2) > span:nth-child(2) { display: none; }
-  .p-editorial-masthead + div > aside:first-child .p-bulletin-link.is-active {
-    background: var(--p-surface-2) !important;
-    color: var(--p-ink) !important;
-    outline: 1px solid var(--desk-border);
-  }
-  .p-editorial-masthead + div > aside:first-child .p-bulletin-link:hover { background: var(--desk-hover) !important; }
-  .p-editorial-masthead + div > aside:first-child > div:nth-child(2) {
-    padding-top: 18px !important;
-    border-top: 1px solid var(--desk-border) !important;
+  .p-editorial-masthead > div {
+    min-height: 46px;
+    border-bottom: 1px solid var(--desk-line);
   }
 
-  /* Orta sütun: okunabilir, yoğun ama ferah içerik listesi. */
-  .p-editorial-masthead + div > .p-feed-main {
-    grid-column: auto !important;
+  /* No permanent sidebar: all navigation remains in the top application bar. */
+  .p-editorial-masthead + div {
+    display: flex !important;
+    flex-direction: column !important;
+    width: min(calc(100% - 72px), 1600px) !important;
+    max-width: 1600px !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    padding: 24px 0 72px !important;
+    gap: 0 !important;
+    overflow: visible !important;
+  }
+  .p-editorial-masthead + div > aside:first-child { display: none !important; }
+
+  .p-desktop-briefing {
     width: 100%;
-    height: 100%;
-    min-width: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 26px 17px 42px !important;
-    border-right: 1px solid var(--desk-border);
-    background: color-mix(in srgb, var(--p-surface) 42%, var(--p-bg));
-    scrollbar-width: thin;
+    margin: 0 0 24px;
+    padding: 0;
+  }
+  .p-desktop-briefing > * {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 112px;
+    display: grid !important;
+    grid-template-columns: minmax(180px, .75fr) minmax(0, 2fr) auto !important;
+    align-items: center !important;
+    gap: 28px !important;
+    padding: 22px 28px !important;
+    overflow: hidden !important;
+    border: 1px solid var(--desk-line) !important;
+    border-radius: 18px !important;
+    background: var(--desk-wash) !important;
+    box-shadow: none !important;
+  }
+  .p-desktop-briefing > * > * { min-width: 0; }
+  .p-desktop-briefing h1,
+  .p-desktop-briefing h2,
+  .p-desktop-briefing h3 { max-width: none !important; }
+
+  .p-editorial-masthead + div > main.p-feed-main {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
   }
   .p-feed-main > * { min-width: 0; }
-  .p-feed-main .p-story,
   .p-feed-main .p-story-card,
-  .p-feed-main article {
+  .p-feed-main .p-story {
+    border-radius: 14px !important;
     box-shadow: none !important;
   }
   .p-feed-main .p-story-card {
-    border-radius: 10px !important;
-    border: 0 !important;
-    border-bottom: 1px solid var(--desk-border) !important;
-    padding: 15px 10px !important;
-    margin: 0 !important;
-    background: transparent !important;
-    transition: background .16s ease;
+    padding: 22px 26px !important;
+    margin: 0 0 12px !important;
+    border: 1px solid var(--desk-line) !important;
+    background: var(--p-surface) !important;
+    transition: border-color .18s ease, background .18s ease, transform .18s ease;
   }
-  .p-feed-main .p-story-card:hover { background: var(--desk-hover) !important; transform: none !important; }
-  .p-feed-main .p-story-title { font-size: 14px !important; line-height: 1.38 !important; letter-spacing: -.018em; }
-  .p-feed-main .p-filter-reveal,
-  .p-feed-main button[aria-label*="Filtre"] { border-radius: 9px !important; }
-  .p-feed-main input { font-size: 12px; }
+  .p-feed-main .p-story-card:hover {
+    transform: translateY(-1px) !important;
+    border-color: color-mix(in srgb, var(--p-ink) 22%, var(--p-line)) !important;
+  }
+  .p-feed-main .p-story-title {
+    font-size: clamp(17px, 1.25vw, 21px) !important;
+    line-height: 1.32 !important;
+    letter-spacing: -.025em !important;
+  }
+  .p-feed-main p { line-height: 1.7; }
+  .p-feed-main > .space-y-1\.5 {
+    margin-bottom: 20px;
+  }
+  .p-feed-main button,
+  .p-feed-main a { transition-duration: .18s; }
 
-  /* Sağ sütun: haber seçilmediğinde sakin bir bağlam alanı. */
+  /* Keep useful dashboard modules, but lay them out as a horizontal strip,
+     never as a narrow right rail. */
   .p-editorial-masthead + div > aside:last-child {
-    grid-column: auto !important;
-    position: relative !important;
-    top: auto !important;
-    height: 100%;
-    max-height: none !important;
-    overflow-y: auto;
-    padding: 28px clamp(24px, 3vw, 52px) !important;
-    background: var(--p-bg);
-    scrollbar-width: thin;
-  }
-
-  /* Haber detayı sağdaki bağımsız okuma paneli olur; akış görünür kalır. */
-  body > div > div.fixed.inset-0.z-50,
-  #__next .fixed.inset-0.z-50:has(> div.w-full) {
-    background: transparent !important;
-    backdrop-filter: none !important;
-  }
-  .p-desktop-article-backdrop {
-    left: calc(var(--desk-nav) + var(--desk-list)) !important;
-    top: var(--desk-top) !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    width: auto !important;
-    height: auto !important;
-    display: flex !important;
-    align-items: stretch !important;
-    justify-content: flex-end !important;
-    background: transparent !important;
-    backdrop-filter: none !important;
-    pointer-events: none;
-  }
-  .p-desktop-article-backdrop > div {
-    pointer-events: auto;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 14px !important;
     width: 100% !important;
     max-width: none !important;
-    height: 100% !important;
+    height: auto !important;
     max-height: none !important;
-    border-radius: 0 !important;
-    border-top: 0 !important;
-    border-left: 1px solid var(--desk-border) !important;
-    box-shadow: -18px 0 48px rgba(0,0,0,.08) !important;
-    transform: none !important;
+    overflow: visible !important;
+    position: static !important;
+    padding: 26px 0 0 !important;
+    margin: 12px 0 0 !important;
+    border-top: 1px solid var(--desk-line);
   }
-  .p-desktop-article-backdrop > div > div:nth-child(2) {
-    height: 58px !important;
-  }
-  .p-desktop-article-backdrop > div > div[data-kaydirici] {
-    padding: 30px clamp(34px, 5vw, 84px) 72px !important;
-  }
-  .p-desktop-article-backdrop .max-w-\\[68ch\\] {
-    max-width: 74ch !important;
+  .p-editorial-masthead + div > aside:last-child > * {
+    min-width: 0;
+    margin: 0 !important;
+    align-self: start;
   }
 
-  /* Diğer sayfalar aynı editoryal dilde geniş bir çalışma alanına geçer. */
+  /* Article opens as a focused reading surface, not a side drawer. */
+  .p-desktop-article-backdrop {
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 36px !important;
+    background: color-mix(in srgb, #101722 48%, transparent) !important;
+    backdrop-filter: blur(10px) saturate(115%) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(115%) !important;
+    pointer-events: auto !important;
+    animation: p-reader-backdrop-in .22s ease both;
+  }
+  .p-desktop-article-backdrop > div {
+    width: min(100%, 1120px) !important;
+    max-width: 1120px !important;
+    height: min(100%, 940px) !important;
+    max-height: calc(100dvh - 72px) !important;
+    border: 1px solid var(--desk-line) !important;
+    border-radius: 22px !important;
+    box-shadow: 0 32px 100px rgba(0,0,0,.24) !important;
+    overflow: hidden !important;
+    transform: translateY(12px) scale(.985);
+    animation: p-reader-panel-in .28s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .p-desktop-article-backdrop > div > div[data-kaydirici] {
+    padding: 42px clamp(40px, 7vw, 100px) 80px !important;
+  }
+  .p-desktop-article-backdrop .max-w-\\[68ch\\] { max-width: 76ch !important; }
+
   body main:not(.p-feed-main) {
-    width: min(100% - 96px, 1440px) !important;
+    width: min(calc(100% - 96px), 1440px) !important;
     max-width: 1440px !important;
     margin-inline: auto !important;
     padding: 48px 0 80px !important;
   }
   body main:not(.p-feed-main) > h1 {
-    font-size: clamp(30px, 3vw, 46px) !important;
+    font-size: clamp(32px, 3vw, 48px) !important;
     letter-spacing: -.045em !important;
     line-height: 1.08 !important;
   }
-  body main:not(.p-feed-main) > div { margin-top: 28px !important; }
   body main:not(.p-feed-main) article,
   body main:not(.p-feed-main) section[class*="rounded-"][class*="border"] {
-    border-radius: 12px !important;
+    border-radius: 16px !important;
   }
-  body main:not(.p-feed-main) input,
-  body main:not(.p-feed-main) select,
-  body main:not(.p-feed-main) textarea { border-radius: 9px !important; }
   nav[aria-label="Ana gezinme"] { display: none !important; }
-  body > footer { padding-block: 20px !important; }
+  body > footer { padding-block: 22px !important; }
 }
-
-@media (min-width: 1500px) {
-  :root { --desk-nav: 246px; --desk-list: 410px; }
+@keyframes p-reader-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
-
-
-/* Desktop grid correction: Tailwind column spans must not leak into the
-   three fixed workspace tracks. Each direct child owns exactly one track. */
-@media (min-width: 1100px) {
-  .p-editorial-masthead + div {
-    display: grid !important;
-    grid-template-columns: 248px minmax(340px, 410px) minmax(420px, 1fr) !important;
-    grid-template-rows: minmax(0, 1fr) !important;
-    align-items: stretch !important;
-    height: calc(100dvh - var(--desk-top)) !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-  .p-editorial-masthead + div > aside:first-child {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-  }
-  .p-editorial-masthead + div > main.p-feed-main {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: 100% !important;
-  }
-  .p-editorial-masthead + div > aside:last-child {
-    grid-column: 3 !important;
-    grid-row: 1 !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: 100% !important;
-  }
-  .p-editorial-masthead + div > aside:last-child > div:first-child {
-    width: min(100%, 310px) !important;
-    margin-inline: auto !important;
-  }
+@keyframes p-reader-panel-in {
+  from { opacity: 0; transform: translateY(16px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @media (min-width: 1500px) {
-  .p-editorial-masthead + div {
-    grid-template-columns: 264px 430px minmax(460px, 1fr) !important;
-  }
+  .p-feed-main .p-story-card { padding: 24px 30px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .p-desktop-article-backdrop,
+  .p-desktop-article-backdrop > div { animation: none !important; }
 }
