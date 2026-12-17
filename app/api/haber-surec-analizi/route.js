@@ -50,7 +50,7 @@ export async function POST(request) {
       const ortakAktor = (aday.kilit_aktorler || []).filter((x) => hedefAktorler.has(aktorAdi(x))).length;
       const ortakKelime = kelimeler(aday.baslik).filter((x) => hedefKelimeler.has(x)).length;
       return { aday, skor: (ayniOlay ? 100 : 0) + ortakAktor * 4 + ortakKelime };
-    }).filter((x) => x.skor >= 4)
+    }).filter((x) => x.skor >= 6)
       .sort((a, b) => b.skor - a.skor || new Date(b.aday.created_at) - new Date(a.aday.created_at))
       .slice(0, 5).map((x) => x.aday)
       .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
