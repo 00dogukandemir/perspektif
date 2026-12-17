@@ -5779,15 +5779,10 @@ export default function PerspektifGazete() {
                     const kaynak = kaynakAdiBul(h.kaynak_url);
                     // Alt başlık varsa kart onu gösterir ve filtreyi ona daraltır.
                     const tema = hAltKonu ? { id: hAltKonu.id, ad: hAltKonu.ad } : haberTemasiBul(h);
-                    const haberAktorleri = new Set((Array.isArray(h.kilit_aktorler) ? h.kilit_aktorler : []).map((a) => String(a).split('(')[0].trim().toLocaleLowerCase('tr-TR')));
                     const baglantiliHaberler = h.olay_id
                       ? liste.filter((aday) => aday.id !== h.id && aday.olay_id && String(aday.olay_id) === String(h.olay_id) && new Date(aday.created_at) < new Date(h.created_at))
                           .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 3)
-                      : liste.filter((aday) => {
-                          if (aday.id === h.id) return false;
-                          const adayAktorleri = (Array.isArray(aday.kilit_aktorler) ? aday.kilit_aktorler : []).map((a) => String(a).split('(')[0].trim().toLocaleLowerCase('tr-TR'));
-                          return adayAktorleri.filter((aktor) => haberAktorleri.has(aktor)).length >= 2;
-                        }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 2);
+                      : [];
 
                     return (
                       <HaberKarti
