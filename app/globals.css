@@ -2007,3 +2007,9 @@ body > div[data-tema] header.sticky {
   top: 0;
   z-index: 40;
 }
+
+/* The desktop briefing is a single placement; mobile uses the in-feed copy. */
+.p-desktop-briefing { display: none; }
+@media (min-width: 1100px) {
+  .p-desktop-briefing { display: block; }
+}
