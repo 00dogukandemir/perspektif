@@ -31,7 +31,7 @@ export async function POST(request) {
       'Bugünün tarihi (Türkiye): ' + bugun + '\nHaber: ' + haber.baslik + '\nKategori: ' + haber.kategori +
       '\nÖzet: ' + (haber.net_bilgi || '') + '\nArka plan: ' + (haber.arka_plan || '') +
       '\nOlası etkiler: ' + JSON.stringify(haber.olasi_etkiler || []) + '\nAktörler: ' + JSON.stringify(haber.kilit_aktorler || []) +
-      '\nKaynak bilgisi: ' + JSON.stringify((haber.kaynaklar || []).slice(0, 4)) + '\n\n' +
+      '\nKaynak bilgisi: ' + JSON.stringify(Array.isArray(haber.kaynaklar) ? haber.kaynaklar.slice(0, 4) : []) + '\n\n' +
       'ŞARTLAR:\n- Tahmin 35-360 karakter olmalı; bir aktör + tek somut eylem/sonuç + mümkünse ölçülebilir eşik içermeli.\n' +
       '- Muğlak olasılık cümlesi kurma; niyet veya genel eğilim yazma.\n' +
       '- Başarı koşulu ikili ve yanlışlanabilir olmalı. Başlangıç verisi bilinmiyorsa açıkça belirt; rakam uydurma.\n' +
