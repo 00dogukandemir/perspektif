@@ -5,6 +5,7 @@ import { konuEtiketi } from '../../../lib/konular';
 import { KAVRAM_SOZLUGU } from '../../../lib/kavramSozlugu';
 import { ULKE_ADLARI } from '../../../lib/ulkeVerisi';
 import SecilebilirHaberMetni from '../../../components/SecilebilirHaberMetni';
+import Apa7KaynakcaKopyala from '../../../components/ApA7KaynakcaKopyala';
 
 export const dynamic = 'force-dynamic';
 
@@ -445,6 +446,12 @@ export default async function HaberSayfasi({ params, searchParams, modal = false
             >
               Orijinal Kaynak
             </a>
+            <Apa7KaynakcaKopyala
+              baslik={haber.baslik}
+              url={haber.kaynak_url}
+              tarih={haber.yayin_tarihi || haber.created_at}
+              yayin={haber.kaynak_adi}
+            />
           </div>
         )}
 
