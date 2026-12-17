@@ -1040,3 +1040,209 @@ html[data-tema='karanlik'] body {
 @keyframes quote-panel-exit { from { opacity: 1; transform: translate3d(0,0,0) scale(1); } to { opacity: 0; transform: translate3d(0,8px,0) scale(.98); } }
 .quote-save-panel-exit { transform-origin: top center; animation: quote-panel-exit .19s cubic-bezier(.4,0,.8,.2) both; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .quote-save-panel-exit { animation: none !important; } }
+
+
+/* =========================================================
+   PERSPEKTİF365 — Desktop Editorial Workspace
+   Yalnızca geniş masaüstü ekranları. Mobil/tablet kuralları
+   ve mevcut mobil gezinme bu katmandan etkilenmez.
+   ========================================================= */
+@media (min-width: 1024px) {
+  :root {
+    --p-desktop-radius: 16px;
+    --p-desktop-radius-lg: 22px;
+    --p-desktop-shadow: 0 10px 34px rgba(20, 30, 42, .045);
+    --p-desktop-line: rgba(119, 132, 147, .19);
+  }
+
+  html, body {
+    background: var(--p-bg);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-size: 14px;
+    letter-spacing: -.006em;
+  }
+
+  /* Üst marka alanı: daha kısa, sakin ve uygulama hissinde. */
+  header {
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    backdrop-filter: blur(18px) saturate(135%);
+  }
+  .p-header-inner {
+    width: min(100% - 64px, 1680px);
+    min-height: 62px;
+    margin-inline: auto;
+    gap: 18px;
+  }
+  .p-header-inner > div:first-child {
+    gap: 14px;
+  }
+  .p-header-actions {
+    gap: 7px;
+  }
+  .p-header-actions button,
+  .p-header-inner button {
+    transition: background-color .18s ease, border-color .18s ease,
+      color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  .p-header-actions button:hover,
+  .p-header-inner button:hover {
+    transform: translateY(-1px);
+  }
+
+  /* Ana sayfanın editoryal başlığı daha belirgin bir bölüm başlangıcı. */
+  .p-editorial-masthead {
+    padding-block: 10px 14px;
+    border-bottom: 1px solid var(--p-desktop-line);
+  }
+  .p-editorial-masthead > div {
+    min-height: 38px;
+  }
+  .p-editorial-masthead + div {
+    width: min(100% - 64px, 1680px);
+    margin-inline: auto;
+    padding-top: 24px;
+    gap: 28px;
+  }
+  .p-editorial-masthead + div aside {
+    position: sticky;
+    top: 86px;
+    align-self: start;
+    max-height: calc(100vh - 108px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--p-line) transparent;
+    padding: 10px 8px 18px 0;
+  }
+  .p-editorial-masthead + div aside nav {
+    gap: 5px;
+  }
+  .p-editorial-masthead + div aside nav button,
+  .p-editorial-masthead + div aside nav a {
+    min-height: 40px;
+    padding-inline: 12px;
+    border-radius: 11px !important;
+    text-align: left;
+    transition: background-color .18s ease, color .18s ease, transform .18s ease;
+  }
+  .p-editorial-masthead + div aside nav button:hover,
+  .p-editorial-masthead + div aside nav a:hover {
+    transform: translateX(2px);
+    background: var(--p-surface-2);
+  }
+
+  /* İkincil sayfalar: dar mobil kabuktan geniş, ferah masaüstü çalışma alanına. */
+  main {
+    width: min(100% - 80px, 1480px);
+    max-width: 1480px !important;
+    margin-inline: auto;
+    padding-top: 34px !important;
+    padding-bottom: 64px !important;
+  }
+  main h1 {
+    font-size: clamp(2rem, 2.8vw, 2.8rem) !important;
+    line-height: 1.08 !important;
+    letter-spacing: -.045em !important;
+  }
+  main h2 {
+    letter-spacing: -.03em;
+  }
+  main > a:first-child {
+    margin-bottom: 8px;
+  }
+
+  /* İçerik kartları: daha rafine sınırlar, geniş nefes alanı. */
+  .p-story.p-story-card {
+    border-radius: var(--p-desktop-radius) !important;
+    padding: 20px 22px !important;
+    margin-bottom: 14px !important;
+    box-shadow: var(--p-desktop-shadow) !important;
+  }
+  .p-story.p-story-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 38px rgba(20, 30, 42, .075) !important;
+  }
+  .p-featured-story {
+    padding: 24px 26px !important;
+  }
+  .p-featured-story .p-story-title {
+    font-size: clamp(1.9rem, 2.5vw, 2.65rem);
+    line-height: 1.1;
+    max-width: 980px;
+  }
+  .p-story-row .p-story-title {
+    font-size: clamp(1.18rem, 1.35vw, 1.48rem);
+    line-height: 1.24;
+  }
+
+  /* Paneller, formlar ve açılır yüzeyler aynı masaüstü ritmine kavuşur. */
+  main section[class*="rounded-"][class*="border"],
+  main article[class*="rounded-"][class*="border"],
+  main [role="tabpanel"] > div[class*="border"] {
+    border-radius: var(--p-desktop-radius) !important;
+  }
+  main input:not([type="checkbox"]):not([type="radio"]),
+  main select,
+  main textarea {
+    min-height: 42px;
+    border-radius: 11px !important;
+  }
+  main textarea {
+    min-height: 112px;
+  }
+  [role="dialog"],
+  [aria-modal="true"],
+  [role="menu"],
+  [role="listbox"] {
+    border-radius: 18px !important;
+  }
+
+  /* Okunabilirlik: içerik genişliğini satır uzunluğuyla dengeler. */
+  main article p,
+  main section p {
+    line-height: 1.72;
+  }
+  main article {
+    text-wrap: pretty;
+  }
+
+  /* Masaüstünde alt gezinme yerine sayfa akışı kullanılır. */
+  nav[aria-label="Ana gezinme"] {
+    display: none !important;
+  }
+
+  /* Kaydırma çubukları sade ve ince. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(125, 139, 153, .38) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(125, 139, 153, .32);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    border-radius: 99px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(125, 139, 153, .52);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+}
+
+/* Geniş ekranlarda içerik sütunları rahatlar; dar ekranlara dokunulmaz. */
+@media (min-width: 1440px) {
+  .p-editorial-masthead + div {
+    width: min(100% - 96px, 1760px);
+    gap: 34px;
+  }
+  main {
+    width: min(100% - 112px, 1560px);
+    max-width: 1560px !important;
+  }
+}
