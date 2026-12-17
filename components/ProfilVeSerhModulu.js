@@ -1354,14 +1354,14 @@ export function KullaniciProfilModal({
               ) : sekme === 'alintilar' ? (
                 <div className="space-y-3">
                   {paylasilanAlintilar.map((alinti) => (
-                    <article key={alinti.id} className="border-b border-[var(--p-line)] py-4 last:border-b-0">
+                    <article key={alinti.id} className={`rounded-xl border px-4 py-4 shadow-sm transition-colors ${koyuTema ? 'border-slate-700/80 bg-[#171D28]/85 hover:bg-[#1B2330]' : 'border-slate-200 bg-white/90 shadow-slate-200/40 hover:bg-white'}`}>
                       <blockquote className="text-sm leading-7 whitespace-pre-wrap text-[var(--p-ink)]">“{alinti.alinti_metni}”</blockquote>
-                      <div className={`mt-2 flex flex-wrap items-center gap-2 text-xs ${ikincilMetin}`}>
+                      <div className={`mt-3 flex flex-wrap items-center gap-2 border-t pt-3 text-xs ${koyuTema ? 'border-slate-700/70 text-slate-300' : 'border-slate-200 text-slate-600'}`}>
                         {alinti.haber_id ? (
-                          <a href={`/?haber=${encodeURIComponent(alinti.haber_id)}`} className="text-left font-medium hover:text-amber-500 transition-colors">{alinti.haber_basligi}</a>
-                        ) : <span>{alinti.haber_basligi}</span>}
-                        <span aria-hidden="true">·</span>
-                        <time dateTime={alinti.created_at}>{uzunTarih(alinti.created_at)}</time>
+                          <a href={`/?haber=${encodeURIComponent(alinti.haber_id)}`} className="text-left font-semibold hover:text-amber-500 transition-colors">{alinti.haber_basligi}</a>
+                        ) : <span className="font-semibold">{alinti.haber_basligi}</span>}
+                        <span aria-hidden="true" className="opacity-60">·</span>
+                        <time dateTime={alinti.created_at} className="opacity-80">{uzunTarih(alinti.created_at)}</time>
                       </div>
                     </article>
                   ))}
