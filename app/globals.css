@@ -1638,3 +1638,93 @@ html[data-tema='karanlik'] body {
     padding-top: 8px !important;
   }
 }
+
+
+/* Desktop: narrower story measure with a dedicated perspective note column. */
+@media (min-width: 1100px) {
+  .p-feed-main {
+    width: min(100%, 1080px) !important;
+    max-width: 1080px !important;
+    margin-inline: auto !important;
+  }
+  .p-feed-main .p-story-card {
+    padding: 17px 19px 14px !important;
+  }
+  .p-story-body-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    align-items: stretch;
+  }
+  .p-story-body-grid.has-perspective-note {
+    grid-template-columns: minmax(0, 1fr) 238px;
+    gap: 24px;
+  }
+  .p-story-main { min-width: 0; }
+  .p-story-main .p-story-title { max-width: 58ch !important; }
+  .p-story-main .p-story-summary {
+    max-width: 78ch !important;
+    -webkit-line-clamp: 4 !important;
+  }
+  .p-perspective-note {
+    align-self: stretch;
+    min-width: 0;
+    padding: 4px 0 3px 17px;
+    border-left: 1px solid var(--desk-line);
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .p-perspective-note-heading {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--p-ink);
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  .p-perspective-note-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    color: #a78312;
+    background: color-mix(in srgb, #eab308 14%, var(--p-surface));
+  }
+  .p-perspective-note-item,
+  .p-perspective-note-actors {
+    min-width: 0;
+  }
+  .p-perspective-note-label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--p-ink-soft);
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+  .p-perspective-note-item p,
+  .p-perspective-note-actors p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    margin: 0;
+    color: var(--p-ink);
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .p-perspective-note-actors p { color: var(--p-ink-soft); }
+}
+@media (min-width: 1500px) {
+  .p-feed-main { width: min(100%, 1080px) !important; }
+}
+@media (max-width: 1099px) {
+  .p-story-body-grid { display: block; }
+  .p-perspective-note { display: none; }
+}
