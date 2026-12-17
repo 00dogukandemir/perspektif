@@ -27,7 +27,7 @@ export async function POST(request) {
     const onbellek = await onbellektenOku('haber-surec-analizi', haberId, { ttlMs: 24 * 60 * 60 * 1000 });
     if (onbellek?.metin) return NextResponse.json({ ok: true, analiz: onbellek.metin, onbellek: true });
 
-    const sinir = await hizSiniriAsildiMi('haber-surec-analizi:' + istemciAnahtari(request), { sinir: 5, pencereMs: 10 * 60 * 1000 });
+    const sinir = await hizSiniriAsildiMi('haber-surec-analizi:' + istemciAnahtari(request), { sinir: 20, pencereMs: 10 * 60 * 1000 });
     if (sinir.asildi) return NextResponse.json({ error: sinirMesaji(sinir.kalanSaniye) }, { status: 429 });
 
     const supabase = getServiceSupabase();
