@@ -112,7 +112,7 @@ export default function ArastirmaDosyamPage() {
   }
 
   const total = records.length + quotes.length;
-  const folderNames = ['Tümü', 'Genel', ...new Set([...folders.map((f) => f.ad), ...quotes.map((q) => q.klasor).filter(Boolean)]).values()];
+  const folderNames = ['Tümü', 'Genel', ...new Set([...folders.map((f) => f.ad), ...quotes.map((q) => q.klasor).filter((x) => x && x !== 'Genel')]).values()];
 
   return (
     <main className="min-h-screen bg-[var(--p-bg)] text-[var(--p-ink)]">
