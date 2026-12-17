@@ -34,7 +34,7 @@ test('başarı koşulu veya doğrulama göstergesi olmayan tahmini reddeder', ()
 test('30 günlük pencere dışındaki ve geçmiş son tarihli tahmini reddeder', () => {
   assert.deepEqual(ongoruNormalize({ ...gecerliTahmin, hedef_tarih: '2027-02-01' }, simdi), {});
   assert.deepEqual(ongoruNormalize({ ...gecerliTahmin, hedef_tarih: '2026-12-16' }, simdi), {});
-  assert.deepEqual(ongoruNormalize({ ...gecerliTahmin, hedef_tarih: '2026-12-17' }, simdi), {});
+  assert.equal(ongoruNormalize({ ...gecerliTahmin, hedef_tarih: '2026-12-17' }, simdi).durum, 'bekliyor');
 });
 
 const haber = { ongoruler: { ...ongoruNormalize(gecerliTahmin, simdi) } };
@@ -95,4 +95,10 @@ test('son tarihi geçmiş öngörü kanıtsızsa belirsiz olarak kapanabilir', (
     haber,
     now: new Date('2026-12-29T12:00:00.000Z'),
   }), true);
+});
+
+test('hedef günün gece yarısı geçmesi o günün kalanında öngörüyü geçersiz kılmaz', () => {
+  const sonuc = ongoruNormalize({ ...gecerliTahmin, hedef_tarih: '2026-12-17' }, simdi);
+  assert.equal(sonuc.durum, 'bekliyor');
+  assert.equal(sonuc.hedef_tarih, '2026-12-17T00:00:00.000Z');
 });
