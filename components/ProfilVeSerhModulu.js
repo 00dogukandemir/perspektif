@@ -2082,6 +2082,12 @@ export function ProfilMerkeziModal({
           </button>
         </div>
         )}
+        {sadeceProfilDuzenle && (
+          <div className={`flex shrink-0 items-center justify-between border-b px-5 py-4 ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-slate-200 bg-white'}`}>
+            <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">Hesap ve kimlik</p><h2 className="mt-1 text-base font-semibold">Profil ayarları</h2></div>
+            <button type="button" onClick={kapat} aria-label="Profil ayarlarını kapat" className={`rounded-xl p-2 transition ${koyuTema ? 'text-slate-400 hover:bg-slate-800 hover:text-white' : 'text-slate-500 hover:bg-slate-100'}`}><X className="h-4 w-4" /></button>
+          </div>
+        )}
 
         <div className="flex-1 overflow-y-auto p-3 sm:p-5 w-full max-w-5xl mx-auto">
           {sekme === 'takipIstekleri' ? (
