@@ -80,11 +80,6 @@ export async function POST(req) {
 
     // Alıntı güncelleme/silme işlemleri bir haber kimliğine ihtiyaç duymaz;
     // bunlar alıntının kendi UUID'si üzerinden yürütülür.
-    const haberId = String(body?.haberId || body?.record?.haber_id || '').trim();
-    if (!UUID.test(haberId)) {
-      return NextResponse.json({ error: 'Geçersiz haber kimliği.' }, { status: 400 });
-    }
-
     if (islem === 'quote') {
       const metin = String(body?.quote?.metin || '').trim();
       const kaynakUrl = String(body?.quote?.kaynak_url || '').trim();
@@ -137,6 +132,11 @@ export async function POST(req) {
       const { error } = await supabase.from('kullanici_alintilari').delete().eq('id', alintiId).eq('user_id', kullanici.id);
       if (error) throw new Error(error.message);
       return NextResponse.json({ ok: true });
+    }
+
+    const haberId = String(body?.haberId || body?.record?.haber_id || '').trim();
+    if (!UUID.test(haberId)) {
+      return NextResponse.json({ error: 'Geçersiz haber kimliği.' }, { status: 400 });
     }
 
     if (islem === 'update') {
