@@ -7777,7 +7777,7 @@ export default function PerspektifGazete() {
 
                   <button
                     type="button"
-                    onClick={() => { setAcikPanel('yorum'); bolumeGit('notlar'); }}
+                    onClick={() => { const acik = acikPanel === 'yorum'; setAcikPanel(acik ? null : 'yorum'); if (!acik) bolumeGit('notlar'); }}
                     aria-expanded={acikPanel === 'yorum'}
                     className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-left transition ${
                       acikPanel === 'yorum'
