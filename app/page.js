@@ -541,6 +541,10 @@ export default function PerspektifGazete() {
   const [aktifBolum, setAktifBolum] = useState('analiz');
   const [okunanlar, setOkunanlar] = useState([]);
   const [mesaj, setMesaj] = useState('');
+  const [surecAnalizi, setSurecAnalizi] = useState({ haberId: null, metin: '', hata: '' });
+  const [surecAnaliziYukleniyor, setSurecAnaliziYukleniyor] = useState(false);
+  const [ongoruUretiliyor, setOngoruUretiliyor] = useState(false);
+  const [saat, setSaat] = useState(Date.now());
 
   const [tunelKonu, setTunelKonu] = useState('');
   const [tunelIkinciAktor, setTunelIkinciAktor] = useState('');
@@ -632,6 +636,8 @@ export default function PerspektifGazete() {
 
   // Geri tuşu gezinmesi için referanslar.
   const detayRef = useRef(null);
+  const toastTimerRef = useRef(null);
+  const yorumInputRef = useRef(null);
   const profilModalIdRef = useRef(null);
   const profilMerkeziAcikRef = useRef(false);
   const oncekiProfilModalRef = useRef(null);
@@ -682,6 +688,10 @@ export default function PerspektifGazete() {
   const [aktifNot, setAktifNot] = useState('');
   const [serhAnonim, setSerhAnonim] = useState(false);
   const [aktifKlasor, setAktifKlasor] = useState('Genel');
+  const [kaydetmeHedefi, setKaydetmeHedefi] = useState(null);
+  const [kaydetmeKlasoru, setKaydetmeKlasoru] = useState('Genel');
+  const [kaydetmeYeniKlasor, setKaydetmeYeniKlasor] = useState('');
+  const [kaydetmeIsleniyor, setKaydetmeIsleniyor] = useState(false);
   const [acikPanel, setAcikPanel] = useState(null);
   const [kopyalandi, setKopyalandi] = useState(false);
   const [kaynakcaKopyalandi, setKaynakcaKopyalandi] = useState(false);
@@ -2703,7 +2713,59 @@ export default function PerspektifGazete() {
 
   function uyari(m) {
     setMesaj(m);
-    setTimeout(() => setMesaj(''), 3500);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setMesaj(''), 3600);
+  }
+
+  async function surecAnaliziniGetir(haberId) {
+    if (!haberId) return;
+    setSurecAnaliziYukleniyor(true);
+    setSurecAnalizi({ haberId, metin: '', hata: '' });
+    try {
+      const res = await fetch('/api/haber-surec-analizi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ haberId }) });
+      const data = await res.json();
+      if (!res.ok || !data.analiz) throw new Error(data.error || 'Süreç analizi alınamadı.');
+      setSurecAnalizi({ haberId, metin: data.analiz, hata: '' });
+    } catch (error) {
+      setSurecAnalizi({ haberId, metin: '', hata: error?.message || 'Süreç analizi şu anda üretilemedi.' });
+    } finally { setSurecAnaliziYukleniyor(false); }
+  }
+
+  async function ongoruUret() {
+    if (!detay?.id || ongoruUretiliyor) return;
+    setOngoruUretiliyor(true);
+    try {
+      const res = await fetch('/api/ongoru/uret', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ haberId: detay.id }) });
+      const data = await res.json();
+      if (!res.ok || !data.ongoru?.tahmin) throw new Error(data.error || 'Öngörü üretilemedi.');
+      setDetay((onceki) => onceki?.id === detay.id ? { ...onceki, ongoruler: data.ongoru } : onceki);
+      setHaberler((onceki) => onceki.map((h) => h.id === detay.id ? { ...h, ongoruler: data.ongoru } : h));
+      setArsivHaberler((onceki) => onceki.map((h) => h.id === detay.id ? { ...h, ongoruler: data.ongoru } : h));
+      uyari('Bu haber için yeni bir stratejik öngörü oluşturuldu.');
+    } catch (error) { uyari(error?.message || 'Öngörü üretilemedi.'); }
+    finally { setOngoruUretiliyor(false); }
+  }
+
+  async function haberiKlasoreKaydet(haber, klasorAdi) {
+    if (!kullanici || !haber?.id || !kayitlarYuklendi || kaydetmeIsleniyor) return;
+    const temizKlasor = String(klasorAdi || 'Genel').trim() || 'Genel';
+    setKaydetmeIsleniyor(true);
+    try {
+      if (temizKlasor !== 'Genel' && !dosyamKlasorleri.includes(temizKlasor)) {
+        const { data: yeniKlasor, error: klasorHatasi } = await supabase.from('haber_klasorleri').insert({ user_id: kullanici.id, ad: temizKlasor }).select('id, ad').single();
+        if (klasorHatasi && klasorHatasi.code !== '23505') throw klasorHatasi;
+        if (yeniKlasor) setHaberKlasorleri((onceki) => [...onceki.filter((k) => k.id !== yeniKlasor.id), yeniKlasor].sort((a, b) => a.ad.localeCompare(b.ad, 'tr')));
+      }
+      const mevcut = kayitlarMap[haber.id] || { kayitli: false, okundu: true, kisisel_not: '' };
+      const { error } = await kayitApiIstek({ action: 'upsert', record: { haber_id: haber.id, kayitli: true, okundu: true, kisisel_not: mevcut.kisisel_not || '', klasor: temizKlasor } });
+      if (error) throw error;
+      const yeniKayit = { ...mevcut, kayitli: true, klasor: temizKlasor };
+      setKayitlarMap((onceki) => ({ ...onceki, [haber.id]: yeniKayit }));
+      setArsivHaberler((onceki) => [haber, ...onceki.filter((x) => x.id !== haber.id)]);
+      setKaydetmeHedefi(null); setKaydetmeYeniKlasor('');
+      uyari('Haber "' + temizKlasor + '" klasörüne kaydedildi.');
+    } catch (error) { uyari('Haber kaydedilemedi: ' + (error?.message || 'İşlem başarısız.')); }
+    finally { setKaydetmeIsleniyor(false); }
   }
 
   function bolumeGit(bolumId) {
@@ -3553,33 +3615,20 @@ export default function PerspektifGazete() {
       return;
     }
     const mevcut = kayitlarMap[haber.id] || { kayitli: false, okundu: true, kisisel_not: '', klasor: 'Genel' };
-    const yeniKayitli = !mevcut.kayitli;
-    const hedefKlasor = mevcut.klasor || 'Genel';
-
-    const { error } = await kayitApiIstek({
-      action: 'upsert',
-      record: {
-        haber_id: haber.id,
-        kayitli: yeniKayitli,
-        okundu: true,
-        kisisel_not: mevcut.kisisel_not || '',
-        klasor: hedefKlasor,
-      },
-    });
-
-    if (error) {
-      uyari('Kayıt hatası: ' + error.message);
+    if (!mevcut.kayitli) {
+      setKaydetmeHedefi(haber);
+      setKaydetmeKlasoru(mevcut.klasor || 'Genel');
+      setKaydetmeYeniKlasor('');
       return;
     }
-
-    setKayitlarMap((prev) => ({ ...prev, [haber.id]: { ...mevcut, kayitli: yeniKayitli, klasor: hedefKlasor } }));
-    if (yeniKayitli) {
-      setArsivHaberler((prev) => [haber, ...prev.filter((x) => x.id !== haber.id)]);
-      uyari(`"${hedefKlasor}" klasörüne kaydedildi.`);
-    } else {
-      setArsivHaberler((prev) => prev.filter((x) => x.id !== haber.id));
-      uyari('Dosyanızdan çıkarıldı.');
-    }
+    const { error } = await kayitApiIstek({ action: 'upsert', record: {
+      haber_id: haber.id, kayitli: false, okundu: true,
+      kisisel_not: mevcut.kisisel_not || '', klasor: mevcut.klasor || 'Genel',
+    } });
+    if (error) { uyari('Kayıt hatası: ' + error.message); return; }
+    setKayitlarMap((prev) => ({ ...prev, [haber.id]: { ...mevcut, kayitli: false } }));
+    setArsivHaberler((prev) => prev.filter((x) => x.id !== haber.id));
+    uyari('Dosyanızdan çıkarıldı.');
   }
 
   async function klasorDegistir(secilenKlasor) {
@@ -4104,16 +4153,31 @@ export default function PerspektifGazete() {
   const ongoruTakipEdiliyor = Boolean(detay?.id && takipEdilenOngoruler.includes(detay.id));
   const ongoruBaslangicMs = Date.parse(detay?.ongoruler?.olusturma_tarihi || detay?.created_at || '');
   const ongoruHedefMsHam = Date.parse(detay?.ongoruler?.hedef_tarih || '');
-  const ongoruBitisMs = Number.isFinite(ongoruHedefMsHam)
-    ? ongoruHedefMsHam + 86400000 - 1
-    : (Number.isFinite(ongoruBaslangicMs) ? ongoruBaslangicMs + 30 * 86400000 : Date.now());
-  const toplamOngoruGun = Number.isFinite(ongoruBaslangicMs)
-    ? Math.max(1, Math.ceil((ongoruBitisMs - ongoruBaslangicMs) / 86400000))
-    : 30;
-  const gecenGunSayisi = Number.isFinite(ongoruBaslangicMs)
-    ? Math.min(toplamOngoruGun, Math.max(0, Math.floor((Date.now() - ongoruBaslangicMs) / 86400000)))
-    : 0;
-  const kalanGunSayisi = Math.max(0, Math.ceil((ongoruBitisMs - Date.now()) / 86400000));
+  const ongoruBitisMs = Number.isFinite(ongoruHedefMsHam) ? (() => { const d = new Date(ongoruHedefMsHam); d.setUTCHours(23, 59, 59, 999); return d.getTime(); })() : (Number.isFinite(ongoruBaslangicMs) ? ongoruBaslangicMs + 30 * 86400000 - 1 : NaN);
+  const toplamOngoruGun = Number.isFinite(ongoruBaslangicMs) && Number.isFinite(ongoruBitisMs) ? Math.max(1, Math.ceil((ongoruBitisMs - ongoruBaslangicMs) / 86400000)) : 30;
+  const gecenGunSayisi = Number.isFinite(ongoruBaslangicMs) ? Math.min(toplamOngoruGun, Math.max(0, Math.floor((saat - ongoruBaslangicMs) / 86400000))) : 0;
+  const kalanGunSayisi = Number.isFinite(ongoruBitisMs) ? Math.max(0, Math.ceil((ongoruBitisMs - saat) / 86400000)) : 0;
+  const ongoruDurumGoster = detay?.ongoruler?.durum === 'belirsiz' && Number.isFinite(ongoruBitisMs) && saat < ongoruBitisMs ? 'bekliyor' : (detay?.ongoruler?.durum || 'bekliyor');
+
+  useEffect(() => { const timer = setInterval(() => setSaat(Date.now()), 60000); return () => clearInterval(timer); }, []);
+
+  useEffect(() => {
+    if (!detay?.id) return;
+    let iptal = false;
+    setSurecAnalizi({ haberId: detay.id, metin: '', hata: '' });
+    setSurecAnaliziYukleniyor(true);
+    fetch('/api/haber-surec-analizi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ haberId: detay.id }) })
+      .then(async (res) => { const data = await res.json(); if (!res.ok || !data.analiz) throw new Error(data.error || 'Süreç analizi alınamadı.'); if (!iptal) setSurecAnalizi({ haberId: detay.id, metin: data.analiz, hata: '' }); })
+      .catch((error) => { if (!iptal) setSurecAnalizi({ haberId: detay.id, metin: '', hata: error?.message || 'Süreç analizi üretilemedi.' }); })
+      .finally(() => { if (!iptal) setSurecAnaliziYukleniyor(false); });
+    return () => { iptal = true; };
+  }, [detay?.id]);
+
+  useEffect(() => {
+    if (acikPanel !== 'yorum') return;
+    const frame = requestAnimationFrame(() => { yorumInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); yorumInputRef.current?.focus(); });
+    return () => cancelAnimationFrame(frame);
+  }, [acikPanel, detay?.id]);
 
   const brifingCalisiyor = sesDurumu.aktif && sesDurumu.tur === 'brifing' && !sesDurumu.duraklatildi;
   const haberCalisiyor = sesDurumu.aktif && sesDurumu.tur === 'haber' && !sesDurumu.duraklatildi;
