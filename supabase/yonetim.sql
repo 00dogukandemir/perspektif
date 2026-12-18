@@ -368,3 +368,55 @@ $$;
 
 revoke all on function public.perspektif_kullanici_oturumlarini_sonlandir(uuid) from public, anon, authenticated;
 grant execute on function public.perspektif_kullanici_oturumlarini_sonlandir(uuid) to service_role;
+
+
+-- 7) Hesap engeli tüm kullanıcı kaynaklı yazma işlemlerinde geçerlidir.
+create or replace function public.perspektif_hesap_engeli_kontrolu()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user_id uuid;
+begin
+  v_user_id := auth.uid();
+  if v_user_id is null then
+    return new;
+  end if;
+  if exists (
+    select 1 from public.profiller p
+    where p.id = v_user_id
+      and p.banli is true
+      and (p.ban_bitis is null or p.ban_bitis > now())
+  ) then
+    raise exception 'Bu hesap yönetim tarafından geçici veya kalıcı olarak engellenmiştir.'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.perspektif_hesap_engeli_kontrolu() from public;
+
+do $$
+declare
+  v_table text;
+begin
+  foreach v_table in array array[
+    'bildirim_abonelikleri','bildirim_tercihleri','haber_begenileri','haber_klasorleri',
+    'haber_yorumlari','icerik_reaksiyonlari','kullanici_alintilari',
+    'kullanici_haftalik_analizleri','kullanici_kayitlari','makale_kayitlari',
+    'makale_klasorleri','ongoru_oylari','ongoru_takipleri','uygulama_bildirimleri',
+    'takip_iliskileri','takip_istekleri','klasor_takipleri','profiller'
+  ] loop
+    if to_regclass(format('public.%I', v_table)) is not null then
+      execute format('drop trigger if exists perspektif_hesap_engeli_%I on public.%I', v_table, v_table);
+      execute format(
+        'create trigger perspektif_hesap_engeli_%I before insert or update on public.%I for each row execute function public.perspektif_hesap_engeli_kontrolu()',
+        v_table, v_table
+      );
+    end if;
+  end loop;
+end;
+$$;
