@@ -343,6 +343,7 @@ const HaberKarti = React.memo(function HaberKarti({
 <div className={`p-story-layout ${baglantiliHaberler.length ? 'has-related-stories' : ''}`}>
 <article
     onClick={() => onOpen(h, 'analiz')}
+    style={{ '--p-category-color': ({ 'Türkiye': '#e05b70', 'Türkiye Gündemi': '#e05b70', 'Dış Politika': '#d6a329', 'Ortadoğu & Avrasya': '#d97736', 'Ekonomi': '#23966b', 'Güvenlik & Savunma': '#64748b', 'Siyaset & Diplomasi': '#8b78c7', 'Enerji & Çevre': '#319b8b', 'Teknoloji & Dijital': '#4f83c4', 'Hukuk & Yönetişim': '#8b78c7', 'Toplum Politikaları': '#c06b9b', 'Bölgesel & Küresel Düzen': '#b17b45' })[konuBul(h)?.ad] || '#9a9a9a' }}
     className={`group p-story p-story-card cv-auto transition-all cursor-pointer ${kritik ? "p-importance-critical" : onemli ? "p-importance-high" : "p-importance-standard"} ${oncuHaber ? "p-featured-story" : "p-story-row"} ${secili ? "p-story-selected" : ""} ${okundu ? "p-story-read" : ""}`}
   >
     <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -687,6 +688,7 @@ export default function PerspektifGazete() {
   const [sifreTekrar, setSifreTekrar] = useState('');
   const [sifreGorunur, setSifreGorunur] = useState(false);
   const [authYukleniyor, setAuthYukleniyor] = useState(false);
+  const [authHata, setAuthHata] = useState('');
 
   // Şifre sıfırlama bağlantısından gelen kullanıcıdan yeni şifre istenir.
   useEffect(() => {
@@ -2762,20 +2764,6 @@ export default function PerspektifGazete() {
     toastTimerRef.current = setTimeout(() => setMesaj(''), 3600);
   }
 
-  async function surecAnaliziniGetir(haberId) {
-    if (!haberId) return;
-    setSurecAnaliziYukleniyor(true);
-    setSurecAnalizi({ haberId, metin: '', hata: '' });
-    try {
-      const res = await fetch('/api/haber-surec-analizi?haberId=' + encodeURIComponent(haberId));
-      const data = await res.json();
-      if (!res.ok || !data.analiz) throw new Error(data.error || 'Süreç analizi alınamadı.');
-      setSurecAnalizi({ haberId, metin: data.analiz, hata: '' });
-    } catch (error) {
-      setSurecAnalizi({ haberId, metin: '', hata: error?.message || 'Süreç analizi şu anda üretilemedi.' });
-    } finally { setSurecAnaliziYukleniyor(false); }
-  }
-
   async function haberiKlasoreKaydet(haber, klasorAdi) {
     if (!kullanici || !haber?.id || !kayitlarYuklendi || kaydetmeIsleniyor) return;
     const temizKlasor = String(klasorAdi || 'Genel').trim() || 'Genel';
@@ -2824,6 +2812,8 @@ export default function PerspektifGazete() {
     setMakaleAnalizleri({});
     setAktifBolum(hedefBolum);
     setDetay(h);
+    setSurecAnalizi({ haberId: h?.id || null, metin: typeof h?.surec_analizi === 'string' ? h.surec_analizi.trim() : '', hata: '' });
+    setSurecAnaliziYukleniyor(false);
     if (typeof window !== 'undefined' && h?.id) {
       const url = new URL(window.location.href);
       url.searchParams.set('haber', h.id);
@@ -3909,6 +3899,7 @@ export default function PerspektifGazete() {
 
   async function authIslem(e) {
     e.preventDefault();
+    setAuthHata('');
     setAuthYukleniyor(true);
     try {
       if (authMod === 'sifre') {
@@ -4004,10 +3995,13 @@ export default function PerspektifGazete() {
       setSifreTekrar('');
       setSifreGorunur(false);
     } catch (err) {
-      uyari(err.message || 'İşlem başarısız.');
+      if (authMod === 'giris') setAuthHata(err?.message || 'E-posta veya parola hatalı. Bilgilerinizi kontrol edip tekrar deneyin.');
+      else uyari(err.message || 'İşlem başarısız.');
     }
     setAuthYukleniyor(false);
   }
+
+  async function cikisYap
 
   async function cikisYap() {
     await supabase.auth.signOut();
@@ -4291,7 +4285,7 @@ export default function PerspektifGazete() {
       } bg-[var(--p-bg)] text-[var(--p-ink)]`}
     >
       {mesaj && (
-        <div role="status" aria-live="polite" className={`p-toast fixed left-1/2 z-[90] flex max-w-[min(92vw,440px)] -translate-x-1/2 items-center gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold shadow-2xl backdrop-blur-xl ${
+        <div role="status" aria-live="polite" className={`p-toast fixed left-1/2 z-[10000] flex max-w-[min(92vw,440px)] -translate-x-1/2 items-center gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold shadow-2xl backdrop-blur-xl ${
           sesDurumu.aktif ? 'bottom-32 lg:bottom-20' : 'bottom-16 lg:bottom-6'
         } ${karanlik ? 'border-slate-700 bg-slate-900/95 text-slate-100' : 'border-slate-200 bg-white/95 text-slate-800'}`}>
           <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${/(hata|başarısız|olamadı|üretilemedi|geçersiz)/i.test(mesaj) ? 'bg-rose-500/12 text-rose-500' : 'bg-amber-400/15 text-amber-500'}`}>{/(hata|başarısız|olamadı|üretilemedi|geçersiz)/i.test(mesaj) ? <AlertCircle className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}</span>
@@ -4930,7 +4924,7 @@ export default function PerspektifGazete() {
                   <p className="mt-6 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">Uluslararası gündemi, dış politikayı ve güç dengelerini tek tek haberlerden ibaret görmeyin. Gelişmelerin arka planını, aktörlerini ve Türkiye'ye yansımalarını birlikte okuyun.</p>
                   <div className="mt-8 flex flex-wrap gap-3">
                     <button type="button" onClick={() => { try { localStorage.setItem('perspektif_karsilama_ziyaretci_v2', '1'); } catch {} setOnboardingAcik(false); setAuthMod('kayit'); setAuthModal(true); }} className="rounded-full bg-amber-400 px-6 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-amber-400/10 transition hover:-translate-y-0.5 hover:bg-amber-300">Ücretsiz hesap oluştur <ArrowUpRight className="ml-1 inline h-4 w-4" /></button>
-                    <button type="button" onClick={() => { try { localStorage.setItem('perspektif_karsilama_ziyaretci_v2', '1'); } catch {} setOnboardingAcik(false); }} className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-slate-200 transition hover:border-white/35 hover:bg-white/5">Hesap açmadan keşfet</button>
+                    <button type="button" onClick={() => { try { localStorage.setItem('perspektif_karsilama_ziyaretci_v2', '1'); } catch {} setOnboardingAcik(false); }} className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-slate-200 transition hover:border-white/35 hover:bg-white/5">Hesap oluşturmadan devam et</button>
                     <button type="button" onClick={() => { try { localStorage.setItem('perspektif_karsilama_ziyaretci_v2', '1'); } catch {} setOnboardingAcik(false); setAuthMod('giris'); setAuthModal(true); }} className="px-3 py-3 text-xs font-semibold text-slate-400 transition hover:text-white">Zaten hesabım var</button>
                   </div>
                   <p className="mt-7 text-[11px] leading-relaxed text-slate-500">Kayıt olmadan haberleri okuyabilirsiniz. Hesap açtığınızda ilgi alanlarınızı seçip kişisel gündeminizi oluşturabilirsiniz.</p>
@@ -6726,7 +6720,7 @@ export default function PerspektifGazete() {
                       minLength={6}
                       placeholder={authMod === 'yeniSifre' ? 'Yeni şifreniz (en az 6 karakter)' : 'Şifreniz (en az 6 karakter)'}
                       value={sifre}
-                      onChange={(e) => setSifre(e.target.value)}
+                      onChange={(e) => { setSifre(e.target.value); setAuthHata(''); }}
                       className={`w-full pl-3.5 pr-11 py-2 text-sm border rounded-xl focus:outline-none ${
                         karanlik ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'border-slate-200 focus:border-slate-900'
                       }`}
@@ -6742,6 +6736,7 @@ export default function PerspektifGazete() {
                       {sifreGorunur ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
+                  {authMod === 'giris' && authHata && <p role="alert" aria-live="assertive" className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs font-medium leading-relaxed text-rose-500">{authHata}</p>}
                   {authMod !== 'giris' && (
                     <div className="relative">
                       <input
@@ -7583,9 +7578,9 @@ export default function PerspektifGazete() {
                   <span className="mb-2 inline-flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-amber-500">
                     <Activity className="h-3.5 w-3.5" /> SÜRECİN ARKA PLANI
                   </span>
-                  {surecAnaliziYukleniyor && <p className="flex items-center gap-2 text-xs text-[var(--p-ink-soft)]"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Gelişmeler arasındaki bağlantı analiz ediliyor…</p>}
-                  {!surecAnaliziYukleniyor && surecAnalizi.haberId === detay.id && surecAnalizi.metin && <p className="whitespace-pre-line text-xs leading-[1.8] text-[var(--p-ink)]">{surecAnalizi.metin}</p>}
-                  {!surecAnaliziYukleniyor && surecAnalizi.haberId === detay.id && surecAnalizi.hata && <div><p className="text-xs text-[var(--p-ink-soft)]">{surecAnalizi.hata}</p><button type="button" onClick={() => surecAnaliziniGetir(detay.id)} className="mt-2 text-xs font-semibold text-amber-500 hover:underline">Yeniden dene</button></div>}
+                  {surecAnalizi.haberId === detay.id && surecAnalizi.metin
+                    ? <p className="whitespace-pre-line text-xs leading-[1.8] text-[var(--p-ink)]">{surecAnalizi.metin}</p>
+                    : <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]">Bu haber yayımlanırken doğrulanabilir bir geçmiş bağlantısı oluşturulamadı.</p>}
                 </div>
 
                 {iliskiliGecmisHaberler.length > 0 && (

@@ -2136,3 +2136,7 @@ textarea:disabled {
   }
   textarea { min-height: 100px; }
 }
+
+
+/* Haber kategorisi: kartın solunda ince, sürekli bir ayırt edici şerit. */
+.p-story.p-story-card { position: relative; border-left: 3px solid var(--p-category-color, #9a9a9a) !important; }

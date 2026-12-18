@@ -15,10 +15,8 @@ async function geminiSesOlustur(metin, apiKey) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{ parts: [{
-          text: `Aşağıdaki Türkçe haber brifingini aynen oku. İstanbul Türkçesi kullan. Deneyimli bir radyo haber sunucusu gibi net, güven veren, doğal ve akıcı konuş. Tempo canlı ve orta-hızlı olsun; ağır, uyku veren veya robotik bir anlatım kullanma. Önemli gelişmelerde hafif vurgu yap, cümleler arasında kısa ve doğal nefes araları bırak. Metne yeni bilgi ekleme ve hiçbir cümleyi atlama.\n\n${metin}`,
-          speechMetadata: { style: 'Natural, fluent Turkish news anchor. Clear Istanbul Turkish pronunciation, confident and warm, moderately brisk pace, crisp articulation, short natural pauses, engaging editorial delivery. Not slow or theatrical.' },
-        }] }],
+        systemInstruction: { parts: [{ text: 'Türkçe metni doğal ve akıcı bir haber sunucusu gibi oku. İstanbul Türkçesi kullan; tempo orta-hızlı, telaffuz net, duraklamalar kısa ve doğal olsun. Metne bilgi ekleme, cümle atlama veya yönergeleri seslendirme.' }] },
+        contents: [{ parts: [{ text: metin }] }],
         generationConfig: {
           responseModalities: ['AUDIO'],
           speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Charon' } } },

@@ -244,10 +244,15 @@ export async function GET(request) {
       tumMevcutListe.map((h) => h.kaynak_url).filter(Boolean).map(urlAnahtari)
     );
 
+    // Tarih ve kısa olgusal bağlam, olay geçmişinin yalnızca başlıklardan çıkarılmasını önler.
     const sonBasliklarOzet = tumMevcutListe
-      .slice(0, 60)
-      .map((h) => `- [${h.kategori}] ${h.baslik}`)
-      .join('\n');
+      .slice(0, 100)
+      .map((h) => {
+        const tarih = h.created_at ? new Date(h.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' }) : 'Tarih belirtilmemiş';
+        const ozet = String(h.net_bilgi || h.arka_plan || '').replace(/\\s+/g, ' ').trim().slice(0, 360);
+        return `- [${tarih} · ${h.kategori || 'Gündem'}] ${h.baslik}${ozet ? `\\n  Doğrulanmış kısa bağlam: ${ozet}` : ''}`;
+      })
+      .join('\\n');
 
     const bekleyenOngoruler = tumMevcutListe
       .filter((h) =>
