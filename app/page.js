@@ -4418,13 +4418,13 @@ export default function PerspektifGazete() {
               {analizMenuAcik && (
                 <>
                   <div
-                    className="fixed inset-0 z-40"
+                    className="hidden sm:block fixed inset-0 z-40"
                     onClick={() => setAnalizMenuAcik(false)}
                     aria-hidden="true"
                   />
                   <div
                     role="menu"
-                    className={`fixed left-3 right-3 top-14 z-50 max-h-[70vh] overflow-y-auto rounded-2xl border shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72 ${
+                    className={`hidden sm:block fixed left-3 right-3 top-14 z-50 max-h-[70vh] overflow-y-auto rounded-2xl border shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72 ${
                       karanlik
                         ? 'bg-[#161A22] border-slate-800 text-slate-100'
                         : 'bg-white border-slate-200 text-slate-900'
@@ -6536,7 +6536,7 @@ export default function PerspektifGazete() {
       {mobileBultenAcik && (
         <div className="fixed inset-0 z-[70]">
           <button type="button" aria-label="Bülteni kapat" onClick={() => setMobileBultenAcik(false)} className="absolute inset-0 bg-slate-950/35 backdrop-blur-sm" />
-          <section className={`mobile-news-drawer absolute inset-x-0 bottom-0 rounded-t-[28px] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] ${karanlik ? 'mobile-news-drawer-dark' : 'mobile-news-drawer-light'}`}>
+          <section className={`mobile-news-drawer sm:hidden absolute inset-x-0 bottom-0 rounded-t-[28px] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] ${karanlik ? 'mobile-news-drawer-dark' : 'mobile-news-drawer-light'}`}>
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-current opacity-20" />
             <div className="mb-4 flex items-center justify-between">
               <div><p className="text-[10px] font-bold tracking-[.2em] text-amber-500">PERSPEKTİF365</p><h2 className="mt-1 text-lg font-semibold">Bülten</h2></div>
@@ -6565,10 +6565,11 @@ export default function PerspektifGazete() {
           <button type="button" aria-label="Analiz araçlarını kapat" onClick={() => setAnalizMenuAcik(false)} className="absolute inset-0 bg-slate-950/35 backdrop-blur-sm" />
           <section className={`mobile-news-drawer absolute inset-x-0 bottom-0 rounded-t-[28px] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] ${karanlik ? 'mobile-news-drawer-dark' : 'mobile-news-drawer-light'}`}>
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-current opacity-20" />
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-3 flex items-center justify-between">
               <div><p className="text-[10px] font-bold tracking-[.2em] text-amber-500">PERSPEKTİF365</p><h2 className="mt-1 text-lg font-semibold">Analiz Araçları</h2></div>
               <button type="button" onClick={() => setAnalizMenuAcik(false)} aria-label="Kapat" className="rounded-full p-2 opacity-60 hover:opacity-100"><X className="h-5 w-5" /></button>
             </div>
+            <p className="mb-3 rounded-xl bg-[var(--p-surface-2)] px-3 py-2 text-[11px] text-[var(--p-ink-soft)]"><span className="font-semibold text-[var(--p-ink)]">Günlük okuma tahmini:</span> {Math.max(1, Math.ceil(haberler.reduce((toplam, haber) => toplam + String(haber.net_bilgi || "").split(" ").filter(Boolean).length, 0) / 200))} dakika</p>
             <nav className="grid gap-1">
               {ANALIZ_ARACLARI.map((arac) => { const Ikon = arac.ikon; return <Link key={arac.href} href={arac.href} onClick={() => setAnalizMenuAcik(false)} className={`flex items-center gap-3 border-b py-4 text-sm ${karanlik ? 'border-white/10 text-slate-200' : 'border-slate-900/10 text-slate-700'}`}><Ikon className="h-4 w-4 text-amber-500" /><span>{arac.ad}</span><span className="ml-auto text-xs opacity-55">{arac.aciklama}</span></Link>; })}
               <button type="button" onClick={() => { setAnalizMenuAcik(false); krizZamanTuneliAc('', null); }} className={`flex items-center gap-3 border-b py-4 text-sm ${karanlik ? 'border-white/10 text-slate-200' : 'border-slate-900/10 text-slate-700'}`}><GitCommit className="h-4 w-4 text-amber-500" /><span>Aktör & Tünel</span><span className="ml-auto text-xs opacity-55">Aktörleri ve gelişmeleri izle</span></button>
