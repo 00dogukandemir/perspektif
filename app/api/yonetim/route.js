@@ -177,6 +177,12 @@ export async function PATCH(req) {
           .eq('id', govde.id);
         if (profilHatasi) throw new Error(profilHatasi.message);
 
+        const { error: oturumHatasi } = await supabase.rpc('perspektif_kullanici_oturumlarini_sonlandir', { p_user_id: govde.id });
+        if (oturumHatasi) {
+          await supabase.from('profiller').update({ banli: false, ban_bitis: null, ban_sebebi: null }).eq('id', govde.id);
+          throw new Error('Kullanıcı oturumları sonlandırılamadı: ' + oturumHatasi.message);
+        }
+
         const { error: authHatasi } = await supabase.auth.admin.updateUserById(govde.id, { ban_duration: sure });
         if (authHatasi) {
           await supabase.from('profiller').update({ banli: false, ban_bitis: null, ban_sebebi: null }).eq('id', govde.id);
@@ -256,6 +262,8 @@ export async function DELETE(req) {
     if (govde.userId) {
       const kontrol = await hedefProfiliKontrolEt(supabase, govde.userId, kullanici.id);
       if (kontrol.hata) return kontrol.hata;
+      const { error: oturumHatasi } = await supabase.rpc('perspektif_kullanici_oturumlarini_sonlandir', { p_user_id: govde.userId });
+      if (oturumHatasi) throw new Error('Kullanıcı oturumları sonlandırılamadı: ' + oturumHatasi.message);
       const { error } = await supabase.auth.admin.deleteUser(govde.userId);
       if (error) throw new Error('Auth hesabı silinemedi: ' + error.message);
       return NextResponse.json({ ok: true, userId: govde.userId });

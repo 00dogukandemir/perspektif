@@ -352,3 +352,23 @@ drop trigger if exists perspektif_auth_kullanici_silme_temizligi on auth.users;
 create trigger perspektif_auth_kullanici_silme_temizligi
   before delete on auth.users
   for each row execute function public.perspektif_auth_kullanicisi_silme_temizligi();
+
+
+-- Yönetici engelleme/silme işleminde mevcut oturumları da geçersiz kılar.
+create or replace function public.perspektif_kullanici_oturumlarini_sonlandir(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth, pg_temp
+as $$
+begin
+  if coalesce(auth.jwt()->>'role', '') <> 'service_role' then
+    raise exception 'Bu işlem yalnızca sunucu yetkisiyle çalıştırılabilir.'
+      using errcode = '42501';
+  end if;
+  delete from auth.sessions where user_id = p_user_id;
+end;
+$$;
+
+revoke all on function public.perspektif_kullanici_oturumlarini_sonlandir(uuid) from public, anon, authenticated;
+grant execute on function public.perspektif_kullanici_oturumlarini_sonlandir(uuid) to service_role;
