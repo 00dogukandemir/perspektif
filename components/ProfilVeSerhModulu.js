@@ -2085,7 +2085,8 @@ export function ProfilMerkeziModal({
         {sadeceProfilDuzenle && (
           <div className={`sticky top-0 z-10 flex shrink-0 items-center justify-between border-b px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-slate-200 bg-white'}`}>
             <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">Hesap ve kimlik</p><h2 className="mt-1 text-base font-semibold">Profil ayarları</h2></div>
-            <button type="button" onClick={kapat} aria-label="Profil ayarlarını kapat" className={`rounded-xl p-2 transition ${koyuTema ? 'text-slate-400 hover:bg-slate-800 hover:text-white' : 'text-slate-500 hover:bg-slate-100'}`}><X className="h-4 w-4" /></button>
+            <button type="button" onClick={() => setSekme('takipIstekleri')} className="rounded-xl border border-[var(--p-line)] px-3 py-2 text-xs font-semibold text-[var(--p-ink-soft)] transition hover:border-amber-400 hover:text-[var(--p-ink)]">Takip istekleri ({gelenTakipIstekleri.length})</button>
+             <button type="button" onClick={kapat} aria-label="Profil ayarlarını kapat" className={`rounded-xl p-2 transition ${koyuTema ? 'text-slate-400 hover:bg-slate-800 hover:text-white' : 'text-slate-500 hover:bg-slate-100'}`}><X className="h-4 w-4" /></button>
           </div>
         )}
 
