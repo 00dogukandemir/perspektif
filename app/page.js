@@ -905,8 +905,8 @@ export default function PerspektifGazete() {
       try {
         setOkunanlar(JSON.parse(localStorage.getItem('perspektif_okunanlar') || '[]'));
         const kayitliTema = localStorage.getItem('perspektif_tema');
-        if (kayitliTema === 'light') setKaranlik(false);
-        else setKaranlik(true);
+        // İlk kez gelen ziyaretçiler aydınlık temayla başlar; yalnızca açık dark tercihi korunur.
+        setKaranlik(kayitliTema === 'dark');
 
         const kayitliGizli = localStorage.getItem('perspektif_gizli_kaynaklar');
         if (kayitliGizli) {
@@ -4503,7 +4503,7 @@ export default function PerspektifGazete() {
               {bildirimPanelAcik && (
                 <>
                   <button type="button" aria-label="Bildirim panelini kapat" className="fixed inset-0 z-40 cursor-default" onClick={() => setBildirimPanelAcik(false)} />
-                  {createPortal(<section className="p-notification-popover fixed right-3 top-[calc(env(safe-area-inset-top)+60px)] z-[70] w-[min(390px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] shadow-2xl">
+                  {createPortal(<section className="p-notification-popover fixed left-3 right-3 top-[calc(env(safe-area-inset-top)+60px)] z-[70] w-auto max-w-[420px] overflow-hidden rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)] shadow-2xl sm:left-auto sm:right-3 sm:w-[390px]">
                     <div className="flex items-center justify-between gap-3 border-b border-[var(--p-line)] px-4 py-3">
                       <div>
                         <h2 className="text-sm font-bold">Bildirimler</h2>
@@ -4522,8 +4522,8 @@ export default function PerspektifGazete() {
                           <span className="flex items-start gap-2">
                             {!b.read_at && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />}
                             <span className="min-w-0 flex-1">
-                              <span className="block text-xs font-bold">{b.title}</span>
-                              <span className="mt-1 block text-xs leading-relaxed text-[var(--p-ink-soft)]">{b.body}</span>
+                              <span className="block break-words text-left text-sm font-bold leading-snug">{b.title}</span>
+                              <span className="mt-1 block break-words text-left text-sm leading-relaxed text-[var(--p-ink-soft)]">{b.body}</span>
                               <span className="mt-1.5 block text-2xs text-[var(--p-ink-soft)]">{new Date(b.created_at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
                             </span>
                           </span>
@@ -5682,9 +5682,10 @@ export default function PerspektifGazete() {
                 </div>
               )}
               {sekme === 'gunluk' && !aramaMetni.trim() && (
-                <div className="p-headline-toolbar flex min-w-0 items-center gap-2 py-1.5">
+                <div className="p-headline-toolbar min-w-0 py-2">
+                  <h2 className="px-1 text-xs font-bold uppercase tracking-[.16em] text-[var(--p-ink-soft)]">Gündem başlıkları</h2>
+                  <div className="p-headline-toolbar-controls">
                   <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                    <span className="shrink-0 px-1 text-[10px] font-bold uppercase tracking-widest text-[var(--p-ink-soft)]">Gündem başlıkları</span>
                     <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto whitespace-nowrap no-scrollbar">
                       {[
                         ['tumu', 'Tümü'],
@@ -5727,6 +5728,7 @@ export default function PerspektifGazete() {
                     <Filter className="h-4 w-4" />
                     {aktifFiltreSayisi > 0 && <span className="absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-amber-400 px-1 text-[9px] font-black text-slate-950">{aktifFiltreSayisi}</span>}
                   </button>
+                  </div>
                 </div>
               )}
               {araniyor ? (
