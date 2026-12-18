@@ -2138,5 +2138,22 @@ textarea:disabled {
 }
 
 
-/* Haber kategorisi: kartın solunda ince, sürekli bir ayırt edici şerit. */
-.p-story.p-story-card { position: relative; border-left: 3px solid var(--p-category-color, #9a9a9a) !important; }
+/* Haber kategorisi: kenarlık kurallarından bağımsız, görünür dikey renk şeridi. */
+.p-story.p-story-card { position: relative !important; border-left: 0 !important; }
+.p-story.p-story-card::after {
+  content: '' !important;
+  display: block !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 14px !important;
+  bottom: 14px !important;
+  width: 3px !important;
+  border-radius: 0 99px 99px 0 !important;
+  background: var(--p-category-color, #9a9a9a) !important;
+  opacity: .96 !important;
+  pointer-events: none !important;
+  z-index: 3 !important;
+}
+@media (max-width: 640px) {
+  .p-story.p-story-card::after { top: 12px !important; bottom: 12px !important; }
+}
