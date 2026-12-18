@@ -2147,10 +2147,10 @@ textarea:disabled {
   left: 0 !important;
   top: 14px !important;
   bottom: 14px !important;
-  width: 3px !important;
+  width: 2px !important;
   border-radius: 0 99px 99px 0 !important;
   background: var(--p-category-color, #9a9a9a) !important;
-  opacity: .96 !important;
+  opacity: .58 !important;
   pointer-events: none !important;
   z-index: 3 !important;
 }
