@@ -2998,5 +2998,5 @@ export function ProfilMerkeziModal({
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 }
