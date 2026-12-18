@@ -249,7 +249,7 @@ export function AkademikKimlikFormu({
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 }
 
 export function profilSlug(ad) {
@@ -1486,6 +1486,8 @@ export function ProfilMerkeziModal({
   sadeceProfilDuzenle = false,
 }) {
   const [sekme, setSekme] = useState(ilkSekme);
+  const [portalReady, setPortalReady] = useState(false);
+  useEffect(() => { setPortalReady(true); }, []);
   useEffect(() => { if (acik) setSekme(ilkSekme); }, [acik, ilkSekme]);
   const [seciliKlasor, setSeciliKlasor] = useState('Tümü');
   useEffect(() => { if (acik && ilkKlasor) setSeciliKlasor(ilkKlasor); }, [acik, ilkKlasor]);
@@ -1797,7 +1799,7 @@ export function ProfilMerkeziModal({
     });
   }, [kayitlar, seciliKlasor]);
 
-  if (!acik || !kullanici) return null;
+  if (!acik || !kullanici || !portalReady) return null;
 
   const takipIdSet = new Set(takipEdilenIdler);
   const takipEdilenler = (takipVerisi?.kisiler || []).filter((k) => takipIdSet.has(k.id));
@@ -1979,7 +1981,7 @@ export function ProfilMerkeziModal({
     }
   }
 
-  return (
+  return createPortal((
     <div
       className={`fixed inset-0 ${haberUstte ? 'z-[40]' : 'z-[120]'} flex justify-center ${sadeceProfilDuzenle ? 'p-0' : 'p-0 sm:p-4'} ${koyuTema ? 'bg-[#0B0E14]/95 text-slate-100' : 'bg-slate-900/20 text-slate-900'}`}
     >
