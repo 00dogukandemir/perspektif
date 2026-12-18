@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   UserCheck,
@@ -1540,7 +1541,7 @@ export function ProfilMerkeziModal({
       const { data } = await supabase.from('haber_klasorleri').select('id, ad').eq('user_id', kullanici.id).order('ad');
       if (!iptal) setHaberKlasorleri(data || []);
     })();
-    return () => { iptal = true; };
+    return createPortal(() => { iptal = true; };
   }, [acik, kullanici?.id, supabase]);
 
   async function alintiDegistir(alinti, degisiklik) {
@@ -2083,10 +2084,16 @@ export function ProfilMerkeziModal({
         </div>
         )}
         {sadeceProfilDuzenle && (
-          <div className={`sticky top-0 z-10 flex shrink-0 items-center justify-between border-b px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-slate-200 bg-white'}`}>
-            <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">Hesap ve kimlik</p><h2 className="mt-1 text-base font-semibold">Profil ayarları</h2></div>
-            <button type="button" onClick={() => setSekme((onceki) => onceki === 'takipIstekleri' ? 'kimlik' : 'takipIstekleri')} className="rounded-xl border border-[var(--p-line)] px-3 py-2 text-xs font-semibold text-[var(--p-ink-soft)] transition hover:border-amber-400 hover:text-[var(--p-ink)]">{sekme === 'takipIstekleri' ? 'Profil ayarlarına dön' : `Takip istekleri (${gelenTakipIstekleri.length})`}</button>
-             <button type="button" onClick={kapat} aria-label="Profil ayarlarını kapat" className={`rounded-xl p-2 transition ${koyuTema ? 'text-slate-400 hover:bg-slate-800 hover:text-white' : 'text-slate-500 hover:bg-slate-100'}`}><X className="h-4 w-4" /></button>
+          <div className={`shrink-0 border-b px-3 pt-[calc(.75rem+env(safe-area-inset-top))] pb-2 sm:px-5 ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-slate-200 bg-white'}`}>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">Hesap ve kimlik</p><h2 className="mt-1 text-base font-semibold">Profil ayarları</h2></div>
+              <button type="button" onClick={kapat} aria-label="Profil ayarlarını kapat" className={`shrink-0 rounded-xl p-2 transition ${koyuTema ? 'text-slate-400 hover:bg-slate-800 hover:text-white' : 'text-slate-500 hover:bg-slate-100'}`}><X className="h-4 w-4" /></button>
+            </div>
+            <nav aria-label="Profil ayarları" className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+              {[['kimlik', 'Profilim'], ['gizlilik', 'Gizlilik'], ['bildirimler', 'Bildirimler'], ['gizliSerhler', 'Anonim şerhler'], ['takipIstekleri', `Takip istekleri · ${gelenTakipIstekleri.length}`], ['makaleler', `Makaleler · ${makaleler.length}`]].map(([id, ad]) => (
+                <button key={id} type="button" onClick={() => setSekme(id)} aria-current={sekme === id ? 'page' : undefined} className={`shrink-0 rounded-xl border px-3 py-2 text-[11px] font-semibold transition ${sekme === id ? 'border-amber-400 bg-amber-400 text-slate-950' : koyuTema ? 'border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-100' : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-900'}`}>{ad}</button>
+              ))}
+            </nav>
           </div>
         )}
 
@@ -2989,5 +2996,5 @@ export function ProfilMerkeziModal({
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 }
