@@ -1980,7 +1980,7 @@ export function ProfilMerkeziModal({
 
   return (
     <div
-      className={`fixed inset-0 ${haberUstte ? 'z-[40]' : 'z-50'} flex justify-center ${sadeceProfilDuzenle ? 'p-0' : 'p-0 sm:p-4'} ${koyuTema ? 'bg-[#0B0E14]/95 text-slate-100' : 'bg-slate-900/20 text-slate-900'}`}
+      className={`fixed inset-0 ${haberUstte ? 'z-[40]' : 'z-[120]'} flex justify-center ${sadeceProfilDuzenle ? 'p-0' : 'p-0 sm:p-4'} ${koyuTema ? 'bg-[#0B0E14]/95 text-slate-100' : 'bg-slate-900/20 text-slate-900'}`}
     >
       <div className={`w-full ${sadeceProfilDuzenle ? 'max-w-none h-full max-h-full border-0 rounded-none' : 'max-w-5xl h-full sm:max-h-[94vh] border sm:rounded-[28px]'} flex flex-col overflow-hidden shadow-2xl ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-white/70 bg-[#F7F8FA]'}`}>
         {!sadeceProfilDuzenle && (
@@ -2017,7 +2017,7 @@ export function ProfilMerkeziModal({
               Profili Düzenle
             </button>
             <button type="button" onClick={() => setSekme('takipIstekleri')}
-              className="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-300">
+              className="p-follow-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition">
               Takip İstekleri ({gelenTakipIstekleri.length})
             </button>
             <button
@@ -2083,7 +2083,7 @@ export function ProfilMerkeziModal({
         </div>
         )}
         {sadeceProfilDuzenle && (
-          <div className={`flex shrink-0 items-center justify-between border-b px-5 py-4 ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-slate-200 bg-white'}`}>
+          <div className={`sticky top-0 z-10 flex shrink-0 items-center justify-between border-b px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-slate-200 bg-white'}`}>
             <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">Hesap ve kimlik</p><h2 className="mt-1 text-base font-semibold">Profil ayarları</h2></div>
             <button type="button" onClick={kapat} aria-label="Profil ayarlarını kapat" className={`rounded-xl p-2 transition ${koyuTema ? 'text-slate-400 hover:bg-slate-800 hover:text-white' : 'text-slate-500 hover:bg-slate-100'}`}><X className="h-4 w-4" /></button>
           </div>
@@ -2099,14 +2099,14 @@ export function ProfilMerkeziModal({
               {gelenTakipIstekleri.length === 0 ? (
                 <div className="py-10 text-center text-xs text-slate-400">Bekleyen takip isteğiniz yok.</div>
               ) : gelenTakipIstekleri.map((istek) => (
-                <div key={istek.id} className="p-3 rounded-xl border border-slate-700 flex items-center gap-3">
+                <div key={istek.id} className="p-follow-request p-3 rounded-xl border flex flex-wrap sm:flex-nowrap items-center gap-3">
                   <ProfilAvatar ad={istek.profil?.ad_soyad} url={istek.profil?.avatar_url} boyut="sm" koyuTema={koyuTema} halka={false} />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold truncate">{istek.profil?.ad_soyad || 'PERSPEKTİF Okuyucusu'}</p>
                     <p className="text-2xs text-slate-400 truncate">{[istek.profil?.unvan, istek.profil?.kurum].filter(Boolean).join(' · ') || 'Takip isteği gönderdi'}</p>
                   </div>
-                  <button type="button" onClick={() => takipIstekleriniYonet?.(istek.id, 'reddet')} className="px-2.5 py-1.5 rounded-lg text-2xs font-bold border border-slate-600 text-slate-300">Reddet</button>
-                  <button type="button" onClick={() => takipIstekleriniYonet?.(istek.id, 'kabul')} className="px-2.5 py-1.5 rounded-lg text-2xs font-bold bg-amber-400 text-slate-950">Kabul Et</button>
+                  <button type="button" onClick={() => takipIstekleriniYonet?.(istek.id, 'reddet')} className="p-follow-reject px-3 py-2 rounded-lg text-xs font-semibold border transition">Reddet</button>
+                  <button type="button" onClick={() => takipIstekleriniYonet?.(istek.id, 'kabul')} className="p-follow-accept px-3 py-2 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 transition">Kabul Et</button>
                 </div>
               ))}
             </div>
