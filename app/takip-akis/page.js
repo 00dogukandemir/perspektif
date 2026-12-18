@@ -21,7 +21,7 @@ function haberHref(id) {
 }
 
 export default function TakipAkisiSayfasi() {
-  const [tema, setTema] = useState('dark');
+  const [tema, setTema] = useState('light');
   const [durum, setDurum] = useState('yukleniyor');
   const [hata, setHata] = useState('');
   const [akis, setAkis] = useState([]);
@@ -55,7 +55,7 @@ export default function TakipAkisiSayfasi() {
   }
 
   useEffect(() => {
-    try { setTema(localStorage.getItem('perspektif_tema') || 'dark'); } catch {}
+    try { setTema(localStorage.getItem('perspektif_tema') === 'dark' ? 'dark' : 'light'); } catch {}
     let aktif = true;
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -118,16 +118,16 @@ export default function TakipAkisiSayfasi() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-3xl px-3 pt-5 sm:px-5 sm:pt-7">
-        <section className="relative mb-5 overflow-hidden rounded-[26px] border border-[var(--p-glass-edge)] bg-[var(--p-glass-fill)] p-4 shadow-sm backdrop-blur-xl sm:p-5">
-          <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-amber-400/10 blur-3xl" />
-          <div className="relative flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-amber-400/12 text-amber-500">
+      <div className="mx-auto max-w-4xl px-3 pt-5 sm:px-5 sm:pt-7">
+        <section className="relative mb-6 overflow-hidden rounded-[28px] border border-[var(--p-line)] bg-[var(--p-surface)] p-5 shadow-sm backdrop-blur-xl sm:p-7">
+          <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full bg-amber-400/12 blur-3xl" /><div className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-sky-400/[.06] blur-3xl" />
+          <div className="relative flex items-start gap-4">
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-amber-400/20 bg-amber-400/10 text-amber-500">
               <Sparkles className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-500">Senin gündemin</p>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">Takip ettiklerin ve keşfetmen gerekenler.</h2>
+              <h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-[26px]">Takip ettiklerin ve keşfetmen gerekenler.</h2>
               <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[var(--p-ink-soft)]">Uzman şerhleri, takip ettiğin kişilerin beğenileri ve yorumları; aralara da ilgi alanlarına göre seçilmiş haberler.</p>
               <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[var(--p-ink-soft)]">
                 <span className="inline-flex items-center gap-1"><Users className="h-3 w-3" />{kisiler.length} kişi</span>
@@ -169,7 +169,7 @@ export default function TakipAkisiSayfasi() {
         )}
 
         {durum === 'hazir' && akisaYerlestir.length > 0 && (
-          <section className="space-y-3.5">
+          <section className="p-personal-feed relative space-y-4 sm:pl-5">
             {akisaYerlestir.map((item) => item.tip === 'oneri' ? (
               <article key={item.key} className="overflow-hidden rounded-[24px] border border-amber-400/25 bg-[var(--p-surface)] shadow-sm transition hover:border-amber-400/50">
                 <div className="flex items-center gap-2 px-4 pt-4">
