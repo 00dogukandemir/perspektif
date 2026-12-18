@@ -249,7 +249,7 @@ export function AkademikKimlikFormu({
         </div>
       </div>
     </div>
-  ), document.body);
+  );
 }
 
 export function profilSlug(ad) {
