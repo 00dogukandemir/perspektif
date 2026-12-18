@@ -243,16 +243,15 @@ export default function YonetimSayfasi() {
     setHata('');
     try {
       const token = await tokenAl();
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user?.id) throw new Error('Giriş gerekli.');
-      const [o, d] = await Promise.all([
-        supabase.from('kaynak_onerileri').select('*').order('created_at', { ascending: false }).limit(50),
-        supabase.from('haber_duzeltme_onerileri').select('*').order('created_at', { ascending: false }).limit(50),
-      ]);
-      if (o.error) throw o.error;
-      if (d.error) throw d.error;
-      setOneriler(o.data || []);
-      setDuzeltmeler(d.data || []);
+      if (!token) throw new Error('Giriş gerekli.');
+      const res = await fetch('/api/yonetim?icerik=oneriler', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Öneriler okunamadı.');
+      setOneriler(json.oneriler || []);
+      setDuzeltmeler(json.duzeltmeler || []);
     } catch (err) {
       setHata(err.message);
     }

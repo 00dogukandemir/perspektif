@@ -65,6 +65,16 @@ export async function GET(req) {
     if (sonuc.hata) return sonuc.hata;
     const { supabase, kullanici } = sonuc;
 
+    if (new URL(req.url).searchParams.get('icerik') === 'oneriler') {
+      const [oneriler, duzeltmeler] = await Promise.all([
+        supabase.from('kaynak_onerileri').select('*').order('created_at', { ascending: false }).limit(50),
+        supabase.from('haber_duzeltme_onerileri').select('*').order('created_at', { ascending: false }).limit(50),
+      ]);
+      if (oneriler.error) throw new Error('Kaynak önerileri okunamadı: ' + oneriler.error.message);
+      if (duzeltmeler.error) throw new Error('Düzeltme önerileri okunamadı: ' + duzeltmeler.error.message);
+      return NextResponse.json({ ok: true, oneriler: oneriler.data || [], duzeltmeler: duzeltmeler.data || [] });
+    }
+
     const [profiller, serhler, yorumlar, haberler, ayarlar, enCokOkunanRes, authUsers] = await Promise.all([
       supabase
         .from('profiller')
