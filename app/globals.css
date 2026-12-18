@@ -2057,3 +2057,82 @@ body > div[data-tema] header.sticky {
 .p-follow-reject:hover { background: var(--p-surface-2); color: var(--p-ink); }
 .p-follow-accept { min-height: 36px; }
 @media (max-width: 480px) { .p-follow-request > div:first-of-type { flex: 1 1 calc(100% - 52px); } .p-follow-request > div:last-child { margin-left: auto; } }
+
+
+/* Unified form language: quiet surfaces, consistent rhythm and clear focus. */
+:root {
+  --p-control-radius: 12px;
+  --p-control-border: rgba(130, 145, 160, .28);
+  --p-control-focus: rgba(226, 173, 24, .18);
+}
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--p-control-border) !important;
+  border-radius: var(--p-control-radius) !important;
+  background: var(--p-surface) !important;
+  color: var(--p-ink) !important;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .025);
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+select {
+  min-height: 44px;
+  padding: 0 13px;
+}
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23818b98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 13px center !important;
+  cursor: pointer;
+}
+textarea {
+  min-height: 108px;
+  padding: 12px 13px;
+  line-height: 1.6;
+  resize: vertical;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--p-ink-soft);
+  opacity: .72;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none !important;
+  border-color: var(--p-accent) !important;
+  box-shadow: 0 0 0 3px var(--p-control-focus) !important;
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+[data-tema='karanlik'] {
+  --p-control-border: rgba(165, 180, 195, .19);
+  --p-control-focus: rgba(244, 197, 66, .14);
+}
+[data-tema='karanlik'] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+[data-tema='karanlik'] select,
+[data-tema='karanlik'] textarea {
+  background: #151e28 !important;
+}
+@media (max-width: 640px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  select,
+  textarea {
+    border-radius: 11px !important;
+  }
+  textarea { min-height: 100px; }
+}
