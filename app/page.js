@@ -4001,8 +4001,6 @@ export default function PerspektifGazete() {
     setAuthYukleniyor(false);
   }
 
-  async function cikisYap
-
   async function cikisYap() {
     await supabase.auth.signOut();
     setSekme('gunluk');
