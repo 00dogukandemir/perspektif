@@ -2197,3 +2197,29 @@ body > div[data-tema] header.sticky {
   .p-desktop-briefing .relative.z-10 > div:nth-child(5) { display: none !important; }
   .p-desktop-briefing .briefing-editorial-transcript { flex: 1 0 100%; }
 }
+
+/* Responsive controls, readable notifications and personal feed surfaces. */
+.p-notification-popover { box-sizing: border-box; max-width: calc(100vw - 24px); }
+.p-notification-popover button { min-width: 0; text-align: left; }
+.p-notification-popover button > span, .p-notification-popover button > span > span { min-width: 0; overflow-wrap: anywhere; word-break: normal; }
+@media (max-width: 639px) {
+  .p-notification-popover { left: 12px !important; right: 12px !important; top: calc(env(safe-area-inset-top) + 54px) !important; width: auto !important; max-width: none; border-radius: 18px; }
+  .p-notification-popover > div:first-child { align-items: flex-start; flex-wrap: wrap; padding: 12px 14px; }
+  .p-notification-popover > div:first-child > div:first-child { min-width: 0; flex: 1 1 100%; }
+  .p-notification-popover > div:first-child > div:last-child { width: 100%; justify-content: space-between; }
+  .p-notification-popover button { padding-left: 14px; padding-right: 14px; }
+}
+
+/* Consistent site-wide form controls: restrained, accessible and touch-friendly. */
+input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { min-width: 0; border-radius: 12px; transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease; }
+input:not([type='checkbox']):not([type='radio']):not([type='range']):focus, select:focus, textarea:focus { outline: none; border-color: rgba(224,174,42,.82); box-shadow: 0 0 0 3px rgba(224,174,42,.13); }
+select { max-width: 100%; min-height: 40px; padding-right: 2rem; cursor: pointer; }
+textarea { min-height: 88px; line-height: 1.55; resize: vertical; }
+button:disabled { cursor: not-allowed; }
+[role='dialog'] input, [role='dialog'] select, [role='dialog'] textarea { max-width: 100%; }
+.p-headline-toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 9px; }
+.p-headline-toolbar-controls { display: flex; min-width: 0; align-items: center; gap: 8px; }
+@media (max-width: 639px) { .p-headline-toolbar-controls { align-items: flex-start; flex-direction: column; } .p-headline-toolbar-controls > div:first-child { width: 100%; } .p-headline-toolbar-controls > button { align-self: flex-end; } }
+.p-personal-feed > article { position: relative; border-radius: 22px; box-shadow: 0 5px 20px rgba(20,30,42,.045); }
+.p-personal-feed > article:hover { transform: translateY(-1px); }
+@media (min-width: 640px) { .p-personal-feed::before { content: ''; position: absolute; left: 7px; top: 12px; bottom: 12px; width: 1px; background: var(--p-line); } .p-personal-feed > article::before { content: ''; position: absolute; left: -22px; top: 24px; width: 7px; height: 7px; border-radius: 999px; background: #e6b52d; box-shadow: 0 0 0 4px var(--p-bg); } }
