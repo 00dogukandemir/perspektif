@@ -1541,7 +1541,7 @@ export function ProfilMerkeziModal({
       const { data } = await supabase.from('haber_klasorleri').select('id, ad').eq('user_id', kullanici.id).order('ad');
       if (!iptal) setHaberKlasorleri(data || []);
     })();
-    return createPortal(() => { iptal = true; };
+    return () => { iptal = true; };
   }, [acik, kullanici?.id, supabase]);
 
   async function alintiDegistir(alinti, degisiklik) {
