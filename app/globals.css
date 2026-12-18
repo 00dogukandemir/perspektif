@@ -2223,3 +2223,11 @@ button:disabled { cursor: not-allowed; }
 .p-personal-feed > article { position: relative; border-radius: 22px; box-shadow: 0 5px 20px rgba(20,30,42,.045); }
 .p-personal-feed > article:hover { transform: translateY(-1px); }
 @media (min-width: 640px) { .p-personal-feed::before { content: ''; position: absolute; left: 7px; top: 12px; bottom: 12px; width: 1px; background: var(--p-line); } .p-personal-feed > article::before { content: ''; position: absolute; left: -22px; top: 24px; width: 7px; height: 7px; border-radius: 999px; background: #e6b52d; box-shadow: 0 0 0 4px var(--p-bg); } }
+
+/* Profile management: follow requests remain legible in both themes and on narrow screens. */
+.p-follow-tab { border: 1px solid var(--p-line); color: var(--p-ink-soft); }
+.p-follow-request { border-color: var(--p-line); background: var(--p-surface); }
+.p-follow-reject { border-color: var(--p-line); color: var(--p-ink-soft); }
+.p-follow-reject:hover { background: var(--p-surface-2); color: var(--p-ink); }
+.p-follow-accept { min-height: 36px; }
+@media (max-width: 480px) { .p-follow-request > div:first-of-type { flex: 1 1 calc(100% - 52px); } .p-follow-request > div:last-child { margin-left: auto; } }
