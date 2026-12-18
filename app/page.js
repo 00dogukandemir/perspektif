@@ -6561,7 +6561,7 @@ export default function PerspektifGazete() {
       )}
 
       {analizMenuAcik && (
-        <div className="fixed inset-0 z-[70]">
+        <div className="fixed inset-0 z-[70] sm:hidden">
           <button type="button" aria-label="Analiz araçlarını kapat" onClick={() => setAnalizMenuAcik(false)} className="absolute inset-0 bg-slate-950/35 backdrop-blur-sm" />
           <section className={`mobile-news-drawer sm:hidden absolute inset-x-0 bottom-0 rounded-t-[28px] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] ${karanlik ? 'mobile-news-drawer-dark' : 'mobile-news-drawer-light'}`}>
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-current opacity-20" />
