@@ -343,7 +343,7 @@ const HaberKarti = React.memo(function HaberKarti({
 <div className={`p-story-layout ${baglantiliHaberler.length ? 'has-related-stories' : ''}`}>
 <article
     onClick={() => onOpen(h, 'analiz')}
-    style={{ '--p-category-color': ({ 'Türkiye': '#e05b70', 'Türkiye Gündemi': '#e05b70', 'Dış Politika': '#d6a329', 'Ortadoğu & Avrasya': '#d97736', 'Ekonomi': '#23966b', 'Güvenlik & Savunma': '#64748b', 'Siyaset & Diplomasi': '#8b78c7', 'Enerji & Çevre': '#319b8b', 'Teknoloji & Dijital': '#4f83c4', 'Hukuk & Yönetişim': '#8b78c7', 'Toplum Politikaları': '#c06b9b', 'Bölgesel & Küresel Düzen': '#b17b45' })[konuBul(h)?.ad] || '#9a9a9a' }}
+    style={{ '--p-category-color': ({ turkiye: '#e05268', siyaset: '#7c6bd1', diplomasi: '#3979c6', ekonomi: '#15966b', finans: '#0d9488', savunma: '#64748b', guvenlik: '#dc5252', enerji: '#c18a25', ticaret: '#a66b36', sanayi: '#647f91', teknoloji: '#397fc4', dijital: '#8b63c7', hukuk: '#a04e85', yonetim: '#577b9e', kamu: '#3f8c91', goc: '#b56b9b', toplum: '#c16c45', saglik: '#269b91', cevre: '#629b45', bolge: '#d16d38', kuresel: '#8763aa' })[konuBul(h)?.id] || '#9a9a9a' }}
     className={`group p-story p-story-card cv-auto transition-all cursor-pointer ${kritik ? "p-importance-critical" : onemli ? "p-importance-high" : "p-importance-standard"} ${oncuHaber ? "p-featured-story" : "p-story-row"} ${secili ? "p-story-selected" : ""} ${okundu ? "p-story-read" : ""}`}
   >
     <div className="flex items-center justify-between gap-2 mb-2.5">
