@@ -83,7 +83,27 @@ export async function GET(req) {
     if (authUsers.error) throw new Error('Auth kullanıcıları okunamadı: ' + authUsers.error.message);
 
     const profilHaritasi = new Map((profiller.data || []).map((p) => [p.id, p]));
-    const liste = (authUsers.data?.users || []).map((u) => {
+    const authKullanicilari = authUsers.data?.users || [];
+
+    // Eski e-posta hesaplarında Supabase panelinin kullandığı ad metadata alanlarını tamamla.
+    await Promise.all(authKullanicilari.map(async (u) => {
+      const profil = profilHaritasi.get(u.id) || {};
+      const meta = u.user_metadata || {};
+      const ad = profil.ad_soyad || meta.ad_soyad || meta.full_name || meta.name || meta.display_name || (u.email ? u.email.split('@')[0] : '');
+      if (!ad || (meta.ad_soyad && meta.full_name && meta.name && meta.display_name)) return;
+      const { data, error } = await supabase.auth.admin.updateUserById(u.id, {
+        user_metadata: {
+          ...meta,
+          ad_soyad: meta.ad_soyad || ad,
+          full_name: meta.full_name || ad,
+          name: meta.name || ad,
+          display_name: meta.display_name || ad,
+        },
+      });
+      if (!error && data?.user) Object.assign(u, data.user);
+    }));
+
+    const liste = authKullanicilari.map((u) => {
       const profil = profilHaritasi.get(u.id) || {};
       const meta = u.user_metadata || {};
       return {

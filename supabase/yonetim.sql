@@ -321,8 +321,7 @@ begin
     'bildirim_abonelikleri','bildirim_tercihleri','haber_begenileri','haber_klasorleri',
     'haber_yorumlari','icerik_reaksiyonlari','kullanici_alintilari',
     'kullanici_haftalik_analizleri','kullanici_kayitlari','makale_kayitlari',
-    'makale_klasorleri','ongoru_oylari','ongoru_takipleri','serhler_herkese_acik',
-    'uygulama_bildirimleri'
+    'makale_klasorleri','ongoru_oylari','ongoru_takipleri','uygulama_bildirimleri'
   ] loop
     if exists (
       select 1 from information_schema.columns
@@ -332,7 +331,6 @@ begin
     end if;
   end loop;
 
-  delete from public.profiller_herkese_acik where id=old.id;
   delete from public.profiller where id=old.id;
   if to_regclass('public.takip_iliskileri') is not null then
     delete from public.takip_iliskileri where takip_eden_id=old.id or takip_edilen_id=old.id;
@@ -345,9 +343,7 @@ begin
   end if;
   return old;
 end;
-$$;
-
-revoke all on function public.perspektif_auth_kullanicisi_silme_temizligi() from public;
+$$;revoke all on function public.perspektif_auth_kullanicisi_silme_temizligi() from public;
 drop trigger if exists perspektif_auth_kullanici_silme_temizligi on auth.users;
 create trigger perspektif_auth_kullanici_silme_temizligi
   before delete on auth.users
