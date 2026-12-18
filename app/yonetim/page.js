@@ -13,6 +13,8 @@ import {
   UserCog,
   X,
   Trash2,
+  Ban,
+  MessageSquare,
 } from 'lucide-react';
 import { supabase, supabaseYapilandirildi } from '../../lib/supabase';
 
@@ -35,6 +37,7 @@ export default function YonetimSayfasi() {
   const [duyuru, setDuyuru] = useState('');
   const [duyuruKaydediliyor, setDuyuruKaydediliyor] = useState(false);
   const [islemdeId, setIslemdeId] = useState('');
+  const [banSuresi, setBanSuresi] = useState('168h');
   const [bilgi, setBilgi] = useState('');
   const [kaynakDurumu, setKaynakDurumu] = useState(null);
   const [kaynakYukleniyor, setKaynakYukleniyor] = useState(false);
@@ -132,6 +135,54 @@ export default function YonetimSayfasi() {
     setIslemdeId('');
   }
 
+  async function moderasyonIslemi(profil, action) {
+    if (action === 'ban' && typeof window !== 'undefined' && !window.confirm(`${profil.ad_soyad || profil.email} hesabını seçilen süre boyunca engellemek istiyor musunuz?`)) return;
+    if (action === 'unban' && typeof window !== 'undefined' && !window.confirm('Bu hesabın engelini kaldırmak istiyor musunuz?')) return;
+    const reason = action === 'ban' && typeof window !== 'undefined' ? (window.prompt('Engelleme gerekçesi (isteğe bağlı):', '') || '') : '';
+    setIslemdeId(profil.id);
+    setHata('');
+    try {
+      const govde = action === 'yorum_engeli'
+        ? { id: profil.id, action, enabled: !profil.yorum_engelli }
+        : { id: profil.id, action, duration: banSuresi, reason };
+      const { json } = await guncelle(govde, '');
+      setVeri((onceki) => ({ ...onceki, profiller: onceki.profiller.map((p) => p.id === profil.id ? { ...p, ...json.profil } : p) }));
+      setBilgi(action === 'yorum_engeli'
+        ? (json.profil.yorum_engelli ? 'Yorum yazma kısıtlandı.' : 'Yorum yazma izni açıldı.')
+        : action === 'ban' ? 'Hesap engellendi.' : 'Hesap engeli kaldırıldı.');
+      setTimeout(() => setBilgi(''), 3000);
+    } catch (err) {
+      setHata(err.message);
+    }
+    setIslemdeId('');
+  }
+
+  async function kullaniciSil(profil) {
+    if (typeof window !== 'undefined' && !window.confirm(`${profil.ad_soyad || profil.email} hesabı ve hesaba bağlı veriler kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?`)) return;
+    setIslemdeId(profil.id);
+    setHata('');
+    try {
+      const token = await tokenAl();
+      const res = await fetch('/api/yonetim', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ userId: profil.id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Kullanıcı silinemedi.');
+      setVeri((onceki) => ({
+        ...onceki,
+        profiller: onceki.profiller.filter((p) => p.id !== profil.id),
+        istatistik: { ...onceki.istatistik, profil: Math.max(0, (onceki.istatistik?.profil || 1) - 1) },
+      }));
+      setBilgi('Kullanıcı hesabı ve ilişkili verileri silindi.');
+      setTimeout(() => setBilgi(''), 3000);
+    } catch (err) {
+      setHata(err.message);
+    }
+    setIslemdeId('');
+  }
+
   async function haberSil(haberId) {
     if (typeof window !== 'undefined' && !window.confirm('Bu haberi silmek istediğinizden emin misiniz?')) return;
     setHata('');
@@ -213,7 +264,7 @@ export default function YonetimSayfasi() {
     const q = arama.trim().toLocaleLowerCase('tr-TR');
     if (!q) return kaynak;
     return kaynak.filter((p) =>
-      `${p.ad_soyad || ''} ${p.unvan || ''} ${p.kurum || ''} ${p.meslek || ''}`
+      `${p.ad_soyad || ''} ${p.email || ''} ${p.provider || ''} ${p.unvan || ''} ${p.kurum || ''} ${p.meslek || ''}`
         .toLocaleLowerCase('tr-TR')
         .includes(q)
     );
@@ -459,15 +510,21 @@ export default function YonetimSayfasi() {
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 style={SERIF} className="text-base font-bold">
-              Üyeler ve uzman onayı
+              Kullanıcılar ve moderasyon
             </h2>
             <div className="flex items-center gap-2 rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] px-2.5 py-1.5">
               <Search className="h-3.5 w-3.5 text-[var(--p-ink-soft)]" />
+              <select value={banSuresi} onChange={(e) => setBanSuresi(e.target.value)} aria-label="Hesap engel süresi" className="max-w-24 bg-transparent text-2xs focus:outline-none">
+                <option value="24h">24 saat</option>
+                <option value="168h">7 gün</option>
+                <option value="720h">30 gün</option>
+                <option value="876000h">Kalıcı</option>
+              </select>
               <input
                 type="search"
                 value={arama}
                 onChange={(e) => setArama(e.target.value)}
-                placeholder="Ad, kurum veya unvan ara..."
+                placeholder="İsim, e-posta veya sağlayıcı ara..."
                 className="w-48 bg-transparent text-xs focus:outline-none"
               />
               {arama && (
@@ -485,72 +542,42 @@ export default function YonetimSayfasi() {
               </p>
             ) : (
               liste.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--p-line)] bg-[var(--p-surface)] px-4 py-3 last:border-b-0"
-                >
-                  <div className="min-w-0">
+                <div key={p.id} className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--p-line)] bg-[var(--p-surface)] px-4 py-3 last:border-b-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-sm font-bold">{p.ad_soyad || 'İsimsiz'}</span>
                       {p.onayli && <BadgeCheck className="h-3.5 w-3.5 text-sky-500" />}
-                      {p.rol === 'admin' && (
-                        <span className="inline-flex items-center gap-1 rounded bg-amber-400/15 px-1.5 py-0.5 text-2xs font-bold text-amber-600">
-                          <ShieldCheck className="h-3 w-3" /> Yönetici
-                        </span>
-                      )}
-                      {!p.onayli && p.meslek === 'Akademisyen' && (
-                        <span className="rounded bg-amber-400/15 px-1.5 py-0.5 text-2xs font-bold text-amber-600">
-                          Onay bekliyor
-                        </span>
-                      )}
+                      {p.rol === 'admin' && <span className="rounded bg-amber-400/15 px-1.5 py-0.5 text-2xs font-bold text-amber-600"><ShieldCheck className="inline h-3 w-3" /> Yönetici</span>}
+                      {p.banli && <span className="rounded bg-rose-500/10 px-1.5 py-0.5 text-2xs font-bold text-rose-600">Engelli</span>}
+                      {p.yorum_engelli && <span className="rounded bg-orange-500/10 px-1.5 py-0.5 text-2xs font-bold text-orange-600">Yorum kısıtlı</span>}
+                      {p.profil_eksik && <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-2xs font-bold text-amber-600">Profil eksik</span>}
+                      {!p.onayli && p.meslek === 'Akademisyen' && <span className="rounded bg-amber-400/15 px-1.5 py-0.5 text-2xs font-bold text-amber-600">Onay bekliyor</span>}
                     </div>
-                    <p className="mt-0.5 text-2xs text-[var(--p-ink-soft)]">
-                      {[p.unvan, p.kurum, p.meslek, tarihYaz(p.created_at)].filter(Boolean).join(' • ') || 'Bilgi yok'}
-                    </p>
+                    <p className="mt-0.5 break-all text-2xs text-[var(--p-ink-soft)]">{p.email || 'E-posta yok'} · {p.provider || 'Sağlayıcı bilinmiyor'} · {tarihYaz(p.created_at)}</p>
+                    <p className="mt-0.5 text-2xs text-[var(--p-ink-soft)]">{[p.unvan, p.kurum, p.meslek].filter(Boolean).join(' • ') || 'Profil bilgisi yok'}</p>
+                    {p.ban_sebebi && <p className="mt-1 text-2xs text-rose-500">Gerekçe: {p.ban_sebebi}</p>}
                   </div>
-
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex max-w-full flex-wrap items-center gap-1.5">
                     {p.onayli ? (
-                      <button
-                        type="button"
-                        onClick={() => profilGuncelle(p, 'onayli', false)}
-                        disabled={islemdeId === p.id}
-                        className="rounded-lg border border-[var(--p-line)] px-2.5 py-1.5 text-2xs font-bold transition hover:bg-rose-500/10 hover:text-rose-500 disabled:opacity-50"
-                      >
-                        Onayı Kaldır
-                      </button>
+                      <button type="button" onClick={() => profilGuncelle(p, 'onayli', false)} disabled={islemdeId === p.id} className="rounded-lg border border-[var(--p-line)] px-2.5 py-1.5 text-2xs font-bold transition hover:bg-rose-500/10 hover:text-rose-500 disabled:opacity-50">Onayı Kaldır</button>
                     ) : p.meslek === 'Akademisyen' ? (
-                      <button
-                        type="button"
-                        onClick={() => profilGuncelle(p, 'onayli', true)}
-                        disabled={islemdeId === p.id}
-                        className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1.5 text-2xs font-bold text-white transition hover:bg-sky-500 disabled:opacity-50"
-                      >
-                        <Check className="h-3 w-3" /> Onayla
-                      </button>
-                    ) : (
-                      <span className="px-1 text-2xs text-[var(--p-ink-soft)]">
-                        Akademik kimlik yok
-                      </span>
-                    )}
+                      <button type="button" onClick={() => profilGuncelle(p, 'onayli', true)} disabled={islemdeId === p.id} className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1.5 text-2xs font-bold text-white transition hover:bg-sky-500 disabled:opacity-50"><Check className="h-3 w-3" /> Onayla</button>
+                    ) : <span className="px-1 text-2xs text-[var(--p-ink-soft)]">Akademik kimlik yok</span>}
                     {p.rol === 'admin' ? (
-                      <button
-                        type="button"
-                        onClick={() => profilGuncelle(p, 'rol', 'uzman')}
-                        disabled={islemdeId === p.id}
-                        className="rounded-lg border border-[var(--p-line)] px-2.5 py-1.5 text-2xs font-bold transition hover:bg-slate-500/10 disabled:opacity-50"
-                      >
-                        Yetkiyi Al
-                      </button>
+                      <button type="button" onClick={() => profilGuncelle(p, 'rol', 'uzman')} disabled={islemdeId === p.id} className="rounded-lg border border-[var(--p-line)] px-2.5 py-1.5 text-2xs font-bold transition hover:bg-slate-500/10 disabled:opacity-50">Yetkiyi Al</button>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => profilGuncelle(p, 'rol', 'admin')}
-                        disabled={islemdeId === p.id}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--p-line)] px-2.5 py-1.5 text-2xs font-bold transition hover:bg-slate-500/10 disabled:opacity-50"
-                      >
-                        <UserCog className="h-3 w-3" /> Yönetici Yap
-                      </button>
+                      <button type="button" onClick={() => profilGuncelle(p, 'rol', 'admin')} disabled={islemdeId === p.id} className="inline-flex items-center gap-1 rounded-lg border border-[var(--p-line)] px-2.5 py-1.5 text-2xs font-bold transition hover:bg-slate-500/10 disabled:opacity-50"><UserCog className="h-3 w-3" /> Yönetici Yap</button>
+                    )}
+                    {p.rol !== 'admin' && p.id !== veri?.currentUserId && (
+                      <>
+                        <button type="button" onClick={() => moderasyonIslemi(p, 'yorum_engeli')} disabled={islemdeId === p.id} className="inline-flex items-center gap-1 rounded-lg border border-[var(--p-line)] px-2 py-1.5 text-2xs font-bold hover:bg-orange-500/10 disabled:opacity-50"><MessageSquare className="h-3 w-3" /> {p.yorum_engelli ? 'Yorum iznini aç' : 'Yorumu engelle'}</button>
+                        {p.banli ? (
+                          <button type="button" onClick={() => moderasyonIslemi(p, 'unban')} disabled={islemdeId === p.id} className="rounded-lg border border-emerald-500/30 px-2 py-1.5 text-2xs font-bold text-emerald-600 disabled:opacity-50">Engeli kaldır</button>
+                        ) : (
+                          <button type="button" onClick={() => moderasyonIslemi(p, 'ban')} disabled={islemdeId === p.id} className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 px-2 py-1.5 text-2xs font-bold text-rose-600 disabled:opacity-50"><Ban className="h-3 w-3" /> Hesabı engelle</button>
+                        )}
+                        <button type="button" onClick={() => kullaniciSil(p)} disabled={islemdeId === p.id} className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 px-2 py-1.5 text-2xs font-bold text-rose-600 disabled:opacity-50"><Trash2 className="h-3 w-3" /> Sil</button>
+                      </>
                     )}
                   </div>
                 </div>

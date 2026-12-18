@@ -218,3 +218,137 @@ revoke insert, update, delete on public.site_ayarlari from anon, authenticated;
 
 -- Not: Bu dosyayı mevcut bir kurulumda çalıştırmak güvenlidir; politika ve
 -- tetikleyiciler "if not exists / or replace" mantığıyla yeniden tanımlanır.
+
+
+-- 5) Auth kayıtları ve kullanıcı moderasyonu
+alter table public.profiller
+  add column if not exists yorum_engelli boolean not null default false,
+  add column if not exists banli boolean not null default false,
+  add column if not exists ban_bitis timestamptz,
+  add column if not exists ban_sebebi text;
+
+create index if not exists profiller_banli_idx on public.profiller (banli);
+
+create or replace function public.perspektif_yeni_auth_profili()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_ad text;
+  v_alanlar text[];
+begin
+  v_ad := coalesce(
+    nullif(trim(new.raw_user_meta_data->>'ad_soyad'), ''),
+    nullif(trim(new.raw_user_meta_data->>'full_name'), ''),
+    nullif(trim(new.raw_user_meta_data->>'name'), ''),
+    nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+    'Okuyucu'
+  );
+
+  if jsonb_typeof(new.raw_user_meta_data->'uzmanlik_alanlari') = 'array' then
+    select coalesce(array_agg(value), '{}'::text[])
+      into v_alanlar
+      from jsonb_array_elements_text(new.raw_user_meta_data->'uzmanlik_alanlari');
+  else
+    v_alanlar := '{}'::text[];
+  end if;
+
+  insert into public.profiller (id, ad_soyad, meslek, unvan, kurum, uzmanlik_alanlari)
+  values (
+    new.id, v_ad,
+    nullif(new.raw_user_meta_data->>'meslek', ''),
+    nullif(new.raw_user_meta_data->>'unvan', ''),
+    nullif(new.raw_user_meta_data->>'kurum', ''),
+    v_alanlar
+  )
+  on conflict (id) do update
+    set ad_soyad = case
+      when nullif(trim(public.profiller.ad_soyad), '') is null then excluded.ad_soyad
+      else public.profiller.ad_soyad
+    end;
+
+  return new;
+end;
+$$;
+
+revoke all on function public.perspektif_yeni_auth_profili() from public;
+drop trigger if exists perspektif_auth_profili_olustur on auth.users;
+create trigger perspektif_auth_profili_olustur
+  after insert on auth.users
+  for each row execute function public.perspektif_yeni_auth_profili();
+
+create or replace function public.perspektif_yorum_yazma_kontrolu()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if exists (
+    select 1 from public.profiller p
+    where p.id = new.user_id
+      and (
+        p.yorum_engelli is true
+        or (p.banli is true and (p.ban_bitis is null or p.ban_bitis > now()))
+      )
+  ) then
+    raise exception 'Bu hesap için yorum yazma izni yönetim tarafından kısıtlanmıştır.'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.perspektif_yorum_yazma_kontrolu() from public;
+drop trigger if exists perspektif_yorum_yazma_kontrolu_tetik on public.haber_yorumlari;
+create trigger perspektif_yorum_yazma_kontrolu_tetik
+  before insert on public.haber_yorumlari
+  for each row execute function public.perspektif_yorum_yazma_kontrolu();
+
+-- 6) Auth hesabı silinirken kullanıcıya ait verileri de temizle.
+create or replace function public.perspektif_auth_kullanicisi_silme_temizligi()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_table text;
+begin
+  foreach v_table in array array[
+    'bildirim_abonelikleri','bildirim_tercihleri','haber_begenileri','haber_klasorleri',
+    'haber_yorumlari','icerik_reaksiyonlari','kullanici_alintilari',
+    'kullanici_haftalik_analizleri','kullanici_kayitlari','makale_kayitlari',
+    'makale_klasorleri','ongoru_oylari','ongoru_takipleri','serhler_herkese_acik',
+    'uygulama_bildirimleri'
+  ] loop
+    if exists (
+      select 1 from information_schema.columns
+      where table_schema='public' and table_name=v_table and column_name='user_id'
+    ) then
+      execute format('delete from public.%I where user_id = $1', v_table) using old.id;
+    end if;
+  end loop;
+
+  delete from public.profiller_herkese_acik where id=old.id;
+  delete from public.profiller where id=old.id;
+  if to_regclass('public.takip_iliskileri') is not null then
+    delete from public.takip_iliskileri where takip_eden_id=old.id or takip_edilen_id=old.id;
+  end if;
+  if to_regclass('public.takip_istekleri') is not null then
+    delete from public.takip_istekleri where isteyen_id=old.id or hedef_id=old.id;
+  end if;
+  if to_regclass('public.klasor_takipleri') is not null then
+    delete from public.klasor_takipleri where takip_eden_id=old.id or sahip_id=old.id;
+  end if;
+  return old;
+end;
+$$;
+
+revoke all on function public.perspektif_auth_kullanicisi_silme_temizligi() from public;
+drop trigger if exists perspektif_auth_kullanici_silme_temizligi on auth.users;
+create trigger perspektif_auth_kullanici_silme_temizligi
+  before delete on auth.users
+  for each row execute function public.perspektif_auth_kullanicisi_silme_temizligi();

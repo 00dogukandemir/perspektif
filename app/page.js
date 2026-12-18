@@ -3930,6 +3930,9 @@ export default function PerspektifGazete() {
       if (authMod === 'kayit') {
         const temizAd = adSoyad.trim();
         if (!temizAd) throw new Error('Lütfen isim ve soyisminizi girin.');
+        if (temizAd.split(/\\s+/).filter(Boolean).length < 2) {
+          throw new Error('Lütfen adınızı ve soyadınızı ayrı ayrı girin.');
+        }
         if (sifre.length < 6) throw new Error('Şifre en az 6 karakter olmalı.');
         if (sifre !== sifreTekrar) throw new Error('Şifreler birbiriyle uyuşmuyor.');
 
@@ -3939,6 +3942,9 @@ export default function PerspektifGazete() {
           options: {
             data: {
               ad_soyad: temizAd,
+              full_name: temizAd,
+              name: temizAd,
+              display_name: temizAd,
               meslek: kayitMeslek || null,
               unvan: kayitUnvan || null,
               kurum: kayitKurum.trim() || null,

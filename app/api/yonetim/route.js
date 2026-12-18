@@ -6,6 +6,7 @@ export const dynamic = 'force-dynamic';
 
 const UUID_DESENI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ROLLER = ['okuyucu', 'uzman', 'admin'];
+const BAN_SURELERI = new Set(['24h', '168h', '720h', '876000h']);
 const KURULUM_UYARISI =
   'Yönetim tabloları hazır değil. supabase/yonetim.sql dosyasını Supabase SQL Editor içinde çalıştırın.';
 
@@ -38,32 +39,79 @@ async function yoneticiMiMi(req) {
   return { kullanici, supabase };
 }
 
+async function hedefProfiliKontrolEt(supabase, hedefId, yoneticiId) {
+  if (!UUID_DESENI.test(String(hedefId || ''))) {
+    return { hata: NextResponse.json({ error: 'Geçersiz kullanıcı.' }, { status: 400 }) };
+  }
+  if (hedefId === yoneticiId) {
+    return { hata: NextResponse.json({ error: 'Bu işlemi kendi hesabınıza uygulayamazsınız.' }, { status: 400 }) };
+  }
+  const { data, error } = await supabase
+    .from('profiller')
+    .select('id, rol, yorum_engelli, banli, ban_bitis')
+    .eq('id', hedefId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return { hata: NextResponse.json({ error: 'Kullanıcı profili bulunamadı.' }, { status: 404 }) };
+  if (data.rol === 'admin') {
+    return { hata: NextResponse.json({ error: 'Yönetici hesapları bu ekrandan kısıtlanamaz veya silinemez. Önce yönetici rolünü kaldırın.' }, { status: 400 }) };
+  }
+  return { profil: data };
+}
+
 export async function GET(req) {
   try {
     const sonuc = await yoneticiMiMi(req);
     if (sonuc.hata) return sonuc.hata;
-    const { supabase } = sonuc;
+    const { supabase, kullanici } = sonuc;
 
-    const [profiller, serhler, yorumlar, haberler, ayarlar, enCokOkunanRes] = await Promise.all([
+    const [profiller, serhler, yorumlar, haberler, ayarlar, enCokOkunanRes, authUsers] = await Promise.all([
       supabase
         .from('profiller')
-        .select('id, ad_soyad, unvan, kurum, meslek, onayli, rol, created_at')
+        .select('id, ad_soyad, unvan, kurum, meslek, onayli, rol, created_at, yorum_engelli, banli, ban_bitis, ban_sebebi')
         .order('created_at', { ascending: false })
-        .limit(300),
+        .limit(1000),
       supabase.from('kullanici_kayitlari').select('id', { count: 'exact', head: true }).eq('herkese_acik', true),
       supabase.from('haber_yorumlari').select('id', { count: 'exact', head: true }),
       supabase.from('haberler').select('id', { count: 'exact', head: true }),
       supabase.from('site_ayarlari').select('anahtar, deger'),
       supabase.from('haberler').select('id, baslik, kategori, okunma_sayisi, created_at').order('okunma_sayisi', { ascending: false }).limit(10),
+      supabase.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     ]);
 
     if (profiller.error) throw new Error(KURULUM_UYARISI);
+    if (authUsers.error) throw new Error('Auth kullanıcıları okunamadı: ' + authUsers.error.message);
 
-    const liste = profiller.data || [];
+    const profilHaritasi = new Map((profiller.data || []).map((p) => [p.id, p]));
+    const liste = (authUsers.data?.users || []).map((u) => {
+      const profil = profilHaritasi.get(u.id) || {};
+      const meta = u.user_metadata || {};
+      return {
+        id: u.id,
+        ad_soyad: profil.ad_soyad || meta.ad_soyad || meta.full_name || meta.name || meta.display_name || (u.email ? u.email.split('@')[0] : 'Okuyucu'),
+        email: u.email || '',
+        provider: u.app_metadata?.provider || u.identities?.[0]?.provider || 'email',
+        display_name: meta.display_name || meta.full_name || meta.name || '',
+        unvan: profil.unvan || meta.unvan || '',
+        kurum: profil.kurum || meta.kurum || '',
+        meslek: profil.meslek || meta.meslek || '',
+        onayli: profil.onayli === true,
+        rol: profil.rol || 'okuyucu',
+        created_at: profil.created_at || u.created_at,
+        yorum_engelli: profil.yorum_engelli === true,
+        banli: profil.banli === true && (!profil.ban_bitis || new Date(profil.ban_bitis).getTime() > Date.now()),
+        ban_bitis: profil.ban_bitis || null,
+        ban_sebebi: profil.ban_sebebi || '',
+        auth_banned_until: u.banned_until || null,
+        profil_eksik: !profil.id,
+      };
+    }).sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+
     const ayarListesi = ayarlar.error ? [] : ayarlar.data || [];
 
     return NextResponse.json({
       ok: true,
+      currentUserId: kullanici.id,
       profiller: liste,
       duyuru: ayarListesi.find((a) => a.anahtar === 'duyuru')?.deger || '',
       enCokOkunan: (enCokOkunanRes?.data || []).map((h) => h),
@@ -88,7 +136,6 @@ export async function PATCH(req) {
     const { supabase, kullanici } = sonuc;
     const govde = await req.json().catch(() => ({}));
 
-    // Duyuru şeridi (boş metin şeridi kapatır).
     if (typeof govde.duyuru === 'string') {
       const deger = govde.duyuru.trim().slice(0, 280);
       const { error } = await supabase
@@ -99,6 +146,59 @@ export async function PATCH(req) {
         );
       if (error) throw new Error(KURULUM_UYARISI);
       return NextResponse.json({ ok: true, duyuru: deger });
+    }
+
+    if (govde.action === 'yorum_engeli' || govde.action === 'ban' || govde.action === 'unban') {
+      const kontrol = await hedefProfiliKontrolEt(supabase, govde.id, kullanici.id);
+      if (kontrol.hata) return kontrol.hata;
+
+      if (govde.action === 'yorum_engeli') {
+        if (typeof govde.enabled !== 'boolean') {
+          return NextResponse.json({ error: 'Yorum kısıtlaması için geçerli bir değer gerekli.' }, { status: 400 });
+        }
+        const { data, error } = await supabase
+          .from('profiller')
+          .update({ yorum_engelli: govde.enabled })
+          .eq('id', govde.id)
+          .select('id, yorum_engelli, banli, ban_bitis, ban_sebebi')
+          .single();
+        if (error) throw new Error(error.message);
+        return NextResponse.json({ ok: true, profil: data });
+      }
+
+      if (govde.action === 'ban') {
+        const sure = BAN_SURELERI.has(govde.duration) ? govde.duration : '168h';
+        const sebep = String(govde.reason || '').trim().slice(0, 500);
+        const bitis = sure === '876000h' ? null : new Date(Date.now() + Number.parseInt(sure, 10) * 60 * 60 * 1000).toISOString();
+
+        const { error: profilHatasi } = await supabase
+          .from('profiller')
+          .update({ banli: true, ban_bitis: bitis, ban_sebebi: sebep || null })
+          .eq('id', govde.id);
+        if (profilHatasi) throw new Error(profilHatasi.message);
+
+        const { error: authHatasi } = await supabase.auth.admin.updateUserById(govde.id, { ban_duration: sure });
+        if (authHatasi) {
+          await supabase.from('profiller').update({ banli: false, ban_bitis: null, ban_sebebi: null }).eq('id', govde.id);
+          throw new Error('Hesap engeli Auth tarafında uygulanamadı: ' + authHatasi.message);
+        }
+
+        const { data } = await supabase.from('profiller')
+          .select('id, yorum_engelli, banli, ban_bitis, ban_sebebi')
+          .eq('id', govde.id).single();
+        return NextResponse.json({ ok: true, profil: data });
+      }
+
+      const { error: authHatasi } = await supabase.auth.admin.updateUserById(govde.id, { ban_duration: '0s' });
+      if (authHatasi) throw new Error('Hesap engeli kaldırılamadı: ' + authHatasi.message);
+      const { data, error } = await supabase
+        .from('profiller')
+        .update({ banli: false, ban_bitis: null, ban_sebebi: null })
+        .eq('id', govde.id)
+        .select('id, yorum_engelli, banli, ban_bitis, ban_sebebi')
+        .single();
+      if (error) throw new Error(error.message);
+      return NextResponse.json({ ok: true, profil: data });
     }
 
     if (!UUID_DESENI.test(String(govde.id || ''))) {
@@ -134,7 +234,7 @@ export async function PATCH(req) {
       .from('profiller')
       .update(guncelleme)
       .eq('id', govde.id)
-      .select('id, ad_soyad, unvan, kurum, meslek, onayli, rol, created_at')
+      .select('id, ad_soyad, unvan, kurum, meslek, onayli, rol, created_at, yorum_engelli, banli, ban_bitis, ban_sebebi')
       .maybeSingle();
 
     if (error) throw new Error(error.message);
@@ -150,8 +250,17 @@ export async function DELETE(req) {
   try {
     const sonuc = await yoneticiMiMi(req);
     if (sonuc.hata) return sonuc.hata;
-    const { supabase } = sonuc;
+    const { supabase, kullanici } = sonuc;
     const govde = await req.json().catch(() => ({}));
+
+    if (govde.userId) {
+      const kontrol = await hedefProfiliKontrolEt(supabase, govde.userId, kullanici.id);
+      if (kontrol.hata) return kontrol.hata;
+      const { error } = await supabase.auth.admin.deleteUser(govde.userId);
+      if (error) throw new Error('Auth hesabı silinemedi: ' + error.message);
+      return NextResponse.json({ ok: true, userId: govde.userId });
+    }
+
     const haberId = String(govde?.haberId || '');
     if (!UUID_DESENI.test(haberId)) {
       return NextResponse.json({ error: 'Geçersiz haber.' }, { status: 400 });
@@ -160,6 +269,6 @@ export async function DELETE(req) {
     if (error) throw new Error(error.message);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return NextResponse.json({ error: err.message || 'Haber silinemedi.' }, { status: 500 });
+    return NextResponse.json({ error: err.message || 'İşlem tamamlanamadı.' }, { status: 500 });
   }
 }
