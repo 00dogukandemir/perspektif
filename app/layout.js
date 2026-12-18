@@ -82,7 +82,7 @@ export default function RootLayout({ children, modal }) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var t=localStorage.getItem('perspektif_tema');document.documentElement.dataset.tema=(t==='light'?'aydinlik':'karanlik');}catch(e){document.documentElement.dataset.tema='karanlik';}",
+              "try{var t=localStorage.getItem('perspektif_tema');document.documentElement.dataset.tema=(t==='dark'?'karanlik':'aydinlik');}catch(e){document.documentElement.dataset.tema='aydinlik';}",
           }}
         />
         {children}
