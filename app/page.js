@@ -3930,7 +3930,7 @@ export default function PerspektifGazete() {
       if (authMod === 'kayit') {
         const temizAd = adSoyad.trim();
         if (!temizAd) throw new Error('Lütfen isim ve soyisminizi girin.');
-        if (temizAd.split(/\\s+/).filter(Boolean).length < 2) {
+        if (temizAd.split(/\s+/).filter(Boolean).length < 2) {
           throw new Error('Lütfen adınızı ve soyadınızı ayrı ayrı girin.');
         }
         if (sifre.length < 6) throw new Error('Şifre en az 6 karakter olmalı.');
