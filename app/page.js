@@ -547,7 +547,7 @@ export default function PerspektifGazete() {
   const [yukleniyor, setYukleniyor] = useState(true);
   const [dahaFazlaYukleniyor, setDahaFazlaYukleniyor] = useState(false);
   const [dahaFazlaVar, setDahaFazlaVar] = useState(true);
-  const [karanlik, setKaranlik] = useState(true);
+  const [karanlik, setKaranlik] = useState(false);
 
   const [filtreliArsivHaberler, setFiltreliArsivHaberler] = useState(null);
   const [filtreYukleniyor, setFiltreYukleniyor] = useState(false);
@@ -6563,7 +6563,7 @@ export default function PerspektifGazete() {
       {analizMenuAcik && (
         <div className="fixed inset-0 z-[70]">
           <button type="button" aria-label="Analiz araçlarını kapat" onClick={() => setAnalizMenuAcik(false)} className="absolute inset-0 bg-slate-950/35 backdrop-blur-sm" />
-          <section className={`mobile-news-drawer absolute inset-x-0 bottom-0 rounded-t-[28px] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] ${karanlik ? 'mobile-news-drawer-dark' : 'mobile-news-drawer-light'}`}>
+          <section className={`mobile-news-drawer sm:hidden absolute inset-x-0 bottom-0 rounded-t-[28px] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] ${karanlik ? 'mobile-news-drawer-dark' : 'mobile-news-drawer-light'}`}>
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-current opacity-20" />
             <div className="mb-3 flex items-center justify-between">
               <div><p className="text-[10px] font-bold tracking-[.2em] text-amber-500">PERSPEKTİF365</p><h2 className="mt-1 text-lg font-semibold">Analiz Araçları</h2></div>
