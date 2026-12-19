@@ -49,10 +49,10 @@ export default function CustomSelect({ value, onChange, children, className = ''
   };
 
   return (
-    <div ref={rootRef} className={`p-custom-select relative min-w-0 ${className}`}>
+    <div ref={rootRef} className="p-custom-select relative min-w-0">
       <button type="button" disabled={disabled} aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open}
         onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setAlignRight(rect.left + Math.min(320, window.innerWidth - 28) > window.innerWidth - 12); setOpen((v) => !v); }}
-        className="p-custom-select-trigger group flex min-h-9 w-full items-center justify-between gap-2 rounded-full px-3 py-1.5 text-left text-xs font-semibold transition">
+        className={`p-custom-select-trigger group flex min-h-9 w-full items-center justify-between gap-2 rounded-full px-3 py-1.5 text-left text-xs font-semibold transition ${className}`}>
         <span className={selected ? 'truncate' : 'truncate opacity-65'}>{selected?.label ?? placeholder}</span>
         <svg className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round"/></svg>
       </button>
