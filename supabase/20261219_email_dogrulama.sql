@@ -19,9 +19,10 @@ $;
 alter table public.profiller alter column email_dogrulandi set default false;
 
 create or replace function public.profil_yetki_kilidi()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $
 begin
-  if auth.role() is null or auth.role() = 'service_role' then return new; end if;
+  -- İstek bağlamında kullanıcı yoksa (SQL Editor / service role) profil trigger'ı müdahale etmez.
+  if auth.uid() is null then return new; end if;
   if tg_op = 'INSERT' then
     new.onayli := false;
     new.rol := 'okuyucu';
@@ -36,7 +37,7 @@ end;
 $$;
 
 create or replace function public.perspektif_yeni_auth_profili()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $
 declare v_ad text; v_alanlar text[]; v_eposta_dogrulandi boolean;
 begin
   v_ad := coalesce(
