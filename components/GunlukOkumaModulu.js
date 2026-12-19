@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import CustomSelect from './ui/CustomSelect';
+import AutoGrowTextarea from './ui/AutoGrowTextarea';
 import { X, BookOpen, ExternalLink, Loader2, Save, FileText, ChevronDown, Bookmark, Quote } from 'lucide-react';
 
 import { KONULAR } from '../lib/konular';
@@ -470,14 +471,12 @@ export default function GunlukOkumaModulu({
                     }`}
                   />
                   <label className={`block text-2xs font-semibold ${ikincil}`}>Not (isteğe bağlı)</label>
-                  <textarea
+                  <AutoGrowTextarea
                     value={notMetni}
                     onChange={(e) => setNotMetni(e.target.value)}
-                    rows={3}
+                    minRows={1}
                     placeholder="Bu makale hakkında notunuz..."
-                    className={`w-full text-xs p-3 rounded-xl border resize-none ${
-                      koyuTema ? 'bg-[#0B0E14] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
-                    }`}
+                    className="w-full"
                   />
                   <div className="flex flex-wrap items-center gap-2">
                     <button
