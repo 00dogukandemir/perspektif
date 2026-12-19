@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import CustomSelect from '../components/ui/CustomSelect';
 import {
   RefreshCw,
   Check,
@@ -5268,7 +5269,7 @@ export default function PerspektifGazete() {
                     Arama filtreleri
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
-                    <select
+                    <CustomSelect
                       value={aramaKaynak}
                       onChange={(e) => setAramaKaynak(e.target.value)}
                       className="rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] px-2.5 py-1.5 text-xs"
@@ -5277,8 +5278,8 @@ export default function PerspektifGazete() {
                       {kaynakSecenekleri.map(([ad]) => (
                         <option key={ad} value={ad}>{ad}</option>
                       ))}
-                    </select>
-                    <select
+                    </CustomSelect>
+                    <CustomSelect
                       value={aramaTarih}
                       onChange={(e) => setAramaTarih(e.target.value)}
                       className="rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] px-2.5 py-1.5 text-xs"
@@ -5286,7 +5287,7 @@ export default function PerspektifGazete() {
                       <option value="tumu">Tüm tarihler</option>
                       <option value="7">Son 7 gün</option>
                       <option value="30">Son 30 gün</option>
-                    </select>
+                    </CustomSelect>
                     {(aramaKaynak || aramaTarih !== 'tumu') && (
                       <button
                         type="button"
@@ -7717,7 +7718,7 @@ export default function PerspektifGazete() {
                       {kullanici && (
                         <div className="flex items-center gap-1.5">
                           <Folder className={`h-3.5 w-3.5 ${karanlik ? 'text-amber-400' : 'text-amber-500'}`} />
-                          <select
+                          <CustomSelect
                             value={aktifKlasor}
                             onChange={(e) => {
                               if (e.target.value === '__yeni__') setYeniKlasorInputAcik(true);
@@ -7737,7 +7738,7 @@ export default function PerspektifGazete() {
                               <option value={aktifKlasor}>{aktifKlasor}</option>
                             )}
                             <option value="__yeni__">+ Yeni Klasör...</option>
-                          </select>
+                          </CustomSelect>
                         </div>
                       )}
                     </div>
@@ -8235,7 +8236,7 @@ export default function PerspektifGazete() {
               <label className={`block text-2xs font-bold uppercase tracking-wider mb-1.5 ${karanlik ? 'text-slate-400' : 'text-slate-500'}`}>
                 Kategori (isteğe bağlı)
               </label>
-              <select
+              <CustomSelect
                 value={profilMakaleKategori}
                 onChange={(e) => setProfilMakaleKategori(e.target.value)}
                 className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none ${
@@ -8253,14 +8254,14 @@ export default function PerspektifGazete() {
                     ))}
                   </optgroup>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
 
             <div className="space-y-2">
               <label className={`block text-2xs font-bold uppercase tracking-wider ${karanlik ? 'text-slate-400' : 'text-slate-500'}`}>
                 Klasör (isteğe bağlı)
               </label>
-              <select
+              <CustomSelect
                 value={profilMakaleKlasor}
                 onChange={(e) => setProfilMakaleKlasor(e.target.value)}
                 className={`w-full px-3 py-2 text-xs rounded-xl border focus:outline-none ${
@@ -8273,7 +8274,7 @@ export default function PerspektifGazete() {
                     {k.ad}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
               <input
                 type="text"
                 value={profilMakaleYeniKlasor}
