@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import CustomSelect from '../components/ui/CustomSelect';
+import AutoGrowTextarea from '../components/ui/AutoGrowTextarea';
 import {
   RefreshCw,
   Check,
@@ -4957,7 +4958,7 @@ export default function PerspektifGazete() {
                   <>
                     <h1 style={SERIF} className="text-3xl font-bold tracking-tight sm:text-5xl">Gündeminizin aktörlerini belirleyin.</h1>
                     <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-400">Takip etmek istediğiniz lider, kurum veya ülkeleri virgülle ayırarak ekleyin. Haber önerileriniz ve bildirimleriniz bu tercihlerden yararlanır.</p>
-                    <div className="mt-7 rounded-2xl border border-white/10 bg-white/[.035] p-4 sm:p-5"><label className="mb-2 block text-xs font-semibold text-slate-300">Takip etmek istediğiniz aktörler</label><textarea value={onboardingAktorler} onChange={(e) => setOnboardingAktorler(e.target.value)} rows={3} placeholder="Örn. ABD, Çin, NATO, Avrupa Birliği, Birleşmiş Milletler" className="w-full resize-y rounded-xl border border-white/10 bg-slate-950/50 px-3 py-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-amber-300/50" /></div>
+                    <div className="mt-7 rounded-2xl border border-white/10 bg-white/[.035] p-4 sm:p-5"><label className="mb-2 block text-xs font-semibold text-slate-300">Takip etmek istediğiniz aktörler</label><AutoGrowTextarea value={onboardingAktorler} onChange={(e) => setOnboardingAktorler(e.target.value)} minRows={1} placeholder="Örn. ABD, Çin, NATO, Avrupa Birliği, Birleşmiş Milletler" className="w-full resize-y rounded-xl border border-white/10 bg-slate-950/50 px-3 py-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-amber-300/50" /></div>
                     <button type="button" onClick={() => setOnboardingBildirim((v) => !v)} className="mt-4 flex w-full items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[.035] p-4 text-left"><span><span className="block text-sm font-semibold">Önemli gelişme bildirimleri</span><span className="mt-1 block text-xs text-slate-400">Kritik gelişmeler ve sabah brifingi için bildirim izni iste.</span></span><span className={`relative h-6 w-11 shrink-0 rounded-full transition ${onboardingBildirim ? 'bg-amber-400' : 'bg-slate-700'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${onboardingBildirim ? 'left-[22px]' : 'left-0.5'}`} /></span></button>
                     <div className="mt-7 flex flex-wrap items-center justify-between gap-3"><button type="button" onClick={() => setOnboardingAdim(1)} className="px-3 py-2 text-xs font-semibold text-slate-400 hover:text-white">Geri dön</button><div className="flex gap-2"><button type="button" disabled={onboardingKaydediliyor} onClick={() => onboardingTamamla(false)} className="rounded-full border border-white/15 px-4 py-3 text-xs font-semibold text-slate-300 disabled:opacity-50">Bildirim olmadan bitir</button><button type="button" disabled={onboardingKaydediliyor} onClick={() => onboardingTamamla(onboardingBildirim)} className="rounded-full bg-amber-400 px-5 py-3 text-xs font-bold text-slate-950 disabled:opacity-50">{onboardingKaydediliyor ? 'Kaydediliyor…' : onboardingBildirim ? 'Kaydet ve bildirimleri aç' : 'Tercihlerimi kaydet'}</button></div></div>
                   </>
@@ -7782,10 +7783,10 @@ export default function PerspektifGazete() {
                     {kullanici ? (
                       <>
                         <div className="p-chat-composer">
-                          <textarea
-                            rows={1}
+                          <AutoGrowTextarea
+                            minRows={1}
                             value={aktifNot}
-                            onChange={(e) => { setAktifNot(e.target.value); e.currentTarget.style.height = 'auto'; e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 260)}px`; }}
+                            onChange={(e) => setAktifNot(e.target.value)}
                             placeholder="Bu analizle ilgili bir not yaz..."
                             className="p-chat-composer-input"
                           />
@@ -7822,10 +7823,10 @@ export default function PerspektifGazete() {
                           altında yayınlanır. Kişisel notunuzla aynı metni kullanır.
                         </p>
                         <div className="p-chat-composer">
-                          <textarea
-                            rows={1}
+                          <AutoGrowTextarea
+                            minRows={1}
                             value={aktifNot}
-                            onChange={(e) => { setAktifNot(e.target.value); e.currentTarget.style.height = 'auto'; e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 260)}px`; }}
+                            onChange={(e) => setAktifNot(e.target.value)}
                             placeholder="Akademik değerlendirmenizi yazın..."
                             className="p-chat-composer-input"
                           />
@@ -7974,12 +7975,12 @@ export default function PerspektifGazete() {
 
                     {kullanici ? (
                       <form onSubmit={yorumEkle} className="p-chat-composer p-chat-composer-comment">
-                        <textarea
+                        <AutoGrowTextarea
                           ref={yorumInputRef}
                           id="yorum-yazma-alani"
-                          rows={1}
+                          minRows={1}
                           value={yeniYorum}
-                          onChange={(e) => { setYeniYorum(e.target.value); e.currentTarget.style.height = 'auto'; e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 260)}px`; }}
+                          onChange={(e) => setYeniYorum(e.target.value)}
                           placeholder="Bir yorum yaz..."
                           className="p-chat-composer-input"
                         />
