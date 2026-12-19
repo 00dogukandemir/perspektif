@@ -67,7 +67,7 @@ begin
     v_alanlar := '{}'::text[];
   end if;
 
-  v_eposta_dogrulandi := coalesce(new.app_metadata->>'provider', '') = 'google';
+  v_eposta_dogrulandi := coalesce(new.app_metadata->>'provider', '') = 'google' and new.email_confirmed_at is not null;
   insert into public.profiller (
     id, ad_soyad, meslek, unvan, kurum, uzmanlik_alanlari, email_dogrulandi
   ) values (
