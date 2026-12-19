@@ -141,6 +141,7 @@ export default function KisilerPaneli({
   const [profiller, setProfiller] = useState([]);
   const [serhler, setSerhler] = useState([]);
   const [arama, setArama] = useState('');
+  const [aramaAcik, setAramaAcik] = useState(false);
   const [yukleniyor, setYukleniyor] = useState(true);
 
   useEffect(() => {
@@ -332,27 +333,36 @@ export default function KisilerPaneli({
           <GraduationCap className="w-6 h-6 text-amber-400 shrink-0" />
         </div>
 
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={arama}
-            onChange={(e) => setArama(e.target.value)}
-            placeholder="İsim, kurum, unvan veya uzmanlık alanı ara..."
-            className={`w-full pl-9 pr-9 py-2.5 text-xs border rounded-xl focus:outline-none ${
-              koyuTema
-                ? 'bg-[#12151C] border-slate-700 text-white placeholder:text-slate-500 focus:border-amber-400'
-                : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
-            }`}
-          />
-          {arama && (
+        <div className="min-h-9">
+          {!aramaAcik ? (
             <button
               type="button"
-              onClick={() => setArama('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-200"
+              onClick={() => setAramaAcik(true)}
+              className={`inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition hover:border-amber-400/60 ${
+                koyuTema ? 'border-slate-700 bg-[#12151C] text-slate-300 hover:text-white' : 'border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900'
+              }`}
             >
-              ✕
+              <Search className="w-3.5 h-3.5" />
+              <span>Kişi veya uzman arayın</span>
             </button>
+          ) : (
+            <div className={`relative flex h-9 items-center gap-2 rounded-xl border px-3 animate-in fade-in slide-in-from-top-1 duration-200 ${
+              koyuTema ? 'bg-[#12151C] border-slate-700' : 'bg-white border-slate-200'
+            }`}>
+              <Search className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+              <input
+                autoFocus
+                type="text"
+                value={arama}
+                onChange={(e) => setArama(e.target.value)}
+                placeholder="İsim, kurum veya uzmanlık..."
+                aria-label="Kişi ve uzman ara"
+                className={`h-full min-w-0 flex-1 bg-transparent text-xs outline-none ${koyuTema ? 'text-white placeholder:text-slate-500' : 'text-slate-900 placeholder:text-slate-400'}`}
+              />
+              <button type="button" onClick={() => { setArama(''); setAramaAcik(false); }} aria-label="Aramayı kapat" className="text-slate-400 hover:text-slate-600">
+                <span className="text-sm">×</span>
+              </button>
+            </div>
           )}
         </div>
       </div>
