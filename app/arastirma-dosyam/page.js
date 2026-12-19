@@ -9,7 +9,7 @@ import { supabase } from '../../lib/supabase';
 import {
   ArrowLeft, BookOpen, Bookmark, ChevronDown, ExternalLink, FileText,
   Folder, FolderPlus, LayoutGrid, List, Loader2, MoreHorizontal,
-  Pencil, Quote, Search, SlidersHorizontal, Trash2, X
+  Pencil, Quote, Search, SlidersHorizontal, Trash2, X, Plus
 } from 'lucide-react';
 
 const panel = 'rounded-2xl border border-[var(--p-line)] bg-[var(--p-surface)]';
@@ -160,8 +160,10 @@ export default function ArastirmaDosyamPage() {
               </div>
               <form onSubmit={createFolder} className="mt-4 border-t border-[var(--p-line)] pt-3">
                 <label className="mb-2 block text-[10px] font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">Yeni klasör</label>
-                <input value={newFolder} onChange={(e) => setNewFolder(e.target.value)} maxLength={40} placeholder="Klasör adı" className={input}/>
-                <button disabled={!newFolder.trim() || creating} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-3 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-50"><FolderPlus size={14}/>{creating ? 'Oluşturuluyor…' : 'Klasör oluştur'}</button>
+                <div className="flex items-center gap-2">
+                  <input value={newFolder} onChange={(e) => setNewFolder(e.target.value)} maxLength={40} placeholder="Klasör adı" className={input}/>
+                  <button type="submit" disabled={!newFolder.trim() || creating} aria-label="Klasör oluştur" title={creating ? 'Oluşturuluyor…' : 'Klasör oluştur'} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-400 text-slate-950 transition hover:bg-amber-300 disabled:opacity-50">{creating ? <Loader2 size={15} className="animate-spin"/> : <Plus size={17}/>}</button>
+                </div>
               </form>
             </section>
           </aside>
