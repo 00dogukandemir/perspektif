@@ -1776,19 +1776,31 @@ export function ProfilMerkeziModal({
   }, [acik, sekme, kullanici, supabase, takipEdilenIdler.join(',')]);
 
   useEffect(() => {
-    if (profil) {
-      setAdSoyad(profil.ad_soyad || '');
-      setMeslek(profil.meslek || '');
-      setUnvan(profil.unvan || '');
-      setKurum(profil.kurum || '');
-      setUzmanliklar(Array.isArray(profil.uzmanlik_alanlari) ? profil.uzmanlik_alanlari : []);
-      setHandle(profil.handle || '');
-      setBio(profil.bio || '');
-      setAvatarUrl(profil.avatar_url || '');
-      setGizliProfil(Boolean(profil.gizli_profil));
-      setGizlilik(profil.gizlilik && typeof profil.gizlilik === 'object' ? profil.gizlilik : {});
-    }
-  }, [profil, acik]);
+    // Eski hesaplarda profil satırı veya sonradan eklenen alanlar bulunmayabilir.
+    // Formu her açılışta güvenli varsayılanlarla kur; önceki oturumdan kalan
+    // alanların yeni kullanıcıya taşınmasını da engelle.
+    const meta = kullanici?.user_metadata || {};
+    setAdSoyad(
+      profil?.ad_soyad ||
+      meta.full_name ||
+      meta.name ||
+      kullanici?.email?.split('@')[0] ||
+      ''
+    );
+    setMeslek(profil?.meslek || '');
+    setUnvan(profil?.unvan || '');
+    setKurum(profil?.kurum || '');
+    setUzmanliklar(Array.isArray(profil?.uzmanlik_alanlari) ? profil.uzmanlik_alanlari : []);
+    setHandle(profil?.handle || '');
+    setBio(profil?.bio || '');
+    setAvatarUrl(profil?.avatar_url || '');
+    setGizliProfil(Boolean(profil?.gizli_profil));
+    setGizlilik(
+      profil?.gizlilik && typeof profil.gizlilik === 'object' && !Array.isArray(profil.gizlilik)
+        ? profil.gizlilik
+        : {}
+    );
+  }, [profil, kullanici, acik]);
 
   const klasorler = useMemo(() => {
     const set = new Set(['Tümü', 'Genel']);
@@ -1989,9 +2001,9 @@ export function ProfilMerkeziModal({
 
   return createPortal((
     <div
-      className={`fixed inset-0 ${haberUstte ? 'z-[40]' : 'z-[120]'} flex justify-center ${sadeceProfilDuzenle ? 'p-0' : 'p-0 sm:p-4'} ${koyuTema ? 'bg-[#0B0E14]/95 text-slate-100' : 'bg-slate-900/20 text-slate-900'}`}
+      className={`fixed inset-0 h-[100dvh] min-h-0 overflow-hidden overscroll-none ${haberUstte ? 'z-[40]' : 'z-[120]'} flex justify-center ${sadeceProfilDuzenle ? 'p-0' : 'p-0 sm:p-4'} ${koyuTema ? 'bg-[#0B0E14]/95 text-slate-100' : 'bg-slate-900/20 text-slate-900'}`}
     >
-      <div className={`w-full ${sadeceProfilDuzenle ? 'max-w-none h-full max-h-full border-0 rounded-none' : 'max-w-5xl h-full sm:max-h-[94vh] border sm:rounded-[28px]'} flex flex-col overflow-hidden shadow-2xl ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-white/70 bg-[#F7F8FA]'}`}>
+      <div className={`w-full min-h-0 ${sadeceProfilDuzenle ? 'max-w-none h-[100dvh] max-h-[100dvh] border-0 rounded-none' : 'max-w-5xl h-full sm:max-h-[94vh] border sm:rounded-[28px]'} flex flex-col overflow-hidden shadow-2xl ${koyuTema ? 'border-slate-800 bg-[#0B0E14]' : 'border-white/70 bg-[#F7F8FA]'}`}>
         {!sadeceProfilDuzenle && (
         <div
           className={`px-3 sm:px-4 py-2 border-b flex items-center justify-between gap-3 shrink-0 backdrop-blur ${
@@ -2105,7 +2117,7 @@ export function ProfilMerkeziModal({
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto p-3 sm:p-5 w-full max-w-5xl mx-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-5 w-full max-w-5xl mx-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
           {sekme === 'takipIstekleri' ? (
             <div className="space-y-3">
               <div>
@@ -2245,7 +2257,7 @@ export function ProfilMerkeziModal({
                     <AkademikKimlikFormu meslek={meslek} setMeslek={setMeslek} unvan={unvan} setUnvan={setUnvan} kurum={kurum} setKurum={setKurum} uzmanliklar={uzmanliklar} setUzmanliklar={setUzmanliklar} koyuTema={koyuTema} />
                   </section>
 
-                  <div className={`sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t py-3 backdrop-blur-xl ${koyuTema ? 'border-slate-700 bg-[#0B0E14]/95' : 'border-slate-200 bg-white/95'}`}>
+                  <div className={`sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t pt-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] backdrop-blur-xl ${koyuTema ? 'border-slate-700 bg-[#0B0E14]/95' : 'border-slate-200 bg-white/95'}`}>
                     <p className="text-[10px] text-slate-500">Değişikliklerin profilinde hemen görünür.</p>
                     <button type="submit" disabled={kaydediliyor} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-50">
                       {kaydediliyor ? <><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-950/30 border-t-slate-950" />Kaydediliyor</> : <><Check className="h-3.5 w-3.5" />Değişiklikleri kaydet</>}
