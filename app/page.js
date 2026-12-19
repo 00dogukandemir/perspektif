@@ -1029,6 +1029,28 @@ export default function PerspektifGazete() {
     };
   }, []);
 
+  // Doğrulama bağlantısı başka sekmede tamamlandığında mevcut sekmede yorum iznini yenile.
+  useEffect(() => {
+    if (!kullanici?.id) return;
+    let aktif = true;
+    const epostaDurumunuYenile = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const { data, error } = await supabase
+        .from('profiller')
+        .select('email_dogrulandi')
+        .eq('id', kullanici.id)
+        .maybeSingle();
+      if (aktif && !error) setEpostaDogrulandi(data?.email_dogrulandi === true);
+    };
+    window.addEventListener('focus', epostaDurumunuYenile);
+    document.addEventListener('visibilitychange', epostaDurumunuYenile);
+    return () => {
+      aktif = false;
+      window.removeEventListener('focus', epostaDurumunuYenile);
+      document.removeEventListener('visibilitychange', epostaDurumunuYenile);
+    };
+  }, [kullanici?.id, supabase]);
+
   // Kurulum isteğini yakala: tarayıcı kendi penceresini açmadan önce saklarız.
   // Kurulumu bizim düğmemiz başlatır, böylece kullanıcı adres çubuğunu aramak zorunda kalmaz.
   useEffect(() => {
