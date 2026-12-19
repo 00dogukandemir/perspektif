@@ -35,6 +35,10 @@
     {
       "path": "/api/cron/haftalik-kisisel-e-posta",
       "schedule": "15 16 * * 0"
+    },
+    {
+      "path": "/api/cron/haftalik-kisisel-e-posta",
+      "schedule": "0 18 * * 0"
     }
   ]
 }

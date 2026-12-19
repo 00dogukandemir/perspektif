@@ -2896,12 +2896,11 @@ export function ProfilMerkeziModal({
                     />
                   </button>
                 </div>
-              </div>
                 <div className="flex items-start justify-between gap-3 pt-2 border-t border-slate-800/40">
                   <div className="min-w-0">
                     <p className="text-xs font-bold">Haftalık kişisel analiz e-postası</p>
                     <p className="mt-1 text-2xs leading-relaxed text-slate-400">
-                      Pazar akşamı takip ettiğiniz konular ve aktörlere göre hazırlanan kişisel analiz e-postayla gönderilir.
+                      Pazar akşamı takip ettiğiniz konular ve aktörlere göre hazırlanan kişisel analiz e-postayla gönderilir. Yalnızca doğrulanmış e-posta adreslerine gönderilir.
                     </p>
                   </div>
                   <button type="button" role="switch" aria-checked={bildirimTercih.haftalikEposta}
@@ -2915,6 +2914,7 @@ export function ProfilMerkeziModal({
                     }`} />
                   </button>
                 </div>
+              </div>
             </div>
           ) : (
             <div className="space-y-6">
