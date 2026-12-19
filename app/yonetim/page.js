@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import CustomSelect from '../../components/ui/CustomSelect';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -513,12 +514,12 @@ export default function YonetimSayfasi() {
             </h2>
             <div className="flex items-center gap-2 rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] px-2.5 py-1.5">
               <Search className="h-3.5 w-3.5 text-[var(--p-ink-soft)]" />
-              <select value={banSuresi} onChange={(e) => setBanSuresi(e.target.value)} aria-label="Hesap engel süresi" className="max-w-24 bg-transparent text-2xs focus:outline-none">
+              <CustomSelect value={banSuresi} onChange={(e) => setBanSuresi(e.target.value)} aria-label="Hesap engel süresi" className="max-w-24 bg-transparent text-2xs focus:outline-none">
                 <option value="24h">24 saat</option>
                 <option value="168h">7 gün</option>
                 <option value="720h">30 gün</option>
                 <option value="876000h">Kalıcı</option>
-              </select>
+              </CustomSelect>
               <input
                 type="search"
                 value={arama}
