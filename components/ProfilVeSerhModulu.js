@@ -30,6 +30,7 @@ import {
   Bell,
   Search,
   FolderPlus,
+  Plus,
 } from 'lucide-react';
 import { KONULAR } from '../lib/konular';
 
@@ -1357,7 +1358,7 @@ export function KullaniciProfilModal({
                     }}>
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-400/12 text-amber-500"><FolderPlus className="h-4 w-4" /></span>
                       <input value={yeniHaberKlasoru} onChange={(e) => setYeniHaberKlasoru(e.target.value)} maxLength={48} placeholder="Yeni klasörün adı…" aria-label="Yeni klasör adı" className="p-folder-create-input" />
-                      <button type="submit" disabled={!yeniHaberKlasoru.trim() || klasorOlusturuluyor} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-amber-400 px-3 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-45"><FolderPlus className="h-3.5 w-3.5"/> {klasorOlusturuluyor ? 'Ekleniyor' : 'Ekle'}</button>
+                      <button type="submit" disabled={!yeniHaberKlasoru.trim() || klasorOlusturuluyor} aria-label="Klasör oluştur" title={klasorOlusturuluyor ? 'Oluşturuluyor' : 'Klasör oluştur'} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-400 text-slate-950 transition hover:bg-amber-300 disabled:opacity-45">{klasorOlusturuluyor ? <span className="text-xs">…</span> : <Plus className="h-4 w-4"/>}</button>
                     </form>
                     {klasorHatasi && <p className="text-2xs text-rose-400">{klasorHatasi}</p>}
                   </div>
@@ -1522,6 +1523,7 @@ export function ProfilMerkeziModal({
   const [bildirimTercih, setBildirimTercih] = useState({ konular: [], kritik: true, sabah: true });
   const [takipAktorler, setTakipAktorler] = useState([]);
   const [aktorInput, setAktorInput] = useState('');
+  const [aktorAramaAcik, setAktorAramaAcik] = useState(false);
   const [acikBildirimKategori, setAcikBildirimKategori] = useState(null);
   const [bildirimYukleniyor, setBildirimYukleniyor] = useState(false);
   const [bildirimKaydediliyor, setBildirimKaydediliyor] = useState(false);
@@ -2349,9 +2351,11 @@ export function ProfilMerkeziModal({
                     type="button"
                     onClick={makaleKlasorEkle}
                     disabled={!yeniKlasorAd.trim()}
-                    className="px-2.5 py-1.5 rounded-lg text-2xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 disabled:opacity-40 transition"
+                    aria-label="Klasör oluştur"
+                    title="Klasör oluştur"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-400 text-slate-950 hover:bg-amber-300 disabled:opacity-40 transition"
                   >
-                    Klasör oluştur
+                    <Plus className="h-4 w-4"/>
                   </button>
                 </div>
                 {klasorHatasi && <p className="text-2xs text-rose-400">{klasorHatasi}</p>}
@@ -2795,19 +2799,36 @@ export function ProfilMerkeziModal({
                 <p className="text-2xs leading-relaxed text-slate-400">
                   İsim girip ekleyin. Haberlerde bu aktörler geçtiğinde işaretlenir.
                 </p>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={aktorInput}
-                    onChange={(e) => setAktorInput(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') aktorEkle(); }}
-                    placeholder="Örn: Erdoğan, Putin"
-                    className={`flex-1 px-3 py-2 text-xs border rounded-xl focus:outline-none ${
-                      koyuTema ? 'bg-[#12151C] border-slate-700 text-white focus:border-amber-400' : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
-                    }`}
-                  />
-                  <button type="button" onClick={aktorEkle} className="px-3 py-2 text-xs font-bold rounded-xl bg-amber-400 text-slate-950">Ekle</button>
-                </div>
+                {aktorAramaAcik ? (
+                  <div className="flex items-center gap-2">
+                    <div className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl border px-3 transition focus-within:border-amber-400 ${
+                      koyuTema ? 'bg-[#0B0E14] border-slate-700' : 'bg-white border-slate-200'
+                    }`}>
+                      <Search className="h-4 w-4 shrink-0 text-slate-400" />
+                      <input
+                        autoFocus
+                        type="text"
+                        value={aktorInput}
+                        onChange={(e) => setAktorInput(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); aktorEkle(); } if (e.key === 'Escape') { setAktorAramaAcik(false); setAktorInput(''); } }}
+                        placeholder="Örn: Erdoğan, Putin"
+                        aria-label="Takip edilecek aktörü ara"
+                        className={`min-w-0 flex-1 border-0 bg-transparent px-0 py-2 text-xs outline-none focus:ring-0 ${
+                          koyuTema ? 'text-white placeholder:text-slate-500' : 'text-slate-900 placeholder:text-slate-400'
+                        }`}
+                      />
+                    </div>
+                    <button type="button" onClick={aktorEkle} disabled={!aktorInput.trim() || bildirimKaydediliyor} aria-label="Aktör ekle" title="Aktör ekle" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-400 text-slate-950 transition hover:bg-amber-300 disabled:opacity-40"><Plus className="h-4 w-4"/></button>
+                    <button type="button" onClick={() => { setAktorAramaAcik(false); setAktorInput(''); }} aria-label="Aramayı kapat" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[var(--p-line)] text-slate-400 hover:text-current"><X className="h-4 w-4"/></button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setAktorAramaAcik(true)} className={`inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 text-xs transition hover:border-amber-400/60 ${
+                    koyuTema ? 'border-slate-700 bg-[#0B0E14] text-slate-400 hover:text-slate-200' : 'border-slate-200 bg-white text-slate-500 hover:text-slate-800'
+                  }`}>
+                    <Search className="h-4 w-4" />
+                    <span>Aktör arayın</span>
+                  </button>
+                )}
                 {takipAktorler.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {takipAktorler.map((a) => (

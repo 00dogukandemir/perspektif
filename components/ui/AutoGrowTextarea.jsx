@@ -19,7 +19,7 @@ const AutoGrowTextarea = forwardRef(function AutoGrowTextarea(
     if (!node) return;
     node.style.height = 'auto';
     const lineHeight = Number.parseFloat(getComputedStyle(node).lineHeight) || 22;
-    const minHeight = lineHeight * minRows + 22;
+    const minHeight = lineHeight * minRows + 16;
     const nextHeight = Math.min(Math.max(node.scrollHeight, minHeight), maxHeight);
     node.style.height = `${nextHeight}px`;
     node.style.overflowY = node.scrollHeight > maxHeight ? 'auto' : 'hidden';
