@@ -1534,21 +1534,22 @@ export function ProfilMerkeziModal({
   const [hesapSilHata, setHesapSilHata] = useState('');
 
   useEffect(() => {
+    if (sadeceProfilDuzenle) return;
     try {
       const liste = JSON.parse(localStorage.getItem('perspektif_takip_aktorler') || '[]');
       if (Array.isArray(liste)) setTakipAktorler(liste);
     } catch {}
-  }, []);
+  }, [sadeceProfilDuzenle]);
 
   useEffect(() => {
-    if (!acik || !kullanici?.id) return;
+    if (!acik || !kullanici?.id || sadeceProfilDuzenle) return;
     let iptal = false;
     (async () => {
       const { data } = await supabase.from('haber_klasorleri').select('id, ad').eq('user_id', kullanici.id).order('ad');
       if (!iptal) setHaberKlasorleri(data || []);
     })();
     return () => { iptal = true; };
-  }, [acik, kullanici?.id, supabase]);
+  }, [acik, kullanici?.id, supabase, sadeceProfilDuzenle]);
 
   async function alintiDegistir(alinti, degisiklik) {
     setAlintiIslemde(alinti.id);
@@ -1595,7 +1596,7 @@ export function ProfilMerkeziModal({
 
   // Okuma Zamanı'ndan profile eklenen makaleler.
   useEffect(() => {
-    if (!acik || !kullanici) return;
+    if (!acik || !kullanici || sadeceProfilDuzenle) return;
     let iptal = false;
     setMakaleYukleniyor(true);
     (async () => {
@@ -1621,7 +1622,7 @@ export function ProfilMerkeziModal({
     return () => {
       iptal = true;
     };
-  }, [acik, kullanici, supabase]);
+  }, [acik, kullanici, supabase, sadeceProfilDuzenle]);
 
   async function makaleKlasorEkle() {
     const ad = yeniKlasorAd.trim();
@@ -1665,7 +1666,7 @@ export function ProfilMerkeziModal({
 
   // Bildirim tercihleri yalnızca ilgili sekme açıkken yüklenir.
   useEffect(() => {
-    if (!acik || sekme !== 'bildirimler' || !kullanici) return;
+    if (!acik || sadeceProfilDuzenle || sekme !== 'bildirimler' || !kullanici) return;
     let iptal = false;
     setBildirimYukleniyor(true);
     (async () => {
@@ -1695,7 +1696,7 @@ export function ProfilMerkeziModal({
     return () => {
       iptal = true;
     };
-  }, [acik, sekme, kullanici, supabase]);
+  }, [acik, sekme, kullanici, supabase, sadeceProfilDuzenle]);
 
   async function bildirimTercihKaydet(yeni) {
     if (!kullanici) return;
@@ -1748,7 +1749,7 @@ export function ProfilMerkeziModal({
   // Takip sekmesi ilk açıldığında takip edilen kişiler ve şerh akışı
   // sunucudan (service role) yüklenir.
   useEffect(() => {
-    if (!acik || sekme !== 'takipler' || !kullanici) return;
+    if (!acik || sadeceProfilDuzenle || sekme !== 'takipler' || !kullanici) return;
     let iptal = false;
 
     (async () => {
@@ -1773,7 +1774,7 @@ export function ProfilMerkeziModal({
     return () => {
       iptal = true;
     };
-  }, [acik, sekme, kullanici, supabase, takipEdilenIdler.join(',')]);
+  }, [acik, sekme, kullanici, supabase, takipEdilenIdler.join(','), sadeceProfilDuzenle]);
 
   useEffect(() => {
     // Eski hesaplarda profil satırı veya sonradan eklenen alanlar bulunmayabilir.
