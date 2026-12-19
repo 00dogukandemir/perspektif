@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import CustomSelect from '../../components/ui/CustomSelect';
+import AutoGrowTextarea from '../../components/ui/AutoGrowTextarea';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -331,13 +332,13 @@ export default function YonetimSayfasi() {
           <p className="text-xs text-[var(--p-ink-soft)]">
             Bu metin ana sayfanın üstünde ince bir şerit olarak görünür. Boş bırakırsanız şerit kapanır.
           </p>
-          <textarea
-            rows={2}
+          <AutoGrowTextarea
+            minRows={1}
             maxLength={280}
             value={duyuru}
             onChange={(e) => setDuyuru(e.target.value)}
             placeholder="Örn: Yeni haftalık dosya Pazar 19:00'da yayında."
-            className="w-full rounded-xl border border-[var(--p-line)] bg-[var(--p-surface-2)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/40"
+            className="w-full"
           />
           <div className="flex items-center justify-between">
             <span className="text-2xs text-[var(--p-ink-soft)]">{duyuru.length}/280</span>
