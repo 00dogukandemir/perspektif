@@ -7796,17 +7796,8 @@ export default function PerspektifGazete() {
                           <span className="text-2xs text-slate-400">
                             {aktifNot.trim().length > 0 ? `${aktifNot.trim().length} karakter` : 'Not boş'}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => notuKaydet('not')}
-                            disabled={notKaydediliyor}
-                            className={`rounded-xl px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${
-                              karanlik
-                                ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
-                                : 'bg-slate-900 text-white hover:bg-slate-800'
-                            }`}
-                          >
-                            {notKaydediliyor ? 'Kaydediliyor...' : 'Notu Kaydet'}
+                          <button type="button" onClick={() => notuKaydet('not')} disabled={notKaydediliyor} aria-label="Araştırma notunu kaydet" title="Araştırma notunu kaydet" className="p-round-submit disabled:opacity-40">
+                            {notKaydediliyor ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                           </button>
                         </div>
                       </>
@@ -7877,17 +7868,8 @@ export default function PerspektifGazete() {
                                 Yayından Kaldır
                               </button>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => notuKaydet('serh')}
-                              disabled={notKaydediliyor || !aktifNot.trim()}
-                              className={`rounded-xl px-4 py-2 text-xs font-bold transition disabled:opacity-40 ${
-                                karanlik
-                                  ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
-                                  : 'bg-slate-900 text-white hover:bg-slate-800'
-                              }`}
-                            >
-                              {notKaydediliyor ? 'Yayınlanıyor...' : 'Şerhi Yayınla'}
+                            <button type="button" onClick={() => notuKaydet('serh')} disabled={notKaydediliyor || !aktifNot.trim()} aria-label="Uzman şerhini yayınla" title="Uzman şerhini yayınla" className="p-round-submit disabled:opacity-40">
+                              {notKaydediliyor ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                             </button>
                           </div>
                         </div>
