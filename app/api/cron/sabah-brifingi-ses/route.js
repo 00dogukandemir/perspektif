@@ -23,7 +23,7 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Günün ortak brifingi henüz oluşturulmamış.' }, { status: 404 });
     }
 
-    if (kayit.ses && kayit.sesMimeType === 'audio/wav' && kayit.sesSurum === SES_SURUMU && kayit.sesSaglayici === 'Google Gemini 3.8 Flash TTS') {
+    if (kayit.ses && kayit.sesMimeType === 'audio/wav' && kayit.sesSurum === SES_SURUMU && String(kayit.sesSaglayici || '').startsWith('Google Gemini 3.8')) {
       return NextResponse.json({ ok: true, atlandi: true, saglayici: kayit.sesSaglayici });
     }
 
