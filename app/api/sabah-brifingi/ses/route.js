@@ -12,21 +12,21 @@ export const maxDuration = 60;
 
 const SES_SURUMU = 5;
 
-function sesYaniti(ses, kapsamTarihi) {
+function sesYaniti(ses, kapsamTarihi, saglayici) {
   const tarihBasligi = String(kapsamTarihi || istanbulTarihAnahtari()).replace(/[^0-9T:Z+.-]/g, '');
   return new NextResponse(ses, {
     headers: {
       'Content-Type': 'audio/wav',
       'Content-Length': String(ses.length),
       'Cache-Control': 'private, no-store',
-      'X-Perspektif-Audio-Provider': 'Google Gemini 3.8 Flash TTS',
+      'X-Perspektif-Audio-Provider': saglayici,
       'X-Perspektif-Briefing-Date': tarihBasligi,
     },
   });
 }
 
 // Günlük ortak brifing yalnızca Gemini TTS ile üretilir.
-// Cron kaydı hazır değilse oynatma isteği aynı Gemini modeliyle üretimi tamamlar.
+// Önce yüksek kaliteli Flash, yoğunluk durumunda Gemini Flash-Lite denenir.
 export async function GET(request) {
   const kullanici = await oturumKullanicisi(request);
   if (!kullanici) {
@@ -40,8 +40,8 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Günün yazılı brifingi henüz hazır değil.' }, { status: 404 });
     }
 
-    if (brifing.ses && brifing.sesMimeType === 'audio/wav' && brifing.sesSurum === SES_SURUMU && brifing.sesSaglayici === 'Google Gemini 3.8 Flash TTS') {
-      return sesYaniti(Buffer.from(brifing.ses, 'base64'), brifing.kapsamTarihi);
+    if (brifing.ses && brifing.sesMimeType === 'audio/wav' && brifing.sesSurum === SES_SURUMU && String(brifing.sesSaglayici || '').startsWith('Google Gemini 3.8')) {
+      return sesYaniti(Buffer.from(brifing.ses, 'base64'), brifing.kapsamTarihi, brifing.sesSaglayici);
     }
 
     const sesSonucu = await geminiBrifingSesiOlustur(brifing.metin);
@@ -60,7 +60,7 @@ export async function GET(request) {
       console.error('Gemini brifing sesi kaydedilemedi:', kayitHatasi?.message || kayitHatasi);
     }
 
-    return sesYaniti(Buffer.from(sesSonucu.ses, 'base64'), brifing.kapsamTarihi);
+    return sesYaniti(Buffer.from(sesSonucu.ses, 'base64'), brifing.kapsamTarihi, sesSonucu.saglayici);
   } catch (error) {
     console.error('Gemini ortak brifing sesi okunamadi:', error?.message || error);
     return NextResponse.json({ error: 'Gemini günlük brifing sesi şu anda oluşturulamıyor. Lütfen tekrar deneyin.' }, { status: 502 });
