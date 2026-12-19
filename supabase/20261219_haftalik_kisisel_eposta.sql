@@ -31,7 +31,7 @@ as $function$
   where b.haftalik_eposta is true
     and p.email_dogrulandi is true
     and u.email is not null
-    and u.banned_until is null;
+    and (u.banned_until is null or u.banned_until <= now());
 $function$;
 revoke all on function public.haftalik_eposta_hedeflerini_getir() from public, anon, authenticated;
 grant execute on function public.haftalik_eposta_hedeflerini_getir() to service_role;
