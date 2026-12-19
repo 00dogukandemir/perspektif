@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import CustomSelect from '../../components/ui/CustomSelect';
+import AutoGrowTextarea from '../../components/ui/AutoGrowTextarea';
 import AltSayfaKabugu from '../../components/AltSayfaKabugu';
 import { supabase } from '../../lib/supabase';
 
@@ -65,7 +66,7 @@ export default function OneriSayfasi() {
             onChange={(e) => setKaynakUrl(e.target.value)}
             placeholder="Kaynak URL"
             required
-            className="w-full border rounded px-3 py-2"
+            className="w-full"
           />
           <input
             value={kaynakAd}
@@ -98,12 +99,12 @@ export default function OneriSayfasi() {
             <option value="net_bilgi">Özet</option>
             <option value="icerik">İçerik</option>
           </CustomSelect>
-          <textarea
+          <AutoGrowTextarea
             value={onerilenMetin}
             onChange={(e) => setOnerilenMetin(e.target.value)}
             placeholder="Önerilen metin"
             required
-            rows={4}
+            minRows={1}
             className="w-full border rounded px-3 py-2"
           />
           <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300">Öneriyi gönder</button>
