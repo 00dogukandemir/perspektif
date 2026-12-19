@@ -2268,3 +2268,49 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
   input, select, textarea, button { transition: none !important; }
 }
+
+
+/* Native select popups are replaced by the shared, accessible custom listbox. */
+.p-custom-select { font: inherit; }
+.p-custom-select-trigger {
+  border-color: var(--p-line) !important;
+  background: var(--p-surface) !important;
+  color: var(--p-ink) !important;
+  box-shadow: none !important;
+}
+.p-custom-select-trigger:hover { border-color: color-mix(in srgb, var(--p-accent) 48%, var(--p-line)) !important; }
+.p-custom-select-trigger:focus-visible { outline: 3px solid rgba(226,173,24,.17) !important; outline-offset: 1px; }
+.p-custom-select-menu {
+  border-color: var(--p-line);
+  background: var(--p-surface);
+  color: var(--p-ink);
+  box-shadow: 0 16px 42px rgba(10,20,30,.16);
+  animation: p-select-in .13s ease-out;
+}
+.p-custom-select-search { border: 1px solid var(--p-line) !important; background: var(--p-surface-2) !important; color: var(--p-ink) !important; }
+.p-custom-select-option { color: var(--p-ink-soft); }
+.p-custom-select-option:hover, .p-custom-select-option.is-selected { background: color-mix(in srgb, var(--p-accent) 13%, transparent); color: var(--p-ink); }
+.p-custom-select-option.is-selected { font-weight: 700; }
+.p-custom-select-option:disabled { opacity: .4; cursor: not-allowed; }
+@keyframes p-select-in { from { opacity: 0; transform: translateY(-4px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* Research notes, expert assessments and other writing surfaces share one calm composer language. */
+textarea:not(.comment-composer-input) {
+  min-height: 104px;
+  padding: 13px 14px !important;
+  border-radius: 15px !important;
+  background: var(--p-surface) !important;
+  border-color: var(--p-line) !important;
+  color: var(--p-ink) !important;
+  line-height: 1.65 !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+}
+textarea:not(.comment-composer-input):focus {
+  border-color: color-mix(in srgb, var(--p-accent) 62%, var(--p-line)) !important;
+  box-shadow: 0 0 0 3px rgba(226,173,24,.09) !important;
+}
+@media (max-width: 640px) {
+  .p-custom-select-menu { max-height: min(60vh, 340px); }
+  textarea:not(.comment-composer-input) { min-height: 92px; padding: 12px !important; }
+}
