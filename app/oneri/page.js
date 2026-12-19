@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import CustomSelect from '../../components/ui/CustomSelect';
 import AltSayfaKabugu from '../../components/AltSayfaKabugu';
 import { supabase } from '../../lib/supabase';
 
@@ -92,11 +93,11 @@ export default function OneriSayfasi() {
             placeholder="Haber kimliği (isteğe bağlı)"
             className="w-full border rounded px-3 py-2"
           />
-          <select value={alan} onChange={(e) => setAlan(e.target.value)} className="w-full border rounded px-3 py-2">
+          <CustomSelect value={alan} onChange={(e) => setAlan(e.target.value)} className="w-full border rounded px-3 py-2">
             <option value="baslik">Başlık</option>
             <option value="net_bilgi">Özet</option>
             <option value="icerik">İçerik</option>
-          </select>
+          </CustomSelect>
           <textarea
             value={onerilenMetin}
             onChange={(e) => setOnerilenMetin(e.target.value)}
