@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import CustomSelect from './ui/CustomSelect';
+import AutoGrowTextarea from './ui/AutoGrowTextarea';
 import { createPortal } from 'react-dom';
 import {
   X,
@@ -1337,7 +1338,7 @@ export function KullaniciProfilModal({
                       <p className="text-sm font-bold">Haber klasörlerin</p>
                       <p className={"text-2xs mt-1 " + ikincilMetin}>Kaydettiğin haberleri konu veya araştırma başlığına göre düzenle. Burada oluşturduğun klasörler Profil ve Dosya Yönetimi'ndeki haber klasörleriyle aynıdır.</p>
                     </div>
-                    <form className={`flex items-center gap-2 rounded-2xl border p-2 ${koyuTema ? 'border-slate-700 bg-[#0B0E14]/70' : 'border-slate-200 bg-white'}`} onSubmit={async (e) => {
+                    <form className="p-folder-create-row" onSubmit={async (e) => {
                       e.preventDefault();
                       const ad = yeniHaberKlasoru.trim();
                       if (!ad || !mevcutKullanici?.id || klasorOlusturuluyor) return;
@@ -1355,7 +1356,7 @@ export function KullaniciProfilModal({
                       }
                     }}>
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-400/12 text-amber-500"><FolderPlus className="h-4 w-4" /></span>
-                      <input value={yeniHaberKlasoru} onChange={(e) => setYeniHaberKlasoru(e.target.value)} maxLength={48} placeholder="Yeni klasörün adı…" aria-label="Yeni klasör adı" className={`min-w-0 flex-1 bg-transparent px-1 py-2 text-xs outline-none ${koyuTema ? 'text-white placeholder:text-slate-500' : 'text-slate-900 placeholder:text-slate-400'}`} />
+                      <input value={yeniHaberKlasoru} onChange={(e) => setYeniHaberKlasoru(e.target.value)} maxLength={48} placeholder="Yeni klasörün adı…" aria-label="Yeni klasör adı" className="p-folder-create-input" />
                       <button type="submit" disabled={!yeniHaberKlasoru.trim() || klasorOlusturuluyor} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-amber-400 px-3 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-45"><FolderPlus className="h-3.5 w-3.5"/> {klasorOlusturuluyor ? 'Ekleniyor' : 'Ekle'}</button>
                     </form>
                     {klasorHatasi && <p className="text-2xs text-rose-400">{klasorHatasi}</p>}
@@ -2228,7 +2229,7 @@ export function ProfilMerkeziModal({
                         <label className="text-[11px] font-semibold text-slate-400">Kısa tanıtım</label>
                         <span className="text-[10px] tabular-nums text-slate-500">{bio.length}/160</span>
                       </div>
-                      <textarea value={bio} onChange={(e) => setBio(e.target.value.slice(0, 160))} rows={3} maxLength={160} placeholder="İlgi alanlarını, çalışma konunu veya kendini birkaç cümleyle tanıt..." className={`w-full resize-none rounded-xl border px-3.5 py-3 text-sm leading-relaxed outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-400/10 ${koyuTema ? 'border-slate-700 bg-[#0B1018] text-white' : 'border-slate-200 bg-slate-50 text-slate-900'}`} />
+                      <AutoGrowTextarea value={bio} onChange={(e) => setBio(e.target.value.slice(0, 160))} minRows={1} maxHeight={150} maxLength={160} placeholder="İlgi alanlarını, çalışma konunu veya kendini birkaç cümleyle tanıt..." className="w-full" />
                     </div>
                   </section>
 
