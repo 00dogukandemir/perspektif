@@ -46,7 +46,11 @@ async function resendGonder(email, subject, html) {
   if (!apiKey) throw new Error('RESEND_API_KEY yapılandırılmamış.');
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: 'Bearer ' + apiKey,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': 'p365-weekly-' + email.toLowerCase() + '-' + haftaninBaslangici(),
+    },
     body: JSON.stringify({ from: GONDEREN, to: [email], subject, html }),
   });
   const data = await response.json().catch(() => ({}));
