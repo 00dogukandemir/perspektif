@@ -734,6 +734,7 @@ export default function PerspektifGazete() {
   const [bultenMenuAcik, setBultenMenuAcik] = useState(true);
   const [mobileBultenAcik, setMobileBultenAcik] = useState(false);
   const [aktorArama, setAktorArama] = useState('');
+  const [aktorAramaAcik, setAktorAramaAcik] = useState(false);
   const [yeniKlasorInputAcik, setYeniKlasorInputAcik] = useState(false);
   const [yeniKlasorAdi, setYeniKlasorAdi] = useState('');
   const [notKaydediliyor, setNotKaydediliyor] = useState(false);
@@ -5885,29 +5886,17 @@ export default function PerspektifGazete() {
                 </div>
 
                 <div className="space-y-2">
-                  <div
-                    className="p-control-search-shell"
-                  >
-                    <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                    <input
-                      type="search"
-                      value={aktorArama}
-                      onChange={(e) => setAktorArama(e.target.value)}
-                      placeholder="Aktör ara: ülke, kurum, lider..."
-                      aria-label="Aktör ara"
-                      className="p-control-search-input"
-                    />
-                    {aktorArama && (
-                      <button
-                        type="button"
-                        onClick={() => setAktorArama('')}
-                        aria-label="Aramayı temizle"
-                        className="text-slate-400 hover:text-slate-600"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
+                  {!aktorAramaAcik ? (
+                    <button type="button" onClick={() => setAktorAramaAcik(true)} className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--p-line)] bg-[var(--p-surface)] px-3.5 text-xs font-medium text-[var(--p-ink-soft)] transition hover:border-amber-400/60 hover:text-[var(--p-ink)]" aria-label="Aktör arayın">
+                      <Search className="h-3.5 w-3.5" /><span>Aktör arayın</span>
+                    </button>
+                  ) : (
+                    <div className="p-control-search-shell animate-in fade-in slide-in-from-top-1 duration-200">
+                      <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      <input autoFocus type="search" value={aktorArama} onChange={(e) => setAktorArama(e.target.value)} placeholder="Ülke, kurum veya lider..." aria-label="Aktör ara" className="p-control-search-input" />
+                      <button type="button" onClick={() => { setAktorArama(''); setAktorAramaAcik(false); }} aria-label="Aramayı kapat" className="text-slate-400 hover:text-slate-600"><X className="h-3.5 w-3.5" /></button>
+                    </div>
+                  )}
                   {aktorArama.trim() && (
                     <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
                       {aktorAramaSonuclari.map((aktor) => (
@@ -6825,12 +6814,11 @@ export default function PerspektifGazete() {
               ))}
             </div>
             <div className="p-save-dialog-create">
-              <label className="mb-2 block text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">Yeni klasör oluştur</label>
-              <div className="flex gap-2">
-                <input value={kaydetmeYeniKlasor} onChange={(e) => setKaydetmeYeniKlasor(e.target.value)} placeholder="Örn. Dış politika, Tez notları…" maxLength={40} className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-xs outline-none focus:border-amber-400 ${karanlik ? 'border-slate-700 bg-slate-900 text-white' : 'border-slate-200 bg-slate-50 text-slate-900'}`} />
-                <button type="button" onClick={() => haberiKlasoreKaydet(kaydetmeHedefi, kaydetmeYeniKlasor.trim() || kaydetmeKlasoru)} disabled={kaydetmeIsleniyor || !kaydetmeYeniKlasor.trim()} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-45">
-                  {kaydetmeIsleniyor ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Bookmark className="h-3.5 w-3.5" />}
-                  Kaydet
+              <label className="mb-2 block text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">Yeni klasör</label>
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--p-line)] bg-[var(--p-surface)] p-1.5">
+                <input value={kaydetmeYeniKlasor} onChange={(e) => setKaydetmeYeniKlasor(e.target.value)} placeholder="Klasör adı..." maxLength={40} className="h-8 min-w-0 flex-1 border-0 bg-transparent px-2 text-xs text-[var(--p-ink)] outline-none focus:ring-0" />
+                <button type="button" onClick={() => haberiKlasoreKaydet(kaydetmeHedefi, kaydetmeYeniKlasor.trim())} disabled={kaydetmeIsleniyor || !kaydetmeYeniKlasor.trim()} aria-label="Yeni klasör oluştur ve haberi kaydet" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-400 text-slate-950 transition hover:bg-amber-300 disabled:opacity-40">
+                  {kaydetmeIsleniyor ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-4 w-4" />}
                 </button>
               </div>
               <button type="button" onClick={() => haberiKlasoreKaydet(kaydetmeHedefi, kaydetmeKlasoru)} disabled={kaydetmeIsleniyor || Boolean(kaydetmeYeniKlasor.trim())} className="mt-2 w-full rounded-xl border border-[var(--p-line)] px-3 py-2.5 text-xs font-semibold text-[var(--p-ink-soft)] transition hover:bg-[var(--p-surface-2)] disabled:opacity-40">Seçili klasöre kaydet</button>
