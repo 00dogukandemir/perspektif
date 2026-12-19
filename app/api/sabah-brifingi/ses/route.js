@@ -3,15 +3,30 @@ import { EdgeTTS } from 'node-edge-tts';
 import { getServiceSupabase } from '../../../../lib/supabase';
 import { hizSiniriAsildiMi, sinirMesaji } from '../../../../lib/hizSiniri';
 import { oturumKullanicisi } from '../../../../lib/yetki';
-import { ortakBrifingOku } from '../../../../lib/sabahBrifingiOrtak';
-import { istanbulTarihAnahtari } from '../../../../lib/sabahBrifingiOrtak';
+import { ortakBrifingOku, ortakBrifingYaz, istanbulTarihAnahtari } from '../../../../lib/sabahBrifingiOrtak';
+import { geminiBrifingSesiOlustur } from '../../../../lib/geminiBrifingTts';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-// Ortak sabah brifinginin sesi cron tarafından günde bir kez üretilir.
-// Oturum açmış kullanıcılar aynı kayıtlı ses dosyasını alır; yeni TTS kotası harcanmaz.
+const SES_SURUMU = 5;
+
+function sesYaniti(ses, kapsamTarihi) {
+  const tarihBasligi = String(kapsamTarihi || istanbulTarihAnahtari()).replace(/[^0-9T:Z+.-]/g, '');
+  return new NextResponse(ses, {
+    headers: {
+      'Content-Type': 'audio/wav',
+      'Content-Length': String(ses.length),
+      'Cache-Control': 'private, no-store',
+      'X-Perspektif-Audio-Provider': 'Google Gemini 3.8 Flash TTS',
+      'X-Perspektif-Briefing-Date': tarihBasligi,
+    },
+  });
+}
+
+// Günlük ortak brifing yalnızca Gemini TTS ile üretilir.
+// Cron kaydı hazır değilse oynatma isteği aynı Gemini modeliyle üretimi tamamlar.
 export async function GET(request) {
   const kullanici = await oturumKullanicisi(request);
   if (!kullanici) {
@@ -21,27 +36,38 @@ export async function GET(request) {
   try {
     const supabase = getServiceSupabase();
     const brifing = await ortakBrifingOku(supabase);
-    if (!brifing?.metin || brifing.surum !== 3 || brifing.tarih !== istanbulTarihAnahtari() || !brifing.ses || !brifing.sesMimeType || brifing.sesSurum !== 4) {
-      return NextResponse.json({ error: 'Dünün brifinginin yapay zekâ ses kaydı henüz hazır değil.' }, { status: 404 });
+    if (!brifing?.metin || brifing.surum !== 3 || brifing.tarih !== istanbulTarihAnahtari()) {
+      return NextResponse.json({ error: 'Günün yazılı brifingi henüz hazır değil.' }, { status: 404 });
     }
 
-    const ses = Buffer.from(brifing.ses, 'base64');
-    return new NextResponse(ses, {
-      headers: {
-        'Content-Type': brifing.sesMimeType,
-        'Content-Length': String(ses.length),
-        'Cache-Control': 'private, no-store',
-        'X-Perspektif-Audio-Provider': brifing.sesSaglayici || 'Microsoft Edge Türkçe TTS',
-        'X-Perspektif-Briefing-Date': brifing.kapsamTarihi || istanbulTarihAnahtari(),
-      },
-    });
+    if (brifing.ses && brifing.sesMimeType === 'audio/wav' && brifing.sesSurum === SES_SURUMU && brifing.sesSaglayici === 'Google Gemini 3.8 Flash TTS') {
+      return sesYaniti(Buffer.from(brifing.ses, 'base64'), brifing.kapsamTarihi);
+    }
+
+    const sesSonucu = await geminiBrifingSesiOlustur(brifing.metin);
+    try {
+      await ortakBrifingYaz(supabase, {
+        ...brifing,
+        ses: sesSonucu.ses,
+        sesMimeType: sesSonucu.mimeType,
+        sesSaglayici: sesSonucu.saglayici,
+        sesDurumu: 'hazir',
+        sesSurum: SES_SURUMU,
+        sesOlusturuldu: new Date().toISOString(),
+        sesHatasi: null,
+      });
+    } catch (kayitHatasi) {
+      console.error('Gemini brifing sesi kaydedilemedi:', kayitHatasi?.message || kayitHatasi);
+    }
+
+    return sesYaniti(Buffer.from(sesSonucu.ses, 'base64'), brifing.kapsamTarihi);
   } catch (error) {
-    console.error('Ortak brifing sesi okunamadı:', error?.message || error);
-    return NextResponse.json({ error: 'Günlük brifing sesi alınamıyor.' }, { status: 500 });
+    console.error('Gemini ortak brifing sesi okunamadi:', error?.message || error);
+    return NextResponse.json({ error: 'Gemini günlük brifing sesi şu anda oluşturulamıyor. Lütfen tekrar deneyin.' }, { status: 502 });
   }
 }
 
-// Haber ve diğer tekil metinler Edge TTS ile sunucu tarafında seslendirilir.
+// Haber ve diğer tekil metinler mevcut Edge TTS akışını kullanmaya devam eder.
 export async function POST(request) {
   const kullanici = await oturumKullanicisi(request);
   if (!kullanici) {
