@@ -15,7 +15,7 @@ export async function GET(req) {
     const supabase = getServiceSupabase();
     const { data } = await supabase
       .from('bildirim_tercihleri')
-      .select('konular, aktorler, kritik, sabah')
+      .select('konular, aktorler, kritik, sabah, haftalik_eposta')
       .eq('user_id', kullanici.id)
       .maybeSingle();
 
@@ -26,6 +26,7 @@ export async function GET(req) {
         aktorler: Array.isArray(data?.aktorler) ? data.aktorler : [],
         kritik: data?.kritik !== false,
         sabah: data?.sabah !== false,
+        haftalik_eposta: data?.haftalik_eposta === true,
       },
     });
   } catch (err) {
@@ -55,6 +56,7 @@ export async function POST(req) {
       aktorler,
       kritik: govde?.kritik !== false,
       sabah: govde?.sabah !== false,
+      haftalik_eposta: govde?.haftalik_eposta === true,
       guncellendi: new Date().toISOString(),
     });
 

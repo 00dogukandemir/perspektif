@@ -1520,7 +1520,7 @@ export function ProfilMerkeziModal({
   const [gizliProfil, setGizliProfil] = useState(false);
   const [gizlilik, setGizlilik] = useState({});
   const [gizlilikKaydediliyor, setGizlilikKaydediliyor] = useState(false);
-  const [bildirimTercih, setBildirimTercih] = useState({ konular: [], kritik: true, sabah: true });
+  const [bildirimTercih, setBildirimTercih] = useState({ konular: [], kritik: true, sabah: true, haftalikEposta: false });
   const [takipAktorler, setTakipAktorler] = useState([]);
   const [aktorInput, setAktorInput] = useState('');
   const [aktorAramaAcik, setAktorAramaAcik] = useState(false);
@@ -1672,7 +1672,7 @@ export function ProfilMerkeziModal({
       try {
         const { data } = await supabase
           .from('bildirim_tercihleri')
-          .select('konular, aktorler, kritik, sabah')
+          .select('konular, aktorler, kritik, sabah, haftalik_eposta')
           .eq('user_id', kullanici.id)
           .maybeSingle();
         if (!iptal) {
@@ -1680,6 +1680,7 @@ export function ProfilMerkeziModal({
             konular: Array.isArray(data?.konular) ? data.konular : [],
             kritik: data?.kritik !== false,
             sabah: data?.sabah !== false,
+            haftalikEposta: data?.haftalik_eposta === true,
           });
           if (Array.isArray(data?.aktorler)) {
             setTakipAktorler(data.aktorler);
@@ -1706,6 +1707,7 @@ export function ProfilMerkeziModal({
       aktorler: Array.isArray(yeni.aktorler) ? yeni.aktorler : takipAktorler,
       kritik: yeni.kritik,
       sabah: yeni.sabah,
+      haftalik_eposta: yeni.haftalikEposta === true,
       guncellendi: new Date().toISOString(),
     });
     setBildirimKaydediliyor(false);
@@ -2892,6 +2894,24 @@ export function ProfilMerkeziModal({
                         bildirimTercih.sabah ? 'left-[22px]' : 'left-0.5'
                       }`}
                     />
+                  </button>
+                </div>
+                <div className="flex items-start justify-between gap-3 pt-2 border-t border-slate-800/40">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold">Haftalık kişisel analiz e-postası</p>
+                    <p className="mt-1 text-2xs leading-relaxed text-slate-400">
+                      Pazar akşamı takip ettiğiniz konular ve aktörlere göre hazırlanan kişisel analiz e-postayla gönderilir. Yalnızca doğrulanmış e-posta adreslerine gönderilir.
+                    </p>
+                  </div>
+                  <button type="button" role="switch" aria-checked={bildirimTercih.haftalikEposta}
+                    disabled={bildirimKaydediliyor}
+                    onClick={() => bildirimTercihKaydet({ ...bildirimTercih, haftalikEposta: !bildirimTercih.haftalikEposta })}
+                    className={`shrink-0 relative h-6 w-11 rounded-full transition disabled:opacity-60 ${
+                      bildirimTercih.haftalikEposta ? 'bg-amber-400' : koyuTema ? 'bg-slate-700' : 'bg-slate-300'
+                    }`}>
+                    <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
+                      bildirimTercih.haftalikEposta ? 'left-[22px]' : 'left-0.5'
+                    }`} />
                   </button>
                 </div>
               </div>
