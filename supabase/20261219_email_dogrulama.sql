@@ -1,8 +1,22 @@
 -- PERSPEKTİF365: Uygulama seviyesinde e-posta doğrulaması.
 -- Supabase Auth oturumu açık kalır; doğrulama yalnızca yorum yazma iznini belirler.
 begin;
-alter table public.profiller add column if not exists email_dogrulandi boolean not null default false;
-update public.profiller set email_dogrulandi = true where email_dogrulandi = false;
+do $
+begin
+  if not exists (
+    select 1 from information_schema.columns
+     where table_schema = 'public'
+       and table_name = 'profiller'
+       and column_name = 'email_dogrulandi'
+  ) then
+    -- İlk eklemede mevcut hesaplar doğrulanmış kabul edilir.
+    alter table public.profiller
+      add column email_dogrulandi boolean not null default true;
+  end if;
+end;
+$;
+-- Bundan sonra açılacak hesaplar doğrulanmamış başlar.
+alter table public.profiller alter column email_dogrulandi set default false;
 
 create or replace function public.profil_yetki_kilidi()
 returns trigger language plpgsql as $$

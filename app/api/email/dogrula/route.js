@@ -4,11 +4,11 @@ import { getServiceSupabase } from '../../../../lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(request) {
-  const url = new URL(request.url);
-  const token = (url.searchParams.get('token') || '').trim();
+export async function POST(request) {
+  const form = await request.formData().catch(() => null);
+  const token = String(form?.get('token') || '').trim();
   if (!/^[a-f0-9]{64}$/i.test(token)) {
-    return NextResponse.redirect(new URL('/email-dogrulandi?durum=gecersiz', request.url));
+    return NextResponse.redirect(new URL('/email-dogrulandi?durum=gecersiz', request.url), 303);
   }
 
   try {
@@ -20,9 +20,9 @@ export async function GET(request) {
     return NextResponse.redirect(new URL(
       userId ? '/email-dogrulandi?durum=basarili' : '/email-dogrulandi?durum=gecersiz',
       request.url
-    ));
+    ), 303);
   } catch (error) {
     console.error('E-posta doğrulama hatası:', error?.message || error);
-    return NextResponse.redirect(new URL('/email-dogrulandi?durum=gecersiz', request.url));
+    return NextResponse.redirect(new URL('/email-dogrulandi?durum=gecersiz', request.url), 303);
   }
 }

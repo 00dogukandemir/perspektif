@@ -4015,6 +4015,11 @@ export default function PerspektifGazete() {
       });
       const sonuc = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(sonuc.error || 'Doğrulama e-postası gönderilemedi.');
+      if (sonuc.alreadyVerified) {
+        setEpostaDogrulandi(true);
+        uyari('E-posta adresiniz zaten doğrulanmış. Yorum yazabilirsiniz.');
+        return;
+      }
       uyari('Doğrulama bağlantısını e-posta adresinize gönderdik.');
     } catch (err) {
       uyari(err?.message || 'Doğrulama e-postası gönderilemedi.');
