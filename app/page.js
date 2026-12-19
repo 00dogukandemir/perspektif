@@ -5886,9 +5886,7 @@ export default function PerspektifGazete() {
 
                 <div className="space-y-2">
                   <div
-                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${
-                      karanlik ? 'bg-[#0F1218] border-slate-800' : 'bg-[#F8F7F4] border-slate-200'
-                    }`}
+                    className="p-control-search-shell"
                   >
                     <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                     <input
@@ -5897,7 +5895,7 @@ export default function PerspektifGazete() {
                       onChange={(e) => setAktorArama(e.target.value)}
                       placeholder="Aktör ara: ülke, kurum, lider..."
                       aria-label="Aktör ara"
-                      className="w-full bg-transparent text-xs text-[var(--p-ink)] placeholder:text-slate-400 focus:outline-none"
+                      className="p-control-search-input"
                     />
                     {aktorArama && (
                       <button
@@ -6809,7 +6807,7 @@ export default function PerspektifGazete() {
 
       {kaydetmeHedefi && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => !kaydetmeIsleniyor && setKaydetmeHedefi(null)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="kaydetme-baslik" onClick={(e) => e.stopPropagation()} className={`p-save-dialog w-full max-w-sm overflow-hidden rounded-3xl border shadow-2xl ${karanlik ? 'border-slate-700 bg-[#171b24] text-slate-100' : 'border-slate-200 bg-white text-slate-900'}`}>
+          <section role="dialog" aria-modal="true" aria-labelledby="kaydetme-baslik" onClick={(e) => e.stopPropagation()} className="p-save-dialog w-full max-w-sm overflow-hidden"`}>
             <div className="flex items-center justify-between border-b border-[var(--p-line)] px-5 py-4">
               <div>
                 <h2 id="kaydetme-baslik" className="text-sm font-bold">Koleksiyona kaydet</h2>
@@ -6826,7 +6824,7 @@ export default function PerspektifGazete() {
                 </button>
               ))}
             </div>
-            <div className="border-t border-[var(--p-line)] p-4">
+            <div className="p-save-dialog-create">
               <label className="mb-2 block text-2xs font-bold uppercase tracking-wider text-[var(--p-ink-soft)]">Yeni klasör oluştur</label>
               <div className="flex gap-2">
                 <input value={kaydetmeYeniKlasor} onChange={(e) => setKaydetmeYeniKlasor(e.target.value)} placeholder="Örn. Dış politika, Tez notları…" maxLength={40} className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-xs outline-none focus:border-amber-400 ${karanlik ? 'border-slate-700 bg-slate-900 text-white' : 'border-slate-200 bg-slate-50 text-slate-900'}`} />
