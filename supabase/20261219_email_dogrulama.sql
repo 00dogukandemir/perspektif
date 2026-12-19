@@ -1,7 +1,8 @@
 -- PERSPEKTİF365: Uygulama seviyesinde e-posta doğrulaması.
 -- Supabase Auth oturumu açık kalır; doğrulama yalnızca yorum yazma iznini belirler.
 begin;
-do $
+
+do $migration$
 begin
   if not exists (
     select 1 from information_schema.columns
@@ -14,12 +15,17 @@ begin
       add column email_dogrulandi boolean not null default true;
   end if;
 end;
-$;
+$migration$;
+
 -- Bundan sonra açılacak hesaplar doğrulanmamış başlar.
 alter table public.profiller alter column email_dogrulandi set default false;
 
 create or replace function public.profil_yetki_kilidi()
-returns trigger language plpgsql security definer set search_path = public, pg_temp as $
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $function$
 begin
   -- İstek bağlamında kullanıcı yoksa (SQL Editor / service role) profil trigger'ı müdahale etmez.
   if auth.uid() is null then return new; end if;
@@ -34,11 +40,18 @@ begin
   new.email_dogrulandi := old.email_dogrulandi;
   return new;
 end;
-$$;
+$function$;
 
 create or replace function public.perspektif_yeni_auth_profili()
-returns trigger language plpgsql security definer set search_path = public, pg_temp as $
-declare v_ad text; v_alanlar text[]; v_eposta_dogrulandi boolean;
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $function$
+declare
+  v_ad text;
+  v_alanlar text[];
+  v_eposta_dogrulandi boolean;
 begin
   v_ad := coalesce(
     nullif(trim(new.raw_user_meta_data->>'ad_soyad'), ''),
@@ -50,10 +63,14 @@ begin
   if jsonb_typeof(new.raw_user_meta_data->'uzmanlik_alanlari') = 'array' then
     select coalesce(array_agg(value), '{}'::text[]) into v_alanlar
       from jsonb_array_elements_text(new.raw_user_meta_data->'uzmanlik_alanlari');
-  else v_alanlar := '{}'::text[]; end if;
+  else
+    v_alanlar := '{}'::text[];
+  end if;
+
   v_eposta_dogrulandi := coalesce(new.app_metadata->>'provider', '') = 'google';
-  insert into public.profiller (id, ad_soyad, meslek, unvan, kurum, uzmanlik_alanlari, email_dogrulandi)
-  values (
+  insert into public.profiller (
+    id, ad_soyad, meslek, unvan, kurum, uzmanlik_alanlari, email_dogrulandi
+  ) values (
     new.id, v_ad, nullif(new.raw_user_meta_data->>'meslek', ''),
     nullif(new.raw_user_meta_data->>'unvan', ''), nullif(new.raw_user_meta_data->>'kurum', ''),
     v_alanlar, v_eposta_dogrulandi
@@ -63,7 +80,7 @@ begin
     else public.profiller.ad_soyad end;
   return new;
 end;
-$$;
+$function$;
 
 create table if not exists public.email_dogrulama_tokens (
   id uuid primary key default gen_random_uuid(),
@@ -79,17 +96,27 @@ revoke all on public.email_dogrulama_tokens from public, anon, authenticated;
 grant all on public.email_dogrulama_tokens to service_role;
 
 create or replace function public.email_dogrulamayi_tamamla(p_token_hash text)
-returns uuid language plpgsql security definer set search_path = pg_catalog, public as $$
-declare v_user_id uuid;
+returns uuid
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_user_id uuid;
 begin
-  update public.email_dogrulama_tokens set used_at = now()
-   where token_hash = p_token_hash and used_at is null and expires_at > now()
-   returning user_id into v_user_id;
+  update public.email_dogrulama_tokens
+     set used_at = now()
+   where token_hash = p_token_hash
+     and used_at is null
+     and expires_at > now()
+  returning user_id into v_user_id;
+
   if v_user_id is null then return null; end if;
   update public.profiller set email_dogrulandi = true where id = v_user_id;
   return v_user_id;
 end;
-$$;
+$function$;
+
 revoke all on function public.email_dogrulamayi_tamamla(text) from public, anon, authenticated;
 grant execute on function public.email_dogrulamayi_tamamla(text) to service_role;
 
@@ -103,4 +130,5 @@ create policy "Yalnizca e-postasi dogrulanmis kullanici yorum yazar"
        where p.id = auth.uid() and p.email_dogrulandi is true
     )
   );
+
 commit;
