@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import CustomSelect from './ui/CustomSelect';
 import { X, BookOpen, ExternalLink, Loader2, Save, FileText, ChevronDown, Bookmark, Quote } from 'lucide-react';
 
 import { KONULAR } from '../lib/konular';
@@ -426,7 +427,7 @@ export default function GunlukOkumaModulu({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                       <label className={`block text-2xs font-semibold mb-1 ${ikincil}`}>Kategori</label>
-                      <select
+                      <CustomSelect
                         value={kayitKategori}
                         onChange={(e) => setKayitKategori(e.target.value)}
                         className={`w-full text-xs p-2.5 rounded-xl border ${
@@ -439,11 +440,11 @@ export default function GunlukOkumaModulu({
                             {k}
                           </option>
                         ))}
-                      </select>
+                      </CustomSelect>
                     </div>
                     <div>
                       <label className={`block text-2xs font-semibold mb-1 ${ikincil}`}>Klasör</label>
-                      <select
+                      <CustomSelect
                         value={seciliKlasor}
                         onChange={(e) => setSeciliKlasor(e.target.value)}
                         className={`w-full text-xs p-2.5 rounded-xl border ${
@@ -456,7 +457,7 @@ export default function GunlukOkumaModulu({
                             {k.ad}
                           </option>
                         ))}
-                      </select>
+                      </CustomSelect>
                     </div>
                   </div>
                   <input
