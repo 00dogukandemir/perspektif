@@ -7781,22 +7781,15 @@ export default function PerspektifGazete() {
 
                     {kullanici ? (
                       <>
-                        <textarea
-                          rows={4}
-                          value={aktifNot}
-                          onChange={(e) => setAktifNot(e.target.value)}
-                          placeholder="Bu analizle ilgili notunuzu, tez fikrinizi veya ders notunuzu buraya yazın..."
-                          className={`w-full rounded-xl border p-3 text-xs focus:outline-none sm:text-sm2 ${
-                            karanlik
-                              ? 'bg-[#12151C] border-slate-700 text-slate-100 focus:border-amber-400'
-                              : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
-                          }`}
-                        />
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-2xs text-slate-400">
-                            {aktifNot.trim().length > 0 ? `${aktifNot.trim().length} karakter` : 'Not boş'}
-                          </span>
-                          <button type="button" onClick={() => notuKaydet('not')} disabled={notKaydediliyor} aria-label="Araştırma notunu kaydet" title="Araştırma notunu kaydet" className="p-round-submit disabled:opacity-40">
+                        <div className="p-chat-composer">
+                          <textarea
+                            rows={1}
+                            value={aktifNot}
+                            onChange={(e) => { setAktifNot(e.target.value); e.currentTarget.style.height = 'auto'; e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 260)}px`; }}
+                            placeholder="Bu analizle ilgili bir not yaz..."
+                            className="p-chat-composer-input"
+                          />
+                          <button type="button" onClick={() => notuKaydet('not')} disabled={notKaydediliyor || !aktifNot.trim()} aria-label="Araştırma notunu kaydet" title="Araştırma notunu kaydet" className="p-chat-send">
                             {notKaydediliyor ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                           </button>
                         </div>
@@ -7828,17 +7821,18 @@ export default function PerspektifGazete() {
                           Yazdığınız metin; adınız, unvanınız ve mavi tik ile birlikte bu haberin
                           altında yayınlanır. Kişisel notunuzla aynı metni kullanır.
                         </p>
-                        <textarea
-                          rows={4}
-                          value={aktifNot}
-                          onChange={(e) => setAktifNot(e.target.value)}
-                          placeholder="Haberle ilgili akademik değerlendirmenizi yazın..."
-                          className={`w-full rounded-xl border p-3 text-xs focus:outline-none sm:text-sm2 ${
-                            karanlik
-                              ? 'bg-[#12151C] border-slate-700 text-slate-100 focus:border-amber-400'
-                              : 'bg-white border-slate-200 text-slate-900 focus:border-slate-900'
-                          }`}
-                        />
+                        <div className="p-chat-composer">
+                          <textarea
+                            rows={1}
+                            value={aktifNot}
+                            onChange={(e) => { setAktifNot(e.target.value); e.currentTarget.style.height = 'auto'; e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 260)}px`; }}
+                            placeholder="Akademik değerlendirmenizi yazın..."
+                            className="p-chat-composer-input"
+                          />
+                          <button type="button" onClick={() => notuKaydet('serh')} disabled={notKaydediliyor || !aktifNot.trim()} aria-label="Uzman şerhini yayınla" title="Uzman şerhini yayınla" className="p-chat-send">
+                            {notKaydediliyor ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                          </button>
+                        </div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1 text-2xs text-[var(--p-ink-soft)]">
                             <ShieldCheck className="h-3.5 w-3.5" />
@@ -7979,14 +7973,19 @@ export default function PerspektifGazete() {
                     )}
 
                     {kullanici ? (
-                      <form onSubmit={yorumEkle} className={`comment-composer rounded-2xl border p-3.5 ${karanlik ? 'border-slate-700 bg-[#11151d]' : 'border-slate-200 bg-white'}`}>
-                        <textarea ref={yorumInputRef} id="yorum-yazma-alani" rows={3} value={yeniYorum} onChange={(e) => setYeniYorum(e.target.value)} placeholder="Bu gelişme hakkında ne düşünüyorsunuz?" className="comment-composer-input w-full resize-y bg-transparent text-sm leading-relaxed outline-none placeholder:text-[var(--p-ink-soft)]" />
-                        <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--p-line)] pt-2.5">
-                          <span className="text-2xs text-[var(--p-ink-soft)]">Görüşünüzü saygılı ve konuya bağlı biçimde paylaşın.</span>
-                          <button type="submit" disabled={yorumGonderiliyor || !yeniYorum.trim()} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-40">
-                            {yorumGonderiliyor ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} Gönder
-                          </button>
-                        </div>
+                      <form onSubmit={yorumEkle} className="p-chat-composer p-chat-composer-comment">
+                        <textarea
+                          ref={yorumInputRef}
+                          id="yorum-yazma-alani"
+                          rows={1}
+                          value={yeniYorum}
+                          onChange={(e) => { setYeniYorum(e.target.value); e.currentTarget.style.height = 'auto'; e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 260)}px`; }}
+                          placeholder="Bir yorum yaz..."
+                          className="p-chat-composer-input"
+                        />
+                        <button type="submit" disabled={yorumGonderiliyor || !yeniYorum.trim()} aria-label="Yorumu gönder" title="Yorumu gönder" className="p-chat-send">
+                          {yorumGonderiliyor ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                        </button>
                       </form>
                     ) : (
                       <button
