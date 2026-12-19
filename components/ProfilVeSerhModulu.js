@@ -676,7 +676,7 @@ export function KullaniciProfilModal({
 
   const zemin = koyuTema ? 'bg-[#0B0E14] text-slate-100' : 'bg-[#F6F6F4] text-slate-900';
   const cizgi = koyuTema ? 'border-slate-800' : 'border-slate-200';
-  const kart = koyuTema ? 'bg-[#12151C] border-slate-800' : 'bg-white border-slate-200';
+  const kart = 'bg-transparent border-transparent';
   const ikincilMetin = koyuTema ? 'text-slate-400' : 'text-slate-500';
   const sekmeler = [
     ...(gizli('gonderiler') ? [] : [{ id: 'gonderiler', ad: 'İçerikler', sayi: etkinlik.length + begenilenHaberler.length }]),
@@ -695,7 +695,7 @@ export function KullaniciProfilModal({
   if (profilGizli) {
     return (
       <div className={`fixed inset-0 ${haberUstte ? 'z-[40]' : 'z-[60]'} flex justify-center ${zemin}`}>
-        <div className={`w-full max-w-5xl h-full flex flex-col border-x ${cizgi}`}>
+        <div className={`w-full max-w-4xl h-full flex flex-col ${koyuTema ? 'border-slate-800' : 'border-slate-200'}`}>
           <div
             className={`h-12 shrink-0 flex items-center gap-4 px-3 sm:px-4 border-b ${
               koyuTema ? 'bg-[#0B0E14]/90 border-slate-800' : 'bg-white/90 border-slate-200'
@@ -782,7 +782,7 @@ export function KullaniciProfilModal({
     return (
       <div
         key={kisi.id}
-        className={`flex items-center gap-3 p-3 rounded-xl border transition ${kart} ${
+        className={`flex items-center gap-3 py-3 border-b transition ${kart} ${
           koyuTema ? 'hover:border-slate-700' : 'hover:border-slate-300'
         }`}
       >
@@ -833,7 +833,7 @@ export function KullaniciProfilModal({
       <article
         key={`s-${serh.id}`}
         onClick={() => habereGit(serh.haberler)}
-        className={`p-4 rounded-xl border cursor-pointer transition space-y-2.5 ${kart} ${
+        className={`py-4 border-b cursor-pointer transition space-y-2.5 ${kart} ${
           koyuTema ? 'hover:border-amber-400/40' : 'hover:border-amber-400/70'
         }`}
       >
@@ -908,7 +908,7 @@ export function KullaniciProfilModal({
       <article
         key={`y-${yorum.id}`}
         onClick={() => habereGit(yorum.haberler)}
-        className={`p-4 rounded-xl border cursor-pointer transition space-y-2 ${kart} ${
+        className={`py-4 border-b cursor-pointer transition space-y-2 ${kart} ${
           koyuTema ? 'hover:border-slate-700' : 'hover:border-slate-300'
         }`}
       >
@@ -938,7 +938,7 @@ export function KullaniciProfilModal({
       <article
         key={`b-${haber.id}`}
         onClick={() => habereGit(haber)}
-        className={`p-4 rounded-xl border cursor-pointer transition space-y-2 ${kart} ${
+        className={`py-4 border-b cursor-pointer transition space-y-2 ${kart} ${
           koyuTema ? 'hover:border-slate-700' : 'hover:border-slate-300'
         }`}
       >
@@ -1027,7 +1027,7 @@ export function KullaniciProfilModal({
 
   return (
     <div className={`fixed inset-0 ${haberUstte ? 'z-[40]' : 'z-[60]'} flex justify-center ${zemin}`}>
-      <div className={`w-full max-w-5xl h-full flex flex-col border-x ${cizgi}`}>
+      <div className={`w-full max-w-4xl h-full flex flex-col ${koyuTema ? 'border-slate-800' : 'border-slate-200'}`}>
         <div
           className={`h-12 shrink-0 flex items-center gap-4 px-3 sm:px-4 border-b backdrop-blur ${
             koyuTema ? 'bg-[#0B0E14]/90 border-slate-800' : 'bg-white/90 border-slate-200'
@@ -1060,12 +1060,12 @@ export function KullaniciProfilModal({
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          <div className="h-32 sm:h-44 relative bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800 overflow-hidden">
+          <div className={`h-20 sm:h-28 relative overflow-hidden ${koyuTema ? 'bg-gradient-to-r from-[#111923] via-[#17212b] to-[#111923]' : 'bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100'}`}>
             <div
               className="absolute inset-0 opacity-20"
               style={{
                 backgroundImage:
-                  'repeating-linear-gradient(135deg, rgba(255,255,255,0.35) 0 1px, transparent 1px 14px)',
+                  'linear-gradient(135deg, rgba(255,255,255,0.08), transparent 55%)',
               }}
             />
             <div className="absolute -bottom-10 -right-6 w-40 h-40 rounded-full bg-amber-400/20 blur-2xl" />
@@ -1188,7 +1188,7 @@ export function KullaniciProfilModal({
           </div>
 
           <div
-            className={`sticky top-0 z-10 flex overflow-x-auto border-y backdrop-blur ${
+            className={`sticky top-0 z-10 flex overflow-x-auto border-b backdrop-blur ${
               koyuTema ? 'bg-[#0B0E14]/95 border-slate-800' : 'bg-white/95 border-slate-200'
             }`}
           >
@@ -1199,7 +1199,7 @@ export function KullaniciProfilModal({
                   key={s.id}
                   type="button"
                   onClick={() => setSekme(s.id)}
-                  className={`relative shrink-0 px-4 py-3 text-xs2 font-bold transition ${
+                  className={`relative shrink-0 px-4 py-3 text-xs2 font-semibold transition ${
                     aktif
                       ? koyuTema
                         ? 'text-white'
@@ -1221,7 +1221,7 @@ export function KullaniciProfilModal({
             })}
           </div>
 
-          <div className="grid grid-cols-1 px-4 sm:px-6 py-4">
+          <div className="grid grid-cols-1 px-4 sm:px-6 py-5">
             <div className="min-w-0 space-y-3 pb-10">
               {yukleniyor ? (
                 <div className="space-y-3">
@@ -1334,7 +1334,7 @@ export function KullaniciProfilModal({
                 </div>
               ) : sekme === 'klasorler' ? (
                 <div className="space-y-3">
-                  <div className={"rounded-xl border p-4 space-y-3 " + kart}>
+                  <div className="py-4 border-b border-[var(--p-line)] space-y-3">
                     <div>
                       <p className="text-sm font-bold">Haber klasörlerin</p>
                       <p className={"text-2xs mt-1 " + ikincilMetin}>Kaydettiğin haberleri konu veya araştırma başlığına göre düzenle. Burada oluşturduğun klasörler Profil ve Dosya Yönetimi'ndeki haber klasörleriyle aynıdır.</p>
@@ -1371,7 +1371,7 @@ export function KullaniciProfilModal({
                     });
                     const alintilar = klasorAlintilari.filter((a) => (a.klasor || '').trim() === k.ad);
                     return (
-                      <div key={k.id} className={"p-4 rounded-xl border space-y-2 " + kart}>
+                      <div key={k.id} className="py-4 border-b border-[var(--p-line)] space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0"><Folder className="w-4 h-4 text-amber-500 shrink-0"/><span className="text-sm font-bold truncate">{k.ad}</span></div>
                           <span className={"text-2xs shrink-0 " + ikincilMetin}>{klasorHaberleri.length} haber · {alintilar.length} alıntı</span>
@@ -2097,7 +2097,7 @@ export function ProfilMerkeziModal({
             </div>
             <nav aria-label="Profil ayarları" className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
               {[['kimlik', 'Profilim'], ['gizlilik', 'Gizlilik'], ['bildirimler', 'Bildirimler'], ['gizliSerhler', 'Anonim şerhler'], ['takipIstekleri', `Takip istekleri · ${gelenTakipIstekleri.length}`], ['makaleler', `Makaleler · ${makaleler.length}`]].map(([id, ad]) => (
-                <button key={id} type="button" onClick={() => setSekme(id)} aria-current={sekme === id ? 'page' : undefined} className={`shrink-0 rounded-xl border px-3 py-2 text-[11px] font-semibold transition ${sekme === id ? 'border-amber-400 bg-amber-400 text-slate-950' : koyuTema ? 'border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-100' : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-900'}`}>{ad}</button>
+                <button key={id} type="button" onClick={() => setSekme(id)} aria-current={sekme === id ? 'page' : undefined} className={`shrink-0 border-b-2 px-3 py-2 text-[11px] font-semibold transition ${sekme === id ? 'border-amber-400 text-amber-500' : koyuTema ? 'border-transparent text-slate-400 hover:text-slate-100' : 'border-transparent text-slate-600 hover:text-slate-900'}`}>{ad}</button>
               ))}
             </nav>
           </div>
@@ -2183,7 +2183,7 @@ export function ProfilMerkeziModal({
                     </div>
                   )}
 
-                  <section className={`rounded-[22px] border p-4 sm:p-5 ${koyuTema ? 'border-slate-800 bg-[#121923]/80' : 'border-slate-200 bg-white'}`}>
+                  <section className={`border-b p-4 sm:p-5 ${koyuTema ? 'border-slate-800' : 'border-slate-200'}`}>
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <h3 className="text-sm font-bold">Profil fotoğrafı</h3>
@@ -2207,7 +2207,7 @@ export function ProfilMerkeziModal({
                     </div>
                   </section>
 
-                  <section className={`space-y-4 rounded-[22px] border p-4 sm:p-5 ${koyuTema ? 'border-slate-800 bg-[#121923]/80' : 'border-slate-200 bg-white'}`}>
+                  <section className={`space-y-4 border-b p-4 sm:p-5 ${koyuTema ? 'border-slate-800' : 'border-slate-200'}`}>
                     <div>
                       <h3 className="text-sm font-bold">Temel bilgiler</h3>
                       <p className="mt-0.5 text-[10px] text-slate-500">Profilinde görünecek ad ve kısa tanıtım.</p>
@@ -2235,7 +2235,7 @@ export function ProfilMerkeziModal({
                     </div>
                   </section>
 
-                  <section className={`rounded-[22px] border p-4 sm:p-5 ${koyuTema ? 'border-slate-800 bg-[#121923]/80' : 'border-slate-200 bg-white'}`}>
+                  <section className={`border-b p-4 sm:p-5 ${koyuTema ? 'border-slate-800' : 'border-slate-200'}`}>
                     <div className="mb-3">
                       <h3 className="text-sm font-bold">Mesleki kimlik ve uzmanlık</h3>
                       <p className="mt-0.5 text-[10px] text-slate-500">Uzmanlık alanlarını seçerek sana daha isabetli haberler önerilmesini sağla.</p>
@@ -2243,7 +2243,7 @@ export function ProfilMerkeziModal({
                     <AkademikKimlikFormu meslek={meslek} setMeslek={setMeslek} unvan={unvan} setUnvan={setUnvan} kurum={kurum} setKurum={setKurum} uzmanliklar={uzmanliklar} setUzmanliklar={setUzmanliklar} koyuTema={koyuTema} />
                   </section>
 
-                  <div className={`sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-2xl border p-3 backdrop-blur-xl ${koyuTema ? 'border-slate-700 bg-[#0B0E14]/90' : 'border-slate-200 bg-white/90'}`}>
+                  <div className={`sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t py-3 backdrop-blur-xl ${koyuTema ? 'border-slate-700 bg-[#0B0E14]/95' : 'border-slate-200 bg-white/95'}`}>
                     <p className="text-[10px] text-slate-500">Değişikliklerin profilinde hemen görünür.</p>
                     <button type="submit" disabled={kaydediliyor} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:opacity-50">
                       {kaydediliyor ? <><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-950/30 border-t-slate-950" />Kaydediliyor</> : <><Check className="h-3.5 w-3.5" />Değişiklikleri kaydet</>}
@@ -2252,7 +2252,7 @@ export function ProfilMerkeziModal({
                 </form>
 
                 <aside className="space-y-3 lg:sticky lg:top-2">
-                  <section className={`overflow-hidden rounded-[22px] border ${koyuTema ? 'border-slate-800 bg-[#121923]' : 'border-slate-200 bg-white'}`}>
+                  <section className={`overflow-hidden border ${koyuTema ? 'border-slate-800' : 'border-slate-200'}`}>
                     <div className="border-b border-[var(--p-line)] px-4 py-3">
                       <p className="text-[10px] font-bold uppercase tracking-[.16em] text-amber-500">Canlı önizleme</p>
                     </div>
@@ -2269,7 +2269,7 @@ export function ProfilMerkeziModal({
                       {uzmanliklar.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{uzmanliklar.map((alan) => <span key={alan} className="rounded-full bg-amber-400/10 px-2.5 py-1 text-[10px] font-semibold text-amber-500">{alan}</span>)}</div>}
                     </div>
                   </section>
-                  <section className={`rounded-[22px] border p-4 ${koyuTema ? 'border-slate-800 bg-[#121923]/70' : 'border-slate-200 bg-white'}`}>
+                  <section className={`border-t p-4 ${koyuTema ? 'border-slate-800' : 'border-slate-200'}`}>
                     <div className="flex items-center gap-2 text-amber-500"><Sparkles className="h-4 w-4" /><p className="text-xs font-bold">Profil ipucu</p></div>
                     <p className="mt-2 text-[11px] leading-relaxed text-slate-400">Uzmanlık alanlarını doğru seçmen, “Sizin için öneriliyor” bölümündeki haberlerin daha isabetli olmasına yardımcı olur.</p>
                   </section>
