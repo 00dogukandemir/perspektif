@@ -693,6 +693,8 @@ export default function PerspektifGazete() {
   const [sifreTekrar, setSifreTekrar] = useState('');
   const [sifreGorunur, setSifreGorunur] = useState(false);
   const [authYukleniyor, setAuthYukleniyor] = useState(false);
+  // Hızlı/çift tıklamalarda aynı OAuth state'inin iki kez üretilmesini önler.
+  const googleOAuthBaslatiliyorRef = useRef(false);
   const [authHata, setAuthHata] = useState('');
 
   // Şifre sıfırlama bağlantısından gelen kullanıcıdan yeni şifre istenir.
@@ -3878,16 +3880,15 @@ export default function PerspektifGazete() {
   }
 
   async function googleIleGiris() {
-    if (authYukleniyor) return;
+    // React state güncellenene kadar beklemeden eşzamanlı ikinci tıklamayı kes.
+    if (googleOAuthBaslatiliyorRef.current || authYukleniyor) return;
+    googleOAuthBaslatiliyorRef.current = true;
     setAuthYukleniyor(true);
     try {
-      // Yönlendirme adresi her zaman mevcut origin üzerinden üretilir;
-      // böylece yabancı bir adrese sıçrama (open redirect) engellenir.
+      // OAuth dönüşü, akışın başladığı aynı origin'e yapılır.
+      // Böylece tarayıcı depolamasındaki oturum/verifier alan adı değişiminde kaybolmaz.
       const hedefOrigin = window.location.origin;
-      const yonlendirmeAdresi = `${hedefOrigin}/auth/callback`;
-      if (new URL(yonlendirmeAdresi).origin !== hedefOrigin) {
-        throw new Error('Geçersiz yönlendirme adresi.');
-      }
+      const yonlendirmeAdresi = new URL('/auth/callback', hedefOrigin).toString();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -3896,8 +3897,9 @@ export default function PerspektifGazete() {
         },
       });
       if (error) throw error;
-      // Başarılıysa tarayıcı Google'a yönlendirilir; buraya dönmez.
+      // Başarılıysa Supabase tarayıcıyı Google'a yönlendirir.
     } catch (err) {
+      googleOAuthBaslatiliyorRef.current = false;
       uyari(err?.message || 'Google ile giriş başlatılamadı.');
       setAuthYukleniyor(false);
     }
