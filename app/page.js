@@ -655,6 +655,8 @@ export default function PerspektifGazete() {
   const [kullanici, setKullanici] = useState(null);
   const [kullaniciAdSoyad, setKullaniciAdSoyad] = useState('');
   const [kullaniciProfil, setKullaniciProfil] = useState(null);
+  const [epostaDogrulandi, setEpostaDogrulandi] = useState(false);
+  const [epostaGonderiliyor, setEpostaGonderiliyor] = useState(false);
   const [profilMerkeziAcik, setProfilMerkeziAcik] = useState(false);
   const [profilMerkeziIlkSekme, setProfilMerkeziIlkSekme] = useState('ongoruler');
   const [profilDuzenlemeModu, setProfilDuzenlemeModu] = useState(false);
@@ -992,6 +994,7 @@ export default function PerspektifGazete() {
       else {
         setKullaniciAdSoyad('');
         setKullaniciProfil(null);
+        setEpostaDogrulandi(false);
         setTakipEdilenIdler([]);
         setTakipSayilari({});
         setTakipIstekIdler([]);
@@ -2517,11 +2520,11 @@ export default function PerspektifGazete() {
   async function kullaniciVerileriniGetir(userObj) {
     const userId = userObj.id;
 
-    const { data: profil } = await supabase
-      .from('profiller_herkese_acik')
-      .select('*')
-      .eq('id', userId)
-      .maybeSingle();
+    const [{ data: profil }, { data: epostaProfili }] = await Promise.all([
+      supabase.from('profiller_herkese_acik').select('*').eq('id', userId).maybeSingle(),
+      supabase.from('profiller').select('email_dogrulandi').eq('id', userId).maybeSingle(),
+    ]);
+    setEpostaDogrulandi(epostaProfili?.email_dogrulandi === true);
 
     // Google (veya diğer OAuth) ile ilk kez giriş yapan kullanıcı için profil
     // satırı yoksa, sağlayıcıdan gelen ad ve avatar bilgisiyle oluştur.
@@ -3424,6 +3427,10 @@ export default function PerspektifGazete() {
   async function yorumEkle(e) {
     e.preventDefault();
     if (!kullanici) { setAuthModal(true); return; }
+    if (!epostaDogrulandi) {
+      uyari('Yorum yazabilmek için önce e-posta adresinizi doğrulayın.');
+      return;
+    }
     const metin = yeniYorum.trim();
     if (!metin || !detay || yorumGonderiliyor) return;
 
@@ -3913,22 +3920,24 @@ export default function PerspektifGazete() {
         if (sifre.length < 6) throw new Error('Şifre en az 6 karakter olmalı.');
         if (sifre !== sifreTekrar) throw new Error('Şifreler birbiriyle uyuşmuyor.');
 
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password: sifre,
-          options: {
-            data: {
-              ad_soyad: temizAd,
-              full_name: temizAd,
-              name: temizAd,
-              display_name: temizAd,
-              meslek: kayitMeslek || null,
-              unvan: kayitUnvan || null,
-              kurum: kayitKurum.trim() || null,
-              uzmanlik_alanlari: kayitUzmanliklar,
-            },
-          },
+        const kayitYaniti = await fetch('/api/auth/kayit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email,
+            password: sifre,
+            ad_soyad: temizAd,
+            meslek: kayitMeslek || null,
+            unvan: kayitUnvan || null,
+            kurum: kayitKurum.trim() || null,
+            uzmanlik_alanlari: kayitUzmanliklar,
+          }),
         });
+        const kayitSonuc = await kayitYaniti.json().catch(() => ({}));
+        if (!kayitYaniti.ok) throw new Error(kayitSonuc.error || 'Hesap oluşturulamadı.');
+
+        // Auth e-posta onay ayarından bağımsız oturum; özel doğrulama yalnızca yorum iznini belirler.
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password: sifre });
         if (error) throw error;
 
         if (data?.user) {
@@ -3945,21 +3954,15 @@ export default function PerspektifGazete() {
             throw new Error('Hesap açıldı ama profil kaydedilemedi: ' + profilHatasi.message);
           }
           setKullaniciAdSoyad(temizAd);
-          setKullaniciProfil(profilVeri);
+          setKullaniciProfil({ ...profilVeri, email_dogrulandi: false });
         }
 
-        // E-posta doğrulaması açıksa oturum açılmaz: kullanıcıya söyle.
-        if (!data?.session) {
-          uyari(
-            `Kayıt alındı, ${temizAd}. E-postanıza gelen doğrulama bağlantısına tıklayın, sonra giriş yapın.`
-          );
-          setAuthModal(false);
-          setAuthMod('giris');
-          setSifre('');
-          return;
-        }
-
-        uyari(`Hoş geldiniz, ${temizAd}. Akademik profiliniz oluşturuldu.`);
+        setEpostaDogrulandi(false);
+        uyari(
+          kayitSonuc.verificationSent
+            ? `Hoş geldiniz, ${temizAd}. Doğrulama bağlantısını e-posta adresinize gönderdik. Siteyi kullanabilirsiniz; yorum yazmak için adresinizi doğrulamanız yeterli.`
+            : `Hesabınız oluşturuldu, ${temizAd}. Doğrulama e-postası gönderilemedi; yorum alanından yeniden gönderebilirsiniz. Siteyi kullanmaya devam edebilirsiniz.`
+        );
         setAuthModal(false);
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password: sifre });
@@ -3999,6 +4002,24 @@ export default function PerspektifGazete() {
       return token ? { Authorization: `Bearer ${token}` } : {};
     } catch {
       return {};
+    }
+  }
+
+  async function epostaDogrulamaGonder() {
+    if (!kullanici || epostaGonderiliyor || epostaDogrulandi) return;
+    setEpostaGonderiliyor(true);
+    try {
+      const res = await fetch('/api/email/dogrula/gonder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await yetkiBasligi()) },
+      });
+      const sonuc = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(sonuc.error || 'Doğrulama e-postası gönderilemedi.');
+      uyari('Doğrulama bağlantısını e-posta adresinize gönderdik.');
+    } catch (err) {
+      uyari(err?.message || 'Doğrulama e-postası gönderilemedi.');
+    } finally {
+      setEpostaGonderiliyor(false);
     }
   }
 
@@ -7959,7 +7980,7 @@ export default function PerspektifGazete() {
                       </div>
                     )}
 
-                    {kullanici ? (
+                    {kullanici && epostaDogrulandi ? (
                       <form onSubmit={yorumEkle} className="p-chat-composer p-chat-composer-comment">
                         <AutoGrowTextarea
                           ref={yorumInputRef}
@@ -7974,6 +7995,17 @@ export default function PerspektifGazete() {
                           {yorumGonderiliyor ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                         </button>
                       </form>
+                    ) : kullanici ? (
+                      <div className={`rounded-xl border p-3.5 space-y-2 ${karanlik ? 'border-amber-500/25 bg-amber-500/5' : 'border-amber-300/70 bg-amber-50/70'}`}>
+                        <p className="text-xs leading-relaxed text-[var(--p-ink-soft)]">
+                          Yorum yazabilmek için e-posta adresinizi doğrulamanız gerekiyor. Bu sırada PERSPEKTİF365'in diğer tüm özelliklerini kullanabilirsiniz.
+                        </p>
+                        <button type="button" onClick={epostaDogrulamaGonder} disabled={epostaGonderiliyor}
+                          className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-slate-950 transition hover:bg-amber-400 disabled:opacity-60">
+                          {epostaGonderiliyor ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                          Doğrulama bağlantısını gönder
+                        </button>
+                      </div>
                     ) : (
                       <button
                         onClick={() => setAuthModal(true)}
