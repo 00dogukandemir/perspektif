@@ -2483,3 +2483,24 @@ button:not(:disabled) { transition: opacity .18s ease, background-color .18s eas
   textarea, textarea:not(.comment-composer-input) { min-height: 100px; border-radius: 17px !important; padding: 13px 14px !important; }
   .p-custom-select-trigger { min-height: 40px !important; }
 }
+
+
+/* Keep nested composer controls visually integrated with their parent surface. */
+.p-header-search-wrapper input[type="search"] {
+  min-height: 0 !important;
+  height: 28px !important;
+  padding: 0 2px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.p-header-search-wrapper input[type="search"]:focus {
+  box-shadow: none !important;
+}
+.comment-composer-input,
+.comment-composer-input:focus {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
