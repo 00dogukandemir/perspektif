@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import CustomSelect from './ui/CustomSelect';
 import { createPortal } from 'react-dom';
 import {
   X,
@@ -174,7 +175,7 @@ export function AkademikKimlikFormu({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label className="mb-1.5 block text-[11px] font-semibold text-slate-400">Meslek / Rol</label>
-          <select
+          <CustomSelect
             value={meslek}
             onChange={(e) => meslekDegisti(e.target.value)}
             className={inputClass}
@@ -185,12 +186,12 @@ export function AkademikKimlikFormu({
                 {m}
               </option>
             ))}
-          </select>
+          </CustomSelect>
         </div>
 
         <div>
           <label className="block text-xs2 font-semibold text-slate-400 mb-1">Unvan / Derece</label>
-          <select
+          <CustomSelect
             value={unvan}
             onChange={(e) => setUnvan(e.target.value)}
             disabled={!meslek}
@@ -202,7 +203,7 @@ export function AkademikKimlikFormu({
                 {u}
               </option>
             ))}
-          </select>
+          </CustomSelect>
         </div>
       </div>
 
@@ -2407,7 +2408,7 @@ export function ProfilMerkeziModal({
                         )}
                       </div>
                       <div className="shrink-0 flex flex-col items-end gap-1.5">
-                        <select
+                        <CustomSelect
                           value={m.klasor_id || ''}
                           onChange={(e) => makaleKlasorDegistir(m.id, e.target.value)}
                           aria-label="Makalenin klasörü"
@@ -2423,7 +2424,7 @@ export function ProfilMerkeziModal({
                               {k.ad}
                             </option>
                           ))}
-                        </select>
+                        </CustomSelect>
                         <button
                           type="button"
                           onClick={async () => {
