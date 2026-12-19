@@ -6807,7 +6807,7 @@ export default function PerspektifGazete() {
 
       {kaydetmeHedefi && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => !kaydetmeIsleniyor && setKaydetmeHedefi(null)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="kaydetme-baslik" onClick={(e) => e.stopPropagation()} className="p-save-dialog w-full max-w-sm overflow-hidden"`}>
+          <section role="dialog" aria-modal="true" aria-labelledby="kaydetme-baslik" onClick={(e) => e.stopPropagation()} className="p-save-dialog w-full max-w-sm overflow-hidden">
             <div className="flex items-center justify-between border-b border-[var(--p-line)] px-5 py-4">
               <div>
                 <h2 id="kaydetme-baslik" className="text-sm font-bold">Koleksiyona kaydet</h2>
