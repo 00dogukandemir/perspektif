@@ -3,15 +3,48 @@ import { EdgeTTS } from 'node-edge-tts';
 import { getServiceSupabase } from '../../../../lib/supabase';
 import { hizSiniriAsildiMi, sinirMesaji } from '../../../../lib/hizSiniri';
 import { oturumKullanicisi } from '../../../../lib/yetki';
-import { ortakBrifingOku } from '../../../../lib/sabahBrifingiOrtak';
-import { istanbulTarihAnahtari } from '../../../../lib/sabahBrifingiOrtak';
+import { ortakBrifingOku, ortakBrifingYaz, istanbulTarihAnahtari } from '../../../../lib/sabahBrifingiOrtak';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-// Ortak sabah brifinginin sesi cron tarafından günde bir kez üretilir.
-// Oturum açmış kullanıcılar aynı kayıtlı ses dosyasını alır; yeni TTS kotası harcanmaz.
+const SES_SURUMU = 5;
+
+async function ortakBrifingSesiOlustur(metin) {
+  const tts = new EdgeTTS({
+    voice: 'tr-TR-AhmetNeural',
+    lang: 'tr-TR',
+    outputFormat: 'audio-24khz-96kbitrate-mono-mp3',
+    rate: '+12%',
+    pitch: '0Hz',
+    volume: '+0%',
+    timeout: 45000,
+  });
+  const chunks = [];
+  for await (const chunk of tts.streamAudio(metin)) {
+    if (Buffer.isBuffer(chunk)) chunks.push(chunk);
+  }
+  const audio = Buffer.concat(chunks);
+  if (!audio.length) throw new Error('Edge TTS ses verisi döndürmedi.');
+  return audio;
+}
+
+function sesYaniti(ses, kapsamTarihi) {
+  const tarihBasligi = String(kapsamTarihi || istanbulTarihAnahtari()).replace(/[^0-9T:Z+.-]/g, '');
+  return new NextResponse(ses, {
+    headers: {
+      'Content-Type': 'audio/mpeg',
+      'Content-Length': String(ses.length),
+      'Cache-Control': 'private, no-store',
+      'X-Perspektif-Audio-Provider': 'Microsoft Edge TTS',
+      'X-Perspektif-Briefing-Date': tarihBasligi,
+    },
+  });
+}
+
+// Ortak ses cron tarafindan hazirlanir. Cron gecikirse veya eski ses surumu varsa
+// kullanici istegi uzerine ayni ortak kayit Edge TTS ile tamamlanir.
 export async function GET(request) {
   const kullanici = await oturumKullanicisi(request);
   if (!kullanici) {
@@ -21,27 +54,40 @@ export async function GET(request) {
   try {
     const supabase = getServiceSupabase();
     const brifing = await ortakBrifingOku(supabase);
-    if (!brifing?.metin || brifing.surum !== 3 || brifing.tarih !== istanbulTarihAnahtari() || !brifing.ses || !brifing.sesMimeType || brifing.sesSurum !== 4) {
-      return NextResponse.json({ error: 'Dünün brifinginin yapay zekâ ses kaydı henüz hazır değil.' }, { status: 404 });
+    if (!brifing?.metin || brifing.surum !== 3 || brifing.tarih !== istanbulTarihAnahtari()) {
+      return NextResponse.json({ error: 'Günün yazılı brifingi henüz hazır değil.' }, { status: 404 });
     }
 
-    const ses = Buffer.from(brifing.ses, 'base64');
-    return new NextResponse(ses, {
-      headers: {
-        'Content-Type': brifing.sesMimeType,
-        'Content-Length': String(ses.length),
-        'Cache-Control': 'private, no-store',
-        'X-Perspektif-Audio-Provider': brifing.sesSaglayici || 'Microsoft Edge Türkçe TTS',
-        'X-Perspektif-Briefing-Date': brifing.kapsamTarihi || istanbulTarihAnahtari(),
-      },
-    });
+    if (brifing.ses && brifing.sesMimeType === 'audio/mpeg' && brifing.sesSurum === SES_SURUMU) {
+      return sesYaniti(Buffer.from(brifing.ses, 'base64'), brifing.kapsamTarihi);
+    }
+
+    const audio = await ortakBrifingSesiOlustur(brifing.metin);
+    const sesBase64 = audio.toString('base64');
+    try {
+      await ortakBrifingYaz(supabase, {
+        ...brifing,
+        ses: sesBase64,
+        sesMimeType: 'audio/mpeg',
+        sesSaglayici: 'Microsoft Edge TTS',
+        sesDurumu: 'hazir',
+        sesSurum: SES_SURUMU,
+        sesOlusturuldu: new Date().toISOString(),
+        sesHatasi: null,
+      });
+    } catch (kayitHatasi) {
+      // Veritabani yazimi gecici olarak basarisiz olsa da uretilen ses bu istekte oynatilabilir.
+      console.error('Ortak brifing sesi kaydedilemedi:', kayitHatasi?.message || kayitHatasi);
+    }
+
+    return sesYaniti(audio, brifing.kapsamTarihi);
   } catch (error) {
-    console.error('Ortak brifing sesi okunamadı:', error?.message || error);
-    return NextResponse.json({ error: 'Günlük brifing sesi alınamıyor.' }, { status: 500 });
+    console.error('Ortak brifing sesi okunamadi:', error?.message || error);
+    return NextResponse.json({ error: 'Günlük brifing sesi şu anda oluşturulamıyor. Lütfen tekrar deneyin.' }, { status: 502 });
   }
 }
 
-// Haber ve diğer tekil metinler Edge TTS ile sunucu tarafında seslendirilir.
+// Haber ve diger tekil metinler Edge TTS ile sunucu tarafinda seslendirilir.
 export async function POST(request) {
   const kullanici = await oturumKullanicisi(request);
   if (!kullanici) {
