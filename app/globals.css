@@ -2314,3 +2314,86 @@ textarea:not(.comment-composer-input):focus {
   .p-custom-select-menu { max-height: min(60vh, 340px); }
   textarea:not(.comment-composer-input) { min-height: 92px; padding: 12px !important; }
 }
+
+/* Refined controls: quieter silhouettes, less box-heavy, more editorial. */
+.p-custom-select { width: 100%; min-width: 0; }
+.p-custom-select-trigger {
+  min-height: 36px !important;
+  border: 1px solid transparent !important;
+  background: var(--p-surface-2) !important;
+  color: var(--p-ink) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-line) 65%, transparent) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+.p-custom-select-trigger:hover {
+  background: color-mix(in srgb, var(--p-accent) 7%, var(--p-surface-2)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-accent) 35%, var(--p-line)) !important;
+}
+.p-custom-select-trigger > span:first-child { min-width: 0; }
+.p-custom-select-trigger svg { color: var(--p-ink-soft); background: color-mix(in srgb, var(--p-line) 55%, transparent); border-radius: 999px; padding: 2px; width: 19px; height: 19px; }
+.p-custom-select-menu {
+  width: min(320px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  min-width: 0;
+  max-height: min(62vh, 390px);
+  border-color: color-mix(in srgb, var(--p-line) 80%, transparent);
+  background: var(--p-surface);
+  color: var(--p-ink);
+  box-shadow: 0 14px 38px rgba(10,20,30,.14), 0 2px 8px rgba(10,20,30,.06);
+  backdrop-filter: blur(18px);
+}
+.p-custom-select-menu > div[role="listbox"] { max-height: min(54vh, 330px); overscroll-behavior: contain; }
+.p-custom-select-menu > div:first-child:not([role="listbox"]) { border-color: var(--p-line); }
+.p-custom-select-search { border: 0 !important; border-radius: 999px !important; background: var(--p-surface-2) !important; color: var(--p-ink) !important; min-height: 34px !important; font-size: 12px !important; }
+.p-custom-select-option { min-height: 35px; color: var(--p-ink-soft); }
+.p-custom-select-option:hover { background: var(--p-surface-2); color: var(--p-ink); }
+.p-custom-select-option.is-selected { background: color-mix(in srgb, var(--p-accent) 11%, var(--p-surface)); color: var(--p-ink); }
+.p-custom-select-option.is-selected > span:last-child { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--p-accent); color: #171717; font-size: 10px; }
+.p-custom-select-menu [role="listbox"] > div > div:first-child:not([role="option"]) { padding: 9px 11px 5px; font-size: 9px; letter-spacing: .12em; color: var(--p-ink-soft); }
+@media (max-width: 640px) {
+  .p-custom-select-menu { width: min(300px, calc(100vw - 24px)); max-width: calc(100vw - 24px); }
+}
+
+/* A writing surface should feel like a text editor, not a soft card. */
+textarea:not(.comment-composer-input) {
+  min-height: 100px !important;
+  border: 1px solid color-mix(in srgb, var(--p-line) 88%, transparent) !important;
+  border-radius: 11px !important;
+  background: color-mix(in srgb, var(--p-surface) 92%, var(--p-surface-2)) !important;
+  padding: 13px 14px !important;
+  font-size: 13px !important;
+  line-height: 1.7 !important;
+  box-shadow: inset 0 1px 2px rgba(15,23,42,.025) !important;
+}
+textarea:not(.comment-composer-input):focus {
+  border-color: color-mix(in srgb, var(--p-accent) 58%, var(--p-line)) !important;
+  box-shadow: 0 0 0 3px rgba(226,173,24,.075) !important;
+}
+.comment-composer {
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  background: var(--p-surface) !important;
+}
+.comment-composer-input { min-height: 76px !important; }
+.comment-composer button[type="submit"] {
+  width: 36px !important; height: 36px !important; min-height: 36px !important;
+  padding: 0 !important; border-radius: 50% !important;
+  display: inline-grid !important; place-items: center !important;
+  font-size: 0 !important; gap: 0 !important;
+}
+.comment-composer button[type="submit"] svg { width: 15px !important; height: 15px !important; }
+.p-round-submit {
+  display: inline-grid !important; place-items: center !important;
+  width: 36px !important; height: 36px !important; min-width: 36px !important;
+  padding: 0 !important; border-radius: 50% !important;
+  background: var(--p-accent) !important; color: #171717 !important;
+  box-shadow: 0 2px 8px rgba(226,173,24,.18) !important;
+  transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease !important;
+}
+.p-round-submit:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(226,173,24,.24) !important; }
+.p-round-submit:disabled { opacity: .38 !important; box-shadow: none !important; }
+@media (max-width: 640px) {
+  textarea:not(.comment-composer-input) { min-height: 92px !important; border-radius: 10px !important; padding: 12px !important; }
+  .comment-composer { border-radius: 12px !important; padding: 10px 12px !important; }
+}
