@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import CustomSelect from '../../components/ui/CustomSelect';
 import { supabase } from '../../lib/supabase';
 import AltSayfaKabugu from '../../components/AltSayfaKabugu';
 import { KATEGORILER } from '../../lib/konular';
@@ -57,18 +58,18 @@ export default function AramaSayfasi() {
           placeholder="Başlık veya özet içinde ara"
           className={`flex-1 ${GIRDI}`}
         />
-        <select value={kategori} onChange={(e) => setKategori(e.target.value)} className={GIRDI}>
+        <CustomSelect value={kategori} onChange={(e) => setKategori(e.target.value)} className={GIRDI}>
           <option value="">Tüm kategoriler</option>
           {KATEGORILER.map((k) => (
             <option key={k.id} value={k.ad}>{k.ad}</option>
           ))}
-        </select>
+        </CustomSelect>
         <input type="date" value={tarihBas} onChange={(e) => setTarihBas(e.target.value)} className={GIRDI} />
         <input type="date" value={tarihBit} onChange={(e) => setTarihBit(e.target.value)} className={GIRDI} />
-        <select value={siralama} onChange={(e) => setSiralama(e.target.value)} className={GIRDI}>
+        <CustomSelect value={siralama} onChange={(e) => setSiralama(e.target.value)} className={GIRDI}>
           <option value="yeni">En yeni</option>
           <option value="eski">En eski</option>
-        </select>
+        </CustomSelect>
         <button type="submit" className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-700">
           Ara
         </button>
