@@ -1458,7 +1458,54 @@ export function KullaniciProfilModal({
   );
 }
 
-export function ProfilMerkeziModal({
+class ProfilModalHataSiniri extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null, errorInfo: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    this.setState({ errorInfo });
+    console.error('[Profil düzenleme ekranı] Yakalanan arayüz hatası:', error, errorInfo);
+  }
+
+  yenidenDene = () => this.setState({ error: null, errorInfo: null });
+
+  render() {
+    if (this.state.error) {
+      const koyuTema = this.props.koyuTema !== false;
+      return (
+        <div role="alert" className={`fixed inset-0 z-[140] flex items-center justify-center overflow-y-auto p-5 ${koyuTema ? 'bg-[#0B0E14] text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
+          <div className={`w-full max-w-lg rounded-2xl border p-5 shadow-2xl ${koyuTema ? 'border-slate-700 bg-[#151B25]' : 'border-slate-200 bg-white'}`}>
+            <div className="mb-3 flex items-center gap-2">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-rose-500/10 text-rose-500" aria-hidden="true">!</span>
+              <h2 className="text-base font-bold">Profil ekranı açılamadı</h2>
+            </div>
+            <p className="text-sm leading-relaxed text-slate-400">
+              Profil düzenleme alanında beklenmeyen bir hata oluştu. Sayfadan ayrılmadan yeniden deneyebilir veya hatayı kapatabilirsiniz.
+            </p>
+            <details className="mt-4 rounded-xl border border-slate-700/50 p-3 text-xs">
+              <summary className="cursor-pointer font-semibold">Teknik hata ayrıntısı</summary>
+              <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words text-rose-400">{this.state.error?.message || 'Bilinmeyen arayüz hatası'}</pre>
+              {this.state.errorInfo?.componentStack && <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words text-slate-500">{this.state.errorInfo.componentStack}</pre>}
+            </details>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={this.props.onClose} className="rounded-xl border border-slate-600 px-4 py-2 text-sm font-semibold">Kapat</button>
+              <button type="button" onClick={this.yenidenDene} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-950">Yeniden dene</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function ProfilMerkeziModalIcerik({
   acik,
   kapat,
   supabase,
@@ -3055,4 +3102,16 @@ export function ProfilMerkeziModal({
       </div>
     </div>
   ), document.body);
+}
+
+export function ProfilMerkeziModal(props) {
+  return (
+    <ProfilModalHataSiniri
+      key={`${props.kullanici?.id || 'anonim'}-${props.acik ? 'acik' : 'kapali'}`}
+      koyuTema={props.koyuTema}
+      onClose={props.kapat}
+    >
+      <ProfilMerkeziModalIcerik {...props} />
+    </ProfilModalHataSiniri>
+  );
 }
